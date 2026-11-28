@@ -11,22 +11,36 @@ Much of this repository's prose, in comments, docs and decision records, is in a
 - An agent that writes from the code alone, without the old prose, writes much more clearly, and a cheap model does it as well as an expensive one.
 - Without the old prose, the writer drops facts that the old prose stated, so a reviewer who can see the old prose must check the result.
 
-So a writer works in an isolated workspace, and a reviewer checks its work in the repository. The writer is Haiku. The reviewer is Opus. Run each as a subagent, with the model set.
+So a writer works in an isolated workspace, and a reviewer checks its work in the repository. Run each as a subagent, with the model set:
+
+- **Haiku** writes and fixes, both comments and docs.
+- **Opus** reviews comments, where the errors are subtle, such as in timing, failure and cancellation.
+- **Sonnet** extracts a doc's facts and reviews docs, which is more mechanical.
+
+## Saving tokens
+
+A rewrite of five subsystems used most of a five-hour limit, mostly in the coordinating session and the Opus reviews. So:
+
+- **Coordinate on Sonnet, one issue per fresh session.** The coordinator runs scripts, copies files and passes on reports. Every report and file it reads stays in its context for every later turn.
+- **Work on one or two subsystems at a time**, so that few reports arrive at once.
+- **Ask every subagent to reply with one line**, such as "Reply with only the number of problems." Its notes are in the files it writes.
+- **Check the result by search, not by reading it whole.** The user reviews every line. Search the diff for code changes, for "holds", "takes" and "keeps", and for a citation repeated in one paragraph, and run the doc build. Read only what those turn up.
+- **Run a second review only when the first finds many wrong statements**, such as more than 50 problems in a subsystem. Then give the second round's fixes to Opus, still isolated, since those are the points Haiku got wrong.
 
 ## Order
 
 - Rewrite a directory's comments before its `architecture.md`, so that the doc's writer can read clean comments.
 - Rewrite the docs bottom-up: a directory's `architecture.md` after those of its subdirectories, since it summarizes them.
-- One subsystem or part per PR, its comments and its `architecture.md` together.
+- One commit per subsystem or part, its comments and its `architecture.md` together. One PR may cover several.
 
 ## Comments
 
 1. Prepare the workspace: `.\.agents\skills\rewrite-prose\New-Rewrite.ps1 -Path <directory> -OutDir <scratch directory>`. It contains the C# code of Core and the game, with every whole-line comment removed, and an `AGENTS.md` that contains only [the guideline](guideline.md).
-2. **Write.** Give a Haiku subagent the prompt in `prompt.txt`, and tell it the workspace is its project root: it must not read or change anything outside it.
+2. **Write.** Give a Haiku subagent the prompt in `prompt.txt`, and tell it the workspace is its project root: it must not read or change anything outside it, nor start or hand off to another session. Tell it to prefer "receives" to "takes" for arguments, and "contains" to "holds" for containment, as Neil does.
 3. Apply the draft: `New-Rewrite.ps1 -OutDir <scratch directory> -Apply`. It warns if anything other than comments changed.
 4. **Review.** Give an Opus subagent the review prompt below. It writes `review.md` beside the workspace.
 5. Read `review.md`, then copy it into the workspace.
-6. **Fix.** Tell the Haiku subagent, or a new one, to fix each problem that `review.md` lists, in its own words, changing only comments, and keeping each comment as short as it can be while saying what the reader needs.
+6. **Fix.** Tell the Haiku subagent, or a new one, to fix each problem that `review.md` lists, in its own words, changing only comments, and keeping each comment as short as it can be while saying what the reader needs. Where the old comment was `<inheritdoc/>`, tell it to keep exactly that. Reviews tend to miss formulas and derivations that the old comments gave, so search the old comments for them and check that they survive.
 7. Apply again, and finish (below).
 
 The review prompt:
@@ -42,17 +56,17 @@ The review prompt:
 > 4. A detail that callers don't need, in a doc comment.
 > 5. A doc comment so short that it can't be understood without reading the code.
 >
-> Write your notes to `<scratch directory>\review.md`, grouped by file, then by member. For each problem, give its number from the list above, and say what the fix must convey, as plain facts. Leave out files and members with no problems.
+> Write your notes to `<scratch directory>\review.md`, grouped by file, then by member. For each problem, give its number from the list above, and say what the fix must convey, as plain facts. Leave out files and members with no problems. Reply with only the number of problems.
 
 ## An architecture.md, or another doc
 
 A doc states design decisions that the code can't show, so its writer works from a list of its facts instead of from the code alone.
 
 1. Prepare the workspace: `New-Rewrite.ps1 -Doc <doc> -OutDir <scratch directory>`. It is as for comments, except that it keeps the comments of the code under the doc's directory, which are already rewritten, copies the docs of its subdirectories, and adds `format.md`, the rules for the doc's format.
-2. **Extract.** Give an Opus subagent the extraction prompt below. It writes `facts.md` into the workspace.
+2. **Extract.** Give a Sonnet subagent the extraction prompt below. It writes `facts.md` into the workspace.
 3. **Write.** Give a Haiku subagent the prompt in `prompt.txt`, isolated as for comments. The prompt tells it not to copy `facts.md`'s bullets one to a line: without that, the doc it writes is a list of facts, not an explanation.
 4. Apply the draft, as for comments.
-5. **Review.** Give an Opus subagent the doc review prompt below. Read the draft and `review.md` yourself, and add notes on anything the guideline asks for that the draft doesn't do, such as a phrase repeated throughout. Then copy `review.md` into the workspace.
+5. **Review.** Give a Sonnet subagent the doc review prompt below. Search the draft, and add notes to `review.md` on anything the guideline asks for that the draft doesn't do, such as a phrase repeated throughout. Then copy `review.md` into the workspace.
 6. **Fix**, as for comments, then apply again, and finish.
 
 The extraction prompt:
@@ -64,7 +78,7 @@ The extraction prompt:
 > 2. For each section of the doc, in order, its heading and the facts it states, as a bulleted list: one fact per bullet, in short, plain sentences of your own, not the doc's; the code's names for things, in backticks; every citation, such as `043 §1.7`, exactly as written, beside the fact it supports; the reasons the doc gives, as facts. If the code contradicts a fact, give the fact as the code has it, and mark it "Changed:".
 > 3. The doc's open questions, as facts in the same way.
 >
-> Don't leave out any fact, and don't add any that the doc doesn't state.
+> Don't leave out any fact, and don't add any that the doc doesn't state. Reply with only the number of facts.
 
 The doc review prompt:
 
@@ -77,7 +91,7 @@ The doc review prompt:
 > 4. A departure from the format that `AGENTS.md`'s "Architecture docs" section and `docs/designs/AGENTS.md` give.
 > 5. A term that differs from the code's name for the same thing.
 >
-> Write your notes to `<scratch directory>\review.md`, by section. For each problem, give its number from the list above, and say what the fix must convey, as plain facts.
+> Write your notes to `<scratch directory>\review.md`, by section. For each problem, give its number from the list above, and say what the fix must convey, as plain facts. Reply with only the number of problems.
 
 ## Finishing
 
