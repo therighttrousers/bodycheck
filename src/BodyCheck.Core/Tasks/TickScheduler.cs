@@ -1,61 +1,68 @@
 namespace BodyCheck.Core.Tasks;
 
 /// <summary>
-/// What runs <see cref="TickTask"/>s: the queue of what waits for tasks that have finished, and the clock that its
-/// waits count, which its owner runs once a tick, and stops when it is done with it, which unwinds whatever waits on
-/// it. What fails with nothing to handle it goes to the owner's sink, and everything else carries on.
+/// Runs tasks that wait on time. The owner calls <see cref="Run"/> once for each tick, and the tasks that it resumes
+/// run during that call. The owner gives tasks <see cref="Tick"/> to wait on. When the owner is done with the
+/// scheduler, it calls <see cref="Stop"/>, which unwinds every wait.
 /// </summary>
 /// <param name="unhandled">
-/// Where unhandled failures go: the exception of each failed task that nothing has awaited by the end of the run in
-/// which it failed, and of each scope's condition that throws. If it throws, so does the run.
+/// Receives each failure that nothing has awaited, and each exception that a scope condition throws.
 /// </param>
-/// <param name="cutShort">
-/// Where warnings of what a scope cut short go: the cancellation of each task that a scope's ending cancelled, and that
-/// nothing has awaited by the end of the run, such as the task of a trigger's route whose script's scope ended. If it
-/// throws, so does the run. With none, they aren't reported.
-/// </param>
+/// <param name="cutShort">Receives each scope-ended cancellation that nothing has awaited. Optional.</param>
+/// <remarks>
+/// Tasks resume only during a call to <see cref="Run"/>, <see cref="EndScopes"/> or <see cref="Stop"/>. The sinks are
+/// called during those calls, on the calling thread, at the end of the call.
+/// A failed task counts as unhandled if nothing has awaited it by the end of the call in which it failed. Awaiting it
+/// later doesn't prevent the report, and fails the awaiting task too, which may be reported in turn, so one failure can
+/// reach a sink more than once. A scope-ended cancellation follows the same rule for <c>cutShort</c>, and without
+/// <c>cutShort</c> it isn't reported. Cancellations from <see cref="Stop"/> are never reported.
+/// Each scope condition that throws is reported once per call.
+/// If a sink throws, the call throws that exception after the tasks have resumed. <see cref="Run"/> and
+/// <see cref="Stop"/> never throw a task's failure.
+/// </remarks>
 public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationCanceledException>? cutShort = null)
 {
+    // Continuations of tasks that have finished. They run in order during a call that settles tasks, so tasks resume
+    // in the order they finished.
     private readonly Queue<Action> _queue = new();
 
-    // Each with the condition of its tick's scope, if it has one.
+    // Waits that have not yet ended, with the time each is due and the condition of its scope, if any.
     private readonly List<(TickTask Task, double Due, Func<bool>? Condition)> _waits = [];
 
-    // What to report since the end of the last run, in order, at the end of this one: the tasks that have failed or a
-    // scope has cancelled, if nothing has awaited them by then, and the exceptions of the scopes' conditions that have
-    // thrown.
+    // Failed and cancelled tasks, and conditions that threw, to report at the end of the call, in the order they were
+    // added. A null task marks a condition that threw.
     private readonly List<(TickTask? Task, Exception? Exception)> _failures = [];
 
-    // The scopes' conditions that have thrown since the end of the last run, so that each is reported once.
+    // Conditions that have thrown during this call. A condition is checked for every wait in its scope, so this keeps
+    // a throwing condition from reporting once per wait.
     private readonly HashSet<Func<bool>> _conditionsThrown = new(ReferenceEqualityComparer.Instance);
 
-    // The time that has passed in the ticks this scheduler has run.
     private double _time;
 
-    // The dt passed to the last call to Run.
     private float _dt;
 
+    // Set during Run, EndScopes and Stop, so that a call can't start while another is in progress.
     private bool _running;
 
+    // Set by Stop. Once stopped, Run throws, and every wait is cancelled.
     private bool _stopped;
 
-    /// <summary>
-    /// The scheduler's tick, as its tasks see it, with no scope: what it waits on ends only when the scheduler stops.
-    /// </summary>
+    /// <summary>The tick with no scope, whose waits end only when they are due or the scheduler stops.</summary>
     public ITick Tick => field ??= new ScopedTick(this, null);
 
-    /// <summary>Adds what waits for a task that has finished, to run when the scheduler next runs.</summary>
+    /// <summary>Queues the continuation of a task that finished, to run during the current call.</summary>
     internal void Add(Action continuation) => _queue.Enqueue(continuation);
 
     /// <summary>
-    /// Notes a task that has failed or been cancelled, to report at the end of the run if nothing has awaited it and it
-    /// failed, or a scope's ending cancelled it.
+    /// Records a task that failed or was cancelled, to report at the end of the current call if nothing has awaited it.
     /// </summary>
     internal void Settled(TickTask task) => _failures.Add((task, null));
 
     /// <summary>
-    /// A wait of <paramref name="seconds"/>, which is cancelled if <paramref name="condition"/> no longer holds when
-    /// it is made, or in a run before it is due.
+    /// Starts a wait of <paramref name="seconds"/> under <paramref name="condition"/>. The wait finishes when it is
+    /// due. It is cancelled if the condition doesn't hold when the wait is made, or when a later call to
+    /// <see cref="Run"/> or <see cref="EndScopes"/> finds that it doesn't hold, even if the wait is due. It is also
+    /// cancelled at once if the scheduler has stopped.
     /// </summary>
     internal TickTask Wait(float seconds, Func<bool>? condition)
     {
@@ -63,9 +70,9 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
         var task = new TickTask(this);
         if (_stopped)
         {
-            // Such as by a finally block that waits, as a stop unwinds it: it would never finish.
             task.Cancel(Stopped());
         }
+        // A wait made in a scope that has already ended is cancelled now, not queued, so its scope never runs it.
         else if (!Holds(condition))
         {
             task.Cancel(new ScopeEndedException());
@@ -77,23 +84,25 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
         return task;
     }
 
-    /// <summary>The length of the tick being run, or of the last one run.</summary>
+    /// <summary>
+    /// The length, in seconds, of the tick being run, or of the last tick run when no run is in progress.
+    /// </summary>
     internal float Dt => _dt;
 
-    /// <summary>The total length of the ticks the scheduler has run, counting the one being run.</summary>
+    /// <summary>The total time, in seconds, that has run, including the tick being run.</summary>
     internal double Time => _time;
 
     /// <summary>
-    /// Stops the scheduler for good, unwinding everything that waits on it: cancels every wait that hasn't finished,
-    /// then runs what waits for the tasks that have, and for those it cancelled, until nothing is left. Awaiting a
-    /// cancelled task throws an <see cref="OperationCanceledException"/>, so every method waiting on the scheduler
-    /// unwinds in this call, through its <c>using</c> and <c>finally</c> blocks, while what they clean up is still
-    /// there. A wait made after it has stopped is cancelled at once. It runs no more ticks.
-    /// <para>
-    /// A cleanup that fails, such as a <c>finally</c> block that throws, fails its method's task, and goes to the sink
-    /// once everything has unwound, if nothing awaits the task.
-    /// </para>
+    /// Stops the scheduler, cancelling every wait. The methods that await the waits unwind through their <c>using</c>
+    /// and <c>finally</c> blocks within this call, while what their cleanup needs still exists. Calling this again does
+    /// nothing.
     /// </summary>
+    /// <remarks>
+    /// After stopping, <see cref="Run"/> throws. A wait made after stopping, such as by a <c>finally</c> block that
+    /// waits, is cancelled at once. A cleanup that throws fails its method's task. That failure goes to the unhandled
+    /// sink, after everything has unwound, if nothing awaits the task.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">The scheduler is running.</exception>
     public void Stop()
     {
         if (_running)
@@ -112,6 +121,8 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
             {
                 task.Cancel(Stopped());
             }
+            // Cancelling queues the continuations of the cancelled tasks, which RunQueued runs next, so that their
+            // finally blocks run.
             _waits.Clear();
             RunQueued();
             ReportUnhandled();
@@ -126,11 +137,16 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
 
 
     /// <summary>
-    /// Runs one tick: cancels the waits whose scopes have ended and finishes those that are due, then runs what waits
-    /// for every task that has finished, until nothing is left, so that a chain of tasks that finish at once runs to its
-    /// end in one tick. Last, it gives the sink the failures that nothing has handled.
+    /// Runs a tick: advances time by <paramref name="dt"/> seconds, finishes the waits that come due, and resumes the
+    /// tasks that finished. Call this once for each tick, with the tick's length. Should be positive.
     /// </summary>
-    /// <param name="dt">The tick's length on the clock that waits count.</param>
+    /// <remarks>
+    /// A run settles every wait before any continuation runs. It cancels a wait whose scope has ended, even if the wait
+    /// is due, and finishes a wait that is due. Then it runs continuations until none are left, so the tasks resume in
+    /// the order their waits were made, and a chain of tasks that finish at once runs to its end in this run. It
+    /// reports unhandled failures and cut-short cancellations at the end of the call.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">The scheduler is running or has stopped.</exception>
     public void Run(float dt)
     {
         if (_running)
@@ -146,7 +162,8 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
         {
             _dt = dt;
             _time += dt;
-            // A wait is due in the tick that ends nearest it: the first that ends no more than half a tick before it.
+            // A wait due up to half a tick after this run's end finishes now, so a wait finishes in the tick that ends
+            // nearest its due time, and rounding never adds a tick.
             SettleWaits(dueBy: _time + dt / 2);
             RunQueued();
             ReportUnhandled();
@@ -158,11 +175,15 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
     }
 
     /// <summary>
-    /// Ends the scopes whose conditions no longer hold, between runs, without a tick passing: cancels their waits, then
-    /// runs what waits for them, as <see cref="Run"/> does, until nothing is left, and gives the sinks what that leaves
-    /// unhandled. No wait finishes. It is for an owner that has made a scope's condition false and must have what runs
-    /// in it unwind now, while what it cleans up is still there, such as an entity about to be removed.
+    /// Cancels the waits whose scope has ended, and resumes the tasks that they cancelled. Time does not advance, and
+    /// no wait finishes.
     /// </summary>
+    /// <remarks>
+    /// Call this after a scope's condition stops holding, so that the tasks in that scope unwind now, while what their
+    /// cleanup needs still exists, such as an entity about to be removed. It reports to the sinks at the end of the
+    /// call, as <see cref="Run"/> does.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">The scheduler is running.</exception>
     public void EndScopes()
     {
         if (_running)
@@ -186,39 +207,34 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
         }
     }
 
-    /// <summary>Runs what is queued, and what that queues, until nothing is left.</summary>
     private void RunQueued()
     {
         try
         {
             while (_queue.TryDequeue(out Action? continuation))
             {
-                // An async method's continuation doesn't throw: its builder fails its task with what the method throws.
                 continuation();
             }
         }
         catch
         {
-            // Only a bug in the tasks themselves gets here. We can't count on the state of what is queued, so we don't
-            // run it.
+            // A continuation throws only if the tasks have a bug, since the method builder turns a method's exception
+            // into a failed task. The queue can't be trusted then, so drop what is still queued, so that none resumes
+            // after the call that threw.
             _queue.Clear();
             throw;
         }
     }
 
-    /// <summary>
-    /// Gives the sinks what has failed with nothing to handle it, and what a scope has cut short with nothing to hear of
-    /// it, in the order they happened, and forgets them: the tasks that nothing has awaited, and the scopes' conditions
-    /// that have thrown. A task awaited later fails or cancels what awaits it, which may be reported in turn.
-    /// </summary>
     private void ReportUnhandled()
     {
-        // Copied, so that if the sink throws, nothing is reported twice.
+        // Copied and cleared first, so that if a sink throws, nothing is reported twice.
         List<(TickTask? Task, Exception? Exception)> failures = [.. _failures];
         _failures.Clear();
         _conditionsThrown.Clear();
         foreach ((TickTask? task, Exception? exception) in failures)
         {
+            // A failed condition has no task, so its exception is reported as it is.
             if ((task?.UnhandledFailure ?? exception) is Exception e)
             {
                 unhandled(e);
@@ -231,8 +247,8 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
     }
 
     /// <summary>
-    /// Whether a scope's condition holds. One that throws counts as not holding, so that its scope ends: its waits are
-    /// cancelled, which blames nothing. Its exception goes to the sink at the end of the run, once.
+    /// Whether <paramref name="condition"/> holds. A null condition always holds. A condition that throws does not
+    /// hold, and its exception is recorded for reporting.
     /// </summary>
     private bool Holds(Func<bool>? condition)
     {
@@ -244,10 +260,10 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
         {
             return condition();
         }
-        // Everything: the condition is the caller's code, and its failure goes to the sink, which is where it would
-        // go if its caller didn't handle it.
         catch (Exception e)
         {
+            // The condition is the caller's code. Its exception goes to the unhandled sink, as it would if the caller
+            // hadn't caught it, and each condition is reported once per call.
             if (_conditionsThrown.Add(condition))
             {
                 _failures.Add((null, e));
@@ -257,11 +273,13 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
     }
 
     /// <summary>
-    /// Settles the waits, in the order they were made: cancels those whose scopes have ended, and finishes those due by
-    /// <paramref name="dueBy"/>, if it is given. A wait whose scope has ended is cancelled even if it is due.
+    /// Settles the waits in the order they were made. A wait whose scope has ended is cancelled, even if it is due. A
+    /// wait due by <paramref name="dueBy"/> finishes, and a null <paramref name="dueBy"/> finishes none. The waits
+    /// still pending stay in the list.
     /// </summary>
     private void SettleWaits(double? dueBy)
     {
+        // Compact the list in place, keeping only the waits that are still pending.
         int kept = 0;
         for (int i = 0; i < _waits.Count; i++)
         {

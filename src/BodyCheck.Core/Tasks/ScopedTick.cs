@@ -1,9 +1,12 @@
 namespace BodyCheck.Core.Tasks;
 
 /// <summary>
-/// A <see cref="TickScheduler"/>'s tick, as its tasks see it, whose waits are cancelled once its scope ends: once
-/// <paramref name="condition"/> no longer holds, or never, if there is none.
+/// The tick for one scope. Its waits end early when <paramref name="condition"/> stops holding, so a task that waits
+/// on it stops when the thing it depends on is gone. A null condition never ends.
 /// </summary>
+/// <remarks>
+/// Create these only through <see cref="TickScheduler.Tick"/> and <see cref="ITick.Scoped"/>.
+/// </remarks>
 internal sealed class ScopedTick(TickScheduler scheduler, Func<bool>? condition) : ITick
 {
     /// <inheritdoc/>
@@ -14,7 +17,8 @@ internal sealed class ScopedTick(TickScheduler scheduler, Func<bool>? condition)
 
     /// <inheritdoc/>
     public ITick Scoped(Func<bool> inner) =>
-        // The outer condition first, so that it can guard the inner one, such as that an entity is still there.
+        // The outer condition is evaluated first, so it can guard the inner one, such as by checking that an entity
+        // still exists. The inner scope can't outlive this one.
         new ScopedTick(scheduler, condition is null ? inner : () => condition() && inner());
 
     /// <inheritdoc/>
@@ -43,6 +47,7 @@ internal sealed class ScopedTick(TickScheduler scheduler, Func<bool>? condition)
         {
             double time = Time;
             await body();
+            // A body that finishes without time passing would make this loop spin within one tick, so wait a tick.
             if (Time == time)
             {
                 await NextTick();
@@ -53,16 +58,17 @@ internal sealed class ScopedTick(TickScheduler scheduler, Func<bool>? condition)
     /// <inheritdoc/>
     public async TickTask UntilCompleted(Task task)
     {
+        // Polls the task once a tick, so this finishes in the first run after the task completes.
         await While(() => !task.IsCompleted);
-        // Not await: the method would resume off the tick. The task has completed, so this only throws its exception,
-        // if it has one, unwrapped, as await would.
+        // Awaiting would resume this method off the tick, so rethrow the completed task's exception directly, unwrapped
+        // as await would. A cancelled task throws a cancellation, which cancels this method's task.
         task.GetAwaiter().GetResult();
     }
 
     /// <inheritdoc/>
     public async TickTask All(IEnumerable<TickTask> tasks)
     {
-        // Enumerated first, so that every task has started before any is awaited.
+        // Materialize the sequence first, so that every task starts before any is awaited.
         List<TickTask> taskList = [.. tasks];
         foreach (var task in taskList)
         {

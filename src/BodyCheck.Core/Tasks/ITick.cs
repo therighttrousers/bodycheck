@@ -1,80 +1,108 @@
 namespace BodyCheck.Core.Tasks;
 
 /// <summary>
-/// A tick, as a task sees it: what to await to let ticks pass. Whatever starts a task gives it the tick it is to run
-/// on, so that what it waits on resumes when that tick's scheduler runs.
+/// The time that tasks wait on, counted in the ticks of a <see cref="TickScheduler"/>. Get one from
+/// <see cref="TickScheduler.Tick"/>, or from <see cref="Scoped"/> to make waits end when a condition stops holding.
 /// </summary>
+/// <remarks>
+/// Each run of the scheduler is one tick, and its length is the <c>dt</c> it receives. A task runs on the scheduler of
+/// the tick it is given, so pass the tick to whatever starts the task. The task's waits resume in that scheduler's
+/// runs.
+/// </remarks>
 public interface ITick
 {
     /// <summary>
-    /// A task that finishes when the scheduler next runs: in this tick's run if made before it, and in the next tick's
-    /// if made while the scheduler runs, such as by a task it resumed.
+    /// Waits for the scheduler's next run. Await it from a <see cref="TickTask"/> method.
     /// </summary>
+    /// <remarks>
+    /// A wait made before a run finishes in that run. A wait made during a run, such as by a task that run resumed,
+    /// finishes in the next run.
+    /// </remarks>
     TickTask NextTick();
 
     /// <summary>
-    /// A task that finishes once <paramref name="seconds"/> have passed on the scheduler's clock, which counts the time
-    /// of the ticks it runs, from the end of the last one: in the run whose tick ends nearest, so that rounding never
-    /// adds a tick, but never in the run it is made in. So waiting for no time finishes in the scheduler's next run,
-    /// which for a task it resumed is the next tick's, and a loop that waits can't spin within a tick.
+    /// Waits for <paramref name="seconds"/> of time, counted in the scheduler's ticks. Should not be negative.
     /// </summary>
+    /// <remarks>
+    /// A wait of at least half a tick finishes in the run whose tick ends nearest its due time, so up to half a tick
+    /// early or late. A wait never finishes in the run it is made in, so a shorter one, such as <c>Wait(0)</c>,
+    /// finishes in the next run, up to a whole tick late, and a loop that waits can't spin within one tick.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="seconds"/> is negative.</exception>
     TickTask Wait(float seconds);
 
     /// <summary>
-    /// A tick whose waits are cancelled once <paramref name="condition"/> no longer holds, as stopping the scheduler
-    /// cancels them, so that whatever awaits them unwinds through its <c>using</c> and <c>finally</c> blocks: a scope
-    /// for the tasks that wait on it, such as "while the entity is there" or "until the deadline". The condition is
-    /// checked when a wait is made, and in each of the scheduler's runs before the wait could finish, so a wait isn't
-    /// finished in the run in which its scope ends. A tick scoped from this one ends with either scope.
+    /// Returns a tick whose waits end early once <paramref name="condition"/> stops holding. The condition should be
+    /// cheap and free of side effects, because it is called often. Nested scopes hold only while all their conditions
+    /// hold.
     /// </summary>
-    /// <param name="condition">
-    /// What the scope lasts while. It is called often, so it must be cheap and have no side effects. One that throws
-    /// ends the scope, and its exception goes to the scheduler's sink for unhandled failures, once.
-    /// </param>
+    /// <remarks>
+    /// The condition is checked when a wait is made, in each run before that wait's due time is checked, and in
+    /// <see cref="TickScheduler.EndScopes"/>. A wait whose condition has stopped holding is cancelled, even if it is
+    /// due. A cancelled wait unwinds the task that awaits it through its <c>using</c> and <c>finally</c> blocks, which
+    /// is what ending early means to the caller. The outer condition is checked first, so it can guard the inner one,
+    /// such as by checking that an entity still exists before the inner condition reads it. If the condition throws,
+    /// its scope ends, and the unhandled sink receives the exception once in each scheduler call that checks the
+    /// condition.
+    /// </remarks>
     ITick Scoped(Func<bool> condition);
 
     /// <summary>
-    /// A task that loops while <paramref name="condition"/> holds, checking it once in each of the scheduler's runs, and
-    /// finishes in the first in which it doesn't, or at once if it doesn't hold now: "do this while that". It is the way
-    /// to wait for what changes in the world, or off the tick, such as the player's input to a menu.
+    /// Waits while <paramref name="condition"/> holds, checking it in each run of the scheduler. Use this to wait for
+    /// something that changes outside the scheduler's runs, such as the player's input to a menu.
     /// </summary>
-    /// <param name="condition">What the loop goes on while.</param>
+    /// <remarks>
+    /// Finishes at once, with no tick passing, if the condition doesn't hold when this is called.
+    /// </remarks>
     TickTask While(Func<bool> condition);
 
-    /// <inheritdoc cref="While(Func{bool})"/>
-    /// <param name="body">What the loop does each time the condition holds, before it waits for the next run.</param>
+    /// <summary>
+    /// Runs <paramref name="body"/> once a tick, for as long as <paramref name="condition"/> holds. Each iteration
+    /// waits one tick after the body runs.
+    /// </summary>
     TickTask While(Func<bool> condition, Action body);
 
-    /// <inheritdoc cref="While(Func{bool})"/>
-    /// <param name="body">
-    /// What the loop does each time the condition holds, before it waits for the next run. A body that returns a task
-    /// is awaited; if it lets no time pass, the loop then waits for the next run, so that it can't spin within a run.
-    /// </param>
+    /// <summary>
+    /// Runs <paramref name="body"/> for as long as <paramref name="condition"/> holds. If the body finishes without
+    /// time passing, the loop waits one tick before it runs the body again.
+    /// </summary>
     TickTask While(Func<bool> condition, Func<TickTask> body);
 
     /// <summary>
-    /// A task that finishes in the first of the scheduler's runs after <paramref name="task"/> has completed, by
-    /// finishing, failing or being cancelled, or at once if it has: the way to wait for a .NET <c>Task</c>, which can't
-    /// be awaited on the tick. It fails with the task's exception, if it has one, or is cancelled, if the task was. A
-    /// result, if the task has one, is then read from the task.
+    /// Waits until <paramref name="task"/> completes, checking it once in each run. If the task failed, this task fails
+    /// with its exception. If the task was cancelled, this task is cancelled. If the task has already completed when
+    /// this is called, the exception or cancellation throws to the caller instead, as <see cref="TickTask"/> explains.
     /// </summary>
+    /// <remarks>
+    /// Use this instead of awaiting the <see cref="Task"/>, because an async method that returns a
+    /// <see cref="TickTask"/> can't await a <see cref="Task"/>: the await would resume the method off the tick. This
+    /// returns no result. Read a <see cref="Task{TResult}"/>'s result from that task after awaiting this. This task
+    /// finishes in the first run after the task completes, or at once if the task has already completed.
+    /// </remarks>
     TickTask UntilCompleted(Task task);
 
     /// <summary>
-    /// A task that finishes when every one of <paramref name="tasks"/> has. It enumerates them at once, so that a
-    /// sequence that starts them as it goes, such as a <c>Select</c> of calls, starts every one before any is awaited.
-    /// If any of them fails or is cancelled, so does it, as the first in their order that did.
+    /// Waits for every task in <paramref name="tasks"/>, awaiting them in order. The whole sequence is enumerated
+    /// before any task is awaited, so every task starts first.
     /// </summary>
+    /// <remarks>
+    /// This task fails, or is cancelled, when it reaches the first task in that order that failed or was cancelled. If
+    /// that task, and every task before it, have already finished when this is called, the exception or cancellation
+    /// throws to the caller instead, as <see cref="TickTask"/> explains. A task that fails while an earlier task runs
+    /// doesn't end this task until the earlier task finishes. If nothing has awaited that task by the end of the run in
+    /// which it failed, the unhandled sink receives it.
+    /// </remarks>
     TickTask All(IEnumerable<TickTask> tasks);
 
     /// <summary>
-    /// The length of the tick being run, or of the last one run, on the clock that waits count.
+    /// The length, in seconds, of the tick the scheduler is running, or of the last tick it ran between runs. It is
+    /// zero before the first run.
     /// </summary>
     float Dt { get; }
 
     /// <summary>
-    /// The time on the clock that waits count: the total length of the ticks the scheduler has run, counting the one
-    /// being run, so that a script can set itself a deadline, such as <c>Time + 2</c>.
+    /// The total time, in seconds, that the scheduler has run, including the tick being run. Add to it to set a
+    /// deadline, such as <c>Time + 2</c>.
     /// </summary>
     double Time { get; }
 }
