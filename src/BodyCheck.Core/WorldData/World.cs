@@ -5,21 +5,26 @@ using Godot;
 namespace BodyCheck.Core.WorldData;
 
 /// <summary>
-/// A named world: rooms that don't overlap, with one player start among them. Its tiles are the union of its rooms', and
-/// everywhere outside a room is empty; so is its camera boundary. Its entities are its rooms', with ids unique in the world, and their routes may
-/// lead into any of its rooms. A world comes from an LDtk project, one room per level, or from one text room.
+/// A world of rooms that sit on one grid of tiles, with the entities of all its rooms. The constructor checks the whole
+/// world, so any world that exists is valid.
 /// </summary>
 public sealed class World
 {
     private readonly TileGrid _tiles;
     private readonly bool[,] _cameraBoundary;
 
-    /// <param name="rooms">
-    /// The rooms, each with its bottom left tile at or above and to the right of the world's origin. There must be at
-    /// least one, and exactly one player start among them. Every step of a route must name an entity in the world that
-    /// responds to its action, and no route may lead back to where it started.
-    /// </param>
-    /// <exception cref="ArgumentException">When the rooms can't make a world, saying why.</exception>
+    /// <summary>
+    /// Creates a world from rooms, each placed at its origin. Rooms must not overlap, and their origins must be 0 or
+    /// more.
+    /// </summary>
+    /// <param name="name">The world's <see cref="Name"/>.</param>
+    /// <param name="rooms">The rooms. There must be at least one.</param>
+    /// <exception cref="ArgumentException">
+    /// Thrown if the rooms are empty, overlap or have negative origins; an entity id is used twice; there isn't exactly
+    /// one player start; a step targets a missing entity or an action that entity doesn't respond to; a script's or
+    /// dialogue's <c>Entities</c> or a trigger's <c>MovesWith</c> names a missing entity or one with no body; or the
+    /// routes loop back on themselves.
+    /// </exception>
     public World(string name, IEnumerable<Room> rooms)
     {
         Name = name;
@@ -46,6 +51,7 @@ public sealed class World
             }
         }
 
+        // Rooms can leave gaps. A cell that no room covers stays empty, and is not a camera boundary.
         Size = new Vector2I(Rooms.Max(room => room.Bounds.End.X), Rooms.Max(room => room.Bounds.End.Y));
         _tiles = new TileGrid(Size.X, Size.Y);
         _cameraBoundary = new bool[Size.X, Size.Y];
@@ -64,12 +70,12 @@ public sealed class World
         var bodies = new List<EntityConfig>();
         var controls = new List<EntityConfig>();
         var byId = new Dictionary<string, EntityConfig>();
-        // Which room each configuration is in, by its id, to name in errors.
         var roomNames = new Dictionary<string, string>();
         foreach (Room room in Rooms)
         {
             foreach (EntityConfig config in room.EntityConfigs)
             {
+                // Entities are moved into world coordinates here, so the world's lookups all use one coordinate system.
                 EntityConfig moved = config.MovedBy(room.Origin);
                 if (!byId.TryAdd(moved.Id, moved))
                 {
@@ -78,6 +84,8 @@ public sealed class World
                         + $"{byId[moved.Id].Kind} in room '{roomNames[moved.Id]}'.", nameof(rooms));
                 }
                 roomNames[moved.Id] = room.Name;
+                // Sorted by whether the kind has a body. Entities keep the order of their rooms, so Bodies and Controls
+                // do too.
                 (moved.Kind.HasBody ? bodies : controls).Add(moved);
             }
         }
@@ -92,6 +100,7 @@ public sealed class World
         }
 
         string Named(EntityConfig config) => $"a {config.Kind} in room '{roomNames[config.Id]}'";
+        // Routes are checked after every entity is in ConfigsById, so a route can target an entity in any room.
         foreach (EntityConfig config in Controls)
         {
             foreach (Step step in StepsOf(config))
@@ -147,6 +156,7 @@ public sealed class World
             }
         }
 
+        // A cycle would make a request start itself again, without end, so the world refuses one.
         if (FindCycle() is EntityConfig start)
         {
             throw new ArgumentException(
@@ -154,7 +164,7 @@ public sealed class World
         }
     }
 
-    /// <summary>The ids of the entities a configuration is given, which must have bodies, if it is given any.</summary>
+    /// <summary>The ids of the bodies that a script or dialogue is given, or none for other entities.</summary>
     private static IReadOnlyList<string> EntitiesGiven(EntityConfig config) => config switch
     {
         EntityConfig.Script script => script.Entities,
@@ -162,7 +172,10 @@ public sealed class World
         _ => [],
     };
 
-    /// <summary>The steps a configuration runs, if it runs any.</summary>
+    /// <summary>
+    /// The steps that an entity can make. A trigger makes its step when it is set off; the others make theirs when
+    /// asked to run. None for other entities.
+    /// </summary>
     private static IReadOnlyList<Step> StepsOf(EntityConfig config) => config switch
     {
         EntityConfig.Trigger trigger => [trigger.Step],
@@ -173,12 +186,14 @@ public sealed class World
     };
 
     /// <summary>
-    /// A configuration whose routes lead back to it, or null if there is none. Every step's target must be in the world.
+    /// Returns an entity on a cycle of routes, or null if there is none. Every step's target must be in the world,
+    /// since this indexes <c>ConfigsById</c> directly, so call it after the routes are checked.
     /// </summary>
     private EntityConfig? FindCycle()
     {
-        // A depth-first search, which finds a cycle when it reaches a configuration it is still searching from.
+        // The entities on the route being followed. Reaching one of them again closes a cycle.
         var searching = new HashSet<string>();
+        // The entities that have been searched and lead to no cycle, so each is searched only once.
         var searched = new HashSet<string>();
 
         EntityConfig? Search(EntityConfig config)
@@ -206,17 +221,23 @@ public sealed class World
         return Controls.Select(Search).FirstOrDefault(found => found is not null);
     }
 
-    /// <summary>A world of one room, with the room's name.</summary>
+    /// <summary>Creates a world of a single room, placed at its origin. The world is named after the room.</summary>
     public World(Room room) : this(room.Name, [room]) { }
 
+    /// <summary>
+    /// The world's name. Error messages use it. The game finds worlds by it, and its state keeps the current world and
+    /// each world's respawn under it.
+    /// </summary>
     public string Name { get; }
 
+    /// <summary>The rooms, in the order they were given to the constructor.</summary>
     public IReadOnlyList<Room> Rooms { get; }
 
     /// <summary>
-    /// The rooms within <paramref name="distance"/> of <paramref name="point"/>, in the world's coordinates, in the
-    /// order of the rooms, each with its signed distance from the point: less than 0 inside the room, by how far the
-    /// point is from its nearest edge.
+    /// Returns the rooms whose areas lie within <paramref name="distance"/> tiles of <paramref name="point"/>, each
+    /// with its signed distance from the point. The point is in world coordinates, and the rooms come in the order of
+    /// <see cref="Rooms"/>. A negative distance means the point is inside the room, and its size is how far the point
+    /// is from the room's nearest edge. Pass <see cref="float.PositiveInfinity"/> to get every room.
     /// </summary>
     public IEnumerable<(Room Room, float Distance)> RoomsNear(Vector2 point, float distance) =>
         Rooms
@@ -225,31 +246,38 @@ public sealed class World
                 Distance: Boxes.SignedDistance(point, room.Origin + (Vector2)room.Size / 2, (Vector2)room.Size / 2)))
             .Where(near => near.Distance <= distance);
 
+    /// <summary>The world's size in tiles, from its bottom-left corner to its far corner.</summary>
     public Vector2I Size { get; }
+
+    /// <summary>
+    /// Returns the tile at <paramref name="x"/> and <paramref name="y"/>, in world tiles. Returns
+    /// <see cref="TileIndex.Empty"/> outside the world.
+    /// </summary>
     public TileIndex GetTileIndex(int x, int y) => _tiles.GetTileIndex(x, y);
 
     /// <summary>
-    /// Whether a room marks a tile for the camera to keep out of view. False outside the rooms, though the camera keeps
-    /// out of there too: that is the camera's to decide.
+    /// Returns whether the world tile at <paramref name="x"/> and <paramref name="y"/> is on a camera boundary, which
+    /// the camera keeps out of view. Returns false where no room covers the tile, including the gaps between rooms and
+    /// the area outside the world. What the camera does there isn't the world's to decide.
     /// </summary>
     public bool IsCameraBoundary(int x, int y) =>
         x >= 0 && y >= 0 && x < Size.X && y < Size.Y && _cameraBoundary[x, y];
 
     /// <summary>
-    /// The configurations of the entities with bodies, in the world's coordinates: each room's, in the order of the rooms
-    /// and then of the room's own, which is the order in which they are built and stepped.
+    /// The entities that have a body, such as robots and platforms, in world coordinates. They are in the order of the
+    /// rooms, then of each room's entities, which is the order they are built and stepped in.
     /// </summary>
     public IReadOnlyList<EntityConfig> Bodies { get; }
 
     /// <summary>
-    /// The configurations of the control entities, which have no body, in the world's coordinates and in the same order
-    /// as <see cref="Bodies"/>, so that whatever goes through them each tick does so in a known order.
+    /// The entities that have no body, such as triggers and the player's start, in world coordinates. They are in the
+    /// same order as <see cref="Bodies"/>, so whatever goes through them each tick does so in a known order.
     /// </summary>
     public IReadOnlyList<EntityConfig> Controls { get; }
 
-    /// <summary>Where the player starts in a new game, the one <see cref="EntityKind.PlayerStart"/> in <see cref="Controls"/>.</summary>
+    /// <summary>The player's start. The constructor requires exactly one.</summary>
     public EntityConfig.PlayerStart PlayerStart => Controls.OfType<EntityConfig.PlayerStart>().Single();
 
-    /// <summary>Every configuration, in <see cref="Bodies"/> and <see cref="Controls"/>, by its id.</summary>
+    /// <summary>Every entity in the world, by id, in world coordinates.</summary>
     public IReadOnlyDictionary<string, EntityConfig> ConfigsById { get; }
 }

@@ -1,16 +1,20 @@
 namespace BodyCheck.Core.WorldData;
 
 /// <summary>
-/// A tile's kind. The values are those of the LDtk project's <c>SolidGeometry</c> layer. Every kind but
-/// <see cref="Empty"/> is solid.
+/// The kinds of tile. Each value matches the IntGrid value that the level files use for it, so renumbering them breaks
+/// existing levels. Every kind except <see cref="Empty"/> is solid. For now the kinds differ only in how they look.
 /// </summary>
 public enum TileIndex
 {
-    /// <summary>No tile.</summary>
+    /// <summary>No tile. The cell is open space.</summary>
     Empty = 0,
-    /// <summary>The kind a text room's '#' is.</summary>
+    /// <summary>A solid tile, such as a wall or the floor. A <c>#</c> in a text room is ground.</summary>
     Ground = 1,
+    /// <summary>A solid tile drawn as grass.</summary>
     Grass = 2,
-    /// <summary>The number of kinds, <see cref="Empty"/> included. It must stay last.</summary>
+    /// <summary>
+    /// The number of tile kinds, counting <see cref="Empty"/>. It is not a tile itself. It must stay last: code loops
+    /// over the kinds below it, and the LDtk reader rejects values at or above it.
+    /// </summary>
     Count,
 }
