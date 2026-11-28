@@ -8,29 +8,57 @@ using Godot;
 namespace BodyCheck.Core.Levels;
 
 /// <summary>
-/// Reads the worlds of an LDtk project with LDtk's multi-worlds on, each into a world with one room per level, and
-/// checks everything it reads. A level may be any whole number of tiles in size, at any whole number of tiles from the
-/// others, as long as no two overlap. Everything outside a world's rooms is empty. A level has four layers:
-/// <c>SolidGeometry</c>, an IntGrid in which every value but 0 is a solid tile; <c>CameraBoundary</c>, an IntGrid in
-/// which 1 is a tile the camera keeps out of view and 0 one it doesn't; and <c>Entities</c> and <c>Control</c>,
-/// whose entities are read alike: the layers only help the editor show them. Each entity keeps its <c>iid</c>, and the
-/// place, size and colour of its box in LDtk, which must be whole tiles, and its <c>Name</c>, if it has one, which no
-/// other entity in the project has. Routes name their targets by <c>iid</c>.
+/// Reads the worlds in an LDtk project, so the game can load its levels. The project must have multi-worlds on.
 /// </summary>
+/// <remarks>
+/// <list type="bullet">
+/// <item><description>
+/// Levels may be at any whole number of tiles from each other, at depth 0, as long as no two overlap. Space outside
+/// every level is empty.
+/// </description></item>
+/// <item><description>
+/// Each level has exactly four layers: <see cref="LdtkLayerName.SolidGeometry"/>, an IntGrid whose values are tile
+/// kinds (<see cref="TileIndex"/>); <see cref="LdtkLayerName.CameraBoundary"/>, an IntGrid where 1 is a tile the camera
+/// keeps out of view and 0 is one it doesn't; and <see cref="LdtkLayerName.Entities"/> and
+/// <see cref="LdtkLayerName.Control"/>, whose entities are read alike. The split only helps the editor show them.
+/// </description></item>
+/// <item><description>
+/// Each entity keeps its iid as its id. Its box gives its place, size and colour, and must be a whole number of tiles.
+/// </description></item>
+/// <item><description>An entity may have a <c>Name</c>, which no other entity in the project has.</description></item>
+/// <item><description>Routes name their targets by iid.</description></item>
+/// </list>
+/// </remarks>
 public static class LdtkReader
 {
-    /// <summary>The LDtk versions whose JSON this reads: 1.5 and its patches.</summary>
+    /// <summary>
+    /// The prefix of the LDtk format versions the reader reads: 1.5 and its patch versions, such as 1.5.3. The reader
+    /// rejects other versions, since they may rename or move the fields and names it matches.
+    /// </summary>
     private const string JsonVersionPrefix = "1.5.";
 
     /// <summary>
-    /// Reads each world of the project at <paramref name="projectPath"/>, in order, into a world named after it, with a
-    /// room for each level, named after the level. A world's levels are moved together so that the leftmost edge of any
-    /// of them is at the origin's x, and the lowest edge at its y.
+    /// Reads each world in an LDtk project. Each becomes a <see cref="World"/> named after the LDtk world, with a room
+    /// for each level, named after the level. Each world's rooms are placed so that its leftmost edge is at x 0 and its
+    /// bottom edge is at y 0, in tiles with y up.
     /// </summary>
-    /// <param name="readFile">
-    /// Reads a file's text, given its path. A level's file is found from its path relative to the project's directory.
+    /// <param name="projectPath">
+    /// The project's path. It prefixes error messages, and level files are found relative to its folder.
     /// </param>
-    /// <exception cref="InvalidDataException">When a file isn't what this reads, naming the file and what is wrong.</exception>
+    /// <param name="readFile">
+    /// Returns the text of the file at a path. The reader calls it for the project and for each level file. The game
+    /// passes one that reads through Godot's <c>FileAccess</c>, so that <c>res://</c> paths work. Tests pass one that
+    /// reads files in memory, or with <c>System.IO.File.ReadAllText</c>.
+    /// </param>
+    /// <returns>The worlds, in the order the project lists them.</returns>
+    /// <remarks>
+    /// A named entity's name must be unique across all the project's worlds, not only its own. Dialogue finds entities
+    /// by name, and dialogue files belong to the game, not to any one world. So each name must find one entity across
+    /// all worlds.
+    /// </remarks>
+    /// <exception cref="System.IO.InvalidDataException">
+    /// The project or one of its levels breaks a rule. The message starts with the path of the file that does.
+    /// </exception>
     public static IReadOnlyList<World> ReadWorlds(string projectPath, Func<string, string> readFile)
     {
         LdtkProject project = Parse(projectPath, readFile(projectPath), LdtkJsonContext.Default.LdtkProject);
@@ -43,16 +71,23 @@ public static class LdtkReader
             throw Invalid(projectPath, "The project doesn't have multi-worlds on.");
         }
 
+        // Level files are named relative to the project's folder, so keep everything up to the last separator.
         string directory = projectPath[..(projectPath.LastIndexOfAny(['/', '\\']) + 1)];
         IReadOnlyList<World> worlds =
             [.. project.Worlds.Select(world => ReadWorld(projectPath, directory, world, readFile))];
+        // Names must be unique across worlds, so they're checked once every world is read.
         CheckNamesAreUnique(projectPath, worlds);
         return worlds;
     }
 
+    /// <summary>
+    /// Reads one world. Places its rooms, in tiles with y up, so that the world's left edge is at x 0 and its bottom
+    /// edge is at y 0.
+    /// </summary>
     private static World ReadWorld(string projectPath, string directory, LdtkWorld world, Func<string, string> readFile)
     {
         string where = $"In world '{world.Identifier}',";
+        // Rooms are placed on the tile grid, so each level must be a whole number of tiles and start on it.
         foreach (LdtkLevel level in world.Levels)
         {
             if (level.PxWid <= 0
@@ -67,17 +102,18 @@ public static class LdtkReader
                     + $"{Constants.TilePixels}-pixel tiles in size and from the origin, at depth 0.");
             }
         }
-        // LDtk's y is down, from the top of the world, and the world's is up, from the bottom. A world with no levels
-        // is left for World to reject.
+        // DefaultIfEmpty stops Min and Max from throwing for a world with no levels. World rejects such a world.
         int left = world.Levels.Select(level => level.WorldX).DefaultIfEmpty().Min();
         int bottom = world.Levels.Select(level => level.WorldY + level.PxHei).DefaultIfEmpty().Max();
 
         var rooms = new List<Room>();
         foreach (LdtkLevel level in world.Levels)
         {
+            // LDtk's y runs down and the game's runs up, so the origin counts up from the bottom edge.
             var origin = new Vector2I(
                 (level.WorldX - left) / Constants.TilePixels,
                 (bottom - level.WorldY - level.PxHei) / Constants.TilePixels);
+            // A level in its own file has its layers in that file, so the layers are read from there.
             if (level.ExternalRelPath is null)
             {
                 rooms.Add(ReadLevel(projectPath, level, origin));
@@ -90,6 +126,7 @@ public static class LdtkReader
             }
         }
 
+        // World checks rules across its rooms, such as overlap, and throws ArgumentException for them.
         try
         {
             return new World(world.Identifier, rooms);
@@ -100,7 +137,12 @@ public static class LdtkReader
         }
     }
 
-    /// <summary>Reads a level into a room, named after the level, with its bottom left tile at <paramref name="origin"/>.</summary>
+    /// <summary>
+    /// Reads one level as a room named after the level, with <paramref name="origin"/> as its bottom-left tile. The
+    /// level must have exactly one layer for each name the reader needs, of the type that name requires, and each layer
+    /// must cover the level exactly. The tiles come from the <see cref="LdtkLayerName.SolidGeometry"/> layer, and the
+    /// camera boundary from the <see cref="LdtkLayerName.CameraBoundary"/> layer.
+    /// </summary>
     private static Room ReadLevel(string path, LdtkLevel level, Vector2I origin)
     {
         LdtkLayerInstance[] layers = level.LayerInstances
@@ -120,6 +162,7 @@ public static class LdtkReader
             }
         }
 
+        // Finds the layer with this name, which must be the only one with it and must have this type.
         LdtkLayerInstance Layer(LdtkLayerName name, LdtkLayerType type)
         {
             LdtkLayerInstance[] named = [.. layers.Where(layer => layer.Identifier == name)];
@@ -143,12 +186,14 @@ public static class LdtkReader
                     + $"values for {width * height} cells.");
             }
         }
+        // LDtk's rows run down from the top, but the tile grid's y runs up, so each row is flipped.
         var tiles = new TileGrid(width, height);
         for (int row = 0; row < height; row++)
         {
             for (int x = 0; x < width; x++)
             {
                 var i = row * width + x;
+                // IntGrid values are tile indices, so a value outside the enum's range is an error.
                 var index = (TileIndex)solid.IntGridCsv[i];
                 if (index < TileIndex.Empty || index >= TileIndex.Count)
                 {
@@ -159,6 +204,7 @@ public static class LdtkReader
             }
         }
 
+        // Flipped, as the tiles are.
         var cameraBoundary = new bool[width, height];
         for (int row = 0; row < height; row++)
         {
@@ -175,11 +221,13 @@ public static class LdtkReader
             }
         }
 
+        // The Control layer's entities become entity configs alongside the Entities layer's.
         EntityConfig[] entityConfigs =
         [
             .. entities.EntityInstances.Concat(control.EntityInstances)
                 .Select(entity => ReadEntity(path, level, entity, height))
         ];
+        // Room checks entities and doors, and throws ArgumentException for a bad one.
         try
         {
             return new Room(
@@ -193,8 +241,11 @@ public static class LdtkReader
         }
     }
 
-    /// <summary>Reads an entity into its configuration, in the room's coordinates.</summary>
-    /// <param name="height">The level's height, in tiles.</param>
+    /// <summary>
+    /// Reads one entity as the config for its kind, in the room's coordinates: tiles, with y up. Its box must be a
+    /// whole number of tiles, aligned to the level's tile grid.
+    /// </summary>
+    /// <param name="height">The level's height in tiles.</param>
     private static EntityConfig ReadEntity(string path, LdtkLevel level, LdtkEntityInstance entity, int height)
     {
         var fields = new Fields(path, level, entity);
@@ -203,7 +254,8 @@ public static class LdtkReader
             throw fields.Invalid("has a position or a pivot that isn't two numbers.");
         }
 
-        // LDtk's y is down, from the top of the level, and the room's is up, from the bottom.
+        // Px is the pivot, so the left and bottom edges are measured from it. LDtk's y runs down, so the bottom edge is
+        // below the pivot by the part of the box under it.
         int leftPx = entity.Px[0] - (int)(entity.Pivot[0] * entity.Width);
         int bottomPx = entity.Px[1] + (int)((1 - entity.Pivot[1]) * entity.Height);
         if (leftPx % Constants.TilePixels != 0
@@ -214,6 +266,7 @@ public static class LdtkReader
             throw fields.Invalid($"has a box that isn't a whole number of {Constants.TilePixels}-pixel tiles in size "
                 + "and from the level's corner.");
         }
+        // The tile grid's y runs up, so the bottom edge's row is flipped to find the origin.
         var origin = new Vector2I(leftPx / Constants.TilePixels, height - bottomPx / Constants.TilePixels);
         var size = new Vector2I(entity.Width, entity.Height) / Constants.TilePixels;
         var color = new Color(entity.SmartColor);
@@ -327,13 +380,11 @@ public static class LdtkReader
                 Entities = fields.References("Entities"),
             },
         };
+        // Any kind may have a name, so it's set here rather than in each kind.
         return config with { Name = name };
     }
 
-    /// <summary>
-    /// Checks that no two entities in <paramref name="worlds"/> have the same name, so that a name finds an entity in
-    /// any of them, as the game's dialogue, which isn't any one world's, does.
-    /// </summary>
+    /// <summary>Checks that each name is used by one entity in the project, across all its worlds.</summary>
     private static void CheckNamesAreUnique(string projectPath, IReadOnlyList<World> worlds)
     {
         var named = new Dictionary<string, (string World, EntityConfig Config)>();
@@ -351,7 +402,9 @@ public static class LdtkReader
         }
     }
 
-    /// <summary>Reads the level's field named <paramref name="field"/>, which must have a value, of the given type.</summary>
+    /// <summary>
+    /// Reads a field of the level itself, such as its environment. The level must have the field, with a value.
+    /// </summary>
     private static T ReadLevelField<T>(string path, LdtkLevel level, string field, JsonTypeInfo<T> type)
     {
         LdtkFieldInstance instance = level.FieldInstances.FirstOrDefault(instance => instance.Identifier == field)
@@ -367,21 +420,23 @@ public static class LdtkReader
         }
     }
 
-    /// <summary>Reads an entity's fields, each by its name and as its type, and makes errors that name the entity.</summary>
+    /// <summary>
+    /// Reads the fields of one entity. Each error names the level and the entity's kind, such as a <c>Trigger</c>.
+    /// </summary>
     private sealed class Fields(string path, LdtkLevel level, LdtkEntityInstance entity)
     {
-        /// <summary>An error about the entity, given the end of a sentence about it.</summary>
+        /// <summary>Makes the error for a problem with this entity.</summary>
+        /// <param name="problem">
+        /// The end of the sentence, after the level and the entity's kind, such as <c>has no value for X.</c>
+        /// </param>
         public InvalidDataException Invalid(string problem, Exception? inner = null) =>
             LdtkReader.Invalid(path, $"In level '{level.Identifier}', a {entity.Identifier} {problem}", inner);
 
-        /// <summary>Reads the field named <paramref name="field"/>, which must have a value, of the given type.</summary>
+        /// <summary>Reads a field's value, which must be present and not null.</summary>
         public T Read<T>(string field, JsonTypeInfo<T> type) =>
             ReadOrNull(field, type) ?? throw Invalid($"has no value for {field}.");
 
-        /// <summary>
-        /// Reads the field named <paramref name="field"/>, which the entity must have, of the given type, or null if it
-        /// has no value.
-        /// </summary>
+        /// <summary>Reads a field's value, which may be null. The field itself must be present.</summary>
         public T? ReadOrNull<T>(string field, JsonTypeInfo<T> type)
         {
             LdtkFieldInstance instance = entity.FieldInstances.FirstOrDefault(instance => instance.Identifier == field)
@@ -397,12 +452,13 @@ public static class LdtkReader
         }
 
         /// <summary>
-        /// Reads the entity's <c>Name</c>, or null if it has none. Every kind may have one, so, unlike every other field,
-        /// an entity may leave it out, as one of a kind whose definition hasn't been given it does, and a test's. A name
-        /// mustn't be blank, or start or end with white space.
+        /// Reads the entity's <c>Name</c> field, or returns null if it has none. A name can't be blank or start or end
+        /// with white space. Unlike other fields, <c>Name</c> may be missing, because any kind may have one. An entity
+        /// whose kind's definition lacks the field, or a test's entity, has none.
         /// </summary>
         public string? Name()
         {
+            // An entity without a Name field has no name. ReadOrNull would reject the missing field.
             if (!entity.FieldInstances.Any(instance => instance.Identifier == "Name"))
             {
                 return null;
@@ -415,23 +471,29 @@ public static class LdtkReader
             return name;
         }
 
-        /// <summary>Reads a Point field as its cell, in the room's coordinates.</summary>
-        /// <param name="height">The level's height, in tiles.</param>
+        /// <summary>
+        /// Reads a grid cell as a tile position in a level that is <paramref name="height"/> tiles high. The cell's row
+        /// counts from the top, so it is flipped.
+        /// </summary>
         public Vector2I Point(string field, int height)
         {
             LdtkPoint point = Read(field, LdtkJsonContext.Default.LdtkPoint);
-            // LDtk's y is down, from the top of the level, and the room's is up, from the bottom.
             return new Vector2I(point.Cx, height - 1 - point.Cy);
         }
 
-        /// <summary>Reads an array of entity references as the entities' ids, each of which must have a value.</summary>
+        /// <summary>
+        /// Reads a list of references, and returns the iid of each entity they name. No element may be null.
+        /// </summary>
         public IReadOnlyList<string> References(string field) =>
         [
             .. Read(field, LdtkJsonContext.Default.LdtkEntityRefArray)
                 .Select(reference => reference?.EntityIid ?? throw Invalid($"has an element of {field} with no value."))
         ];
 
-        /// <summary>Reads the arrays <c>Targets</c> and <c>Actions</c>, which must be the same length, as steps.</summary>
+        /// <summary>
+        /// Reads the <c>Targets</c> and <c>Actions</c> fields as steps. The lists must be the same length, since the
+        /// pair at each index is one step.
+        /// </summary>
         public IReadOnlyList<Step> Steps()
         {
             LdtkEntityRef?[] targets = Read("Targets", LdtkJsonContext.Default.LdtkEntityRefArray);
@@ -448,6 +510,9 @@ public static class LdtkReader
         }
     }
 
+    /// <summary>
+    /// Parses a file's JSON as <typeparamref name="T"/>. Errors name the file at <paramref name="path"/>.
+    /// </summary>
     private static T Parse<T>(string path, string json, JsonTypeInfo<T> type)
     {
         try
@@ -460,6 +525,9 @@ public static class LdtkReader
         }
     }
 
+    /// <summary>
+    /// Makes the error for a broken rule in the file at <paramref name="path"/>. The message starts with the path.
+    /// </summary>
     private static InvalidDataException Invalid(string path, string message, Exception? inner = null) =>
         new($"{path}: {message}", inner);
 }
