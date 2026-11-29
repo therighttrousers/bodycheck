@@ -5,16 +5,19 @@ using Godot;
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
-/// How a <see cref="JumpAction"/> is tuned. Each value is a function that reads it from the features in effect when it
-/// is used, so that a change to them takes effect at once. See the player's, in <see cref="Features"/>, for what each
-/// means.
+/// How a <see cref="JumpAction"/> is tuned. Supply functions that read the current features. Each is called whenever
+/// its value is used, so a change takes effect at once.
 /// </summary>
 public sealed record JumpTuning
 {
+    /// <summary>The speed that a jump gives the body, relative to the ground. Should be positive.</summary>
     public required Func<float> Speed { get; init; }
+    /// <summary>How long, in game seconds, the thrust lasts while the jump is held.</summary>
     public required Func<float> ThrustTime { get; init; }
+    /// <summary>The extra upward force while thrusting, as a fraction of the body's weight.</summary>
     public required Func<float> ThrustFrac { get; init; }
 
+    /// <summary>The tuning for a player's jump, read from the player's features.</summary>
     public static JumpTuning Player { get; } = new()
     {
         Speed = () => Features.Current.PlayerJumpSpeed,
@@ -24,34 +27,34 @@ public sealed record JumpTuning
 }
 
 /// <summary>
-/// Jumping: an impulse off what the entity stands on, then thrust for as long as jump is held, up to the thrust time.
-/// When to jump is the controller's to say, such as after the player's coyote time or a buffered press.
+/// Makes a walking body jump, and thrusts it upward while the jump is held. The controller decides when to jump, such
+/// as after the player's coyote time or a buffered press. The action doesn't check that the body is on the ground.
+/// A controller passes the intent, so a script can drive the action too. Call <see cref="Apply"/> once per step, and
+/// <see cref="Interrupt"/> to end a jump early.
 /// </summary>
-/// <param name="entity">The walker that jumps.</param>
-/// <param name="tuning">How the action is tuned.</param>
 public sealed class JumpAction(WalkerEntity entity, JumpTuning tuning)
 {
-    // How the entity's ground moved on its last tick on it, which a jump's speed is relative to.
     private Vector3 _lastGroundVelocity = Vector3.Zero;
 
-    // In game time: how much longer the jump's thrust may last, after this tick.
     private float _thrustTimeLeft;
 
     /// <summary>
-    /// Whether the jump's thrust time has yet to run out, from the tick of the jump until the time is up or something ends
-    /// it, whether or not jump is held. A jump can't begin until it has.
+    /// Whether a jump's thrust is still running. It stays true from the tick of the jump until the thrust time runs
+    /// out, the body starts to fall while the jump is held, or <see cref="Interrupt"/> is called, whether or not the
+    /// jump is held. Use this to avoid starting a new jump during a thrust.
     /// </summary>
     public bool Thrusting => _thrustTimeLeft > 0;
 
-    /// <param name="jumps">Whether the entity jumps on this tick.</param>
-    /// <param name="held">Whether jump is held, which keeps up the thrust.</param>
-    /// <param name="gameDt">The tick's length in game time.</param>
-    /// <returns>
-    /// The change in the entity's velocity from the jump's impulse or thrust, which shows only after the engine's step.
-    /// What the entity carries is pushed up with it, so it shares the change.
-    /// </returns>
+    /// <summary>
+    /// Applies a jump if <paramref name="jumps"/> is true, and the thrust while <paramref name="held"/> is true and a
+    /// thrust is running. Returns the change in the body's velocity that this step's jump or thrust causes. The change
+    /// doesn't show in the body's velocity until after the engine's step, so callers add it to a prediction. What the
+    /// body carries is pushed up with it, and shares the change.
+    /// </summary>
     public Vector3 Apply(bool jumps, bool held, float gameDt)
     {
+        // Remember the ground's velocity on the last tick on it. The body may jump after leaving the ground, in coyote
+        // time, and whatever it gained or lost against the ground since is undone.
         if (entity.OnGround)
         {
             _lastGroundVelocity = entity.GroundVelocity;
@@ -61,7 +64,7 @@ public sealed class JumpAction(WalkerEntity entity, JumpTuning tuning)
         return deltaV;
     }
 
-    /// <summary>Ends the jump's thrust, as when something else takes over the entity, such as a phase.</summary>
+    /// <summary>Ends any thrust now. Call this when something cancels the jump, such as a phase.</summary>
     public void Interrupt()
     {
         _thrustTimeLeft = 0;
@@ -71,26 +74,27 @@ public sealed class JumpAction(WalkerEntity entity, JumpTuning tuning)
     {
         if (jumps)
         {
-            // The jump speed is relative to the ground, as it moved on the last tick on it: whatever the entity
-            // gained or lost against it since, from falling in coyote ticks or being pushed off it, is undone.
+            // Measure the speed relative to the ground as it was on the last tick on it, so that a jump from a moving
+            // platform, or in coyote time, adds the same speed.
             var relativeVelocityY = entity.LinearVelocity.Y - _lastGroundVelocity.Y;
             var impulse = new Vector3(0, entity.Mass * (tuning.Speed() - relativeVelocityY), 0);
             entity.ApplyCentralImpulse(impulse);
+            // The support receives the opposite impulse, so the jump's momentum comes from the support.
             entity.Support?.ApplyCentralImpulse(-impulse);
             _thrustTimeLeft = tuning.ThrustTime() + gameDt; // + gameDt to include this tick
 
             entity.RaiseCue(EntityCue.Jumped);
 
-            // Thrust starts on the next tick.
             return impulse / entity.LoadedMass;
         }
 
+        // The thrust starts on the tick after the jump, since the jump returns before applying any thrust.
         if (!held)
         {
             return Vector3.Zero;
         }
 
-        // If stopped rising (e.g. hit a ceiling), cancel thrust.
+        // Cancel the thrust when the body stops rising, for example because it hit a ceiling.
         if (entity.LinearVelocity.Y <= 0)
         {
             _thrustTimeLeft = 0;
@@ -98,8 +102,8 @@ public sealed class JumpAction(WalkerEntity entity, JumpTuning tuning)
 
         if (_thrustTimeLeft > 0)
         {
-            // The last tick of thrust gets only the part of it that the thrust time covers, so that the thrust adds the
-            // same speed whatever the ticks' length in game time.
+            // The last tick gets only the part of the force that the remaining thrust time covers, so the thrust adds
+            // the same speed whatever the tick lengths in game time.
             float share = Math.Min(1, _thrustTimeLeft / gameDt);
             var force = new Vector3(0, share * tuning.ThrustFrac() * entity.Weight, 0);
             entity.ApplyCentralForce(force);

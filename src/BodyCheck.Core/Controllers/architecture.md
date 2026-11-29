@@ -8,50 +8,90 @@ Relevant decision records:
 - [049: Doors and their stops](../../../docs/decision-records/049-doors-and-stops.md)
 - [050: The cutscene mode](../../../docs/decision-records/050-cutscene-mode.md)
 - [051: The scripted run at the spawn](../../../docs/decision-records/051-scripted-run-at-the-spawn.md)
+- [056: Scripts for entities](../../../docs/decision-records/056-scripts-for-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 
 ## What it is
 
-What decides an entity's actions each tick: the player's input turned into movement, and the behaviour of each NPC. A controller acts on a body only through what the body offers, and sees the rest of the world through the `IWorldView` it is given in `Ready`: the player's controller reads the game's mode and its block there, and a robot's its target, the player. The player's controller is given the user's input directly, as a function, `UserInputSource`, that it reads when it needs it; with none, the player stands idle.
+This directory holds the code that chooses what each entity does on each tick. That covers turning the player's input into movement, and how each NPC behaves.
+
+A controller can only affect a body through the things the body offers. A controller learns about everything else in the world from an `IWorldView`, which it receives in `Ready`.
+
+The player's controller receives the user's input directly, not through the `IWorldView`. That input arrives as a function, `UserInputSource`. The controller calls the function whenever it needs the input. If there is no `UserInputSource`, the player stands idle.
 
 ## What it is not for
 
-New capabilities of a body, such as a motor: those belong to the entity. Reading the keyboard or a gamepad: a controller is given its input. Choosing which controller an entity gets, or where its entity is in a room.
+- Giving a body a new capability, such as a motor. New body capabilities belong to the entity.
+- Reading a keyboard or gamepad. A controller is handed its input.
+- Deciding which controller an entity gets.
 
 ## Controllers
 
-The player's, the robots', the platforms' and the doors' controllers. Each is built with its entity, as the kind of body it needs.
+There are controllers for the player, for robots, for platforms and for doors. Each controller is constructed with its entity.
 
 ## Actions
 
-What a controller makes its entity do, which another controller could make its own do, is an action: an object built with its entity and whatever fixed things it works with, which keeps its own state, and which the controller calls on each tick it applies. Phasing, running, jumping, spawning, corner correction and the laser have this shape.
+An action is something a controller makes its entity do, which a different controller could also make its own entity do. An action is an object. It is constructed with its entity and any fixed things it works with, and it contains its own state. Its controller calls it on each tick where the action applies. Phasing, running, jumping, spawning, corner correction and the laser are all actions of this form.
 
-- An action takes intent, such as whether phase is held and the direction, never the player's input, and returns an outcome, an enum, such as whether a phase was made or cancelled.
-- How actions interact is each controller's: which takes precedence on a tick, and what one's outcome does to another, through a verb the other offers rather than its timers. A phase ends a jump with `JumpAction.Interrupt`.
-- An action is built with its tuning, a record of functions with no arguments, each of which reads a feature from `Features.Current` when called, so that each controller tunes it with its own features: the player's phasing is tuned by `PhaseTuning.Player` (`035 §3.1`). A robot's running is tuned to have no drive in the air, where the player's has its own forces, which it also uses for a moment after leaving the ground.
-- A behaviour, such as a robot's `PatrolBehaviour`, is shaped the same way, but decides intent for the controller rather than acting: it only reads its entity (`035 §10.1`, `§10.3`).
-- The player's coyote time, buffered press and buffered direction for phasing stay in its controller: they are leniency for its fingers, and coyote time also says when it runs with its forces for the ground. An action is given what the controller means, such as the direction to phase in, which may be one let go of just now (`050 §1.5`).
-- The player's controller acts on its `Input`: the user's while playing, and in a cutscene a script's. Everything that reads the player's input reads that, so that a script's input drives what the user's would, and none reads the user's around it. Reading it has no side effects, so the camera can read it too.
-- It keeps which buttons are newly pressed for each source of input apart, the user's and a script's, and samples both on every tick it applies, whatever the mode, so that each one's presses are of its own input. A button the user holds through a cutscene is then no new press when it ends, so the jump that ends a dialogue doesn't jump, and a script's first press counts, with nothing done at the cutscene's edges (`050 §4.3`).
-- It also says whether interact was just pressed on the tick, `InteractJustPressed`, which the world reads to set off triggers, so that interact's presses follow the same rules as every other button's.
-- In a cutscene, the player's controller acts on its `ScriptedInput`, which a script sets, and which is none unless one does, so that the player otherwise comes to rest (`050 §1.2`, `051 §3.3`). At the cutscene's edges, in `GameModeChanged`: entering one, it starts its leniency afresh, so that nothing pressed before the cutscene acts during it; leaving one, the scripted input goes back to none, so that a script can't leave the player running. Only at the edges, so that a script that runs and jumps the player keeps its own (`050 §1.5`). Actions don't know the game's mode, so that scripts can drive them in cutscenes.
+An action receives intent rather than direct input, such as whether phase is held and which direction. The intent may differ from the input at that moment, such as a phase direction released a moment ago (`050 §1.5`). Actions should have no knowledge of the game's mode, to allow scripts drive actions in cutscenes.
+
+Actions return values that allow controllers to correctly respond to them and combine them:
+- `PhaseAction` returns a `PhaseOutcome` enum, which says things such as whether a phase was made or cancelled.
+- `RunAction` returns a velocity change and whether the body slips.
+- `JumpAction` returns a velocity change.
+- `LaserAction` returns a `Laser`.
+- `SpawnAction` and `CornerCorrectionAction` return nothing.
+
+Each controller decides how its actions interact. That includes which action wins on a given tick, and how one action's outcome affects another. The controller affects the other action by calling a verb that action offers, not by touching its timers. For example, a phase ends a jump by way of `JumpAction.Interrupt`.
+
+An action is constructed with its tuning. A tuning is a record of functions that take no arguments. When applicable, each tuning function should read a feature from `Features.Current`. (Counterexamples: `AirDriveForce` and `AirBrakeForce` in `RunTuning.Robot` return 0 because robots don't currently have air control.) This lets each controller tune an action with its own features. For example, `PhaseTuning.Player` tunes the player's phasing (`035 §3.1`).
+
+A behaviour has the same form as an action, but decides *intent* instead of *action* (`035 §10.1`, `§10.3`).
+
+### Input and cutscenes
+
+The player's controller acts on its `Input`. While playing, `Input` is the user's input. In a cutscene, `Input` is a script's input. Anything that reads the player's input reads `Input`, so a script's input drives everything the user's input would drive. Nothing bypasses `Input` to read the user's input. Reading `Input` has no side effects, which makes it safe for the camera to read it too.
+
+The controller tracks newly pressed buttons separately for the user's input and the script's input. It samples both sources on every tick it applies, in any game mode. Each source's presses are judged against its own input. So a button the user keeps held through a cutscene doesn't count as a new press when the cutscene ends. For example, the jump press that ends a dialogue doesn't make the player jump. A script's first press does count. Nothing has to be done at the start or end of a cutscene to get this (`050 §4.3`).
+
+The controller also reports whether interact was just pressed on this tick, as `InteractJustPressed`. The world reads `InteractJustPressed` to set off triggers, so presses of interact obey the same rules as presses of other buttons.
+
+During a cutscene, the player's controller acts on its `ScriptedInput`. A script sets `ScriptedInput`. It is empty unless a script sets it, so the player comes to rest in a cutscene if no script moves it (`050 §1.2`, `051 §3.3`).
+
+The controller handles the start and end of a cutscene in `GameModeChanged`. On entering a cutscene, it resets its leniency. This stops anything pressed before the cutscene from acting during it. On leaving a cutscene, it resets the scripted input to none. This stops a script from leaving the player running. These resets happen only at the start and end, so a script that runs and jumps the player keeps its own leniency during the cutscene (`050 §1.5`).
+
+The player's leniency stays in the player's controller: coyote time, the buffered press, and the buffered direction for phasing. These stay there because they are leniency for player input, and because coyote time also decides when the player runs with its ground forces.
 
 ## Responding to a route's actions
 
-A controller can respond to the actions a route asks of its entity, such as a door's `Close`, in one of two ways, each a way of running something that takes several ticks. Which to use depends on who changes the entity's state over time (`046 §1.8`).
+A route can ask actions of an entity, such as a door's `Close`. A controller has two possible ways to respond to them. Both run something that lasts several ticks. The choice between them depends on what changes the entity's state over time (`046 §1.8`).
 
-- **A controller whose `Apply` drives its entity records the action and returns at once,** as the player's, the robots' and the platforms' would. `Apply` acts on it at its next step, in order with everything else it does, so all of the entity's state stays in the controller and its actions, where the interactions between them can be seen. It is also the only way for something that runs on paused ticks, since the world doesn't resume async actions then. Letting what ran the action wait for it to end is harder, and not obvious.
-- **A controller with nothing to do between actions may respond with an `async` method** that holds the whole action, given the `ITick` to wait on, which it scopes to its entity being live, so that the action ends if the entity is removed (`056 §3.4`): a door's `Close` unfreezes the door, thrusts it down until it stops, against its stop or whatever it meets, and freezes it (`049 §2`). A door that has been asked to open or close since the game started moves straight to the stop of its last action when its world is built, by `MoveAndCollide`, so that something in the way still stops it; one that hasn't, whose `LastAction` is `None`, stays where the world's data puts it, even between its stops, and its first toggle goes by whether it starts nearer its close stop (`065 §2.3`, `§5.1`). Its `Apply` does nothing, or only what it does while idle, and changes nothing the method changes.
-- **The two don't mix on one entity.** An async method that drives a body that its `Apply` also drives splits the body's state between them, and hides how they interact. An action that takes time on such an entity is another of the controller's actions, stepped from `Apply`.
+In the first way, a controller whose `Apply` drives its entity records the requested action and returns immediately. `Apply` carries the action out at its next step, in order with its other work. This keeps all of the entity's state in the controller and its actions, so interactions between the actions can be seen there. It is also the only way to run something on paused ticks, because the world doesn't resume async actions on paused ticks. However, it is harder for the caller to wait for the action to finish, and how to do it isn't obvious. The player's, robots' and platforms' controllers are controllers of this kind, but none of them responds to any action: each throws `NotSupportedException` when asked.
+
+In the second way, a controller that does nothing between actions may respond with an `async` method. The method contains the entire action. The method is given an `ITick` to wait on. The controller scopes that `ITick` to the entity being live, so removing the entity ends the action (`056 §3.4`). For example, a door's `Close` unfreezes the door, thrusts it downward and then freezes it (`049 §2`). The thrust ends when the door stops, against its stop or whatever it meets, or when `DoorMaxOpenOrCloseTime` runs out.
+
+A controller should never use both ways to respond to actions from routes. If an `async` method and `Apply` both control one body, the controller's state will be split between the method and member variables, which could hide how the controller's bits of state interact and cause subtle bugs.
+
+## Restoring game state
+
+At the start of a world's tick, each controller's `RestoreGameState` method is called to restore its entity to the same state as it was in when the game state was last saved - or at least, to a similar state. This should be done in a way that minimizes entity interactions.
+
+Doors replay the last action they did (open or close), if any, but use `MoveAndCollide` instead of applying forces (which would take multiple ticks) or calling `Open` or `Close` (which would take multiple ticks and play sounds). Doors might not end up in exactly the same state as when the game state was saved; for example, a block can keep a door from entirely closing.
 
 ## Phasing
 
-The player's controller phases with a `PhaseAction`, using its entity's moves and queries: the action chooses the target, and its `PhaseAim` holds a phase being aimed, with its rules for the grab, the placement and the impulses, and defers the move until after the entity steps (`015 §4.1`, `§5.20`, `§5.21`, `022 §2.2`). While a phase is aimed, the player's controller asks for the game to pause. See [movement.md](../../../docs/designs/movement.md) and [progression.md](../../../docs/designs/progression.md) for what phasing does.
+The player's controller does phasing through a `PhaseAction`. `PhaseAction` uses the entity's moves and queries, and the action picks the target.
+
+The action's `PhaseAim` represents a phase that is being aimed. `PhaseAim` has the rules for the grab, for where the bodies are placed and for the impulses. `PhaseAim` defers the move until after the entities have stepped (`015 §4.1`, `§5.20`, `§5.21`, `022 §2.2`). The player's controller requests a game pause for as long as a phase is being aimed.
+
+[movement.md](../../../docs/designs/movement.md) and [progression.md](../../../docs/designs/progression.md) describe what phasing does.
 
 ## The robot's laser
 
-A robot's controller targets the world's player, and sets the robot's laser each tick from its `LaserAction`, which steps the laser through its timeline. The action is given the beam's origin and the way the robot faces on each tick, and finds the beam's end, and whether it can see the player, with a ray cast on a plain entity, so that another kind of body, such as a turret, can fire one (`035 §6.1`).
+A robot's controller targets the player in its world. On each tick, the controller sets the robot's laser from its `LaserAction`. `LaserAction` advances the laser along its timeline.
+
+On each tick, the action receives where the beam starts and which way the robot faces. It works out where the beam ends and whether it can see the player. It does both by casting a ray on a plain entity. Because it needs only a plain entity, other kinds of body, such as a turret, can fire a laser (`035 §6.1`).
 
 ## Open questions
 
-- What a door should do when it meets something on its way, such as opening again or pushing on. For now it stops there, and counts as having opened or closed (`049 §2.2`).
+- It is undecided what a door should do if something gets in its way. The choices include reopening the door or continuing to push. For now, the door stops there, and then counts as having opened or closed (`049 §2.2`).

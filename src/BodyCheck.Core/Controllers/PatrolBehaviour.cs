@@ -3,18 +3,26 @@ using BodyCheck.Core.Entities;
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
-/// How a <see cref="PatrolBehaviour"/> is tuned. Each value is a function that reads it from the features in effect when
-/// it is used, so that a change to them takes effect at once. See the robot's, in <see cref="Features"/>, for what each
-/// means.
+/// How a <see cref="PatrolBehaviour"/> is tuned. Supply functions that read the current features. Each is called
+/// whenever its value is used, so a change takes effect at once.
 /// </summary>
 public sealed record PatrolTuning
 {
+    /// <summary>
+    /// The speed, in the patrol direction, below which the robot is slow. It counts as stalled when it stays below
+    /// this speed for <see cref="StallTime"/>.
+    /// </summary>
     public required Func<float> StallSpeed { get; init; }
+    /// <summary>How long, in game seconds, the robot must stay below the stall speed to count as stalled.</summary>
     public required Func<float> StallTime { get; init; }
+    /// <summary>The stall heat that each stall adds.</summary>
     public required Func<float> StallHeat { get; init; }
+    /// <summary>The stall heat at which the robot stops patrolling and stands still.</summary>
     public required Func<float> StallMaxHeat { get; init; }
+    /// <summary>The stall heat lost per game second, which lets the robot patrol again.</summary>
     public required Func<float> StallCooldownRate { get; init; }
 
+    /// <summary>The tuning for a robot's patrol, read from the robot's features.</summary>
     public static PatrolTuning Robot { get; } = new()
     {
         StallSpeed = () => Features.Current.RobotStallSpeed,
@@ -25,19 +33,20 @@ public sealed record PatrolTuning
     };
 }
 
-/// <summary>Where a patrol would go, and which way it would face.</summary>
-/// <param name="Move">How the walker should move, between -1 and 1.</param>
-/// <param name="Facing">The way it should face: -1 for left, 1 for right, or 0, toward the camera.</param>
+/// <summary>
+/// The move and facing that a patrol asks for in one step. Move is between -1 and 1. Facing is -1 for left, 1 for
+/// right, or 0 for facing the camera.
+/// </summary>
 public readonly record struct PatrolIntent(float Move, float Facing);
 
 /// <summary>
-/// Patrolling: walking back and forth on tiles, turning round when stalled, and resting when stalled too often. It only
-/// reads its walker, and says where to go, for the controller to act on.
+/// Works out how a robot patrols on the ground. It reads its walker, and returns a <see cref="PatrolIntent"/> for the
+/// controller to act on. It turns only when stalled, which walls cause. After repeated stalls, the robot stops until
+/// its stall heat cools. Call <see cref="Apply"/> once per step.
 /// </summary>
-/// <param name="entity">The walker that patrols.</param>
-/// <param name="tuning">How the behaviour is tuned.</param>
 public sealed class PatrolBehaviour(WalkerEntity entity, PatrolTuning tuning)
 {
+    // The first move when the robot has no facing and no wall to turn from, so that the robot starts moving right.
     private const float ArbitraryFirstMove = 1;
 
     private float _move;
@@ -50,20 +59,19 @@ public sealed class PatrolBehaviour(WalkerEntity entity, PatrolTuning tuning)
     });
 
     /// <summary>
-    /// Patrols, or, if it doesn't on this tick, stands still. Off tiles, such as in the air or on another entity, it
-    /// stands still and faces the camera, looking both ways. When stalled, it turns round, and when it has stalled too
-    /// often, it rests facing the camera until it has cooled down.
+    /// Returns the move and facing for this step. Supply whether the robot should patrol, its current facing, and the
+    /// game delta time. When it doesn't patrol, the robot stands still and retains the facing it is given, which is the
+    /// facing it goes on in when it patrols again. Off the ground, or standing on another entity, it stands still
+    /// facing the camera (facing 0). While overheated, it also faces the camera until it has cooled down. When it
+    /// stalls, it turns around.
     /// </summary>
-    /// <param name="patrols">Whether it patrols on this tick, rather than standing still for something else.</param>
-    /// <param name="facing">The way the walker faces now, which it goes on in.</param>
-    /// <param name="gameDt">The tick's length in game time.</param>
     public PatrolIntent Apply(bool patrols, float facing, float gameDt)
     {
+        // Cool down even when not patrolling, so that the robot recovers while it is idle.
         _stallHeat.CoolDown(gameDt);
 
         if (!patrols)
         {
-            // Stand still for whatever else is going on, then go on the way it faces.
             _move = 0;
             _stall.Reset();
             return new PatrolIntent(0, facing);
@@ -79,6 +87,7 @@ public sealed class PatrolBehaviour(WalkerEntity entity, PatrolTuning tuning)
         bool contactLeft = entity.Contacts.HasFlag(Contacts.Left);
         bool contactRight = entity.Contacts.HasFlag(Contacts.Right);
 
+        // Project the speed onto the patrol direction, so that moving against it counts as a stall.
         bool stalled = _stall.Update(entity.LinearVelocity.X * _move, gameDt);
 
         if (stalled)
@@ -88,16 +97,19 @@ public sealed class PatrolBehaviour(WalkerEntity entity, PatrolTuning tuning)
 
         if (_stallHeat.Overheated)
         {
+            // Hold still while overheated, and restart the stall timer.
             facing = _move = 0;
             _stall.Reset();
         }
         else if (_move == 0)
         {
+            // Start walking away from any wall in contact, and keep the current facing when there is none.
             facing = _move = contactLeft ? (contactRight ? 0 : 1) : contactRight ? -1 : facing != 0 ? facing : ArbitraryFirstMove;
             _stall.Reset();
         }
         else if (_move < 0 && stalled)
         {
+            // Turn around after a stall. Stop when a wall is on the far side, since the robot can't turn there.
             facing = _move = contactRight ? 0 : 1;
             _stall.Reset();
         }
