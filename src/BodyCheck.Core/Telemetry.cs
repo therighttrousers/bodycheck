@@ -1,84 +1,94 @@
 namespace BodyCheck.Core;
 
 /// <summary>
-/// The measurements that game code reports to <see cref="Telemetry"/>, in the order they are shown.
+/// The values that the simulation and the game report for debugging and testing. The air metrics are reported on
+/// landing, measured from the feet's position on the last tick on the ground.
 /// </summary>
 public enum Metric
 {
-    /// <summary>CPU and GPU seconds to render the world viewport.</summary>
+    /// <summary>
+    /// The CPU and GPU seconds that the world's viewport took to render. X is the CPU time and Y the GPU time.
+    /// </summary>
     WorldRenderTime,
 
-    /// <summary>The player's feet: the middle of the bottom of its box.</summary>
+    /// <summary>The position of the middle of the bottom of the player's box.</summary>
     Feet,
+    /// <summary>The velocity of the player.</summary>
     Velocity,
-    /// <summary>Speed along X relative to what the player stands on.</summary>
+    /// <summary>The speed of the player along X, relative to what it stands on.</summary>
     GroundSpeed,
+    /// <summary>Whether the player is on the ground.</summary>
     OnGround,
-    /// <summary>The velocity the player's controller predicts for this tick's step, for corner correction.</summary>
+    /// <summary>
+    /// The velocity that the player's controller predicts for this tick's step, before the physics step.
+    /// </summary>
     PredictedVelocity,
-    /// <summary>When the last corner correction was made, in real seconds since the engine started.</summary>
+    /// <summary>The time, in real seconds since the engine started, of the most recent corner correction.</summary>
     CornerCorrectionTime,
-    /// <summary>Where the center of the entity that the last corner correction nudged was before the nudge.</summary>
+    /// <summary>The centre of the nudged entity before the most recent corner correction.</summary>
     CornerCorrectionCenter,
-    /// <summary>How far the last corner correction nudged its entity, and which way.</summary>
+    /// <summary>The nudge that the most recent corner correction applied.</summary>
     CornerCorrectionNudge,
 
-    /// <summary>The strain of the platform the player is on.</summary>
-    PlatformStrain,
-
+    /// <summary>The names of the cameras in the order they're applied, as one string.</summary>
     CurrentCamera,
     /// <summary>
-    /// Where the player's camera would centre its view, before it's framed: above where the player last stood, ahead of
-    /// the way the player last pressed, or where the player looks.
+    /// Where the player's camera would centre its view before framing: above where the player last stood, ahead of the
+    /// way the player last pressed, or where the player looks.
     /// </summary>
     CameraWanted,
-    /// <summary>Where the player's camera centres its view, as framed and smoothed.</summary>
+    /// <summary>Where the camera centres its view, as framed and smoothed.</summary>
     CameraTarget,
     /// <summary>
-    /// Where the player's camera's framing is moving the view's centre toward: the point nearest the wanted framing where
-    /// the view's centre may be.
+    /// Where the framing is moving the view's centre toward: the point nearest the wanted centre where the view's
+    /// centre may be.
     /// </summary>
     CameraGoal,
 
-    // The player's last time in the air, reported on landing. Measured from its feet on the last tick on
-    // the ground.
-    /// <summary>How far the feet rose, to the highest point.</summary>
+    /// <summary>How far the feet rose to the highest point in the player's last time in the air.</summary>
     AirRise,
-    /// <summary>How far the feet moved along X.</summary>
+    /// <summary>How far the feet moved along X in the player's last time in the air.</summary>
     AirRun,
-    /// <summary>How far the feet ended up above where they started; negative for below.</summary>
+    /// <summary>
+    /// How far the feet landed above their take-off height in the player's last time in the air. Negative when the
+    /// landing is below take-off.
+    /// </summary>
     AirLand,
-    /// <summary>How long it was in the air, in game seconds.</summary>
+    /// <summary>How long the player's last time in the air lasted, in game seconds.</summary>
     AirTime,
 
-    /// <summary>The tile under the mouse.</summary>
+    /// <summary>The tile under the mouse pointer.</summary>
     MouseTile,
 }
 
 /// <summary>
-/// Measurements that game code pushes, for whatever wants to show or check them, such as the debug overlay
-/// and tests. Each <see cref="Metric"/> keeps the last value reported for it until it is reported again or
-/// the telemetry is reset, so a value reported once, such as a jump's height on landing, stays readable.
-/// <para>
-/// Reporting only boxes a value and stores it, so it costs next to nothing each tick, whether or not anything reads it.
-/// </para>
-/// <para>
-/// <b>Prefer to record the game equivalents of SI units</b>; e.g. seconds, meters (tiles), kilograms.
-/// </para>
-/// <para>
-/// <b>Use this only for observing internal state outside of normal gameplay.</b> Think of it as a logger.
-/// </para>
+/// Stores the latest value that the simulation and the game report for each <see cref="Metric"/>. A metric's value
+/// remains until it's reported again or <see cref="Reset"/>, so a value reported once, such as a jump's height on
+/// landing, remains readable. Reporting only boxes and stores a value, so it costs little each tick, whether or not
+/// anything reads it. Report values in the game's equivalents of SI units: seconds, tiles and kilograms. Use it only to
+/// observe state outside normal gameplay, like a logger: gameplay mustn't depend on it.
 /// </summary>
 public static class Telemetry
 {
+    // Indexed by the metric's value, so the metric values must run from 0 to n - 1 with no gaps.
     private static readonly object?[] Values = new object?[Enum.GetValues<Metric>().Length];
 
+    /// <summary>Stores <paramref name="value"/> for <paramref name="metric"/>, replacing any earlier value.</summary>
     public static void Report<T>(Metric metric, T value) => Values[(int)metric] = value;
 
-    /// <summary>The last value reported for a metric, or null if none has been since the last reset.</summary>
+    /// <summary>
+    /// Returns the latest value for <paramref name="metric"/>, or <see langword="null"/> if none has been reported
+    /// since the last <see cref="Reset"/>.
+    /// </summary>
     public static object? Get(Metric metric) => Values[(int)metric];
 
-    /// <summary>The last value reported for a metric. Throws if none has been since the last reset, or it isn't a T.</summary>
+    /// <summary>
+    /// Returns the latest value for <paramref name="metric"/> as a <typeparamref name="T"/>. Use this when the caller
+    /// knows the type that was reported.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// Nothing has been reported since the last <see cref="Reset"/>, or the value isn't a <typeparamref name="T"/>.
+    /// </exception>
     public static T Get<T>(Metric metric) => Get(metric) switch
     {
         T value => value,
@@ -87,10 +97,14 @@ public static class Telemetry
     };
 
     /// <summary>
-    /// The last value reported for a metric, or a fallback if none has been since the last reset. Throws if it isn't a T.
+    /// Returns the latest value for <paramref name="metric"/> as a <typeparamref name="T"/>, or
+    /// <paramref name="fallback"/> if none has been reported since the last <see cref="Reset"/>.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The value isn't a <typeparamref name="T"/>.</exception>
     public static T Get<T>(Metric metric, T fallback) => Get(metric) is null ? fallback : Get<T>(metric);
 
-    /// <summary>Forgets every value, e.g. when a new room is loaded.</summary>
+    /// <summary>
+    /// Forgets every reported value. Call this when a new world loads, so that values from the old world don't show.
+    /// </summary>
     public static void Reset() => Array.Clear(Values);
 }
