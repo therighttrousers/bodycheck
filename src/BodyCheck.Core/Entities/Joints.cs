@@ -2,12 +2,12 @@ using Godot;
 
 namespace BodyCheck.Core.Entities;
 
-/// <summary>The joints that entities use for their motors, which constrain nothing themselves.</summary>
+/// <summary>Makes the joints that connect bodies, such as a walker's grip on the ground.</summary>
 internal static class Joints
 {
     /// <summary>
-    /// Returns a joint that constrains nothing: every limit is off, so its only effects are the motors that are
-    /// switched on. It has no bodies until it is first anchored.
+    /// Returns a joint with no limits, so that only its motors move the bodies it connects. Call <see cref="Anchor"/>
+    /// to connect it before enabling a motor.
     /// </summary>
     public static Generic6DofJoint3D FreeJoint()
     {
@@ -23,16 +23,17 @@ internal static class Joints
     }
 
     /// <summary>
-    /// Anchors a joint to two nodes, at a point. A null node is the world, as for tiles.
-    /// <para>
-    /// Godot builds the engine's joint whenever a node path changes to a new value, and fixes the joint's place in each
-    /// body then, from where the joint node is. So the joint is put at the point, level, first. Both paths
-    /// are cleared before they are set, so that setting them builds the joint even when neither node has changed.
-    /// </para>
+    /// Moves <paramref name="joint"/> to <paramref name="point"/>, a global position, and connects it to
+    /// <paramref name="nodeA"/> and <paramref name="nodeB"/>. Pass null for the world, as for tiles: the joint still
+    /// acts against it. The nodes must be in the joint's scene tree.
     /// </summary>
     public static void Anchor(Generic6DofJoint3D joint, Node3D? nodeA, Node3D? nodeB, Vector3 point)
     {
+        // Godot fixes the joint's place in each body when a node path changes, from where the joint is, so the joint
+        // moves first.
         joint.GlobalTransform = new Transform3D(Basis.Identity, point);
+        // Both paths are cleared before being set, so that each call rebuilds the joint even when neither node has
+        // changed.
         joint.NodeA = new NodePath();
         joint.NodeB = new NodePath();
         if (nodeA is not null) joint.NodeA = joint.GetPathTo(nodeA);

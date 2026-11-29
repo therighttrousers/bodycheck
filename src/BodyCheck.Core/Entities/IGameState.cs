@@ -3,62 +3,75 @@ using System.Text.Json.Serialization;
 namespace BodyCheck.Core.Entities;
 
 /// <summary>
-/// The last of a pair of opposite actions that something that opens and closes was asked for, or neither, since the
-/// game started.
+/// The last action asked of an openable entity, such as a door, since the game started. Something in the way may have
+/// stopped it. The game state records it so that the entity's position can be restored.
 /// </summary>
 [JsonConverter(typeof(StrictEnumConverter<OpenableAction>))]
 public enum OpenableAction
 {
-    /// <summary>Nothing has asked it to open or close since the game started, so it is where the world's data puts it.</summary>
+    /// <summary>
+    /// No open or close action has been asked since the game started, so the entity is where the world's data puts it.
+    /// </summary>
     None,
+    /// <summary>The entity was last asked to open.</summary>
     Open,
+    /// <summary>The entity was last asked to close.</summary>
     Close,
 }
 
 /// <summary>
-/// What Core sees of the game's state, which the game owns and fills in before it builds a world: only what the game's
-/// rules read or change, such as the player's abilities, each door's last action, and whether each trigger and once is
-/// on. It outlives the world, which is built from its data and this state. Each piece has one writer in
-/// Core, which this view lets set it; the game's own view of the same state lets nothing else set it. Like
-/// <see cref="IWorldView"/>, read it when needed, never once and kept.
+/// The game state that controllers, and the runners of triggers and onces, read and write. The game owns it and fills
+/// it in before it builds a world. It contains only what Core's rules read or change, such as the player's abilities.
+/// It outlives a world, and it is saved with the game. Each piece of it has one writer in Core. Read it when it is
+/// needed, not once and kept.
 /// </summary>
 public interface IGameState
 {
-    /// <summary>The player's state; e.g. its abilities.</summary>
+    /// <summary>The player's state, including which abilities the player has.</summary>
     IPlayerState Player { get; }
 
-    /// <summary>The state of the entity whose id is <paramref name="id"/>, as the state of its kind.</summary>
-    /// <exception cref="KeyNotFoundException">There is no entity with that id.</exception>
-    /// <exception cref="InvalidOperationException">Its state isn't a <typeparamref name="T"/>.</exception>
+    /// <summary>
+    /// Returns the state of the entity with <paramref name="id"/>, as <typeparamref name="T"/>. Throws
+    /// <see cref="KeyNotFoundException"/> if there is no entity with that id, and
+    /// <see cref="InvalidOperationException"/> if its state isn't a <typeparamref name="T"/>.
+    /// </summary>
     T GetEntity<T>(string id) where T : IEntityState;
 
-    /// <summary>What Core sees of an entity's state, which each kind with state of its own extends.</summary>
+    /// <summary>Marks the state of an entity. Each kind of entity has an interface that extends this.</summary>
     interface IEntityState;
 
-    /// <summary>The player's abilities, as the game allows them now.</summary>
+    /// <summary>The state of the player.</summary>
     interface IPlayerState : IEntityState
     {
+        /// <summary>Whether the player can phase.</summary>
         bool CanPhase { get; }
+        /// <summary>Whether the player can spawn its block.</summary>
         bool CanSpawn { get; }
     }
 
     /// <summary>
-    /// The state of a control entity that can be switched on and off: a trigger, which is set off only while it is on,
-    /// and a once, which runs its step only while it is on, and turns itself off when its step finishes. What runs it is
-    /// its only writer.
+    /// The state of a switch, which is either on or off. Triggers and onces have one. A trigger is set off only while
+    /// its switch is on. A once runs its step only while its switch is on, and turns the switch off when the step
+    /// finishes. Whatever runs a trigger or once is the switch's only writer.
     /// </summary>
     interface ISwitchState : IEntityState
     {
+        /// <summary>
+        /// Whether the switch is on. Setting it changes the switch's state, which is saved with the game.
+        /// </summary>
         bool IsOn { get; set; }
     }
 
-    /// <summary>A door's state. Its controller is its only writer.</summary>
+    /// <summary>
+    /// The state of a door, which can be opened and closed. The door's controller is its only writer.
+    /// </summary>
     interface IDoorState : IEntityState
     {
         /// <summary>
-        /// What the door was last asked to do, set when it starts to, so that toggling it reverses what was asked even
-        /// if something blocked it; or <see cref="OpenableAction.None"/>, if nothing has asked it since the game started.
-        /// It says what was asked, not whether the door is open: something in the way may have stopped it.
+        /// The last action asked of the door. It is set when the door starts to open or close, so that toggling
+        /// reverses what was asked, even if something blocked the door. It says what was asked, not whether the door is
+        /// open. It is <see cref="OpenableAction.None"/> if nothing has been asked since the game started. Restore the
+        /// door's position from this when the world loads.
         /// </summary>
         OpenableAction LastAction { get; set; }
     }

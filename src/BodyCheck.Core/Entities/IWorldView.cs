@@ -1,31 +1,31 @@
 namespace BodyCheck.Core.Entities;
 
 /// <summary>
-/// What controllers can see of the world they run in, beyond what their entity can tell them, which the simulation
-/// implements and gives each controller in <see cref="IController{TEntity}.Ready"/>, once it is built. Each reads it
-/// when it needs it, never once and kept, so that what it sees is current, even in an action that waits across ticks.
+/// The parts of the world that a controller reads and changes. It is given to <see cref="IController{Entity}.Ready"/>
+/// once the world is built. A controller reads it each time it needs it, and never once and kept, so that what it sees
+/// is current, even in an action that waits across ticks.
 /// </summary>
 public interface IWorldView
 {
+    /// <summary>The player in this world.</summary>
     PlayerEntity Player { get; }
 
-    /// <summary>The block the player spawns.</summary>
+    /// <summary>The block that the player spawns and carries.</summary>
     Entity PlayerBlock { get; }
 
-    /// <summary>What the game is doing.</summary>
+    /// <summary>The mode the game is in, such as playing or in a cutscene.</summary>
     GameMode GameMode { get; }
 
-    /// <summary>Core's view of the game's state, which is what is to be saved.</summary>
+    /// <summary>The game state, which outlives this world. Read and write entity state through it.</summary>
     IGameState GameState { get; }
 
     /// <summary>
-    /// Removes <paramref name="entity"/> from the world. It can be asked at any point in a tick, by a controller or a
-    /// script, even about the entity whose controller or script asks, and more than once. From then on the entity isn't
-    /// <see cref="Entity.IsLive"/>, so scopes about it end, and it isn't stepped. At the end of the tick, the world
-    /// unwinds what ran in those scopes, while the entity is still whole, and then takes it out and frees it.
+    /// Removes <paramref name="entity"/> from the world. The entity must be in this world, and can't be the player or
+    /// the player's block; otherwise this throws <see cref="ArgumentException"/>. It may be called at any point in a
+    /// tick, by a controller or a script, even about the entity whose controller or script calls it, and more than
+    /// once. From then on the entity isn't stepped, and scopes about it end. Its <see cref="Entity.IsLive"/> returns
+    /// false at once. At the end of the tick, the world unwinds what ran in those scopes while the entity is still
+    /// whole, then removes the entity and frees it.
     /// </summary>
-    /// <exception cref="ArgumentException">
-    /// When the entity isn't in the world, or is the player or the player's block, which the world always has.
-    /// </exception>
     void Remove(Entity entity);
 }

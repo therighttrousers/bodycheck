@@ -22,45 +22,119 @@ Relevant decision records:
 
 ## What it is
 
-The things in a room that have a body, as the engine's own rigid bodies: their shape and mass, their contacts, and the motors with which they grip what they stand on: friction, a walker's traction, and a carrier's steadying of what it carries. It also says what a controller of a body is, without any particular one, and names the cues an entity raises, for whatever draws it to react to.
+This directory covers the things in a room that have a body. Each body is the engine's own rigid body, and the directory covers its shape, mass and contacts. It also covers how a body grips what it stands on and what it carries, through the engine's friction and joint motors.
+
+The directory defines what a body's controller is, but no particular controller. It also names the cues that an entity raises, so that presentation, such as a sound, can react to them.
 
 ## What it is not for
 
-Behaviour: what the player's input or an NPC makes a body do. Where entities start, or which ones a room has. Saving and loading, and the game's state itself, which the game owns.
+- Behaviour, meaning what the player's input or an NPC makes a body do.
+- Where entities start in a room.
+- Which entities a room has.
+- Saving and loading.
+- The game's state itself, which the game owns.
 
 ## Bodies
 
-- An `Entity` is one thing in a room that has a body: the player, a robot, a platform, a block. It is the engine's rigid body itself, so what the engine reports about bodies is about entities. Its body values are a `BodyTuning`, and it is given what to draw, and its `Id`, its configuration's, by which its controller finds its state (`063 §1.3`).
-- A `BodyTuning` includes the body's physics layer and mask, how it grips what it stands on and what it carries, whether the player can phase through it, and whether it is locked on X, as a door is, so that nothing pushes it sideways (`043 §6.3`); its presets read those, its mass and its engine friction from features, through functions of no arguments that read `Features.Current`, so that each is read when it is used, as an action's tuning is (`019 §6.1`, `029 §1.1`, `035 §3.1`). The engine holds the mass, so whatever steps the entities puts each one's there when the features change, before any entity steps (`029 §2.1`, `§2.5`).
-- An entity's origin is the centre of its body, where its collision box is centred. What it draws has its origin at its base, and the entity lowers it by half the body's height (`006 §2.1`).
-- A subclass is a kind of body that gives its controller more to move it with: `WalkerEntity`, whose controller drives it with `ApplyTraction`, and `PlayerEntity`, a `WalkerEntity` whose controller can also let it slip, with `SlipAfterEntitySteps`, and whose friction changes with what it touches and does (`005 §3.8`, `032 §3.1`, `§3.3`). A robot is a `RobotEntity`, a `WalkerEntity` with a laser. A platform is a `PlatformEntity`, which its controller tells how hard it is working, for its model's face. A block is a plain `Entity`, and so is a vertical door.
+An `Entity` is one thing in a room that has a body, such as the player, a robot, a platform or a block. An `Entity` is itself the engine's `RigidBody3D`, so whatever the engine reports about bodies is a report about entities.
+
+An entity receives an `Id`, which should be unique within its world, and optionally a visual to show it. For most entities the `Id` is the id in its configuration, and a controller uses it to find its entity's state (`063 §1.3`). The player and the player's block get `Constants.PlayerId` and `Constants.PlayerBlockId` (`065 §1.3`).
+
+An entity's body values are contained in a `BodyTuning`. A `BodyTuning` contains the body's physics layer and mask, how the body grips what it stands on and what it carries, whether the player can phase through the body, and whether the body is locked on X. A door is locked on X so that nothing pushes it sideways (`043 §6.3`).
+
+The `BodyTuning` presets read mass, engine friction, ground friction, carry steadying and carry torque from features (`019 §6.1`, `029 §1.1`, `035 §3.1`). They do so through functions of no arguments that read `Features.Current`, so each value is read when it is used, the same way an action's tuning is read. The layer, mask, phasing flag and X lock are plain values.
+
+The engine stores a body's mass. So when the features change, the world writes each entity's mass into the engine before any entity steps (`029 §2.1`, `§2.5`).
+
+An entity's origin is the centre of its body, and its collision box is centred on that origin (`006 §2.1`).
+
+The visual's origin sits at the tuning's `Anchor`, so the entity offsets the visual to put it there. The default anchor is the bottom centre, which lowers the visual by half the body's height (`006 §2.1`). Platforms and vertical doors anchor at the centre.
+
+Subclasses are kinds of body. Each one adds to what can move it or what it shows:
+
+- `WalkerEntity`: its controller drives it with `ApplyTraction` (`005 §3.8`, `032 §3.1`, `§3.3`).
+- `PlayerEntity`: a `WalkerEntity` whose controller can make it slip with `SlipAfterEntitySteps`, and whose friction changes with what it touches and does (`005 §3.8`, `032 §3.1`, `§3.3`).
+- `RobotEntity`: a `WalkerEntity` with a laser, described below.
+- `PlatformEntity`: adds a value, which its controller sets, for how hard the platform is working. Its model's face shows that value.
+- A block and a vertical door are plain `Entity` objects, with no subclass.
 
 ## Motors and friction
 
-An entity owns its motors, so that they live exactly as long as it does: each is a joint to what the entity stands on, which it anchors again whenever that changes. Every entity has the steadying, for its carrier to hold it with, and a walker also has the grip, for its traction; `Joints` makes and anchors them. When its world removes another entity, an entity forgets it, wherever it remembers it from the engine's last step: as what it stands on, what is above it, or what a motor is anchored to, so that it never acts on a freed entity; one that remembered it is woken, so that its next step finds what it touches now (`056 §3.5`). Each tick an entity switches its motors off, then applies its carrier's steadying, before its controller runs. Its friction is the engine's, at its tuning's coefficient, which it puts in the engine when the features change; only the player sets its own after it steps (`019 §1.2`, `§5.1`, `027`, `032 §3.1`). See [movement.md](../../../docs/designs/movement.md#ground-contact-friction-and-traction).
+An entity owns its motors, so they live exactly as long as the entity. Each motor is a joint to what the entity stands on. `Joints` makes these joints and anchors them. Every entity has the steadying motor, which its carrier uses to hold it. A walker also has the grip motor, which it uses for its traction.
 
-## Moving through things and querying
+An entity anchors a motor's joint again when it next uses the motor, if what it stands on has changed. A walker's grip is also anchored again when the ground contact drifts vertically.
 
-Every entity can move through other entities, but not through tiles, at once, or straight to a place found to be clear of tiles, can find the colliders that overlap a shape, and can find how far a box can move before it meets colliders, as of the last step (`015 §4.1`, `§5.20`, `§5.21`). It can also cast a ray, with `Entity.CastRay`, so that any kind of body can aim a laser (`035 §6.1`).
+Each tick, an entity first switches its motors off, then applies its carrier's steadying. Both happen before its controller runs.
+
+An entity's friction is the engine's friction, with the coefficient from its tuning. It writes that coefficient into the engine when the features change. Only the player sets its own friction, after it steps (`019 §1.2`, `§5.1`, `027`, `032 §3.1`). For more, see [movement.md](../../../docs/designs/movement.md#ground-contact-friction-and-traction).
+
+## Removal
+
+When the world removes an entity, every other entity forgets it, so that no entity acts on a freed entity (`056 §3.5`). An entity forgets the removed one wherever it remembered it at the engine's last step: as its support, as a body above it, or as the anchor of a motor.
+
+An entity that remembered the removed one as its support, as a body above it, or as the anchor of a motor is woken (`056 §3.5`). Waking lets its next step find what it touches now. The one exception is a walker that remembered the removed one only as its grip's anchor, which it forgets without being woken.
+
+A controller can `Remove` an entity through `IWorldView`. `Entity.IsLive()` says whether an entity is still in its world. It returns false from the moment removal is requested, so check it before using a body the world may have removed (`056 §3.5`).
+
+## Moving and querying
+
+An entity can move through other entities, but not through tiles, immediately (`015 §4.1`, `§5.20`, `§5.21`). It can also move straight to a place that has been found clear of tiles.
+
+Entities query the world through methods that answer as of the engine's last step (`015 §4.1`, `§5.20`, `§5.21`):
+
+- `Overlapping` finds the colliders that overlap a shape.
+- `RoomToMove` finds how far a box can move before it meets colliders.
+
+Every entity can also cast a ray with `Entity.CastRay`, so that any kind of body can aim a laser (`035 §6.1`).
 
 ## Controllers
 
-- Any entity may have a controller, which moves it with forces, impulses and, for a walker, traction; a block has none (`005 §3.6`, `034 §1.3`). The player and the NPCs use the same interface, `IController<TEntity>`.
-- A controller is built with its entity, as the kind of body it needs, so the wrong controller for a body doesn't compile, and it controls only that one: `Entity.Controller` throws if given a controller built for another entity (`034 §1.1`, `§1.4`). `TEntity` is covariant, the kind of body the controller's `Entity` is, so `Entity.Controller`, an `IController<Entity>`, takes a controller of any kind (`034 §1.6`). The interface names only `Entity`, so entities don't depend on any controller (`034 §1.5`).
-- The interface's `Apply` and `ApplyPaused`, `IDefer`, and the pause request are described in [how a tick runs](../architecture.md#how-a-tick-runs).
-- **Changes of the game's mode.** `IController.GameModeChanged(from, to)`, a default member that does nothing, is where a controller changes state that would mean something else in the new mode, such as remembered input. The world calls it on the tick, before the controller steps, when the mode differs from the one it last stepped its controllers in, played or paused; so a trip to the menu or the map and back is no change, since no controller runs meanwhile. It is called for every change, the phase's slowdown and pause included, so a controller tests for the modes it cares about. Not an event, which would change a controller's state off the tick (`050 §4.3`).
-- **What a controller sees of the world.** `IWorldView` is what a controller can see beyond its entity: the player, the player's block and the game's mode: what a mode means for a controller is the controller's to decide. It is also where a controller can `Remove` an entity, and `Entity.IsLive` says whether an entity is still in its world, from the moment it is asked to be removed (`056 §3.5`). The simulation implements it, and gives it to each controller through `IController.Ready`, a default member that does nothing, called once the world is built, or at once for an entity added to a built world, before the controller runs. So a controller has no world before the world is whole, and needn't know the order it is built in. A controller keeps it there, and reads it each time it needs it, never once and kept, so that an action that waits across ticks sees what is current. It grows when a controller needs more (`050 §2.3`). The game's state, which it holds, outlives the world, so `IController.RestoreGameState`, another default member that does nothing, is called once, in the world's first tick, before anything steps, for a controller to make its entity agree with it, such as a door that was opened before the world was built again (`065 §2.3`).
-- **The game's state.** `IWorldView.GameState` is an `IGameState`, Core's view of the state the game owns: only what the rules read or change, such as the player's abilities, which the player's controller checks, and each door's `LastAction`, which its controller sets when it starts to open or close, and toggles from (`063 §1.1`, `§1.2`). The game fills it in before the world is built, so Core looks an entity's state up by its id, with `GetEntity`, as its kind's state, such as `IDoorState`, and never makes it (`063 §1.4`, `§1.9`). Each piece has one writer, its entity's controller, which this view lets set it; the game's view lets it be read only (`063 §1.6`). A controller reads it when it needs it, as it reads the world.
-- **Actions.** `IActionTarget` is what a route can run an action on. It has a method for each `TriggerAction`, such as `Close`, which takes the `ITick` of whatever runs it and returns a `TickTask` that finishes when the action does. A controller runs its action on that tick scoped to its entity being live, since a controller means nothing without its entity, so that removing the entity cancels the action (`056 §3.4`); each is a default member that throws, so a target implements only the actions it responds to, often as `async` methods (`047 §2.2`). A body's controller is the target of the actions routed to its entity, since behaviour is a controller's, so `IController` extends `IActionTarget` (`043 §2.1`, `§3.2`). The world checks every route when it is built, so no target is asked for an action it doesn't respond to.
+Any entity may have a controller, but a block has none. A controller moves its entity with forces, impulses, a walker's traction, and actions it defers, such as moving the body to a new place (`005 §3.6`, `034 §1.3`).
+
+The vertical door's controller also freezes and unfreezes its entity, and moves it directly when restoring its state.
+
+The player and the NPCs use the same interface, `IController<TEntity>`. A controller is built with its entity, typed as the kind of body it needs, so giving a controller the wrong kind of body doesn't compile. A controller controls only the entity it was built with, and setting `Entity.Controller` to a controller built for another entity throws (`034 §1.1`, `§1.4`).
+
+`TEntity` is the body type of the controller's `Entity` property. The interface is covariant in `TEntity`, so `Entity.Controller`, typed `IController<Entity>`, accepts any kind of controller (`034 §1.6`). The interface refers only to the `Entity` type, so entities depend on no controller (`034 §1.5`). [How a tick runs](../architecture.md#how-a-tick-runs) describes the interface's `Apply` and `ApplyPaused`, `IDefer`, and the pause request.
+
+### Controller lifecycle
+
+`IController.Ready` is a default member that does nothing. The simulation calls it once the world is built, or at once for an entity added to a built world, and always before the controller runs. It receives the `IWorldView`, which the simulation implements (`050 §2.3`). So a controller never sees a partly built world, and needn't know the order in which the world is built.
+
+`IWorldView` is the part of the world that a controller reads and changes beyond its own entity. It gives the player, the player's block and the game's mode, and each controller decides what a mode means for it. A controller stores the world view and reads from it each time it needs something, rather than reading once and keeping the result. That lets an action that waits across ticks see current values. `IWorldView` grows when a controller needs more from it (`050 §2.3`).
+
+`IController.RestoreGameState` is another default member that does nothing. The world calls it once, at the start of the world's first tick, before anything steps. A controller uses it to make its entity match the game state, such as a door that was opened before the world was rebuilt. The game state outlives the world, and a rebuilt world starts from its data, so the saved state is put back rather than replayed (`065 §2.3`).
+
+### Game mode changes
+
+`IController.GameModeChanged(from, to)` is a default member that does nothing. The world calls it during the tick, before the controllers step, when the game mode differs from the mode in which the world last stepped its controllers, whether that step was played or paused. Going to the menu or the map and back counts as no change, because no controller runs in between (`050 §4.3`).
+
+It is called for every change, including a phase's slowdown and pause, so a controller must test for the modes it cares about. A controller uses it to change state that would mean something different in the new mode, such as remembered input. It is not an event, because an event would change a controller's state outside the tick (`050 §4.3`).
+
+### The game's state
+
+`IWorldView.GameState` is an `IGameState`, which is Core's view of the state that the game owns. It contains only what the rules read or change (`063 §1.1`, `§1.2`). Examples are the player's abilities, which the player's controller checks, and each door's `LastAction`. A door's controller sets `LastAction` when it starts opening or closing, and it toggles based on `LastAction`.
+
+The game fills in the state before the world is built, so Core only looks up an entity's state by id, with `GetEntity` as the state type for its kind, such as `IDoorState`, and never creates one (`063 §1.4`, `§1.9`). A controller reads the game state when it needs it, as it does with the world.
+
+Each piece of state that Core writes has one writer: the controller or runner of its entity, which sets it through Core's view. A door's controller writes its `LastAction`, and the runner of a trigger or `Once` writes its switch. Core's view only reads the player's abilities. The game's view reads a door's and a switch's state only, but it can set the player's abilities (`063 §1.6`).
+
+### Actions
+
+`IActionTarget` is something that a route can run an action on. It has one method for each `TriggerAction`, such as `Close`. Each method receives the `ITick` of whatever is running it, and returns a `TickTask` that finishes when the action finishes. Each method is a default member that throws, so a target implements only the actions it responds to (`047 §2.2`). Targets often implement them as `async` methods.
+
+A controller runs its action on the `ITick` it receives, scoped to its entity being live (`056 §3.4`). A controller is meaningless without its entity, so removing the entity cancels the action. Actions routed to an entity with a body go to its controller, because behaviour belongs to controllers, so `IController` extends `IActionTarget` (`043 §2.1`, `§3.2`). The world checks every route when it is built, so no target is asked for an action it doesn't respond to.
 
 ## The robot's laser
 
-`RobotEntity.Laser` is the laser's state each tick, which its controller sets: its stage in the firing timeline, and where its beam starts and ends, for its scene to draw. The beam starts at `RobotEntity.LaserOrigin`, which the robot reads once from its visual, as `Entity` finds its `AnimationTree`: where a node named `LaserOrigin` is in the model's rest pose, with any bone it is attached to at rest, as a height and a distance ahead in the direction it faces, so that animation never moves it (`035 §6.1`).
+`RobotEntity.Laser` contains the laser's state for each tick: the stage in the firing timeline, the progress through that stage, and where the beam starts and ends. The robot's controller sets it, and the robot's scene uses it to draw the laser.
+
+The beam starts at `RobotEntity.LaserOrigin`. The robot reads that origin from its visual only once, similar to how `Entity` finds its `AnimationTree`. The origin is the position of a node named `LaserOrigin` in the model's rest pose, with any bone it is attached to also at rest. It is stored as a height and a distance forward in the direction the robot faces. Because it is read at rest, animation never moves the origin (`035 §6.1`).
 
 ## Cues
 
-`EntityCue`, an enum beside `Entity`, names what can happen to an entity. A controller raises one with `RaiseCue`, which raises the entity's `CueRaised` event (`021 §1.3`).
+`EntityCue` is an enum declared alongside `Entity` (`021 §1.3`). It names the things that can happen to an entity. A controller raises a cue by calling `RaiseCue`, which raises the entity's `CueRaised` event.
 
-## Timing in names
+## Naming for timing
 
-An entity's methods follow [the naming convention for timing](../../../docs/designs/architecture.md#conventions): `Entity.SetFrictionAfterEntitySteps`, `PlayerEntity.SlipAfterEntitySteps` and `Entity.SetGravityScaleAfterPhysicsStep`. An entity's `_Process` only changes what is drawn or heard.
+Entity methods follow [the naming convention for timing](../../../docs/designs/architecture.md#conventions). Examples are `Entity.SetFrictionAfterEntitySteps`, `PlayerEntity.SlipAfterEntitySteps` and `Entity.SetGravityScaleAfterPhysicsStep`. An entity's `_Process` changes only what is drawn or heard.

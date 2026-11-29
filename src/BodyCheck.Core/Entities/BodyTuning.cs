@@ -3,89 +3,94 @@ using Godot;
 namespace BodyCheck.Core.Entities;
 
 /// <summary>
-/// What an entity's body is like, whatever controls it: its size, its mass, and how it meets the air and
-/// other bodies.
-/// <para>
-/// Its values that are features, which playtesting tunes, are functions that read them from the features in effect when
-/// they are used, so that a change to them takes effect at once.
-/// </para>
+/// The physical properties of a body: its size, mass, friction, collision layers, whether it can be carried, and
+/// whether the player can phase through it. Start from a preset, such as <see cref="Player"/>, or copy one with
+/// <c>with</c>. A function that reads a feature reads it when used, so a change applies at once. Mass and engine
+/// friction are the exception: the engine stores them, so they apply at the next tick.
 /// </summary>
 public sealed record BodyTuning
 {
-    // How much is subtracted from the platform's horizontal and vertical extent, in tiles.
+    /// <summary>Insets a platform's box by about a pixel, so that it doesn't catch on the tiles it meets.</summary>
     private static readonly Vector2 PlatformMargin = new(1.5f / Constants.TilePixels, 1f / Constants.TilePixels);
 
+    /// <summary>Half the size of the body's box, in tiles. Should be positive.</summary>
     public required Vector2 HalfSize { get; init; }
 
     /// <summary>
-    /// A spot on the body's box, as fractions of its size from its center: -0.5 is the left or the bottom, and 0.5 the right
-    /// or the top. The body's model has its origin here, and the body starts with this spot at the same spot on its box in
-    /// the map, which is usually larger. By default the middle of its bottom edge, where it stands.
+    /// The point of the box where the visual's origin sits, as a fraction of the box's full size from its centre.
+    /// (0, -0.5) is the bottom centre. The world also places the body by this point, at the same point of its map box,
+    /// which is usually larger than the body.
     /// </summary>
     public Vector2 Anchor { get; init; } = new(0, -0.5f);
 
     /// <summary>
-    /// The body's mass. The engine holds it, and the world puts it there at the start of each tick, before any entity
-    /// steps, so that a change to the features takes effect at the next tick. Read the entity's own.
+    /// The body's mass, which the world reads when the features change, before any entity steps. Supply a function that
+    /// returns a positive mass. Callers should read <see cref="RigidBody3D.Mass"/> instead of calling this.
     /// </summary>
     public required Func<float> Mass { get; init; }
 
-    /// <summary>Linear drag coefficient: drag force is -Drag × velocity.</summary>
+    /// <summary>
+    /// The linear drag coefficient. The drag force is minus <c>Drag</c> times the velocity. Should be zero or positive.
+    /// </summary>
     public float Drag { get; init; } = 0.375f;
 
-    /// <summary>The layer this entity is on. Should be a bit in PhysicsLayer.EntityCollisionMask.</summary>
+    /// <summary>
+    /// The layer the body is on, which should be a single bit in <see cref="PhysicsLayer.EntityCollisionMask"/>. Other
+    /// bodies' masks decide whether they collide with it.
+    /// </summary>
     public required PhysicsLayer CollisionLayer { get; init; }
 
-    /// <summary>
-    /// The layers this entity collides with: by default tiles and every entity. A door's leaves out tiles, so that it can
-    /// hide in them, and takes in door stops.
-    /// </summary>
+    /// <summary>The layers the body collides with.</summary>
     public PhysicsLayer CollisionMask { get; init; } = PhysicsLayer.DefaultCollisionMask;
 
     /// <summary>
-    /// The engine's coefficient of friction for this body, against everything it touches. The player's changes with
-    /// what it touches and does, with <see cref="GroundFriction"/>; see <see cref="PlayerEntity"/>.
-    /// <para>
-    /// Where two bodies touch, the engine uses the smaller of their coefficients, unless one is rough.
-    /// </para>
+    /// The friction of the body's physics material. Where two bodies touch, the engine uses the smaller coefficient,
+    /// unless one is rough. A <see cref="PlayerEntity"/> uses <see cref="GroundFriction"/> while it stands on the
+    /// ground, and this otherwise.
     /// </summary>
     public Func<float> EngineFriction { get; init; } = () => 0;
 
     /// <summary>
-    /// The player's coefficient of friction, rough, while it stands on something and doesn't slip, in place of
-    /// <see cref="EngineFriction"/>. Only a <see cref="PlayerEntity"/> reads it.
+    /// The rough friction that a <see cref="PlayerEntity"/> uses while it stands on the ground and doesn't slip, or
+    /// null to use <see cref="EngineFriction"/>.
     /// </summary>
     public Func<float>? GroundFriction { get; init; }
 
     /// <summary>
-    /// The most force with which this body steadies what stands on it: it holds that body's speed at its center to its
-    /// own, like a hand held up behind the head, so that friction at that body's base needn't, and doesn't tip it.
-    /// See docs/designs/movement.md#carrying. Null for none.
+    /// The most force with which this body steadies what it carries, or null if it steadies none. It is a motor's
+    /// limit, not a fixed force. The motor matches a carried body's centre to this body's speed, like a hand behind the
+    /// head, so that friction at its base needn't, and it doesn't tip. See docs/designs/movement.md#carrying.
     /// </summary>
     public Func<float>? CarrySteadying { get; init; }
 
     /// <summary>
-    /// The most torque with which this body, while it steadies what stands on it, turns that body towards level, as a
-    /// hand would. See docs/designs/movement.md#carrying. Null for none.
+    /// The most torque with which this body levels what it carries, or null if it levels none. It acts only while this
+    /// body steadies what it carries. See docs/designs/movement.md#carrying.
     /// </summary>
     public Func<float>? CarryTorque { get; init; }
 
     /// <summary>
-    /// Whether an entity this body rests on may steady it, with the values above. Either way, friction holds it to
-    /// what it rests on as it holds any two bodies.
+    /// Whether this body can be carried: whether the body it rests on steadies it, and counts it as carried. Set this
+    /// to false, such as for the player, to stop that. Friction acts between the two bodies either way.
     /// </summary>
     public bool CanBeCarried { get; init; } = true;
 
-    /// <summary>Whether the player can phase through this body.</summary>
+    /// <summary>
+    /// Whether the player can phase through this body, which makes it a phase's target. Set this to false for a body
+    /// the player can't phase through, such as a door.
+    /// </summary>
     public bool CanBePhased { get; init; } = true;
 
-    /// <summary>Whether the engine keeps this body from moving along X, so that nothing can push it horizontally.</summary>
+    /// <summary>Whether the body is locked against moving along X, so that it stays in place on that axis.</summary>
     public bool AxisLockLinearX { get; init; }
-    /// <summary>Whether the engine keeps this body from moving along Y, so that nothing can push it vertically.</summary>
+    /// <summary>Whether the body is locked against moving along Y, so that it stays in place on that axis.</summary>
     public bool AxisLockLinearY { get; init; }
-    /// <summary>Whether the engine keeps this body from rotating in the XY plane.</summary>
+    /// <summary>
+    /// Whether the body is locked against turning about Z, so that it stays upright. Set this to false to let it tilt.
+    /// </summary>
     public bool AxisLockAngularZ { get; init; } = true;
 
+    /// <summary>The tuning for the player's body, which walks on the ground and can't be carried by others.</summary>
     public static BodyTuning Player { get; } = new()
     {
         HalfSize = new(0.4f, 0.9f),
@@ -97,7 +102,9 @@ public sealed record BodyTuning
         CarryTorque = () => Features.Current.PlayerCarryTorque,
     };
 
-    /// <summary>A robot, which doesn't steady what it carries.</summary>
+    /// <summary>
+    /// The tuning for a robot's body, which walks and can be carried. It doesn't steady what it carries.
+    /// </summary>
     public static BodyTuning Robot { get; } = new()
     {
         HalfSize = new(0.4f, 0.9f),
@@ -107,9 +114,11 @@ public sealed record BodyTuning
     };
 
     /// <summary>
-    /// A hovering platform in a box in the map of <paramref name="mapSize"/> tiles. Its friction carries the things that
-    /// rest on it. Nothing carries it, so that the player can't wear one that comes down on its head.
+    /// The tuning for a platform that covers <paramref name="mapSize"/> tiles. It is smaller than its map box by
+    /// <see cref="PlatformMargin"/> on each side, and its mass scales with the map's width. It can't be carried, so
+    /// that the player can't wear a platform that comes down on its head.
     /// </summary>
+    /// <param name="mapSize">The map's size in tiles. Should be positive.</param>
     public static BodyTuning Platform(Vector2I mapSize) => new()
     {
         HalfSize = (Vector2)mapSize / 2f - PlatformMargin,
@@ -120,7 +129,7 @@ public sealed record BodyTuning
         CanBeCarried = false,
     };
 
-    /// <summary>The block the player spawns: a block, but light enough to carry and jump with.</summary>
+    /// <summary>The tuning for the block that the player spawns. It is a unit box that can tilt.</summary>
     public static BodyTuning PlayerBlock { get; } = new()
     {
         HalfSize = new(0.5f, 0.5f),
@@ -131,9 +140,11 @@ public sealed record BodyTuning
     };
 
     /// <summary>
-    /// A door that slides down to close, whose body is its whole box in the map. Nothing carries it, so that the player
-    /// can't carry a door, the player can't phase through it, and nothing pushes it sideways.
+    /// The tuning for a vertical door that covers <paramref name="mapSize"/> tiles. The door is locked on X, so that
+    /// nothing pushes it sideways. Its mask leaves out tiles, so that it can hide in them, and includes the door stops.
+    /// It can't be carried, so that the player can't carry a door, and can't be phased.
     /// </summary>
+    /// <param name="mapSize">The door's size in tiles. Should be positive.</param>
     public static BodyTuning VerticalDoor(Vector2I mapSize) => new()
     {
         HalfSize = (Vector2)mapSize / 2f,
@@ -146,7 +157,9 @@ public sealed record BodyTuning
         AxisLockLinearX = true,
     };
 
-    /// <summary>A block, which has no controller: it is only pushed, carried and stood on.</summary>
+    /// <summary>
+    /// The tuning for a block in the level, other than the player's own block. It is a unit box that can tilt.
+    /// </summary>
     public static BodyTuning Block { get; } = new()
     {
         HalfSize = new(0.5f, 0.5f),
