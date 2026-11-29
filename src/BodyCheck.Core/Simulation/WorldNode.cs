@@ -12,94 +12,113 @@ using Godot;
 namespace BodyCheck.Core.Simulation;
 
 /// <summary>
-/// One world, simulated: its tiles, drawn room by room, and the entities in it with their controllers. Each physics tick it
+/// A simulated world: its tiles, drawn room by room, and its entities with their controllers. Each physics tick it
 /// steps every entity that can process, before the engine's own step, so that an entity's controller stops with
-/// whatever pauses or disables its body. It has no camera, lights or input of its own, so that tests can use it as it
-/// is.
-/// <para>
-/// It is given what to draw for each kind of entity and for tiles, so that it doesn't know the game's assets. Its
-/// colliders are one static body for the whole world, not one for each room, since the engine removes ghost collisions
-/// at the seams between shapes of one body, but not between bodies.
-/// </para>
+/// whatever pauses or disables its body. It has no camera or input of its own, so tests can use it as it is. The game
+/// gives it what to draw through <see cref="IAssetLibrary"/>, so that Core doesn't know the game's assets.
 /// </summary>
+/// <remarks>
+/// The tile colliders are one static body for the whole world, not one for each room. The engine removes ghost
+/// collisions at the seams between the shapes of one body, but not between bodies.
+/// </remarks>
 public partial class WorldNode : Node3D, IScriptWorld
 {
     /// <summary>
-    /// The world's physics priority. What must step before the world in a tick or after it, such as whatever pauses it,
-    /// sets its own priority from this one.
+    /// The physics process priority of a world. Code that must run before the world's physics tick uses a lower
+    /// priority, and code that must run after it uses a higher one. Code that must be ordered against the world, such
+    /// as code that pauses it, sets its priority from this constant. The game's mode manager does so, so that each tick
+    /// is either played or paused, never both.
     /// </summary>
     public const int PhysicsPriority = 0;
 
-    // How far tile colliders extend along Z.
+    /// <summary>The depth, in world units, of the world's tile, door-stop and trigger colliders.</summary>
     private const float Depth = 1;
 
+    /// <summary>The entities in the world, by id. Ordered, so that entities step in the same order each time.</summary>
     private readonly OrderedDictionary<string, Entity> _entities = [];
 
-    // What built each entity that a configuration builds: all but the player's block.
+    /// <summary>The configs of the world's bodies, by id, except the player and its block.</summary>
     private readonly OrderedDictionary<string, EntityConfig> _configs = [];
 
-    // The entities that have been asked to be removed, and not yet taken out, in the order they were asked.
+    /// <summary>
+    /// The entities that <see cref="Remove"/> has marked. <see cref="TakeOutRemoved"/> takes them out of the world.
+    /// </summary>
     private readonly List<Entity> _removed = [];
 
-    // The world's colliders: one static body for every tile.
+    /// <summary>The static body that contains the colliders of the world's tiles.</summary>
     private readonly StaticBody3D _tiles;
 
-    // Whether the features have changed since they were last put in the engine. See UpdateFromFeatures.
+    /// <summary>
+    /// Whether the features have changed since they were last applied. Starts true, so they apply on the first step.
+    /// </summary>
     private bool _featuresChanged = true;
 
+    /// <summary>Queues the actions that entities request during a step.</summary>
     private readonly Defer _defer = new();
 
-    // A failure that nothing in the world handles shows in Godot's debugger, with its stack trace, and the world plays
-    // on.
-    // Whether a physics tick has run, so that the engine has stepped the world since it was built. Until it has, no
-    // body has contacts and no area holds anything, so triggers aren't set off and the scheduler doesn't run.
+    /// <summary>Whether a physics tick has run. Triggers are set off and tasks run only after the first tick.</summary>
     private bool _stepped;
 
-    // Whether the controllers have made their entities agree with the game's state, in the world's first tick.
+    /// <summary>Whether the entities have restored their state from the game state.</summary>
     private bool _restored;
 
-    // Whether the triggers have been asked whether they are set off, in a played tick: WorldStart triggers are set off
-    // the first time.
+    /// <summary>
+    /// Whether the first trigger check has run. That check sets off the <see cref="TriggerSetOffBy.WorldStart"/>
+    /// triggers, and no other check does.
+    /// </summary>
     private bool _started;
 
-    // A route or script that a scope's ending cut short, with nothing awaiting it, shows as a warning, so that a beat
-    // cut short is never silent.
+    /// <summary>
+    /// Runs the world's tasks. A task that throws is logged as an error. A run that a scope's end cut short, and that
+    /// nothing awaited, is logged as a warning.
+    /// </summary>
     private readonly TickScheduler _scheduler = new(
         e => GD.PushError(e.ToString()),
         e => GD.PushWarning($"A scope's ending cut short a run that nothing awaited: {e}"));
 
-    // The game's mode on the last tick the controllers stepped, played or paused, or null before the first.
+    /// <summary>
+    /// The game mode on the last tick on which the controllers stepped, or null before the first.
+    /// <see cref="NoteGameMode"/> compares it with the current mode.
+    /// </summary>
     private GameMode? _steppedGameMode;
 
-    // Each trigger's area, in the order of the world's controls.
+    /// <summary>
+    /// The areas of the world's triggers, in the order of the world's controls. That order decides the order in which
+    /// triggers touched in the same tick are set off, and it breaks ties in <see cref="ChooseInteractTrigger"/>.
+    /// </summary>
     private readonly List<TriggerArea> _triggerAreas = [];
 
+    /// <summary>The scripts that the world's script runners have started.</summary>
     private readonly RunningScripts _runningScripts = new();
 
-    // The cutscene holds held, each once, whatever its request: see HoldCutscene.
+    /// <summary>The cutscene holds that are open.</summary>
     private readonly HashSet<CutsceneHold> _cutsceneHolds = [];
 
     /// <summary>
-    /// Checks that the world's dialogues and scripts name what <paramref name="dialogue"/> and <paramref name="scripts"/>
-    /// hold, and builds the world. It checks first, so that a world that fails builds no nodes: Godot makes a node's
-    /// engine object before its constructor's body runs, and nothing would free it.
+    /// Builds a node for <paramref name="world"/>. The caller adds the node to the scene tree.
     /// </summary>
+    /// <remarks>
+    /// It checks the dialogues and scripts before it builds anything, so that a world that fails the check builds no
+    /// nodes. Godot creates a node's engine object before its constructor's body runs, so a failed check would leave
+    /// that object unfreed.
+    /// </remarks>
+    /// <param name="world">The world to build.</param>
     /// <param name="gameState">
-    /// The game's state, which the game has filled in from <paramref name="world"/>: what the world's rules read and
-    /// change of it, such as each door's last action.
+    /// The game's state, which the caller must have filled in from <paramref name="world"/>. The world's switches and
+    /// doors read and write it, and the player's controller reads the player's abilities from it.
     /// </param>
-    /// <param name="assets">What to draw for each entity and for tiles.</param>
+    /// <param name="assets">Supplies the visuals for the world's player, tiles, rooms, and bodies.</param>
+    /// <param name="playerBody">The player's body tuning, or null for <see cref="BodyTuning.Player"/>.</param>
     /// <param name="respawnId">
-    /// The respawn the player starts at, which is then the current one. The player starts where the world says if this is
-    /// null, or names none of the world's respawns.
+    /// The id of the respawn to start at, or null to start at the player start. The respawn becomes
+    /// <see cref="CurrentRespawn"/>. An id that isn't a respawn in the world is ignored.
     /// </param>
-    /// <param name="dialogue">
-    /// What presents the world's dialogues, which needs one only if it has any.
-    /// </param>
-    /// <param name="scripts">The scripts the world's <c>Script</c> entities run, which it needs only if it has any.</param>
+    /// <param name="dialogue">Presents the world's dialogues. Required if the world has any.</param>
+    /// <param name="scripts">Supplies the world's scripts. Required if the world has any.</param>
+    /// <returns>The new node, which isn't yet in a scene tree.</returns>
     /// <exception cref="ArgumentException">
-    /// The world has a dialogue, and there is no <paramref name="dialogue"/>, or its file doesn't exist or doesn't hold
-    /// its title; or it has a script, and there is no <paramref name="scripts"/>, or it doesn't hold the script.
+    /// The world has a dialogue or script that <paramref name="dialogue"/> or <paramref name="scripts"/> can't present
+    /// or run.
     /// </exception>
     public static WorldNode Build(
         World world,
@@ -115,7 +134,10 @@ public partial class WorldNode : Node3D, IScriptWorld
         return new WorldNode(world, gameState, assets, playerBody, respawnId, dialogue, scripts);
     }
 
-    /// <summary>Builds the world, whose dialogues and scripts <see cref="Build"/> has checked.</summary>
+    /// <summary>
+    /// Builds the node's children and entities from the arguments of <see cref="Build"/>. Only <see cref="Build"/>
+    /// should call this, since <see cref="Build"/> checks the dialogues and scripts first.
+    /// </summary>
     private WorldNode(
         World world,
         IGameState gameState,
@@ -143,7 +165,8 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         AddChild(_tiles);
 
-        // What doors stop against, since they pass through tiles to hide in them. Nothing else collides with it.
+        // The door-stop body is what doors stop against, because a door passes through tiles to hide in them. Nothing
+        // else collides with it.
         var doorStops = new StaticBody3D { CollisionLayer = (uint)PhysicsLayer.DoorStop };
         foreach (Vector2I cell in DoorStopCells(World))
         {
@@ -157,7 +180,8 @@ public partial class WorldNode : Node3D, IScriptWorld
             AddChild(new RoomNode(room, assets));
         }
 
-        // Out of the world until the player spawns it: a disabled body is out of the engine's space, and isn't stepped.
+        // The block starts disabled, until the player spawns it, because a disabled body is out of the engine's space
+        // and isn't stepped.
         PlayerBlock = new Entity(
             Constants.PlayerBlockId,
             BodyTuning.PlayerBlock,
@@ -167,13 +191,12 @@ public partial class WorldNode : Node3D, IScriptWorld
             Visible = false,
         };
 
-        // First, so that it is stepped first, and the same player in every world, which no configuration builds.
         Player = CreatePlayer(assets.GetPlayerVisual(), playerBody ?? BodyTuning.Player);
         Player.Position = StartPosition(Player, (EntityConfig?)CurrentRespawn ?? world.PlayerStart);
         AddChild(Player);
+        // Entities step in the order they were added, so the player steps first and the player block last.
         _entities[Player.Id] = Player;
 
-        // The entities that configurations build, by their ids.
         var bodies = new Dictionary<string, Entity>();
         foreach (EntityConfig config in world.Bodies)
         {
@@ -204,39 +227,39 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         AddChild(MapMarkers);
 
-        // Last, since no configuration builds it.
         AddChild(PlayerBlock);
         _entities[PlayerBlock.Id] = PlayerBlock;
 
-        // Here and not in CreatePlayer, since only the constructor can set PlayerController.
+        // Set here, not in CreatePlayer, because only the constructor can set this get-only property.
         PlayerController = new PlayerController(Player);
         Player.Controller = PlayerController;
 
-        // Last, since a body's controller runs the actions routed to it.
+        // Routes are built after the bodies and their controllers exist, because a body's controller is the target that
+        // runs the actions routed to it.
         Triggers = BuildRoutes(bodies, dialogue, scripts);
 
-        // In the order of the world's controls, so that triggers touched in the same tick are set off in a known order.
         foreach (EntityConfig.Trigger trigger in world.Controls.OfType<EntityConfig.Trigger>())
         {
+            // Areas detect only the character layer, because for now only the player sets a trigger off.
             var area = new Area3D
             {
                 CollisionLayer = (uint)PhysicsLayer.Trigger,
-                // Only the player sets a trigger off, for now, and it is a character.
                 CollisionMask = (uint)PhysicsLayer.Character,
                 Monitorable = false,
             };
             var size = new Vector3(trigger.MapSize.X, trigger.MapSize.Y, Depth);
             area.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size } });
-            // One that moves with an entity is the entity's child, placed as its box is from where the entity starts,
-            // so that it goes wherever the entity goes, and goes with it when it is removed.
+            // An area that moves with an entity is that entity's child, so it goes with the entity when the entity is
+            // removed. Its position is offset by where the entity starts, so the area begins where the trigger is on
+            // the map.
             Entity? movesWith = trigger.MovesWith is string id ? bodies[id] : null;
             area.Position = trigger.MapCenter.ToVector3() - (movesWith?.Position ?? Vector3.Zero);
             (movesWith ?? (Node)this).AddChild(area);
             _triggerAreas.Add(new TriggerArea(trigger, area, Triggers[trigger.Id], movesWith));
         }
 
-        // Last, once the world is built, so that no controller sees it half built. An entity added later is to be given
-        // the world as soon as it is built.
+        // Controllers are readied last, so that none sees the world half built. An entity added later must be readied
+        // as soon as it is built.
         foreach (Entity entity in _entities.Values)
         {
             entity.Controller?.Ready(this);
@@ -244,12 +267,15 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Builds what runs each control entity, with each step resolved to what runs its action, and returns the triggers'
-    /// runners, by id. <paramref name="bodies"/> are the entities that configurations build, by their ids. The world has
-    /// checked that every route's target responds to its action, and that no route leads
-    /// back to where it started, so each runner is built after its targets. <see cref="Build"/> has checked the world's
-    /// dialogues against <paramref name="dialogue"/>, and its scripts against <paramref name="scripts"/>.
+    /// Builds the action targets for the world's controls, and returns the trigger runners by id. A body's target is
+    /// its controller.
     /// </summary>
+    /// <remarks>
+    /// The world's data has checked that each route's target responds to its action, and that no route leads back to
+    /// where it started. So the recursion ends, and each runner is built after its targets. <see cref="Build"/> has
+    /// checked the dialogues and scripts, so this method can assume that <paramref name="dialogue"/> and
+    /// <paramref name="scripts"/> are non-null where the world needs them.
+    /// </remarks>
     private Dictionary<string, TriggerRunner> BuildRoutes(
         Dictionary<string, Entity> bodies, IDialoguePresenter? dialogue, IScriptLibrary? scripts)
     {
@@ -260,6 +286,7 @@ public partial class WorldNode : Node3D, IScriptWorld
             () => GameState.GetEntity<IGameState.ISwitchState>(config.Id);
         Call[] CallsOf(IReadOnlyList<Step> steps) => [.. steps.Select(CallOf)];
 
+        // Build each target once. Several steps can call the same target, and they must share its state.
         IActionTarget TargetOf(EntityConfig config)
         {
             if (targets.TryGetValue(config.Id, out IActionTarget? target))
@@ -300,8 +327,8 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Checks that each of the world's dialogues names a title that its file holds, so that a wrong name fails when the
-    /// world is built, not when the dialogue is presented.
+    /// Throws if <paramref name="dialogue"/> is missing for a dialogue in <paramref name="world"/>, or doesn't contain
+    /// the dialogue's file and title.
     /// </summary>
     private static void CheckDialogues(World world, IDialoguePresenter? dialogue)
     {
@@ -324,9 +351,8 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Checks that each of the world's scripts names a script that <paramref name="scripts"/> holds, which takes the
-    /// entities it is given, so that a wrong name or a wrong entity fails when the world is built, not when the script
-    /// runs.
+    /// Throws if <paramref name="scripts"/> is missing for a script in <paramref name="world"/>, or doesn't contain the
+    /// script's class for the types of its entities.
     /// </summary>
     private static void CheckScripts(World world, IScriptLibrary? scripts)
     {
@@ -350,8 +376,8 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// The class of the entity built for a kind with a body, so that a world can check what its scripts are given
-    /// before it builds anything.
+    /// Returns the <see cref="Entity"/> class that a body of <paramref name="kind"/> is built as. Keep it in step with
+    /// the Create methods, such as <see cref="CreateRobot"/>, since the constructor asserts that they agree.
     /// </summary>
     private static Type EntityClassOf(EntityKind kind) => kind switch
     {
@@ -362,12 +388,13 @@ public partial class WorldNode : Node3D, IScriptWorld
     };
 
     /// <summary>
-    /// Where an entity's center starts, in a box from the map that is usually larger than its body: where its body's
-    /// anchor is at the same spot on the box.
+    /// Returns the position that places <paramref name="entity"/> in <paramref name="box"/>. The entity's anchor sets
+    /// where it sits in the box's spare space.
     /// </summary>
     private static Vector3 StartPosition(Entity entity, EntityConfig box) =>
         (box.MapCenter + ((Vector2)box.MapSize - 2 * entity.HalfSize) * entity.Tuning.Anchor).ToVector3();
 
+    /// <summary>Creates the player, with a light that moves with it.</summary>
     private static PlayerEntity CreatePlayer(Node3D? visual, BodyTuning body)
     {
         var player = new PlayerEntity(Constants.PlayerId, body, visual);
@@ -375,6 +402,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         return player;
     }
 
+    /// <summary>Creates a robot with a <see cref="RobotController"/>.</summary>
     private RobotEntity CreateRobot(EntityConfig.Robot config, Node3D? visual)
     {
         var robot = new RobotEntity(config.Id, BodyTuning.Robot, visual);
@@ -382,23 +410,27 @@ public partial class WorldNode : Node3D, IScriptWorld
         return robot;
     }
 
+    /// <summary>Creates a platform that moves between the two ends of its range.</summary>
     private static PlatformEntity CreatePlatform(EntityConfig.Platform config, Node3D? visual)
     {
         var platform = new PlatformEntity(config.Id, BodyTuning.Platform(config.MapSize), visual);
-        // The range is two cells, and the platform's center moves between their middles.
+        // The range ends are cells, so the platform moves between the centres of those cells.
         var cellMiddle = new Vector2(0.5f, 0.5f);
         platform.Controller = new PlatformController(platform, config.RangeA + cellMiddle, config.RangeB + cellMiddle);
         return platform;
     }
 
+    /// <summary>Creates a block, which is a body with no controller.</summary>
     private static Entity CreateBlock(EntityConfig.Block config, Node3D? visual)
     {
         return new Entity(config.Id, BodyTuning.Block, visual);
     }
 
-    /// <summary>A door, frozen where it starts, open or closed, with its controller.</summary>
+    /// <summary>Creates a vertical door, which its controller moves between its stops.</summary>
     private static Entity CreateVerticalDoor(EntityConfig.VerticalDoor config, Node3D? visual)
     {
+        // Frozen, so that physics leaves the door to its controller. The door can travel the distance between its
+        // stops, less its own height.
         var door = new Entity(config.Id, BodyTuning.VerticalDoor(config.MapSize), visual) { Freeze = true };
         door.Controller = new VerticalDoorController(
             door,
@@ -407,19 +439,20 @@ public partial class WorldNode : Node3D, IScriptWorld
         return door;
     }
 
-    /// <summary>The cells of every door's stops, where it opens and where it closes, in tile coordinates.</summary>
+    /// <summary>
+    /// Returns the cells of the open and close stops of each vertical door in <paramref name="world"/>.
+    /// </summary>
     private static IEnumerable<Vector2I> DoorStopCells(World world) =>
         world.Bodies.OfType<EntityConfig.VerticalDoor>().SelectMany(door => new[] { door.OpenStop, door.CloseStop });
 
     /// <summary>
-    /// The solid tiles as boxes, in tile coordinates. Merging joins each horizontal run of tiles into one
-    /// box, then joins runs that sit directly above one another and span the same columns.
+    /// Returns boxes that cover the solid tiles of <paramref name="world"/>. A run of tiles extends the box from the
+    /// previous row when both runs span the same columns, so a rectangle of tiles becomes one box.
     /// </summary>
     private static List<Rect2I> TileColliders(World world)
     {
         var boxes = new List<Rect2I>();
 
-        // The runs of the row below, by their first and last column, with the index of the box each belongs to.
         var below = new Dictionary<(int, int), int>();
         for (int y = 0; y < world.Size.Y; y++)
         {
@@ -453,33 +486,41 @@ public partial class WorldNode : Node3D, IScriptWorld
         return boxes;
     }
 
+    /// <summary>The data that the node was built from.</summary>
     public World World { get; }
 
+    /// <summary>
+    /// The game's state. The world's switches and doors read and write it, and the player's controller reads the
+    /// player's abilities from it.
+    /// </summary>
     public IGameState GameState { get; }
 
     /// <summary>
-    /// A box where each entity starts, of the size and colour of its box in LDtk, for comparing the world with its map
-    /// and for seeing entities that have no body, such as respawns. Hidden until shown.
+    /// The markers that show each body's and control's box on the map. Hidden by default. Set
+    /// <see cref="Node3D.Visible"/> to show them.
     /// </summary>
     public Node3D MapMarkers { get; } = new() { Name = "MapMarkers", Visible = false };
 
-    /// <summary>The player, the first of <see cref="Entities"/>, whose id is <see cref="Constants.PlayerId"/>.</summary>
+    /// <summary>The player's entity.</summary>
     public PlayerEntity Player { get; }
 
-    /// <summary>The block the player spawns, the last of <see cref="Entities"/>.</summary>
+    /// <summary>
+    /// The entity for the player's block. It starts hidden and disabled. <see cref="Remove"/> throws for it.
+    /// </summary>
     public Entity PlayerBlock { get; }
+
+    /// <summary>The player's controller. Set its UserInputSource property to supply the player's input.</summary>
     public PlayerController PlayerController { get; } = null!;
 
     /// <summary>
-    /// Every entity in the world, by id, in the order they are stepped: <see cref="Player"/>, then those the world's
-    /// <see cref="World.Bodies"/> build, in their order, then <see cref="PlayerBlock"/>, which no configuration builds, less those taken out. One
-    /// asked to be removed stays until the end of the tick, not <see cref="Entity.IsLive"/>.
+    /// The entities in the world by id, in the order they step: the player, then the world's bodies in the order they
+    /// are built, then the player's block. A removed entity stays until the end of the tick, but is no longer
+    /// <see cref="Entity.IsLive()"/>.
     /// </summary>
     public IReadOnlyDictionary<string, Entity> Entities => _entities;
 
     /// <summary>
-    /// The entities of one kind that the world's configurations build, in the order they are stepped, as
-    /// <see cref="Entities"/> holds them.
+    /// Returns the entities built from configs of <paramref name="kind"/>. The player and its block aren't included.
     /// </summary>
     public IEnumerable<Entity> EntitiesOf(EntityKind kind) =>
         _entities.Values.Where(entity => _configs.TryGetValue(entity.Id, out EntityConfig? config) && config.Kind == kind);
@@ -502,17 +543,13 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
     }
 
-    /// <summary>
-    /// Takes out the entities asked to be removed, at the end of the tick: first ends the scheduler's scopes that their
-    /// removal ended, so that what ran in them unwinds while they are still whole and in the tree, then takes each out
-    /// of the world, has the others forget it, and frees it. What unwinds may remove more, which are taken out in turn.
-    /// Each leaves the tree at once, which takes its body out of the engine before the next step, since one queued to be
-    /// freed would still collide in it.
-    /// </summary>
+    /// <summary>Takes the removed entities out of the world and frees them. Runs at the end of each step.</summary>
     private void TakeOutRemoved()
     {
+        // Ending scopes can remove more entities, so repeat until none are left.
         while (_removed.Count > 0)
         {
+            // End the scopes first, so that tasks tied to a removed entity end before the entity is freed.
             _scheduler.EndScopes();
             List<Entity> removed = [.. _removed];
             _removed.Clear();
@@ -520,8 +557,11 @@ public partial class WorldNode : Node3D, IScriptWorld
             {
                 _entities.Remove(entity.Id);
                 _configs.Remove(entity.Id);
+                // Removed from the tree now, not only queued to be freed, because a queued entity would still collide
+                // in the engine's next step.
                 RemoveChild(entity);
                 entity.QueueFree();
+                // Each other entity forgets the removed one, so none keeps a reference to a freed entity.
                 foreach (Entity other in _entities.Values)
                 {
                     other.Forget(entity);
@@ -531,46 +571,54 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// The respawn the player came within reach of last, or started at: where the player would start from if the world
-    /// restarted. Null until the player has been near one.
+    /// The respawn where the player respawns: the one the player started at, or the one the player last came near. It
+    /// is null until the player starts at a respawn or comes near one.
     /// </summary>
     public EntityConfig.Respawn? CurrentRespawn { get; private set; }
 
-    /// <summary>Raised on the tick of play when the player comes within reach of a respawn that isn't the current one.</summary>
+    /// <summary>
+    /// Raised with the new respawn when, on a physics tick, the player comes within reach of a respawn that isn't the
+    /// current one. Building the world sets <see cref="CurrentRespawn"/> without raising this.
+    /// </summary>
     public event Action<EntityConfig.Respawn>? CurrentRespawnChanged;
 
     /// <summary>
-    /// What runs each trigger, by its id. The runners of the other control entities are reached through the triggers'
-    /// routes.
+    /// The runners of the world's triggers, by id. Use a runner to check whether its trigger is on, or to set it off.
     /// </summary>
     public IReadOnlyDictionary<string, TriggerRunner> Triggers { get; }
 
     /// <summary>
-    /// Raised on the tick of play when the player sets off a trigger that is on, whether or not that starts a run.
+    /// Raised with the trigger's config when the world sets the trigger off, by touch, by interact, or at the world's
+    /// start.
     /// </summary>
     public event Action<EntityConfig.Trigger>? TriggerSetOff;
 
     /// <summary>
-    /// The trigger that the player would set off by interacting, as of the last tick of play: one that is set off by
-    /// interacting, is on, and holds the player while it stands on the ground. Null if there is none, or the game
-    /// wasn't playing. If several could, one that moves with an entity before one that doesn't; among those that do,
-    /// the one whose entity's box is nearest the player's; and otherwise the first in the order of the world's controls.
-    /// Only this one is set off by interacting.
+    /// The trigger that the player can interact with now, or null. It is chosen only while controllers are enabled, and
+    /// not on the first tick. It is null when the game isn't in <see cref="GameMode.Playing"/> or the player isn't on
+    /// the ground.
     /// </summary>
+    /// <remarks>
+    /// A trigger qualifies when it is set off by interacting, is on, and contains the player. When several qualify, one
+    /// that moves with an entity comes first, and among those, the one whose entity's box is nearest the player's box
+    /// wins. Otherwise, the first in the order of the world's controls wins. Only this trigger is set off by
+    /// interacting.
+    /// </remarks>
     public EntityConfig.Trigger? InteractTrigger => _interactTrigger?.Config;
 
+    /// <summary>The interact trigger from the last trigger check, or null.</summary>
     private TriggerArea? _interactTrigger;
 
     /// <summary>
-    /// The middle of the top of <see cref="InteractTrigger"/>'s area, where it is now, in the world's coordinates, or
-    /// null if there is none, or it has gone with its entity.
+    /// The top middle of the area of <see cref="InteractTrigger"/>, in global coordinates (the world's coordinates when
+    /// the world isn't transformed), where a prompt for it can be placed. Null when there is no live interact trigger.
     /// </summary>
     public Vector2? InteractTriggerTop =>
         _interactTrigger is { IsLive: true } trigger
             ? trigger.Area.GlobalPosition.ToVector2() + new Vector2(0, trigger.Config.MapSize.Y / 2f)
             : null;
 
-    /// <summary>The scripts the world is running, in the order they started.</summary>
+    /// <summary>The scripts that are running, in the order they started.</summary>
     public IReadOnlyList<IScript> RunningScripts => _runningScripts.All;
 
     /// <inheritdoc/>
@@ -580,18 +628,18 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// What the cutscene that anything running in the world holds, such as a script or a dialogue, asks of the game: the
-    /// join of every hold's request, or null if nothing holds one. The game plays a cutscene while this isn't null, and
-    /// presents it as the request says.
+    /// The requests of the open holds, joined so that the result asks for whatever any hold asks for. Null when no hold
+    /// is open. The game plays a cutscene while this isn't null, and presents it as the request says.
     /// </summary>
     public CutsceneRequest? CutsceneRequest =>
         _cutsceneHolds.Count == 0 ? null : CutsceneRequest.JoinAll(_cutsceneHolds.Select(hold => hold.Request));
 
-    /// <summary>A hold on a cutscene, held from when it is made until it is disposed.</summary>
+    /// <summary>A cutscene hold. It counts until it is disposed.</summary>
     private sealed class CutsceneHold : IDisposable
     {
         private readonly WorldNode _world;
 
+        /// <summary>Opens a hold on <paramref name="world"/> for <paramref name="request"/>.</summary>
         public CutsceneHold(WorldNode world, CutsceneRequest request)
         {
             _world = world;
@@ -599,63 +647,77 @@ public partial class WorldNode : Node3D, IScriptWorld
             _world._cutsceneHolds.Add(this);
         }
 
+        /// <summary>The request that this hold asks of the game.</summary>
         public CutsceneRequest Request { get; }
 
+        /// <summary>Closes the hold.</summary>
         public void Dispose() => _world._cutsceneHolds.Remove(this);
     }
 
-    /// <summary>Supplies the game's mode. The game is always playing if this is null, as in tests and probes.</summary>
+    /// <summary>
+    /// Supplies the game's current mode. The world uses it to decide whether the player can interact, and to tell
+    /// controllers when the mode changes. Null means the mode is <see cref="GameMode.Playing"/>.
+    /// </summary>
     public Func<GameMode>? GameModeSource { get; set; }
 
     /// <inheritdoc/>
     public GameMode GameMode => GameModeSource?.Invoke() ?? GameMode.Playing;
 
     /// <summary>
-    /// The world's tick, for the tasks of what runs in it, such as actions: what awaits it resumes in each played tick,
-    /// once every entity has stepped and the actions they deferred have run, before the engine's step, and its waits
-    /// count game time. <see cref="StopAndQueueFree"/> stops it.
+    /// The world's tick, which tasks wait on, such as scripts, dialogue, actions and routes. Waits on it count game
+    /// time. Tasks that wait on it are cancelled by <see cref="StopAndQueueFree"/>.
     /// </summary>
+    /// <remarks>
+    /// A waiting task resumes in each played tick, after every entity has stepped and the actions they deferred have
+    /// run, and before the engine's step. Ticks run only while <see cref="ControllersEnabled"/> is true, and not on the
+    /// first physics tick.
+    /// </remarks>
     public ITick Tick => _scheduler.Tick;
 
     /// <summary>
-    /// Stops the world's tick, which unwinds everything that waits on it, such as scripts and dialogues, through their
-    /// <c>using</c> and <c>finally</c> blocks, while the world is still whole and in the tree; then stops the world
-    /// processing, and queues it to be freed. Whatever replaces a world calls this, rather than freeing it, so that what
-    /// runs in it cleans up. A cleanup that fails is reported, as any unhandled failure in the world is.
+    /// Stops the world's tasks, and frees the node at the end of the frame. Whatever replaces a world calls this
+    /// instead of freeing the world, so that what runs in it can clean up. It throws when called from code that runs
+    /// inside the world's tasks, since they can't stop while they run.
     /// </summary>
+    /// <remarks>
+    /// Stopping unwinds whatever waits on <see cref="Tick"/>, such as scripts and dialogues, through their using and
+    /// finally blocks, while the world is still whole and in the tree. A cleanup that fails is reported, as any
+    /// unhandled failure in the world is. The world stops processing at once, so it doesn't step again before it is
+    /// freed.
+    /// </remarks>
     public void StopAndQueueFree()
     {
+        // The node is freed even if stopping the tasks throws.
         try
         {
             _scheduler.Stop();
         }
         finally
         {
-            // So that it doesn't step again before it is freed, at the end of the frame, with its tick stopped.
             ProcessMode = ProcessModeEnum.Disabled;
             QueueFree();
         }
     }
 
     /// <summary>
-    /// Whether the controllers run, and the tasks that await the world's <see cref="Tick"/>. With this off, entities
-    /// only coast, under drag and gravity, and no game time passes for what waits on the tick.
+    /// Whether the controllers run. Triggers are set off and tasks run only while this is true. Turn it off to hold the
+    /// world's logic still while its bodies keep their physics. Defaults to true.
     /// </summary>
     public bool ControllersEnabled { get; set; } = true;
 
     /// <summary>
-    /// Whether any entity's controller asks for the game to be paused. Whatever pauses the game for it calls
-    /// <see cref="StepPaused"/> each physics tick until nothing asks.
+    /// Whether an entity asks for the game to pause. The game mode uses this to slow the game, and then pause it.
+    /// Whatever pauses the game for this must call <see cref="StepPaused"/> on each physics tick until this is false.
     /// </summary>
     public bool PauseRequested => _entities.Values.Any(entity => entity.RequestsPause);
 
     /// <summary>
-    /// Steps every entity's controller while the game is paused because a controller asked: call once per physics
-    /// tick then, in place of the world's own step. Nothing moves, and no game time passes.
+    /// Runs the entities' paused steps. Whatever pauses the game calls this once per physics tick, in place of the
+    /// world's physics tick, while <see cref="PauseRequested"/> is true. Controllers get real time, not game time.
+    /// Nothing moves, and no game time passes, for what waits on <see cref="Tick"/>.
     /// </summary>
     public void StepPaused()
     {
-        // Run the last tick's post-physics-step deferred actions.
         _defer.DrainAfterPhysicsStepActions();
         UpdateFromFeatures();
         RestoreGameState();
@@ -665,7 +727,6 @@ public partial class WorldNode : Node3D, IScriptWorld
             return;
         }
 
-        // Start with a clean slate, in case some post-entity-steps deferred actions sneaked in somehow.
         _defer.Clear();
         try
         {
@@ -680,23 +741,27 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         catch
         {
-            // We can't count on the scene being in the expected state for the deferred actions, so don't do them.
+            // If a step throws, the scene can't be counted on to be in the state that the deferred actions expect, so
+            // they are discarded and not run.
             _defer.Clear();
             throw;
         }
-        // Run this tick's post-entity-steps deferred actions.
         _defer.DrainAfterEntityStepsActions();
         TakeOutRemoved();
     }
 
+    /// <summary>
+    /// Runs the world's physics tick. The entities step, then, while controllers are enabled, triggers are set off and
+    /// tasks run.
+    /// </summary>
+    /// <param name="delta">The physics tick's length in seconds.</param>
     public override void _PhysicsProcess(double delta)
     {
-        // Run the last tick's post-physics-step deferred actions.
+        // Actions that the last tick queued run first, so this tick starts from the state they leave.
         _defer.DrainAfterPhysicsStepActions();
         UpdateFromFeatures();
         RestoreGameState();
 
-        // Start with a clean slate, in case some post-entity-steps deferred actions sneaked in somehow.
         _defer.Clear();
         try
         {
@@ -714,18 +779,17 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         catch
         {
-            // We can't count on the scene being in the expected state for the deferred actions, so don't do them.
+            // If a step throws, the scene can't be counted on to be in the state that the deferred actions expect, so
+            // they are discarded and not run.
             _defer.Clear();
             throw;
         }
-        // Run this tick's post-entity-steps deferred actions.
+        // Actions from the entity steps run before triggers are set off, so that triggers see their results.
         _defer.DrainAfterEntityStepsActions();
 
-        // Set off the triggers, then resume what waits on the world's tick, now that every controller has run,
-        // and its deferred actions too. Triggers go first, so that what they start runs on in this tick's run. Not in
-        // the first tick: the engine steps the world after a tick, so in the first, what they would see of contacts and
-        // overlaps is empty. A world built in a physics tick may have been stepped before its first, but one built
-        // before the first physics tick hasn't, and both start the same way.
+        // Triggers and tasks start on the second tick, not the first. The engine steps the world after a tick, so the
+        // first tick would see no contacts or overlaps. A world built during a physics tick may already have been
+        // stepped, and one built before the first tick hasn't, so skipping the first tick makes both start alike.
         if (ControllersEnabled && _stepped)
         {
             SetOffTriggers();
@@ -738,8 +802,9 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Has every controller make its entity agree with the game's state, once, in the world's first tick, whichever way
-    /// it steps, when the world is in the engine's space, so that what has happened is put back before anything moves.
+    /// Restores each entity's state from the game state. Runs once, in the world's first step, whether that is a
+    /// physics tick or a <see cref="StepPaused"/> call. It doesn't run in the constructor, because the world must be in
+    /// the engine's space first. It runs before anything moves, so that the saved state is in place first.
     /// </summary>
     private void RestoreGameState()
     {
@@ -754,9 +819,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
     }
 
-    /// <summary>
-    /// Tells every controller when the game's mode differs from the one they last stepped in, before they step.
-    /// </summary>
+    /// <summary>Tells each controller when the game mode has changed since the last step.</summary>
     private void NoteGameMode()
     {
         GameMode mode = GameMode;
@@ -770,21 +833,27 @@ public partial class WorldNode : Node3D, IScriptWorld
         _steppedGameMode = mode;
     }
 
-    // Listens for changes to the features only while in the tree, so that the event doesn't keep the world alive: Godot
-    // takes a node out of the tree before freeing it.
+    /// <summary>
+    /// Subscribes to feature changes. The world listens only while it is in the tree, so that the static
+    /// <see cref="Features.Changed"/> event doesn't keep the world alive.
+    /// </summary>
     public override void _EnterTree()
     {
-        // They may have changed while the world was out of the tree.
+        // Features may have changed while the world was out of the tree, so apply them on the next step.
         _featuresChanged = true;
         Features.Changed += OnFeaturesChanged;
     }
 
+    /// <summary>Unsubscribes from feature changes. Godot takes a node out of the tree before freeing it.</summary>
     public override void _ExitTree() => Features.Changed -= OnFeaturesChanged;
 
+    /// <summary>Marks the features as changed, so that the next step applies them.</summary>
     private void OnFeaturesChanged() => _featuresChanged = true;
 
-    // Puts the features that the engine holds in it, if they have changed, before any entity steps, so that a change
-    // takes effect at the next tick and every controller sees it.
+    /// <summary>
+    /// Applies the features to the tiles and entities, if they changed since the last step. It runs before any entity
+    /// steps, so that a change takes effect at the next tick and every controller sees it.
+    /// </summary>
     private void UpdateFromFeatures()
     {
         if (!_featuresChanged)
@@ -793,8 +862,9 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         _featuresChanged = false;
 
-        // Godot reloads the body's material on every change, even to the same value.
         PhysicsMaterial tiles = _tiles.PhysicsMaterialOverride;
+        // The friction is compared before it is set, because Godot reloads the body's material on every change, even to
+        // the same value.
         if (tiles.Friction != Features.Current.TileDefaultFriction)
         {
             tiles.Friction = Features.Current.TileDefaultFriction;
@@ -807,18 +877,18 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Sets off each trigger that the player sets off, as of the engine's last step, in the order of the world's
-    /// controls. One set off by touch is set off when it holds the player and didn't when it was last asked. A trigger
-    /// has held nothing before it is first asked, so a player that starts in one sets it off. One set off by
-    /// interacting is set off when it holds the player, which stands on the ground, and the player's controller says
-    /// interact was pressed this tick, only while playing: in a cutscene, the player acts on no input of its own. One
-    /// set off at the start
-    /// is set off the first time, if it is on then.
-    /// <para>
-    /// An area finds what is in it at the end of each step, with no continuous detection, so a body that crosses it
-    /// within one step is missed: a trigger and the body together must be as wide as the body moves in a tick.
-    /// </para>
+    /// Sets off the triggers that the player or the world caused this tick: touch triggers that the player has just
+    /// reached, the interact trigger when the player interacts, and <see cref="TriggerSetOffBy.WorldStart"/> triggers
+    /// on the first check. A trigger that is off stays unset.
     /// </summary>
+    /// <remarks>
+    /// An interact trigger is set off only while the game is in <see cref="GameMode.Playing"/> and the player stands on
+    /// the ground, because in a cutscene the player acts on no input of its own. A trigger has contained nothing before
+    /// it is first checked, so a player that starts inside a touch trigger sets it off. An area finds what overlaps it
+    /// only at the end of each engine step, with no continuous detection, so a body that crosses a trigger within one
+    /// step is missed. A trigger and the body together must be at least as wide as the distance the body moves in a
+    /// tick.
+    /// </remarks>
     private void SetOffTriggers()
     {
         bool canInteract = GameMode is GameMode.Playing && Player.OnGround;
@@ -830,13 +900,13 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         _interactTrigger = canInteract ? ChooseInteractTrigger() : null;
 
+        // HeldPlayer is the value from the last check, so a touch sets off a trigger once, when the player arrives.
         foreach (TriggerArea trigger in _triggerAreas)
         {
             bool setOff = trigger.Config.SetOffBy switch
             {
                 TriggerSetOffBy.Touch => trigger.HoldsPlayer && !trigger.HeldPlayer,
                 TriggerSetOffBy.Interact => interacts && trigger == _interactTrigger,
-                // Only in the first: one that is off then never is.
                 TriggerSetOffBy.WorldStart => !_started,
             };
             if (setOff && trigger.Runner.IsOn)
@@ -850,9 +920,9 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// The trigger that interacting would set off, of those that are set off by interacting, are on, and hold the
-    /// player, as <see cref="InteractTrigger"/> says: those that move with an entity first, nearest first, box to box,
-    /// then the others, in the order of the world's controls, which the sort keeps for ties.
+    /// Chooses the trigger that an interact sets off, from the interact triggers that are on and contain the player.
+    /// Triggers that move with an entity come first, nearest first, by the gap between the player's box and the
+    /// entity's box. The others follow, in the order of the world's controls. Returns null if none qualifies.
     /// </summary>
     private TriggerArea? ChooseInteractTrigger() =>
         _triggerAreas
@@ -862,34 +932,46 @@ public partial class WorldNode : Node3D, IScriptWorld
             .ThenBy(trigger => trigger.MovesWith is Entity entity ? GapToPlayer(entity) : 0)
             .FirstOrDefault();
 
-    /// <summary>The distance between the player's box and <paramref name="entity"/>'s, or 0 if they overlap.</summary>
+    /// <summary>
+    /// The gap between the player's box and the box of <paramref name="entity"/>, or zero where they overlap.
+    /// </summary>
     private float GapToPlayer(Entity entity) =>
         Boxes.Distance(Player.Position.ToVector2(), entity.Position.ToVector2(), Player.HalfSize + entity.HalfSize);
 
-    /// <summary>
-    /// A trigger's area, what runs it, the entity it moves with, if any, and whether the area holds the player as of the
-    /// engine's last step, and held it when it was last asked.
-    /// </summary>
+    /// <summary>A trigger's config, area, and runner, and the player contact that the world tracks for it.</summary>
     private sealed class TriggerArea(EntityConfig.Trigger config, Area3D area, TriggerRunner runner, Entity? movesWith)
     {
+        /// <summary>The trigger's config.</summary>
         public EntityConfig.Trigger Config { get; } = config;
+
+        /// <summary>The area that detects the player.</summary>
         public Area3D Area { get; } = area;
+
+        /// <summary>The runner that sets the trigger off.</summary>
         public TriggerRunner Runner { get; } = runner;
+
+        /// <summary>The body that the area moves with, or null if the area doesn't move with an entity.</summary>
         public Entity? MovesWith { get; } = movesWith;
 
         /// <summary>
-        /// Whether the area is still in the world: not once the entity it moves with is removed, which takes the area
-        /// with it, so that the trigger is never set off again.
+        /// Whether the area can set off its trigger. It can't while the body it moves with is not live.
         /// </summary>
         public bool IsLive => MovesWith?.IsLive() ?? true;
 
+        /// <summary>
+        /// Whether the player overlaps the area, as of the engine's last step. False while the area isn't live.
+        /// </summary>
         public bool HoldsPlayer { get; set; }
+
+        /// <summary>
+        /// The value of <see cref="HoldsPlayer"/> at the last trigger check, which isn't necessarily the previous tick.
+        /// </summary>
         public bool HeldPlayer { get; set; }
     }
 
     /// <summary>
-    /// Makes the respawn nearest the player, box to box, the current one, if it is within reach, as of the engine's last
-    /// step.
+    /// Makes the nearest respawn within the player's reach the <see cref="CurrentRespawn"/>. Keeps the current respawn
+    /// when no respawn is in reach, and raises <see cref="CurrentRespawnChanged"/> when the respawn changes.
     /// </summary>
     private void UpdateCurrentRespawn()
     {
@@ -912,21 +994,25 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
     }
 
-    /// <summary>
-    /// A physics tick's length in real time. The engine's time scale shortens the delta it gives each tick, but not
-    /// how often ticks come.
-    /// </summary>
+    /// <summary>The length of a physics tick in real seconds. The game's time scale doesn't change it.</summary>
     private static float RealDt => 1f / Engine.PhysicsTicksPerSecond;
 
+    /// <summary>Actions to run later, in the order they were added.</summary>
     private sealed class ActionQueue
     {
+        /// <summary>The queued actions.</summary>
         private readonly List<Action> _actions = [];
 
+        /// <summary>Discards the queued actions without running them.</summary>
         public void Clear() => _actions.Clear();
+
+        /// <summary>Queues <paramref name="action"/> to run on the next <see cref="Drain"/>.</summary>
         public void Add(Action action) => _actions.Add(action);
 
         /// <summary>
-        /// Runs the deferred actions, in the order they were deferred, and forgets them. An action can't defer another.
+        /// Runs the queued actions in order, then empties the queue. An action that throws ends the drain, and the
+        /// actions after it are dropped. An action must not queue another action on the same queue while the queue is
+        /// being drained, because <see cref="Add"/> would throw during the loop.
         /// </summary>
         public void Drain()
         {
@@ -944,23 +1030,37 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
     }
 
+    /// <summary>
+    /// The <see cref="IDefer"/> that entities get during a step. It queues actions for the world to run after the
+    /// entity steps or after the physics step.
+    /// </summary>
     private sealed class Defer : IDefer
     {
+        /// <summary>The actions to run after the entity steps.</summary>
         private readonly ActionQueue _afterEntityStepsActions = new();
+
+        /// <summary>The actions to run after the physics step.</summary>
         private readonly ActionQueue _afterPhysicsStepActions = new();
 
+        /// <summary>Discards the actions queued for either point.</summary>
         public void Clear()
         {
             _afterEntityStepsActions.Clear();
             _afterPhysicsStepActions.Clear();
         }
 
+        /// <summary>Queues <paramref name="action"/> to run after the entity steps of this tick.</summary>
         public void RunAfterEntitySteps(Action action) => _afterEntityStepsActions.Add(action);
 
+        /// <summary>
+        /// Queues <paramref name="action"/> to run after the physics step, at the start of the next tick.
+        /// </summary>
         public void RunAfterPhysicsStep(Action action) => _afterPhysicsStepActions.Add(action);
 
+        /// <summary>Runs the actions queued after the entity steps.</summary>
         public void DrainAfterEntityStepsActions() => _afterEntityStepsActions.Drain();
 
+        /// <summary>Runs the actions queued after the physics step.</summary>
         public void DrainAfterPhysicsStepActions() => _afterPhysicsStepActions.Drain();
     }
 }

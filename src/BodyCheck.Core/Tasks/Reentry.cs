@@ -1,51 +1,56 @@
 namespace BodyCheck.Core.Tasks;
 
-/// <summary>
-/// What a request to run work does while a run of it is in progress, or after one has finished. Work that runs every
-/// request alongside any in progress needs no policy: it just starts a run.
-/// </summary>
+/// <summary>What a <see cref="ReentrantTask"/> does with a request that arrives while a run is in progress.</summary>
+/// <remarks>
+/// Work that can run alongside any run in progress needs no policy. Start it without a <see cref="ReentrantTask"/>.
+/// </remarks>
 public enum Reentry
 {
-    /// <summary>
-    /// A request while a run is in progress starts nothing, and gets that run, which it finishes with. One made when
-    /// none is in progress starts a run.
-    /// </summary>
+    /// <summary>Returns the run in progress, so the request shares it and no second run starts.</summary>
     Join,
 
     /// <summary>
-    /// A request while a run is in progress starts a run once the last run asked for has finished, so that runs follow
-    /// one another in the order they were asked for, and gets that run. One made when none is in progress starts a run.
+    /// Starts a run once the run in progress, and any queued before it, have finished. If an earlier run fails or is
+    /// cancelled, this run fails or is cancelled with it, and its start function is never called.
     /// </summary>
     Queue,
 }
 
 /// <summary>
-/// Runs of work that may be asked for while one is in progress, started as its <see cref="Reentry"/> says, so that
-/// what responds to requests says in one line what a second request does.
-/// <para>
-/// One can be shared by several kinds of request, such as two actions, which then count as runs of the same work: with
-/// <see cref="Reentry.Join"/>, a request for one while the other runs gets the other's run, and starts nothing.
-/// </para>
-/// <para>
-/// A request made while a run is being started, such as by the work asking for more of itself, throws. No policy could
-/// serve it: with <see cref="Reentry.Queue"/> the new run would wait for the one that waits for it, and the others would
-/// lose track of the run in progress. Throwing every time, rather than only when another run is in progress, makes
-/// the mistake show the first time it is made. Work that shares one <c>ReentrantTask</c> calls the work itself, not
-/// the requests that go through it: a toggle starts the work of opening, not a request to open.
-/// </para>
+/// Runs a piece of work with a rule for overlapping requests, so that a run of it starts only when the policy allows.
+/// Use this for an action that must not overlap itself, such as opening a door while it is already opening.
 /// </summary>
-/// <param name="reentry">What a request does while a run is in progress, or after one.</param>
+/// <remarks>
+/// A request made while a run is starting throws an <see cref="InvalidOperationException"/>, under every policy, even
+/// when no other run is in progress, so the mistake shows the first time. A run is starting until its start function
+/// returns, which an async start function does at its first wait. A run that <see cref="Reentry.Queue"/> queues behind
+/// one in progress starts later, so the exception fails that run's task instead of throwing to a requester, and the
+/// unhandled sink receives it if nothing awaits it.
+/// <para>
+/// One instance can serve several kinds of request, such as opening and closing a door. Those requests then count as
+/// runs of the same work, so with <see cref="Reentry.Join"/>, a request for one kind made while another runs gets that
+/// run and starts nothing.
+/// </para>
+/// <para>
+/// A request can also reach the instance indirectly, through other requests that share it. Shared work should call the
+/// work itself, not a request. A door's toggle, for example, starts the work of opening, not a request to open.
+/// </para>
+/// </remarks>
 public sealed class ReentrantTask(Reentry reentry)
 {
-    // The last run asked for.
     private TickTask? _run;
 
-    // Whether a run is being started: whether `start` is running, up to its first wait.
     private bool _starting;
 
-    /// <summary>A run of the work, started or not as the reentry policy says.</summary>
-    /// <param name="start">Starts a run of the work, if the policy says to.</param>
-    /// <exception cref="InvalidOperationException">If a run is being started.</exception>
+    /// <summary>
+    /// Returns the task of a run of <paramref name="start"/>, following the <see cref="Reentry"/> policy when a run is
+    /// already in progress. Call this once per request.
+    /// </summary>
+    /// <param name="start">
+    /// Makes the work. It isn't called for a request that joins a run. With <see cref="Reentry.Queue"/>, it is called
+    /// later, in the scheduler run in which the earlier runs finish.
+    /// </param>
+    /// <exception cref="InvalidOperationException">A request is made while a run is starting.</exception>
     public TickTask Run(Func<TickTask> start)
     {
         if (_starting)
@@ -56,13 +61,16 @@ public sealed class ReentrantTask(Reentry reentry)
         return reentry switch
         {
             Reentry.Join => _run is { IsFinished: false } ? _run : _run = Start(start),
+            // Each queued run replaces _run, so a later request queues behind it.
             Reentry.Queue => _run = _run is { IsFinished: false } last ? After(last, start) : Start(start),
         };
     }
 
-    /// <summary>Starts a run, marking it as being started until <paramref name="start"/> returns.</summary>
     private TickTask Start(Func<TickTask> start)
     {
+        // With Queue, the new run would wait for the run that waits for it, and other requests would lose track of
+        // which run is in progress. Throwing on every such request, not only when another run is in progress, makes the
+        // mistake show the first time.
         _starting = true;
         try
         {
@@ -74,7 +82,6 @@ public sealed class ReentrantTask(Reentry reentry)
         }
     }
 
-    /// <summary>A run that starts once <paramref name="last"/> has finished.</summary>
     private async TickTask After(TickTask last, Func<TickTask> start)
     {
         await last;

@@ -16,29 +16,96 @@ Relevant decision records:
 - [047: `Once`, and routing actions](../../../docs/decision-records/047-once-and-routing.md)
 - [049: Doors and their stops](../../../docs/decision-records/049-doors-and-stops.md)
 - [052: The talking door](../../../docs/decision-records/052-talking-door.md)
+- [056: Scripts for entities](../../../docs/decision-records/056-scripts-for-entities.md)
 - [057: Tile kinds](../../../docs/decision-records/057-tile-kinds.md)
 - [061: Environments per room](../../../docs/decision-records/061-room-environments.md)
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
+- [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 
 ## What it is
 
-Reading the levels that are authored in LDtk into a world of rooms, one per level, with every value checked as it is read, as [the convention for reading data](../../../docs/designs/architecture.md#conventions) says. It holds the types that describe LDtk's JSON.
+Levels reads the levels authored in LDtk into a world of rooms, with one room per level. `LdtkReader` does the reading. It checks every value as it reads it, as [the convention for reading data](../../../docs/designs/architecture.md#conventions) asks.
+
+The directory also contains the types that describe LDtk's JSON, in `LdtkJson.cs`.
 
 ## What it is not for
 
-Saving or loading the game's state. Deciding what a room means once it is read. Formats other than LDtk's.
+- Saving the game's state, or loading it back.
+- Deciding what a room means once it has been read.
+- Reading file formats other than LDtk's.
 
 ## The LDtk project
 
-The game's maps are the worlds of one LDtk project, `levels/main.ldtk` in the game, with LDtk's multi-worlds on, so that they share its layers, enums and entities (`017 §3.1`).
+The game's maps are the worlds of one LDtk project, `levels/main.ldtk` in the game. The project has LDtk's multi-worlds on, so that the maps share the project's layers, enums and entities (`017 §3.1`). `LdtkReader` rejects a project without multi-worlds.
 
-- `LdtkReader` reads each of the project's worlds into a `World`, named after it, with a `Room` for each level, named after the level's identifier (`013 §4.5`), and rejects a project without multi-worlds. Tiles still merge across levels' edges, since the colliders are built from the world's grid (`011 §2.1`).
-- Levels may be any whole number of tiles in size, at any whole number of tiles from each other, at depth 0, as long as no two overlap (`024 §4.1`). Space with no level is empty (`020 §1.1`), and LDtk's `__neighbours` are ignored (`011 §3`). The reader moves each world's levels together so that the leftmost edge of any of them is at its origin's x, and the lowest edge at its y. Each world has one `PlayerStart`, a control entity, in the `Control` layer.
-- Each value of the `SolidGeometry` layer is a tile's kind, a `TileIndex`, and the reader rejects a value that isn't one. What LDtk writes for auto-layering is ignored. LDtk draws the layer with `assets/authoring/ldtk-atlas.png`, a cell for each kind, so that levels look somewhat as they do in the game (`057 §1.1`, `§1.4`, `§3.2`).
-- Each level's `Environment` field is its room's `RoomEnvironment`, by name, and its `EnvironmentBlend` the width of its blend, a float; the reader rejects a level without them, or with a name that isn't one (`061 §2.2`, `§3.4`).
-- Each value of the `CameraBoundary` layer is 1 for a tile the camera keeps out of view and 0 for one it doesn't, and the reader rejects any other (`042 §5.3`).
-- Entities are in two layers, `Entities` for those with bodies and `Control` for the control entities, which LDtk keeps apart by their tags. The layers only help the editor show them: the reader reads both alike, and an entity's kind says whether it has a body (`045 §2.3`). LDtk lets the control entities but `Respawn` lie outside their level, to be placed out of the way.
-- Each entity keeps its `iid` as its id, and the place, size and colour of its box in LDtk, which must be whole tiles (`045 §1.1`). Any entity may have a `Name`, the one field an entity may leave out; the reader rejects a blank name, one that starts or ends with white space, and two entities with the same name anywhere in the project, since dialogue files, which find entities by name, are the game's, not a world's (`065 §1.5`). The game starts a body with its anchor at the same spot on that box ([models.md](../../../docs/designs/models.md#how-the-game-places-a-model)), and draws the box on the map markers.
-- The fields read are a platform's range (`025 §1.1`); a door's `OpenStop` and `CloseStop` (`049 §1.1`); a `Trigger`'s and a `Once`'s `Target` and `Action`; a `Trigger`'s `StartsOn` and `SetOffBy` (`052 §1.2`, `§2.2`), and its `MovesWith`, which may have no value (`063 §2.1`); a `Sequence`'s and a `Fanout`'s `Targets` and `Actions`; a `Dialogue`'s `DialogueFile`, `DialogueTitle` and `Entities` (`043 §1.1`, `063 §3.1`); and a `Script`'s `ClassName` and `Entities` (`056 §2.2`); how garbled a line is, its dialogue file says (`044 §3.7`). An `EntityRef` is read as the `iid` it refers to, and a `TriggerAction` or a `TriggerSetOffBy` by name. The reader pairs `Targets` with `Actions` as steps, and rejects them if they aren't the same length (`043 §1.5`, `045 §3.1`).
-- What doesn't depend on LDtk is checked by the world's data, which the reader reports as an error in the file: a box's size, a platform's shape, and the routes (`045 §4`).
-- The reader is given a function that reads files, so the game reads through Godot's `FileAccess` and tests through `System.IO`.
+`LdtkReader.ReadWorlds` reads each world into a `World`, named after the LDtk world. Each `World` has a `Room` for each of its levels, named after the level's identifier (`013 §4.5`). The reader accepts LDtk JSON version 1.5 and its patch versions. It rejects other versions, since they may rename or move the fields and names it matches.
+
+Tiles still merge across the edges between levels, because the colliders are built from the world's grid, not from each level's (`011 §2.1`). The reader ignores LDtk's `__neighbours` (`011 §3`).
+
+## Placing levels
+
+A level may be any whole number of tiles in size, and may sit any whole number of tiles from the other levels. Each level must be at depth 0, and no two levels may overlap (`024 §4.1`). Space that no level covers is empty (`020 §1.1`).
+
+The reader moves all of a world's levels together, so that the leftmost edge of any level is at x 0 and the lowest edge of any level is at y 0. Rooms use tiles with y up, but LDtk's y runs down. So the reader flips rows when it reads a level's tiles, and it measures each level's origin from the bottom edge.
+
+## Layers
+
+Each level has exactly one layer of each of four names, given by `LdtkLayerName`: `SolidGeometry` and `CameraBoundary`, which are IntGrid layers, and `Entities` and `Control`, which are entity layers. A layer with any other name fails to read. Each layer must be a grid of cells that covers the level exactly.
+
+A level saved in its own file is read whole from that file: its layers, its fields (`Environment` and `EnvironmentBlend`), its identifier and its size. Only the level's place comes from the project.
+
+## Tiles and the camera boundary
+
+Each value in the `SolidGeometry` layer is a tile's kind, a `TileIndex`. The reader rejects a value that isn't a `TileIndex`. LDtk draws the layer with `assets/authoring/ldtk-atlas.png`, which has a cell for each tile kind, so levels in the editor look roughly as they do in the game (`057 §1.1`, `§1.4`, `§3.2`). The reader ignores what LDtk writes for auto-layering.
+
+In the `CameraBoundary` layer, 1 marks a tile the camera keeps out of view, and 0 marks a tile it doesn't. The reader rejects any other value (`042 §5.3`).
+
+## Level fields
+
+Each level's `Environment` field gives its room's `RoomEnvironment`, by name. Its `EnvironmentBlend` field gives the width of the blend, as a float (`061 §2.2`, `§3.4`). The reader rejects a level without either field, and an `Environment` name that isn't a `RoomEnvironment`.
+
+## Entities
+
+Entities sit in two layers. The `Entities` layer contains entities with bodies, and the `Control` layer contains control entities. LDtk keeps the two kinds apart by their tags, and the layers exist only to help the editor show the entities. The reader reads both layers the same way. An entity's kind, not its layer, decides whether it has a body (`045 §2.3`).
+
+The kinds are the names in `LdtkEntityName`. Adding an entity to LDtk needs an entry there and a case in `ReadEntity`.
+
+Each world has exactly one `PlayerStart`, which is a control entity in the `Control` layer. LDtk enforces where an entity may lie, not the reader. Each entity definition in `main.ldtk` has an "allow out of bounds" setting, which lets an entity lie outside its level so that it can be placed out of the way. `Trigger`, `Sequence`, `Fanout`, `Once`, `Dialogue` and `Script` have it on. `PlayerStart` and `Respawn` have it off, so they must lie inside their level.
+
+Each entity keeps its `iid` as its id (`045 §1.1`). LDtk keeps an iid the same when the entity moves and when other levels change, so game state keyed by the id survives edits to the levels.
+
+Each entity also keeps the place, size and colour of its box in LDtk (`045 §1.1`). The box must be a whole number of tiles in size and sit on a whole number of tiles from the level's corner. The game starts a body with its anchor at the same spot on that box ([models.md](../../../docs/designs/models.md#how-the-game-places-a-model)), and draws the box on the map markers.
+
+## Entity fields and routes
+
+The reader reads these fields by kind:
+
+- `Platform` reads `RangeA` and `RangeB`, its range (`025 §1.1`).
+- `VerticalDoor` reads `OpenStop` and `CloseStop` (`049 §1.1`).
+- `Trigger` reads `Target` and `Action`; `StartsOn` and `SetOffBy` (`052 §1.2`, `§2.2`); and `MovesWith`, which may have no value (`063 §2.1`).
+- `Once` reads `Target` and `Action`.
+- `Sequence` and `Fanout` read `Targets` and `Actions`.
+- `Dialogue` reads `DialogueFile`, `DialogueTitle` and `Entities` (`043 §1.1`, `063 §3.1`).
+- `Script` reads `ClassName` and `Entities` (`056 §2.2`).
+
+A `Trigger` and a `Once` each contain one step, made from their `Target` and `Action`. A `Sequence` or `Fanout` pairs its `Targets` with its `Actions` as steps, and the pair at each index is one step. So the reader rejects lists of different lengths (`043 §1.5`, `045 §3.1`).
+
+A reference reads as the `iid` of the entity it names. Routes name their targets by iid. The reader reads a `TriggerAction` and a `TriggerSetOffBy` by name. How garbled a dialogue line is comes from its dialogue file, not from an LDtk field (`044 §3.7`).
+
+## Names
+
+Any entity may have a `Name`, and it is the only field an entity may leave out. A name can't be blank, and it can't start or end with white space (`065 §1.5`).
+
+No two entities in the project may share a name, across all worlds and not only within one (`065 §1.5`). Dialogue files find entities by name, and they belong to the game, not to any one world, so each name must find one entity across all worlds. The reader checks uniqueness after it has read every world.
+
+## Checks left to the world's data
+
+The world's data checks what doesn't depend on LDtk: a box's size, a platform's shape and the routes. The reader reports a failure of those checks as an error in the file (`045 §4`).
+
+## Reading files
+
+The reader doesn't read files itself. The caller passes a function that returns a file's text, and the reader calls it for the project and for each level file. Level files are found relative to the project's folder. The game passes a function that reads through Godot's `FileAccess`, so `res://` paths work. Tests pass one that reads in memory, or one that reads with `System.IO`.
+
+Every broken rule throws an `InvalidDataException`. Its message starts with the path of the file that breaks the rule. For an error about an entity, the message also names the level and the entity's kind, such as a `Trigger`.
+
+`LdtkJsonContext` is a source-generated JSON context. A new field value type must be added to it, or the reader can't deserialize it. The reader reads enums from their names only, and a name that isn't one of the enum's is an error.

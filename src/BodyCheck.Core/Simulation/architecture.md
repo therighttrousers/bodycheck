@@ -1,6 +1,7 @@
 # Simulation
 
 Relevant decision records:
+
 - [012: Subsystems in `BodyCheck.Core`](../../../docs/decision-records/012-core-subsystems.md)
 - [013: The world as a container of rooms](../../../docs/decision-records/013-world-of-rooms.md)
 - [020: Drawing rooms](../../../docs/decision-records/020-drawing-rooms.md)
@@ -27,35 +28,126 @@ Relevant decision records:
 
 ## What it is
 
-The world brought to life: its tiles turned into colliders and drawn room by room, its entities created where they start, each given its controller, and all of them stepped every physics tick. Tests use it as it is, so it has no camera, lights for the scene or input device of its own. The game gives it what to draw for each kind of entity and for tiles and the game's mode, and gives the player's controller, which the world builds, where the user's input comes from, so it knows no assets and no devices.
+Simulation brings a world to life. `WorldNode` is one world, simulated. It contains the world's tiles and entities. It builds colliders from the tiles, creates the entities where they start, gives each entity its controller, and steps every entity each physics tick. `RoomNode` draws one room's tiles.
+
+Simulation has no camera, no lights for the scene and no input device of its own, because tests use it as it is. It knows no assets and no devices, because the game supplies visuals through `IAssetLibrary` and supplies the game's mode through `GameModeSource`.
+
+The world builds the player's controller. The game gives that controller the source of the user's input, so that input doesn't pass through the world (`050 §2.3`).
 
 ## What it is not for
 
-Presentation: the camera, the scene's lighting, overlays, the rendering pipeline. Choosing or switching worlds. The rules of a single entity or controller.
+- Presentation: the camera, the scene's lighting, overlays and the rendering pipeline.
+- Choosing or switching worlds.
+- The rules of a single entity or controller.
 
-## `WorldNode`
+## Building a world
 
-`WorldNode` is one world, simulated: tiles and entities, with no camera, lights or input of its own.
+`WorldNode.Build` makes a world. It checks the world's dialogues and scripts before it calls the private constructor, so that a world that fails makes no nodes, because nothing would free the nodes it had made. So a wrong name fails when the world is built. A test that builds every world makes such a failure a failure in CI (`044 §5.2`, `051 §2.3`).
 
-- It builds the colliders from the world's grid, of every tile that isn't empty, as one static body (`020 §3.1`), the doors' stops as another, on the `DoorStop` layer, which only doors collide with, since a door passes through tiles to hide in them (`049 §1.1`), and a `RoomNode` for each room, which draws each kind of tile in the room as two multimeshes, its tiles and a darker layer behind them, each tile turned by a random quarter-turn, from `Rand`, to hide repetition in the art, then adds what the asset library makes for the room's environment, such as a back wall (`020 §2.1`, `057 §2.1`, `§2.3`, `062 §3.4`).
-- It builds an entity from each of the world's `Bodies`, gives each its looks and its controller, and steps every one each physics tick, in that order, keeping them and their configurations by id, so that `EntitiesOf` finds them by their configurations and `Entities` by id. A vertical door is frozen where it starts, closed if it is against its close stop and otherwise open, and its controller unfreezes it to move it (`049`). It runs the actions controllers defer, at the points [Core's doc](../architecture.md#how-a-tick-runs) describes (`022 §2.1`).
-- It has a `TickScheduler`, which it gives as its `Tick` to what runs in it, and runs once in each played tick but the world's first, after the entity steps' deferred actions, while controllers are enabled, with the tick's game time, so that waits count game time; paused ticks don't run it (`046 §1.2`). The engine steps the world after each tick, so in the first, no body has contacts and no area holds anything, and what a script saw then would be wrong; a world built during a physics tick may be stepped before its first, but not one built before the game's first, so neither runs it then (`056 §1.3`). `StopAndQueueFree` stops it, so that what runs in the world, such as scripts and dialogues, unwinds and cleans up while the world is still whole and in the tree, then stops the world processing and queues it to be freed. Whatever replaces a world calls it, rather than freeing the world (`053 §2.3`, `§3.3`). A failure that nothing in the world handles, in a tick or while stopping, goes to `GD.PushError`, with its stack trace, and the world plays on (`055 §2.2`); what a scope's ending cut short, with nothing awaiting it, goes to `GD.PushWarning` (`056 §3.6`).
-- **Removing entities.** `Remove`, part of `IWorldView`, marks an entity removed, at any point in a tick, by a controller or a script, so that it isn't `IsLive` from then on: it isn't stepped, and scopes about it end. At the end of each tick, played or paused, the world takes out what has been marked: it has its scheduler end the scopes that ended, so that what ran in them unwinds while the entity is whole and in the tree, then takes each entity out of its list, out of the tree at once, so that its body leaves the engine before the next step, has every other entity forget it, and queues it to be freed. What unwinds may remove more, which are taken out in turn. The world keeps each entity's configuration beside it, so that `EntitiesOf` holds once entities are gone. The player and the player's block can't be removed: the world always has them (`056 §3.5`).
-- **Routes.** Once every entity has its controller, it builds a runner for each control entity that runs others or responds to actions, from its configuration, with each step resolved to what runs it: a control entity's runner, or a body's controller. Each runner is built after its targets, which the world's having no cycles allows; a route that switches a trigger counts as leading into the trigger's step, though switching never runs it (`052 §1.5`). `Triggers` holds the triggers' runners by id; the others are reached through their routes (`045 §3.3`, `047 §2.3`). A `Dialogue`'s runner presents the dialogue through the `IDialoguePresenter` the world is given, which a world needs only if it has dialogues, and a `Script`'s makes its script with the `IScriptLibrary` it is given, likewise, and runs it among the world's `RunningScripts`, with the world as its `IScriptWorld`. A world is made with `WorldNode.Build`, which first checks that each dialogue's file exists and holds its title, and that the script library holds each script, taking the entities it is given, of the classes that `EntityClassOf` says the world builds for their kinds, and fails if not; only then does it call the private constructor, so that a world that fails makes no nodes, which nothing would free. A wrong name then fails when the world is built, and a test that builds every world makes it a failure in CI (`044 §5.2`, `051 §2.3`). A target that can't run its action yet finishes at once, so that the levels load and play: a `Respawn`, which becomes current by reach (`047 §2.4`).
-- **Setting triggers off.** It builds an `Area3D` for each trigger, of its box in LDtk, on the `Trigger` layer, masked to the player's. One that moves with an entity is the entity's child, placed as its box is from where the entity starts, so that it goes wherever the entity goes, and goes with it when the entity is removed; it is never set off after that (`063 §2.1`, `§2.5`). In each played tick that runs its scheduler, just before it does, it asks each trigger, in the order of the world's controls, whether its area holds the player, as of the last step, so that what a trigger starts runs on in that tick's run (`048 §1.1`, `§1.2`, `§1.4`). Only the player sets a trigger off, for now (`048 §1.3`), and only one that is on (`052 §1.1`). `TriggerSetOff` is raised each time one is.
-  - **By touch:** when its area holds the player and didn't when last asked. A trigger has held nothing before it is first asked, so a player that starts in one sets it off (`048 §1.5`). It keeps track whether it is on or off, so one turned on with the player already in it waits for the player to come into it again (`052 §1.4`).
-  - **At the start:** in the first tick that sets triggers off, if it is on then. One that is off then never is, even if it is turned on later (`056 §1.2`).
-  - **By interacting:** when its area holds the player, which is on the ground, and the player's controller's `InteractJustPressed` says that interact, up, was just pressed this tick, only while the game is playing (`052 §2.3`, `§2.4`). Only one is set off at a time, the world's `InteractTrigger`, as of the last tick of play: if several could be, one that moves with an entity before one that doesn't; among those, the one whose entity's box is nearest the player's; and otherwise the first in the order of the world's controls (`052 §3.1`, `063 §2.3`). `InteractTriggerTop` is where the top of its area is now, for the game's prompt (`063 §2.4`). An area finds what is in it at the end of each step, so a body is missed if it moves more in a tick than its width and the trigger's together (`048 §1.7`).
-- **What scripts see.** It is the `IScriptWorld` it gives scripts. It keeps the cutscene holds that scripts and dialogues' runners take, each once, even if two share a request, and `CutsceneRequest` joins their requests, or is null if none is held, which the game reads after the tick (`051 §3.1`, `§3.6`).
-- **What controllers see.** It is the `IWorldView` it gives controllers, through each one's `Ready`, at the end of its constructor, once everything is built. The game supplies the game's mode with a function, `GameModeSource`, which it reads when asked, so it keeps no copy; with none, the game is always playing, as in tests and probes. The user's input goes to the player's controller, not through the world (`050 §2.3`). Before it steps its controllers, on either path, it calls each one's `GameModeChanged` if the mode differs from the one it last stepped them in (`050 §4.3`). At the start of its first tick, on either path, before anything steps, when it is in the engine's space, it calls each one's `RestoreGameState`, once, so that its entity agrees with the game's state, which outlives the world (`065 §2.3`).
-- It builds the player, which no configuration describes either, with the id `player`, `Constants.PlayerId`, as the same player in every world, with its look from the asset library, at the current respawn, or else at the world's `PlayerStart`. It is the first of the world's entities, so it is stepped first, and `EntitiesOf` leaves it out (`065 §1.3`).
-- It also builds the block the player spawns, which no configuration describes, disabled and hidden, with its own look from the asset library, and gives it to the player's controller through `IWorldView`, which enables and shows it to spawn it; it is the last of the world's entities, so `EntitiesOf` leaves it out (`023 §1.1`, `§1.4`).
-- It skips an entity that can't process, so that a controller stops with whatever pauses or disables its body: the tree's pause, or the `ProcessMode` of the entity or an ancestor (`013 §1.2`).
-- It is given an `IAssetLibrary`, which makes each kind of entity's visual, gives each kind of tile's mesh and makes each room's decoration, so Core doesn't know the game's assets (`012 §3.1`, `020 §2.2`, `062 §3.4`).
-- It puts the features the engine holds for each entity, such as its mass, into the engine at the start of the tick after the features change, before any entity steps. It listens to `Features.Changed` only while it is in the tree, so that the event doesn't keep it alive (`029 §2`, `§2.1`, `§2.5`).
-- `WorldNode.MapMarkers` draws a box where each entity starts, of the size and colour of its box in LDtk, for comparing the world with its map and for seeing entities with no body, such as respawns and the other control entities. A trigger's marker is its area (`048 §1.8`).
+The first check confirms that each dialogue's file exists and contains the dialogue's title. The second confirms that the script library contains each named script class as a script that receives the script's entities, typed as the classes that `EntityClassOf` says the world builds for those entities' kinds. `WorldNode.Build` fails if a check fails.
+
+## Tiles and rooms
+
+The world builds the tile colliders from the grid's non-empty tiles. It merges those tiles into rectangles, and each rectangle becomes one box shape. All tile colliders are one static body (`020 §3.1`).
+
+The doors' stops are another static body, on the `DoorStop` layer. Only doors collide with the `DoorStop` layer, because a door passes through tiles to hide in them (`049 §1.1`).
+
+The world builds a `RoomNode` for each room. A `RoomNode` draws each kind of tile in its room as two multimeshes: the tiles, and a darker layer behind them. Each tile is turned by a random quarter-turn, taken from `Rand`, to hide repetition in the art (`020 §2.1`, `057 §2.1`, `§2.3`). The room then adds what the asset library makes for its environment, such as a back wall (`062 §3.4`).
+
+## Entities
+
+The world builds an entity from each of its `Bodies`. Each entity gets its looks and its controller. The world keeps the entities and their configurations by id. `EntitiesOf` finds entities by their configurations, and `Entities` finds them by id.
+
+The world steps every entity each physics tick, in the order the entities were added: the player, then the world's bodies in the order of `Bodies`, then the player's block.
+
+The world skips an entity that can't process, so that its controller stops with whatever pauses or disables its body. What pauses or disables a body is the tree's pause, or the `ProcessMode` of the entity or of an ancestor (`013 §1.2`).
+
+The world runs the actions that controllers defer at the points that [Core's doc](../architecture.md#how-a-tick-runs) describes (`022 §2.1`).
+
+A vertical door is frozen where it starts. It starts closed if it is against its close stop, and open otherwise. Its controller unfreezes it to move it (`049`).
+
+### Removing entities
+
+`Remove`, which is part of `IWorldView`, marks an entity as removed. A controller or a script can call it at any point in a tick. From then on the entity isn't `IsLive`, so it isn't stepped, and the scopes about it end.
+
+At the end of each tick, played or paused, the world removes what has been marked. First its scheduler ends the scopes that ended, so that what ran in them unwinds while the entity is still whole and in the tree. Then the world removes each entity from its list and from the tree at once, so that the entity's body leaves the engine before the next step. It then has every other entity forget the removed entity, and queues the removed entity to be freed. What unwinds may remove more entities, and those are removed in turn. `EntitiesOf` doesn't return removed entities, because the world keeps each entity's configuration beside it and drops it with that entity. The player and the player's block can't be removed, because the world always has them (`056 §3.5`).
+
+### The player
+
+The world builds the player. No configuration describes the player. Its id is `player`, which is `Constants.PlayerId`, so it is the same player in every world. Its look comes from the asset library. It starts at the current respawn, or else at the world's `PlayerStart`. It is the first of the world's entities, so it is stepped first, and `EntitiesOf` leaves it out (`065 §1.3`).
+
+### The player's block
+
+The world also builds the block that the player spawns. No configuration describes the block. The world builds it disabled and hidden, with its own look from the asset library. It gives the block to the player's controller through `IWorldView`, and the controller enables and shows the block to spawn it. The block is the last of the world's entities, and `EntitiesOf` leaves it out (`023 §1.1`, `§1.4`).
+
+## Scheduler and ticks
+
+Each world has a `TickScheduler`. The world gives the scheduler's tick, as its `Tick`, to what runs in it. The world runs the scheduler once in each played tick, except the world's first. It runs after the deferred actions of the entity steps, and only while controllers are enabled. It runs with the tick's game time, so that waits count game time. Paused ticks don't run the scheduler (`046 §1.2`).
+
+The engine steps the world after each tick. So in the first tick no body has contacts and no area contains anything, and a script that looked then would see wrong state. A world built during a physics tick may already have been stepped before its first tick. A world built before the game's first physics tick has not been stepped. Neither kind runs the scheduler in its first tick (`056 §1.3`).
+
+### Stopping and failures
+
+`StopAndQueueFree` stops the scheduler first. That lets what runs in the world, such as scripts and dialogues, unwind and clean up while the world is still whole and in the tree. Then it stops the world's processing and queues the world to be freed. Whatever replaces a world calls `StopAndQueueFree` rather than freeing the world (`053 §2.3`, `§3.3`).
+
+A failure that nothing in the world handles goes to `GD.PushError`, with its stack trace, whether it happens in a tick or while stopping. The world plays on after such a failure (`055 §2.2`). A run that a scope's ending cut short, with nothing awaiting it, goes to `GD.PushWarning` (`056 §3.6`).
+
+## Triggers
+
+### Trigger areas
+
+The world builds an `Area3D` for each trigger. The area is the trigger's box in LDtk. It is on the `Trigger` layer and masked to the player's layer. A trigger that moves with an entity has its area as the entity's child. The area is placed relative to the entity as the trigger's box is, from where the entity starts, so the area goes wherever the entity goes. The area goes with the entity when the entity is removed, and after that the trigger is never set off (`063 §2.1`, `§2.5`).
+
+An area finds what it contains at the end of each step. So a body is missed if, in one tick, it moves more than its width and the trigger's width together (`048 §1.7`).
+
+### Setting triggers off
+
+The world sets triggers off in each played tick that runs its scheduler, just before it runs the scheduler, so that what a trigger starts runs on in that tick's run. It asks each trigger, in the order of the world's controls, whether its area contains the player. The answer is as of the engine's last step (`048 §1.1`, `§1.2`, `§1.4`). Only the player sets a trigger off for now (`048 §1.3`), and only a trigger that is on is set off (`052 §1.1`). `TriggerSetOff` is raised each time a trigger is set off.
+
+A touch trigger is set off when its area contains the player and didn't when last asked. A trigger has contained nothing before it is first asked, so a player that starts in a touch trigger sets it off (`048 §1.5`). A trigger tracks whether its area contained the player whether it is on or off. So a trigger turned on with the player already inside it waits for the player to enter again (`052 §1.4`).
+
+A start trigger, `TriggerSetOffBy.WorldStart`, is set off in the first tick that sets triggers off, if it is on then. A start trigger that is off then is never set off, even if it is turned on later (`056 §1.2`).
+
+An interact trigger is set off when its area contains the player, the player is on the ground, and the player's controller's `InteractJustPressed` reports that interact was just pressed in this tick. Interact is the up input. This happens only while the game is playing (`052 §2.3`, `§2.4`).
+
+Only one interact trigger is set off at a time: the world's `InteractTrigger`, as of the last tick of play. If several could be set off, the world prefers one that moves with an entity. Among those, it prefers the one whose entity's box is nearest the player's box. Otherwise it takes the first in the order of the world's controls (`052 §3.1`, `063 §2.3`). `InteractTriggerTop` is the top middle of the interact trigger's area, in global coordinates, for the game's prompt (`063 §2.4`).
+
+## Routes and runners
+
+Routes are built once every entity has its controller. The world builds a runner for each control entity that runs others or responds to actions. Each runner is built from its control entity's configuration, because a control entity has no body and so no controller to respond to actions (`043 §2.1`). Each step of a runner is resolved to what runs it: a control entity's runner, or a body's controller.
+
+Each runner is built after its targets, which is possible because the world has no cycles. In the cycle check, a route that switches a trigger counts as leading into the trigger's step. Switching a trigger never runs its step (`052 §1.5`). `Triggers` contains the triggers' runners by id. The other runners are reached through their routes (`045 §3.3`, `047 §2.3`).
+
+A `Dialogue`'s runner presents the dialogue through the `IDialoguePresenter` that the world receives. A world needs an `IDialoguePresenter` only if it has dialogues. A `Script`'s runner makes its script with the `IScriptLibrary` that the world receives, and a world needs an `IScriptLibrary` only if it has scripts. A script runs among the world's `RunningScripts`, and it receives the world as its `IScriptWorld`.
+
+A `Respawn` responds to no action, because its `Responses` is empty. `World`, the world's data, refuses a route whose target doesn't respond to its action when the world is made, so no route reaches a `Respawn`. `BuildRoutes` relies on that check rather than making it. A `Respawn` still becomes current by reach, as the nearest respawn within the player's reach (`047 §2.4`).
+
+## What scripts and controllers see
+
+The world is the `IScriptWorld` that scripts receive. It keeps the cutscene holds that scripts and dialogue runners create with `HoldCutscene`, each hold once, even when two holds share a request. `CutsceneRequest` joins the requests of the open holds, and it is null when no hold is open. The game reads `CutsceneRequest` after the tick (`051 §3.1`, `§3.6`).
+
+The world is the `IWorldView` that controllers receive. It gives the view through each controller's `Ready`, and it calls `Ready` at the end of its constructor, once everything is built.
+
+The game supplies its mode through a function, `GameModeSource`. The world reads it when asked, so the world keeps no copy of the mode. With no `GameModeSource`, the game is always playing, as in tests and probes.
+
+Before it steps its controllers, on either path (played or paused), the world calls each controller's `GameModeChanged` if the mode differs from the one it last stepped them in (`050 §4.3`).
+
+At the start of its first tick, on either path, before anything steps, and while it is in the engine's space, the world calls each controller's `RestoreGameState`, once. So each entity comes to agree with the game's state, which outlives the world (`065 §2.3`).
+
+## Features
+
+Each entity has some features in the engine, such as its mass. The world puts those features into the engine at the start of the tick after the features change, and before any entity steps. It listens to `Features.Changed` only while it is in the tree, so that the event doesn't keep the world alive (`029 §2`, `§2.1`, `§2.5`).
+
+## Assets
+
+The world receives an `IAssetLibrary`. The library makes each kind of entity's visual, each kind of tile's mesh, and each room's decoration. Core doesn't know the game's assets, so the game supplies them through this interface (`012 §3.1`, `020 §2.2`, `062 §3.4`).
+
+## Map markers
+
+`WorldNode.MapMarkers` draws a box where each entity starts. Each box has the size and colour of the entity's box in LDtk. The markers are for comparing the world with its map. They also show entities with no body, such as respawns and the other control entities. A trigger's marker is its area (`048 §1.8`).
 
 ## Open questions
 
-- A route that switches a trigger counts, in the check for cycles, as leading into the trigger's step, so a trigger whose route turns that same trigger off is refused. Allowing it needs each runner built before the steps it runs are resolved (`052 §1.5`).
-- Who owns what crosses a room's edge, such as a block pushed through an opening or a robot riding a platform across one, waits for the design of respawn, caching and pausing. A node per room would let Godot's `ProcessMode` pause a room, but entities would then belong to a room's node, which needs that rule, and colliders built per room would stop tiles merging at rooms' edges (`013 §1.1`).
+The cycle check counts a route that switches a trigger as leading into the trigger's step. So a trigger whose route turns that same trigger off is refused. Allowing it would need each runner built before the steps it runs are resolved (`052 §1.5`).
+
+Who owns what crosses a room's edge is undecided. Examples are a block pushed through an opening, or a robot riding a platform across a room's edge. The question waits for the design of respawn, caching and pausing. A node per room would let Godot's `ProcessMode` pause a room, but then entities would belong to a room's node, which needs a rule for who owns what crosses an edge. Colliders built per room would also stop tiles merging at rooms' edges (`013 §1.1`).

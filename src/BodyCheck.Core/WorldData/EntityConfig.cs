@@ -2,7 +2,11 @@ using Godot;
 
 namespace BodyCheck.Core.WorldData;
 
-/// <summary>The kinds of entity that can be in a room.</summary>
+/// <summary>
+/// The kinds of entity that a world can hold. A kind with a body is among the world's <see cref="World.Bodies"/>. The
+/// other kinds are controls, which have no body. Most controls send or answer requests; <c>PlayerStart</c> and
+/// <c>Respawn</c> do neither.
+/// </summary>
 public enum EntityKind
 {
     Robot,
@@ -19,9 +23,10 @@ public enum EntityKind
     Script,
 }
 
-/// <summary>What each kind of entity is: whether it has a body, and which actions it responds to.</summary>
+/// <summary>The rules for each <see cref="EntityKind"/>, such as whether it has a body.</summary>
 public static class EntityKinds
 {
+    // Every kind that answers with a list shares that list, so the lists must not be changed.
     private static readonly TriggerAction[] None = [];
     private static readonly TriggerAction[] Run = [TriggerAction.Run];
     private static readonly TriggerAction[] Present = [TriggerAction.Present];
@@ -44,10 +49,7 @@ public static class EntityKinds
 
     extension(EntityKind kind)
     {
-        /// <summary>
-        /// Whether an entity of this kind has a body, which the world builds and steps. One that hasn't is a control
-        /// entity: what it does is run actions, or respond to them.
-        /// </summary>
+        /// <summary>Whether entities of this kind have a body, and so are among a world's bodies.</summary>
         public bool HasBody => kind switch
         {
             EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.VerticalDoor => true,
@@ -56,7 +58,8 @@ public static class EntityKinds
         };
 
         /// <summary>
-        /// The actions an entity of this kind responds to, each of which names what it does.
+        /// The actions that an entity of this kind responds to when another entity asks it to act. A kind that responds
+        /// to nothing returns an empty list.
         /// </summary>
         public IReadOnlyList<TriggerAction> Responses => kind switch
         {
@@ -71,182 +74,232 @@ public static class EntityKinds
     }
 }
 
-/// <summary>What sets a trigger off, as LDtk's enum of the same name.</summary>
+/// <summary>
+/// What sets off a trigger: the player touching it, the player interacting with it, or the start of the world.
+/// </summary>
 public enum TriggerSetOffBy
 {
-    /// <summary>The player coming into its area.</summary>
+    /// <summary>The player comes into the trigger's area.</summary>
     Touch,
-    /// <summary>The player pressing up in its area, on the ground, while playing.</summary>
+    /// <summary>The player presses up in the trigger's area, while on the ground and while playing.</summary>
     Interact,
     /// <summary>
-    /// The world starting: once, in its first played tick, if the trigger is on then. Every time a world is built is
-    /// its start, whether for a new game, a switch between worlds, a restart, a death or a load.
+    /// The world's start sets the trigger off once, in the world's first played tick, if the trigger is on then. Every
+    /// build of a world counts as its start: a new game, a switch between worlds, a restart, a death, or a load.
     /// </summary>
     WorldStart,
 }
 
-/// <summary>One step of a route: an action, and the id of the entity to run it on.</summary>
+/// <summary>
+/// A request, made by one control, that the entity with id <see cref="TargetId"/> perform <see cref="Action"/>. A
+/// <see cref="EntityConfig.Trigger"/>, <see cref="EntityConfig.Sequence"/>, <see cref="EntityConfig.Fanout"/> or
+/// <see cref="EntityConfig.Once"/> contains steps. A step's target can be a control too, so steps form routes.
+/// </summary>
 public sealed record Step(string TargetId, TriggerAction Action);
 
+/// <summary>
+/// The configuration of one entity, as read from a level. Each kind is a nested record of this type.
+/// </summary>
+/// <remarks>
+/// Positions in a <see cref="Room"/>'s configs are relative to that room. <see cref="World"/> moves them into world
+/// coordinates with <see cref="MovedBy"/>. <see cref="Room"/> checks each entity's own fields, and <see cref="World"/>
+/// checks the references between entities.
+/// </remarks>
 public abstract record EntityConfig
 {
     private EntityConfig() { }
 
+    /// <summary>The kind of this entity. Each record returns its own kind.</summary>
     public abstract EntityKind Kind { get; }
 
     /// <summary>
-    /// What identifies the entity in its world, and when its world is read again after its map is edited. Routes name
-    /// their targets by it.
+    /// The entity's id. It must be unique across the world, because other entities refer to it by id. The game keeps
+    /// each entity's state, including its saved state, under this id, so it must stay stable when the map is edited.
     /// </summary>
     public required string Id { get; init; }
 
     /// <summary>
-    /// Its name, untranslated, which the game shows and finds it by, and which no other entity in the game has; or null,
-    /// if it has none, and is known by its kind's name.
+    /// An optional name, which is not translated. The game shows it and finds the entity by it, so no other entity in
+    /// the game may have the same name. Null means the entity has none, and it is known by its kind's name.
     /// </summary>
     public string? Name { get; init; }
 
-    /// <summary>The lower-left tile in the map editor, in tiles. (0,0) is the lower-left tile in the level.</summary>
+    /// <summary>
+    /// The bottom-left tile of the entity's box. It is relative to its room until <see cref="MovedBy"/> moves it.
+    /// </summary>
     public required Vector2I MapOrigin { get; init; }
-    /// <summary>The size of the entity in the map editor, in tiles.</summary>
+    /// <summary>The box's size in tiles. Both sides must be positive.</summary>
     public required Vector2I MapSize { get; init; }
-    /// <summary>The color of the entity in the map editor.</summary>
+    /// <summary>The colour of the box in debug views.</summary>
     public required Color MapColor { get; init; }
 
-    /// <summary>The middle of the entity's box in the map editor, in tiles.</summary>
+    /// <summary>The centre of the box, in tiles.</summary>
     public Vector2 MapCenter => MapOrigin + (Vector2)MapSize / 2f;
 
-    /// <summary>The same configuration, with every place in it moved by <paramref name="offset"/>.</summary>
+    /// <summary>
+    /// Returns a copy of this config moved by <paramref name="offset"/>. Override this in a kind with other positions,
+    /// so that all of them move with the entity. <see cref="World"/> calls this to move entities into the world.
+    /// </summary>
     public virtual EntityConfig MovedBy(Vector2I offset) => this with { MapOrigin = MapOrigin + offset };
 
+    /// <summary>A robot, which has a body.</summary>
     public sealed record Robot : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Robot;
     }
 
-    /// <summary>A hovering platform, one tile high.</summary>
+    /// <summary>A platform, one tile high, that moves between its two range cells.</summary>
     public sealed record Platform : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Platform;
-        /// <summary>The cell whose middle is one end of the line that the middle of the platform's box moves along.</summary>
+        /// <summary>One end of the platform's path, as a cell. The two ends must be different cells.</summary>
         public required Vector2I RangeA { get; init; }
-        /// <summary>The cell at the other end, which the platform moves toward first. Never the same as RangeA.</summary>
+        /// <summary>
+        /// The other end of the platform's path, as a cell. The platform moves toward it first. Must differ from
+        /// <see cref="RangeA"/>.
+        /// </summary>
         public required Vector2I RangeB { get; init; }
 
         public override EntityConfig MovedBy(Vector2I offset) =>
             this with { MapOrigin = MapOrigin + offset, RangeA = RangeA + offset, RangeB = RangeB + offset };
     }
 
+    /// <summary>A block, which the player can carry.</summary>
     public sealed record Block : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Block;
     }
 
     /// <summary>
-    /// A door that slides down to close and up to open, between its stops. It may start anywhere between them.
+    /// A door that slides down to close and up to open, between its open stop and its close stop. It may start
+    /// anywhere between the stops. Its box must not touch both stops at once, since it could not move.
     /// </summary>
     public sealed record VerticalDoor : EntityConfig
     {
         public override EntityKind Kind => EntityKind.VerticalDoor;
-        /// <summary>The cell above the door that it stops against when it opens, in one of its columns.</summary>
+        /// <summary>
+        /// The cell above the door that the door stops against when open. It must be in one of the door's columns.
+        /// </summary>
         public required Vector2I OpenStop { get; init; }
-        /// <summary>The cell below the door that it stops against when it closes, in one of its columns.</summary>
+        /// <summary>
+        /// The cell below the door that the door stops against when closed. It must be in one of the door's columns.
+        /// </summary>
         public required Vector2I CloseStop { get; init; }
 
         public override EntityConfig MovedBy(Vector2I offset) =>
             this with { MapOrigin = MapOrigin + offset, OpenStop = OpenStop + offset, CloseStop = CloseStop + offset };
 
-        /// <summary>Whether the door starts closed: whether its center is closer to the close stop than the open stop.</summary>
+        /// <summary>
+        /// Returns whether the door starts closed. It does when its close stop is nearer the centre of its box than its
+        /// open stop is.
+        /// </summary>
         public bool StartsClosed()
         {
+            // A stop is a tile, so half a tile is added to reach its centre.
             var half = new Vector2(0.5f, 0.5f);
             var center = MapOrigin + (Vector2)MapSize / 2;
             return (CloseStop + half - center).LengthSquared() < (OpenStop + half - center).LengthSquared();
         }
     }
 
-    /// <summary>A place the player can start from, such as after a reload.</summary>
     /// <summary>
-    /// Where the player starts in a new game, as a respawn is where it starts again. The player itself is no
-    /// entity's configuration: the world builds it, with the id <see cref="Constants.PlayerId"/>, as the same player in
-    /// every world.
+    /// The place where the player starts in a new game. Each world has exactly one. The player itself is not configured
+    /// here: the world builds it with the id <see cref="Constants.PlayerId"/>, as the same player in every world.
     /// </summary>
     public sealed record PlayerStart : EntityConfig
     {
         public override EntityKind Kind => EntityKind.PlayerStart;
     }
 
+    /// <summary>A point where the player respawns, and where it starts again after a death.</summary>
     public sealed record Respawn : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Respawn;
     }
 
-    /// <summary>
-    /// An area that, when the player sets it off, runs its step, if it is on. It responds to being turned on and off.
-    /// </summary>
+    /// <summary>A control that makes its <c>Step</c> when something sets it off while it is on.</summary>
     public sealed record Trigger : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Trigger;
+        /// <summary>The request the trigger makes when it is set off.</summary>
         public required Step Step { get; init; }
-        /// <summary>Whether it starts on. One that is off isn't set off.</summary>
+        /// <summary>Whether the trigger starts on. A trigger set off at the world's start must start on.</summary>
         public required bool StartsOn { get; init; }
+        /// <summary>What sets the trigger off.</summary>
         public required TriggerSetOffBy SetOffBy { get; init; }
         /// <summary>
-        /// The id of the entity with a body, not the player, that the area moves with, or null if it stays where it is.
-        /// Its box is where the area is while the entity is where it starts.
+        /// The id of a body that the trigger moves with, or null if the trigger stays in place. The trigger's box
+        /// places its area while the body is at its start, and the area moves with the body after that. The player
+        /// can't be named, since it has no config.
         /// </summary>
         public string? MovesWith { get; init; }
     }
 
-    /// <summary>Runs its steps in turn, each when the one before has finished.</summary>
+    /// <summary>A control that runs its steps in order when asked to run. It must have at least one step.</summary>
     public sealed record Sequence : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Sequence;
-        /// <summary>The steps, at least one.</summary>
+        /// <summary>
+        /// The steps, in the order they run. Each step starts only when the one before it has finished.
+        /// </summary>
         public required IReadOnlyList<Step> Steps { get; init; }
     }
 
-    /// <summary>Runs its steps all at once.</summary>
+    /// <summary>A control that runs all its steps together when asked to run. It must have at least one step.</summary>
     public sealed record Fanout : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Fanout;
-        /// <summary>The steps, at least one.</summary>
+        /// <summary>The steps to run together.</summary>
         public required IReadOnlyList<Step> Steps { get; init; }
     }
 
     /// <summary>
-    /// Runs its step the first time it is asked, and gives every later request that first run: one made while it runs
-    /// finishes when it does, and one made after finishes at once.
+    /// A control with one step. It starts on. When asked to run while it is on, it runs its step and then turns itself
+    /// off. Turning it on, off or toggling it doesn't run the step.
     /// </summary>
+    /// <remarks>
+    /// A run request made while the step runs finishes when that run does. A run request made while it is off finishes
+    /// at once.
+    /// </remarks>
     public sealed record Once : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Once;
+        /// <summary>The request the control makes when it runs its step.</summary>
         public required Step Step { get; init; }
     }
 
-    /// <summary>Presents a title of a dialogue file.</summary>
+    /// <summary>
+    /// A control that presents the dialogue titled <see cref="Title"/> from the file <see cref="File"/>.
+    /// </summary>
     public sealed record Dialogue : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Dialogue;
-        /// <summary>The dialogue file, by its name.</summary>
+        /// <summary>The file that contains the dialogue.</summary>
         public required string File { get; init; }
-        /// <summary>The title in the file to present.</summary>
+        /// <summary>The title of the dialogue within <see cref="File"/>.</summary>
         public required string Title { get; init; }
         /// <summary>
-        /// The ids of the entities the dialogue is about, which it can name and ask for actions, in order, each an
-        /// entity with a body.
+        /// The ids of the bodies the dialogue is about, in order. The dialogue can name them and ask them to act. Each
+        /// must have a body.
         /// </summary>
         public IReadOnlyList<string> Entities { get; init; } = [];
     }
 
-    /// <summary>Runs a script, a new one for each run.</summary>
+    /// <summary>
+    /// A control that runs a new script object of the class <see cref="ClassName"/>, given the bodies in
+    /// <see cref="Entities"/>.
+    /// </summary>
     public sealed record Script : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Script;
-        /// <summary>The script's class, by the name the game's script library knows it by.</summary>
+        /// <summary>
+        /// The name of the script class, as the game's script library knows it. The class must accept the types of the
+        /// given entities.
+        /// </summary>
         public required string ClassName { get; init; }
         /// <summary>
-        /// The ids of the entities given to the script's constructor, in order, each an entity with a body.
+        /// The ids of the bodies that the script is given, in the order the script receives them. Each must have a
+        /// body.
         /// </summary>
         public required IReadOnlyList<string> Entities { get; init; }
     }

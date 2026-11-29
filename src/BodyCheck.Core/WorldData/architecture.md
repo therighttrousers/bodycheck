@@ -9,6 +9,7 @@ Relevant decision records:
 - [047: `Once`, and routing actions](../../../docs/decision-records/047-once-and-routing.md)
 - [049: Doors and their stops](../../../docs/decision-records/049-doors-and-stops.md)
 - [052: The talking door](../../../docs/decision-records/052-talking-door.md)
+- [056: Scripts for entities](../../../docs/decision-records/056-scripts-for-entities.md)
 - [057: Tile kinds](../../../docs/decision-records/057-tile-kinds.md)
 - [061: Environments per room](../../../docs/decision-records/061-room-environments.md)
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
@@ -18,35 +19,77 @@ Relevant decision records:
 
 ## What it is
 
-The world as data: its rooms, each a grid of tiles at a place in the world, and which kinds of entity start where (`013 §4.2`). It also holds the libraries of rooms described as text, for playing and for tests. It knows nothing of entities as bodies, only their kinds.
+This subsystem is the world as data. It contains the `World` and `Room` types, and the tiles and entity configurations of those rooms. The world's data is its rooms, and each room is a grid of tiles at a place in the world. The world's data also says which kinds of entity start where (`013 §4.2`).
+
+It also contains `TestRoomLibrary`, a library of rooms described as text, which tests and probes use. The subsystem knows nothing of entities as bodies. It knows only the entities' kinds.
 
 ## What it is not for
 
-Anything that runs: engine nodes, bodies or colliders. Reading files in an editor's format. Which room an entity is in once it moves, which is a question about what runs.
+It is not for anything that runs, such as engine nodes, bodies or colliders. It is not for reading files in an editor's format. It does not track which room an entity is in once the entity moves, because that is a simulation question.
 
 ## Worlds and rooms
 
-- A `World` is a name and its `Room`s, which don't overlap, with exactly one `PlayerStart` among them, a control entity where the player starts a new game (`013 §2.3`, `§3.2`). The player itself is no entity's configuration: the world that runs builds it, as the same player in every world, with the id `player`, `Constants.PlayerId` (`065 §1.3`). It is data only: nothing at run time knows which room a tile or an entity is in (`013 §1.1`). It can say which rooms are near a point: `RoomsNear` gives the rooms within a distance of it, each with its signed distance from it, below 0 inside the room, by how far the point is from its nearest edge (`061 §2.3`). Its tiles are the union of its rooms', over their bounding box, with everything outside a room empty (`020 §1.1`). Worlds come from two sources: the worlds of an LDtk project, one room per level, and a text room, as a world of one room.
-- A world holds its rooms' entity configurations in world coordinates, in two lists: `Bodies`, of the entities with bodies, in the order they are built and stepped, and `Controls`, of the control entities. Each is in the order of the rooms, then of each room's own, so that whatever goes through them does so in a known order. `ConfigsById` finds either kind by id (`013 §4.4`, `045 §2.1`, `§2.2`).
-- A `Room` is a name, an origin in the world, in tiles, a tile grid, a configuration for each entity that starts in it, and its environment, a `RoomEnvironment`: which lighting and sky the game draws it with, and how wide the band across its edges is in which the environment blends with its neighbours', in tiles, which isn't negative. A text room's is `Default`, with a blend of 6 tiles (`061 §2.1`, `§3.4`). Its tiles and starts are in its own coordinates (`013 §2.1`, `§2.2`).
-- A room may also mark tiles as its camera boundary, which the camera keeps out of view; a text room marks none. The world merges the rooms' marks as it does their tiles. Outside the rooms its marks are false: what the camera does there is the camera's to decide (`042 §5.3`).
-- Each tile has a kind, a `TileIndex`. `Empty` is no tile, and every other kind is solid; for now, kinds differ only in looks. The values are those of the LDtk project's `SolidGeometry` layer, and `Count` is last, so that code can loop over the kinds. A text room's `#` is `Ground` (`057 §1.1`, `§1.2`).
-- An entity's configuration is its kind, as an `EntityKind`, its id, unique in its world, its name, untranslated, if it has one, where its box is, and whatever else a level says about it. Each kind has its own type of configuration, from which an entity of that kind is built. An entity's box may lie outside its room.
+A `World` is a name and its `Room`s, and its rooms don't overlap. A world is data only, and nothing at run time knows which room a tile or an entity is in (`013 §1.1`). A world's tiles are the union of its rooms' tiles, and they cover the rooms' bounding box. Everything in the world outside a room is empty (`020 §1.1`).
 
-## Routes
+Worlds come from two sources. The worlds of an LDtk project come with each level as one room. A text room makes a world of one room.
 
-The control entities are a small language for wiring story beats, described in `043 §1`: a `Trigger` runs one step when the player sets it off, by touch, by interacting or when the world starts, every time it is built, as its `SetOffBy` says: `Touch`, `Interact` or `WorldStart`, if it is on, and responds to being turned on and off, starting as its `StartsOn` says, and moves with the entity its `MovesWith` names, if any; a `Sequence` runs its steps in turn and a `Fanout` all at once; a `Once` runs its step while it is on, and turns itself off when the step finishes, and responds to being turned on and off; a `Dialogue` presents a title of a dialogue file, about the entities in its `Entities`; a `Script` runs a script, given the entities in its `Entities`; and a `PlayerStart` is where the player starts a new game; a `Respawn` becomes the player's respawn when the player comes near it, and responds to no action (`066`, `047 §1.1`, `§1.2`, `052 §1.1`, `§2.2`). A beat that should happen once in a game is a trigger where it happens, through a `Once`; there is no trigger set off at a game's start, since one that runs far from the player would be left half done by a restart (`064 §2.8`). What runs them is described in [Scripts](../Scripts/architecture.md). A step is a `Step`: an action, from `TriggerAction` in Core's root, and its target's id (`045 §3.1`, `§3.2`).
+A world has exactly one `PlayerStart` among its rooms (`013 §2.3`, `§3.2`). A `PlayerStart` is a control entity, and it is where the player starts a new game. The player is not any entity's configuration. The world that runs builds the player, as the same player in every world, with the id `player`, which is `Constants.PlayerId` (`065 §1.3`).
 
-- `EntityKinds` says, for each kind, whether it has a body, and which actions it responds to. Every action names what it does, so that a route says what it asks for: `Run` for a `Script`, a `Sequence`, a `Fanout` and a `Once`, which also responds to the switches, `Present` for a `Dialogue`, the switches for a `Trigger`, and opening and closing for a door; the other kinds respond to none (`066`). It is a table, as switches over every kind.
-- What is true of one room, `Room` checks: every box has a positive size, a platform is one tile high with two different ends, a door's stops are in its columns, its open stop above it and its close stop below it, and it doesn't touch both (`049 §1.4`), a `Sequence` or a `Fanout` has at least one step (`045 §4.2`), and a `Trigger` set off at the world's start starts on, since one that starts off is never set off (`056 §1.4`).
-- What spans rooms, `World` checks: ids are unique, every step's target is in the world and responds to its action, no route leads back to where it started, every entity a script or a dialogue is given is in the world and has a body (`043 §1.3`, `§1.6`, `045 §4.1`, `056 §2.2`, `063 §3.1`), and every entity a trigger moves with is in the world and has a body (`063 §2.2`), which can't be the player, since the player is in no world's data. A route may lead into any of the world's rooms.
-- Both throw an `ArgumentException`, so that the checks hold whatever the source.
+A world can say which rooms are near a point. `RoomsNear` gives the rooms within a distance of a point, each with its signed distance from the point (`061 §2.3`). The signed distance is below 0 inside the room. There, its size is how far the point is from the room's nearest edge.
+
+A `Room` has a name, an origin in world coordinates, a tile grid and a configuration for each entity that starts in it. The room's tiles and entity starts are in its own coordinates (`013 §2.1`, `§2.2`). A `Room` also has an environment, a `RoomEnvironment`, which is the lighting and sky the game draws the room with (`061 §2.1`, `§3.4`). The room's `EnvironmentBlend` is the (nonnegative) width, in tiles, of the band across its edges in which its environment blends with its neighbours'.
+
+## Entity configurations
+
+A world contains its rooms' entity configurations, in world coordinates (`013 §4.4`, `045 §2.1`, `§2.2`). It keeps them in two lists. `Bodies` lists the entities with bodies, in the order they are built and stepped. `Controls` lists the control entities. Each list follows the order of the rooms, then each room's own order, so that whatever goes through a list does so in a known order. `ConfigsById` finds a configuration of either kind by its id.
+
+An entity's configuration has its kind, as an `EntityKind`, its id and, if it has one, its name. It also has its box and whatever else a level says about the entity. The id is unique in the world. The name is untranslated. Each kind has its own type of configuration, a nested record of `EntityConfig`, and an entity of a kind is built from that kind's configuration. An entity's box may lie outside its room.
+
+## Tiles and camera boundaries
+
+Each tile has a kind, a `TileIndex` (`057 §1.1`, `§1.2`). `Empty` means no tile, and every other kind is solid. For now the kinds differ only in how they look. The values are those of the LDtk project's `SolidGeometry` layer. `Count` is the last value, so that code can loop over the kinds below it. A text room's `#` is `Ground`.
+
+A room may mark tiles as its camera boundary, which the camera keeps out of view (`042 §5.3`). A text room marks none. A world merges the marks the same way it merges tiles. Outside the rooms, the marks are false, because what the camera does there is for the camera to decide (`042 §5.3`).
+
+## Control entities
+
+The control entities are a small language for wiring story beats (`043 §1`). The code that runs them is described in [Scripts](../Scripts/architecture.md). Each step is a `Step`, which contains an action and the id of its target (`045 §3.1`, `§3.2`). The action is a `TriggerAction`, defined in Core's root. A route is a chain of steps, from a control entity through its steps' targets and on through theirs.
+
+Each control kind does one thing:
+
+- `Trigger` runs its step when the player sets it off. Its `SetOffBy` says what sets it off: the player touching it, the player interacting with it, or the world's start (`052 §2.2`). A trigger runs its step only while it is on, and its `StartsOn` says whether it starts on. It responds to being turned on and off (`066`, `047 §1.1`, `052 §1.1`). Its `MovesWith` names the body it moves with, if it names one.
+- `Sequence` runs its steps in turn, and `Fanout` runs all its steps at once (`066`).
+- `Once` runs its step while it is on. When its step finishes, it turns itself off (`047 §1.2`). It responds to being turned on and off, and turning it on, off or toggling it doesn't run the step (`066`).
+- `Dialogue` presents the dialogue titled `Title` from the file `File`. The dialogue is about the entities in its `Entities` (`066`).
+- `Script` runs a script, given the entities in its `Entities` (`066`).
+- `PlayerStart` is where the player starts a new game (`013 §2.3`, `§3.2`). `Respawn` becomes the player's respawn when the player comes near it, and it responds to no action (`066`).
+
+A beat that should happen once in a game is a trigger where the beat happens, through a `Once`. No `SetOffBy` value sets a trigger off once per game, only once per build of a world, because a trigger whose work runs far from the player would be left half done if the world were built again while it ran. A `Once` turns itself off only when its step finishes, so a rebuild replays the whole beat instead. A trigger set off at the world's start is set off every time the world is built, a new game's included (`064 §2.8`).
+
+## What each kind responds to
+
+`EntityKinds` is a table, written as switches over every kind. For each kind, it says whether the kind has a body and which actions it responds to. Every action names what it does, so that a route says what it asks for (`066`).
+
+`Script`, `Sequence`, `Fanout` and `Once` respond to `Run`. `Once` also responds to the switches (`ToggleOnOff`, `TurnOn` and `TurnOff`). `Trigger` responds to the switches. `Dialogue` responds to `Present`. `VerticalDoor` responds to opening and closing. The other kinds respond to no action (`066`).
+
+## Checks
+
+`Room` checks what is true of one room, and `World` checks what spans rooms. Both throw an `ArgumentException` when a check fails, so that the checks hold whatever the source of the room or world.
+
+`Room` checks that every box has a positive size. A platform is one tile high, and its two ends are different cells. A door's stops are in its columns, its open stop is above it, its close stop is below it, and it doesn't touch both stops (`049 §1.4`). A `Sequence` and a `Fanout` each have at least one step (`045 §4.2`). A trigger set off at the world's start starts on, because one that starts off is never set off (`056 §1.4`).
+
+`World` checks that ids are unique, that every step's target is in the world and responds to the step's action, that no route leads back to where it started, and that every entity a script or dialogue is given is in the world and has a body (`043 §1.3`, `§1.6`, `045 §4.1`, `056 §2.2`, `063 §3.1`). It also checks that every entity a trigger moves with is in the world and has a body (`063 §2.2`). So a trigger can't move with the player, because the player is in no world's data. A route may lead into any of the world's rooms.
 
 ## Text rooms
 
-Test rooms are a library of named rooms, described as text, each a world of one room (`013 §2.4`), in `TestRoomLibrary`, which tests and probes measure in. None is played: every world the game plays is the LDtk project's, so that one game state serves them all (`065 §1.7`). Design docs and tests refer to them by name.
+Test rooms are a library of named rooms in `TestRoomLibrary`, described as text. Each test room is a world of one room (`013 §2.4`). Tests and probes measure in the test rooms, and design docs and tests refer to them by name.
+
+A text room's environment is `Default`, and its `EnvironmentBlend` is `Room.DefaultEnvironmentBlend`, 6 tiles (`061 §2.1`, `§3.4`).
+
+The game plays only the LDtk project's worlds, so that one game state serves them all (`065 §1.7`). The one exception is a fallback. If the LDtk project can't be read and no worlds were read before, `Play` plays a world of one empty room, `TestRoomLibrary.EmptyFrame(20, 15)`.
 
 ## Open questions
 
-- Closing the map: nothing outside the rooms is solid, so a world's rooms must close it with their own tiles, and nothing checks that they do (`020 §1.1`).
-- Whether kinds of tile will differ in play, such as in friction, or as one-way platforms (`057 §1.3`).
+Nothing outside the rooms is solid (`020 §1.1`). So a world's rooms must close the map with their own tiles, and nothing checks that they do.
+
+It is not yet decided whether tile kinds will differ in play, such as in friction or as one-way platforms (`057 §1.3`).
