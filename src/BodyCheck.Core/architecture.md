@@ -59,8 +59,6 @@ Core is divided into subsystems. Each subsystem is its own subdirectory and name
 - [**`Scripts`**](Scripts/architecture.md) contains what runs the control entities, which route actions to their targets, and defines what a script is and sees, but not what a body does when an action reaches it or the scripts themselves.
 - [**`Maths`**](Maths/architecture.md) contains standard mathematics, such as springs and ray casts through a grid, with each piece self-contained.
 
-The `Core` system itself contains interfaces, constants, and utilities used by subsystems.
-
 An arrow goes from a subsystem to a subsystem that it uses. The subsystems have no cycles. Any subsystem may use the root, and the root uses no subsystem, so the root sits at the bottom of every chain of uses. The arrows to the root are left out of the graph.
 
 ```mermaid
@@ -99,6 +97,10 @@ graph BT
 - `Simulation` to `Maths`: simulation uses the distance to a box to choose among interact triggers and to find a respawn within reach (`WorldNode`), and seeded random values for how tiles look (`RoomNode`).
 
 `Maths` uses no other subsystem.
+
+## What belongs to this level itself
+
+Two things belong to Core as a whole: how a tick runs, which spans its subsystems, and the root, which is the code outside them. `Simulation` joins the other subsystems together, and none of the subsystems that it uses know about it.
 
 ### How a tick runs
 
