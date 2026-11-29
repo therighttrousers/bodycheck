@@ -4,17 +4,17 @@ using System.Text.Json.Serialization;
 namespace BodyCheck.Core;
 
 /// <summary>
-/// How the game's JSON files are read and written, configurations and saves alike: strictly, so that a mistake is an
-/// error that says where it is rather than a value quietly lost, and leniently in what is easy to get wrong when
-/// editing a file by hand. Names are the properties' own, as in C#, and enums are read by name only, through
-/// <see cref="StrictEnumConverter{TEnum}"/> on each enum.
+/// The JSON options for the game's files, configurations and saves alike. Reading is strict: a property that the type
+/// doesn't have is an error that says where it is, rather than a value quietly lost. Reading is lenient in what is easy
+/// to get wrong when editing by hand. Comments and trailing commas are allowed. Names are the properties' own C# names,
+/// and enums are read by name only, through <see cref="StrictEnumConverter{TEnum}"/> on each enum.
 /// </summary>
 public static class JsonFiles
 {
     /// <summary>
-    /// The options for reading and writing a file, for a source generator's context to be made with, or to be given
-    /// its resolver: nulls only where a property allows them, nothing unknown, comments and trailing commas allowed,
-    /// and indented when written.
+    /// Returns new options for reading and writing a game file. Each call returns a new instance, so that one caller
+    /// can't change another's. Nulls are allowed only where a property allows them, and files are written indented.
+    /// Make a source generator's context with these options, or use their resolver.
     /// </summary>
     public static JsonSerializerOptions Options() => new()
     {
@@ -25,7 +25,10 @@ public static class JsonFiles
         WriteIndented = true,
     };
 
-    /// <summary>The same leniency, for parsing a file into a <see cref="JsonDocument"/> or a JSON node.</summary>
+    /// <summary>
+    /// The options for parsing a game file into a <see cref="System.Text.Json.Nodes.JsonNode"/> tree. Comments and
+    /// trailing commas are allowed.
+    /// </summary>
     public static JsonDocumentOptions DocumentOptions { get; } =
         new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 }

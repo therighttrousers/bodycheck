@@ -3,44 +3,52 @@ using Godot;
 namespace BodyCheck.Core.Entities;
 
 /// <summary>
-/// The player's body: a walker whose friction changes with what it touches and does, as no other body's does.
-/// <para>
-/// While it stands on something and its controller doesn't let it slip, it has its tuning's ground coefficient, rough,
-/// so that it wins over what it stands on, tiles or a body, and grips what it carries. Otherwise, in the air or
-/// slipping, it has its tuning's engine friction, 0, so that it slides along walls, and traction alone moves it.
-/// See docs/designs/movement.md.
-/// </para>
+/// The player's body, which <c>PlayerController</c> drives. While it stands on something and doesn't slip, its ground
+/// friction is rough, so that it wins over what it stands on and grips what it carries. Otherwise its engine friction,
+/// which is zero, lets it slide along walls, so that traction alone moves it. See docs/designs/movement.md.
 /// </summary>
 public partial class PlayerEntity : WalkerEntity
 {
-    // Whether the controller lets the player slip this tick. See SlipAfterEntitySteps.
+    /// <summary>
+    /// Whether the player slips this tick, so that its ground friction isn't applied. Cleared once the friction is set.
+    /// </summary>
     private bool _slipAfterEntitySteps;
 
-    /// <param name="visual">What to draw for the entity, centered on the middle of its box.</param>
+    /// <summary>
+    /// Creates the player's body. Supply a tuning with the player's size and layers, such as
+    /// <see cref="BodyTuning.Player"/>.
+    /// </summary>
     public PlayerEntity(string id, BodyTuning tuning, Node3D? visual = null)
         : base(id, tuning, visual)
     {
     }
 
     /// <summary>
-    /// Lets the player slip on what it stands on in this tick's step: after it steps, its friction goes off. For a tick
-    /// in which friction shouldn't resist the player sliding against its support, such as when it moves itself along
-    /// it, or leaves it with its speed. It lasts one tick.
+    /// Stops the ground friction for this tick, so that the player can slide. Call this during the tick. The flag is
+    /// read after the entities have stepped.
     /// </summary>
     public void SlipAfterEntitySteps() => _slipAfterEntitySteps = true;
 
-    // Set every tick after the player steps instead.
+    /// <summary>
+    /// Does nothing. The player's friction is set every tick after the entities have stepped, by
+    /// <see cref="SetFrictionAfterEntitySteps"/>, instead.
+    /// </summary>
     protected override void UpdateFrictionFromFeatures()
     {
     }
 
-    // From what the player stood on during the last step, and whether its controller let it slip this tick.
+    /// <summary>
+    /// Sets the friction after the entities have stepped: ground friction while the player stands on the ground and
+    /// doesn't slip, and engine friction otherwise.
+    /// </summary>
     protected override void SetFrictionAfterEntitySteps(IDefer defer)
     {
         defer.RunAfterEntitySteps(() =>
         {
+            // A slip requested during the step is read here, after the entities have stepped, and then cleared.
             bool slips = _slipAfterEntitySteps;
             _slipAfterEntitySteps = false;
+            // OnGround comes from the engine's last step, so it reflects the contact the player made then.
             if (!slips && OnGround && Tuning.GroundFriction?.Invoke() is float groundFriction)
             {
                 SetFriction(groundFriction, rough: true);

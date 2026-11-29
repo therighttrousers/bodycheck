@@ -4,89 +4,100 @@ using System.Text.Json.Serialization;
 
 namespace BodyCheck.Core;
 
-/// <summary>What momentum a phase gives the player and the entity phased through.</summary>
+/// <summary>
+/// How a phase sets the momentum of the player and the target (the entity phased through). Both get equal and opposite
+/// momentum along the phase's direction.
+/// </summary>
 [JsonConverter(typeof(StrictEnumConverter<PhaseThrow>))]
 public enum PhaseThrow
 {
     /// <summary>
-    /// Replaces the momentum of each with equal and opposite momentum, along the phase's direction. Every phase leaves
-    /// them moving the same, however they were moving before, which makes juggling easy and predictable. Momentum is
-    /// not conserved.
+    /// Replaces the momentum of the player and the target. The player leaves at <see cref="Features.PlayerPhaseSpeed"/>
+    /// along the phase's direction, and the target gets the opposite momentum, so its speed depends on the masses.
+    /// Momentum isn't conserved, so every phase leaves them moving the same however they moved before, which makes
+    /// juggling easy and predictable.
     /// </summary>
     Fixed,
 
     /// <summary>
-    /// Adds equal and opposite momentum to each, along the phase's direction, so momentum is conserved. Where they end
-    /// up moving depends on how they were moving: phases in a row can build speed, and to juggle a robot high, the
-    /// player has to meet it just before the top of its rise.
+    /// Adds equal and opposite momentum along the phase's direction to how the player and the target already move, so
+    /// momentum is conserved. Where they end up depends on how they were moving: phases in a row can build speed, and
+    /// to juggle a robot high, the player must meet it just before the top of its rise.
     /// </summary>
     Conserved,
 }
 
-/// <summary>How the player's block moves when it is spawned under the player.</summary>
+/// <summary>How the block that the player spawns moves when it appears. The block appears under the player.</summary>
 [JsonConverter(typeof(StrictEnumConverter<SpawnMotion>))]
 public enum SpawnMotion
 {
-    /// <summary>It is still, so a player in the air lands on it, and pushes it down.</summary>
+    /// <summary>The block starts still, so a player in the air lands on it and pushes it down.</summary>
     AtRest,
 
-    /// <summary>It moves as the player does, so a player in the air stands on it at once, and can jump off it.</summary>
+    /// <summary>
+    /// The block starts at the player's velocity, so a player in the air stands on it at once and can jump off it.
+    /// </summary>
     WithPlayer,
 }
 
 /// <summary>
-/// The values that shape gameplay, in one place: the only source of each. Read them from
-/// <see cref="Current"/> where they are used. A feature must be a simple value that nothing derives from or caches.
-/// Changes are eventually consistent: what reads a feature sees the change at once, except an action in progress, such
-/// as a jump, which goes on with the values it started with.
+/// The tuning values for the game, such as speeds, forces, times and camera settings. Each value is a property, and
+/// each has a default. <see cref="Current"/> is the only source of the values in use. Read each value from it where
+/// it's used. Each value must be a simple value that nothing derives from or caches. A change then applies at once,
+/// except in an action in progress, such as a jump, which continues with the values it started with.
 /// </summary>
+/// <remarks>
+/// The game reads the values from a JSON file, so that a tuner can change them without a rebuild. A file may leave out
+/// any property, and that property uses its default.
+/// </remarks>
 public sealed record Features
 {
-    /// <summary>The features in effect. Their defaults until <see cref="Set"/> or <see cref="Reset"/> is called.</summary>
+    /// <summary>The values in use. Read this each time you need a value, since <see cref="Set"/> replaces it.</summary>
     public static Features Current { get; private set; } = new();
 
     /// <summary>
-    /// Raised after <see cref="Current"/> changes. Try not to need it: read features where they are used, instead of
-    /// deriving from them or caching them, so that there is nothing to bring up to date. What must copy them into the
-    /// engine may listen, as the world does, but a node should listen only while it is in the tree, so that
-    /// the event doesn't keep it alive.
+    /// Raised after <see cref="Set"/> or <see cref="Reset"/> replaces <see cref="Current"/>. Try not to need it: read
+    /// values where they're used instead. What must copy values into the engine may listen, as the world does, but a
+    /// node should listen only while it is in the tree, so that the event doesn't extend its lifetime.
     /// </summary>
     public static event Action? Changed;
 
-    /// <summary>Puts the given features in effect.</summary>
+    /// <summary>
+    /// Replaces the values in use with <paramref name="features"/>, then raises <see cref="Changed"/>.
+    /// </summary>
     public static void Set(Features features)
     {
         Current = features;
         Changed?.Invoke();
     }
 
-    /// <summary>Puts every feature back to its default.</summary>
+    /// <summary>Replaces the values in use with the defaults, then raises <see cref="Changed"/>.</summary>
     public static void Reset() => Set(new());
 
     private static readonly FeaturesJsonContext Json = new(JsonFiles.Options());
 
     /// <summary>
-    /// Reads a configuration: a JSON object that names features by their properties' names and gives their values. A
-    /// feature it doesn't name keeps its default. Comments and trailing commas are allowed, so
-    /// that a file is easy to edit by hand.
+    /// Reads a set of values from <paramref name="json"/>. Each property in the file replaces its default. Comments and
+    /// trailing commas are allowed, so that a file is easy to edit by hand. Use <paramref name="path"/> only to name
+    /// the file in errors.
     /// </summary>
-    /// <param name="path">The configuration's path, for errors.</param>
     /// <exception cref="InvalidDataException">
-    /// When the text isn't a configuration, such as when it names something that isn't a feature or gives a value of
-    /// the wrong type, naming the path and what is wrong.
+    /// The JSON is invalid or null, a value has the wrong type, or it has a property that <see cref="Features"/>
+    /// doesn't have. The message names the path and what is wrong.
     /// </exception>
     public static Features Read(string path, string json)
     {
         try
         {
-            // Reading checks the text, but the source generator's code gives a feature the text doesn't name 0, not its
-            // default. So the features it names are laid over the defaults, and the whole is read again.
+            // Parse the text once to check it. The source generator gives a property that the text doesn't name 0, not
+            // its default, so the named properties are laid over the serialized defaults, and the whole is read again.
             _ = JsonSerializer.Deserialize(json, Json.Features)
                 ?? throw new InvalidDataException($"{path}: The file holds null.");
             JsonObject features = JsonSerializer.SerializeToNode(new Features(), Json.Features)!
                 .AsObject();
             foreach ((string name, JsonNode? value) in JsonNode.Parse(json, documentOptions: JsonFiles.DocumentOptions)!.AsObject())
             {
+                // A JsonNode can have only one parent, so each value is cloned before it's moved to the defaults.
                 features[name] = value?.DeepClone();
             }
             return features.Deserialize(Json.Features)!;
@@ -98,388 +109,439 @@ public sealed record Features
     }
 
     #region Tuning
-    // Durations on game time are given in game seconds, since a tick's length in game time changes with the speed.
-    // Durations on real time are given in ticks.
+    // Durations on game time are in game seconds, since a tick's length in game time changes with the speed. Durations
+    // on real time are in ticks, at TuningTicksPerSecond.
 
-    /// <summary>The tick rate that features given in ticks count at: the real time of a physics tick.</summary>
+    /// <summary>The number of physics ticks in one second of real time.</summary>
     public const int TuningTicksPerSecond = 60;
 
+    // The half tick is to spare either way: a timer set to the result, counted down by each tick's real length, stays
+    // above zero for exactly that many ticks, however the lengths round.
     /// <summary>
-    /// A length of real time given in ticks at <see cref="TuningTicksPerSecond"/>, less half a tick: a timer set to it
-    /// and counted down by ticks' real lengths stays above zero for exactly that many ticks, with half a tick to spare
-    /// either way however the lengths round.
+    /// Converts a number of ticks to seconds of real time, less half a tick. A caller that counts the current tick as
+    /// well should add one to the number of ticks first.
     /// </summary>
     public static float TicksToTime(int ticks) => (ticks - 0.5f) / TuningTicksPerSecond;
     #endregion
 
     #region World
     /// <summary>
-    /// How fast the game plays: the engine's time scale while playing, outside the slowdown to a phase's pause. The
-    /// other features are tuned at speed 1, and every one on game time scales with it, while those on real time, such
-    /// as the leniencies for the player's fingers, don't (see src/BodyCheck.Core/architecture.md). From 0.5 to 1.
+    /// The engine's time scale while playing, outside the slowdown for a phase. Should be from 0.5 to 1. Durations on
+    /// game time scale with it, but those on real time, such as the leniencies for player input, don't. The
+    /// other values are tuned at speed 1. See src/BodyCheck.Core/architecture.md.
     /// </summary>
     public float GameplaySpeed { get; init; } = 1;
 
     /// <summary>
-    /// The default friction for static tiles. Walkers have no engine friction, and the smaller of two coefficients
-    /// wins, so this only affects bodies that have some.
+    /// The friction of every static tile. The smaller of two coefficients wins, so this affects only bodies that have
+    /// engine friction, such as robots and blocks.
     /// </summary>
     public float TileDefaultFriction { get; init; } = 0.5f;
     #endregion
 
     #region Camera
     /// <summary>
-    /// How far above the player's centre the camera wants the view's centre, in tiles, at rest. At 3, the player stands
-    /// 70% of the way down the screen.
+    /// How far, in tiles, the camera's view centre lifts above the player's centre when the player is at rest. At 3,
+    /// the player stands 70% of the way down the screen.
     /// </summary>
     public float CameraLift { get; init; } = 3;
 
     /// <summary>
-    /// How long, in game seconds, the height the camera holds through a jump takes to move ~63% of the way up to where
-    /// the player lands higher: the time constant of its exponential smoothing.
+    /// The time, in game seconds, the camera takes to rise ~60% of the way to a delayed player altitude increase
+    /// (usually due to jumping).
     /// </summary>
     public float CameraLandTime { get; init; } = 0.25f;
 
-    /// <summary>How long it takes the camera target to move ~60% toward its target, when moving its fastest.</summary>
+    /// <summary>
+    /// How long it takes the camera to move ~60% of the way to its target.
+    /// </summary>
     public float CameraMinSmoothTime { get; init; } = 0.15f;
 
     /// <summary>
-    /// How fast the camera target pans at most, in tiles per game second, when where it should be jumps across a gap
-    /// or round a corner. The pan then speeds up toward its end, as its smoothing time shortens.
+    /// The fastest, in tiles per game second, the camera target can initially move when its goal jumps across a gap in
+    /// the set of valid goals.
     /// </summary>
     public float CameraPanSpeed { get; init; } = 5;
 
     /// <summary>
-    /// How far ahead of the player, in tiles, the camera wants to be, the way the player last pressed. At 2.5, it about
-    /// makes up for the camera's lag behind a player running at full speed.
+    /// How far, in tiles, the camera leads ahead of the player, in the direction the player last pressed. This should
+    /// be set to make up for the camera's lag behind a player running at full speed.
     /// </summary>
     public float CameraLead { get; init; } = 2.5f;
 
     /// <summary>
-    /// How long, in game seconds, the camera's lead takes to move ~60% toward <see cref="CameraLead"/> the way the
-    /// player presses, and to settle when the player lets go.
+    /// The smoothing time, in game seconds, for the lead to move ~60% of the way toward <see cref="CameraLead"/>
+    /// in the direction the player presses. It also sets how fast the lead settles when the player lets go.
     /// </summary>
     public float CameraLeadTime { get; init; } = 0.5f;
 
-    /// <summary>How long, in game seconds, the camera's lead holds after the player lets go, before it goes back to 0.</summary>
+    /// <summary>
+    /// How long, in game seconds, the lead stays where it is after the player lets go of the horizontal input, before
+    /// it returns to 0.
+    /// </summary>
     public float CameraLeadReturnDelay { get; init; } = 3f;
 
-    /// <summary>How long, in game seconds, the camera's lead takes to move ~60% of the way back to 0, after its hold.</summary>
+    /// <summary>
+    /// The smoothing time, in game seconds, for the lead to move ~60% of the way back to 0 after
+    /// <see cref="CameraLeadReturnDelay"/>.
+    /// </summary>
     public float CameraLeadReturnTime { get; init; } = 1f;
     #endregion
 
     #region Player
-    /// <summary>The player's mass.</summary>
+    /// <summary>The mass of the player's body.</summary>
     public float PlayerMass { get; init; } = 1;
 
-    /// <summary>Speed at which the player's run drive force falls to zero.</summary>
+    /// <summary>
+    /// The speed at which the run's drive force falls to zero, on the ground and in the air. It isn't a cap: the drive
+    /// never slows a player who is already moving faster.
+    /// </summary>
     public float PlayerTopSpeed { get; init; } = 12;
 
-    /// <summary>Force applied when on the ground and input direction is the same as the direction of motion.</summary>
+    /// <summary>
+    /// The force that drives the player forward on the ground, when the input is the same way as the motion.
+    /// </summary>
     public float PlayerGroundDriveForce { get; init; } = 67.5f;
-    /// <summary>Force applied when on the ground and input direction is against the direction of motion.</summary>
+
+    /// <summary>
+    /// The force that slows the player on the ground when the input is against the motion.
+    /// </summary>
     public float PlayerGroundBrakeForce { get; init; } = 135;
-    /// <summary>Force applied when in the air and input direction is the same as the direction of motion.</summary>
+
+    /// <summary>
+    /// The force that drives the player forward in the air, when the input is the same way as the motion.
+    /// </summary>
     public float PlayerAirDriveForce { get; init; } = 22.5f;
-    /// <summary>Force applied when in the air and input direction is against the direction of motion.</summary>
+
+    /// <summary>The force that slows the player in the air when the input is against the motion.</summary>
     public float PlayerAirBrakeForce { get; init; } = 45;
 
     /// <summary>
-    /// <para>
-    /// The player's coefficient of friction, rough, while it stands on something and doesn't slip: with the ground,
-    /// whether tiles or another body, and with what it carries. Applied when not driving in the direction of travel.
-    /// </para>
-    /// <para>
-    /// <b>This should be less than 3.</b> If it's too high, the sudden change from 0 friction while driving
-    /// to this friction while braking can cause the player to stop dead in its tracks and stay still for ~1 second.
-    /// It's probably due to a limitation or a flaw in Jolt 3D.
-    /// </para>
+    /// The coefficient of friction while the player stands on something and doesn't slip. This includes tiles, other
+    /// bodies, and anything the player is carrying. It applies when the player is braking. Should be less than 3:
+    /// if higher, the switch from no friction while driving to this friction while braking can stop the player dead
+    /// for about a second, probably from a limitation or flaw in Jolt.
     /// </summary>
     public float PlayerGroundFriction { get; init; } = 2.5f;
 
     /// <summary>
-    /// The most torque with which the player holds the rotation of what it carries to its own. Robots don't hold what
-    /// they carry. A block of 1 tile tips off a body that decelerates at more than gravity unless something holds it.
+    /// The most torque with which the player steadies a carried body's rotation. This should be set to keep carried
+    /// bodies from tipping off the player when the player stops.
     /// </summary>
     public float PlayerCarryTorque { get; init; } = 100;
 
     /// <summary>
-    /// The most force with which the player steadies what it carries: it holds the carried body's speed at its center
-    /// to its own, like a hand held up behind its head, so that the body neither slides nor tips. Robots
-    /// don't steady what they carry. This should be smaller than <see cref="PlayerGroundDriveForce"/> so a 2-tile-high
-    /// tunnel can knock the block off the player's head (and not stop it from going through).
+    /// The most force with twhich the player steadies a carried body's position. Should be less than
+    /// <see cref="PlayerGroundDriveForce"/>, so that a 2-tile-high tunnel can knock the block off the player's head
+    /// instead of stopping the player.
     /// </summary>
     public float PlayerCarrySteadying { get; init; } = 60;
 
-    /// <summary>Upward speed given by the jump impulse.</summary>
+    /// <summary>The upward speed, relative to the ground, that a jump gives the player.</summary>
     public float PlayerJumpSpeed { get; init; } = 12.7f;
 
     /// <summary>
-    /// How long the jump thrust lasts while the button is held, in game seconds, from the tick after the one with the
-    /// initial jump impulse. A tick that it covers only part of gets that part of the thrust, so the thrust adds the
-    /// same speed at any <see cref="GameplaySpeed"/>.
+    /// How long, in game seconds, a thrust is applied to push the player up while the jump button is held. The timer
+    /// starts on the tick after the jump's impulse.
     /// </summary>
     public float PlayerJumpThrustTime { get; init; } = 0.23f;
 
-    /// <summary>Jump thrust as a fraction of the player's weight. At 1 it cancels gravity.</summary>
+    /// <summary>The thrust during a jump, as a fraction of the player's weight. At 1 it cancels gravity.</summary>
     public float PlayerJumpThrustFrac { get; init; } = 0.885f;
 
     /// <summary>
-    /// How far, in tiles, the player may be nudged sideways while rising, so that its head clears the corner of a tile
-    /// it would otherwise bump. At 0, it bumps every corner it meets.
+    /// The most, in tiles, that upward corner correction can nudge the player sideways.
     /// </summary>
     public float PlayerUpwardCornerCorrection { get; init; } = 0.25f;
 
     /// <summary>
-    /// How much, in degrees, a corner-correcting horizontal nudge is allowed to work against velocity. At 0, it may
-    /// not, as in Celeste. At 90, a nudge may be opposite velocity (though that wouldn't help much).
+    /// How far, in degrees, an upward corner correction's nudge may work against the velocity. At 0 it may not, as in
+    /// Celeste; at 90 it may be opposite the velocity.
     /// </summary>
     public float PlayerUpwardCornerCorrectionAngle { get; init; } = 30;
 
     /// <summary>
-    /// How far, in tiles, the player may be nudged up or down while moving sideways, so that it clears the corner of a
-    /// tile it would otherwise run into, such as the top of a step or the far side of a gap. At 0, it bumps every corner
-    /// it meets.
+    /// The most, in tiles, that forward corner correction can nudge the player up or down (to move up steps or
+    /// clear gaps in the floor).
     /// </summary>
     public float PlayerForwardCornerCorrection { get; init; } = 0.25f;
 
     /// <summary>
-    /// How much, in degrees, a corner-correcting vertical nudge is allowed to work against velocity. At 0, it may
-    /// not, as in Celeste. At 90, a nudge may be opposite velocity (though that wouldn't help much). This should be
-    /// small, and should allow the player to consistently run over 1-tile gaps while carrying a block.
+    /// How far, in degrees, a forward corner correction's nudge may work against the velocity. At 0 it may not, as in
+    /// Celeste; at 90 it may be opposite the velocity. Should be small, but still allow the player to run over 1-tile
+    /// gaps consistently while carrying a block.
     /// </summary>
     public float PlayerForwardCornerCorrectionAngle { get; init; } = 10;
 
     /// <summary>
-    /// How long the player gets to jump, or turn around with ground thrust, *after* running off an edge, in ticks at
-    /// <see cref="TuningTicksPerSecond"/> of real time, so that the time to react is the same at any
-    /// <see cref="GameplaySpeed"/>.
+    /// How many ticks of real time, at <see cref="TuningTicksPerSecond"/>, the player can still jump, or turn around
+    /// with ground thrust, after it leaves the ground.
     /// </summary>
     public int PlayerCoyoteTicks { get; init; } = 4;
 
     /// <summary>
-    /// How long a press of jump in the air still counts, in ticks at <see cref="TuningTicksPerSecond"/> of real time,
-    /// counting the tick it is pressed on. Landing within it jumps. At 1, only a press on the ground jumps.
+    /// How many ticks of real time, at <see cref="TuningTicksPerSecond"/>, a jump press is remembered for, counting the
+    /// tick of the press. A press in the air results in a jump if the player lands within this time. At 1, only a press
+    /// on the ground jumps.
     /// </summary>
     public int PlayerJumpBufferTicks { get; init; } = 4;
 
     /// <summary>
-    /// How far the box of the entity phased through may be beyond a sphere around the player's center that just
-    /// contains the player's box, whose radius is half the player's diagonal. At least 0, so that everything touching
-    /// the player is in reach.
+    /// How far, in tiles, the box of the target (the entity phased through) may be beyond a sphere around the player's
+    /// centre that just contains the player's box. The sphere's radius is half the player's diagonal. Should be at
+    /// least 0, so that everything touching the player is in reach.
     /// </summary>
     public float PlayerPhaseReach { get; init; } = 0.165f;
 
     /// <summary>
-    /// How near the player's box must come to a respawn's, in tiles, for the respawn to become the one the player
-    /// starts from when the world restarts.
+    /// How near, in tiles, the player's box must come to a respawn's box for that respawn to become the current one.
+    /// The player starts from the current respawn when the world restarts.
     /// </summary>
     public float PlayerRespawnReach { get; init; } = 2;
 
     /// <summary>
-    /// How far from the player's center, in the direction held, to measure from when choosing among the entities in
-    /// reach: the target is the one whose box is nearest that point. Holding toward an entity favors it.
+    /// How far, in tiles, from the player's centre to measure from, in the direction held, when choosing a target. The
+    /// target is the entity in reach whose box is nearest that point, so holding toward an entity favours it.
     /// </summary>
     public float PlayerPhaseInputOffset { get; init; } = 0.5f;
 
     /// <summary>
-    /// How far apart the player's box and the box of the entity phased through end up, along the phase's direction.
+    /// The gap, in tiles, left between the player's box and the target's box along the phase's direction.
     /// </summary>
     public float PlayerPhaseGap { get; init; } = 0.5f;
 
     /// <summary>
-    /// The speed of the momentum a phase gives the player: the speed it leaves with, under <see cref="PhaseThrow.Fixed"/>,
-    /// or what is added to how it moves, under <see cref="PhaseThrow.Conserved"/>.
+    /// The speed of the momentum that a phase gives the player. Under <see cref="PhaseThrow.Fixed"/> the player leaves
+    /// at this speed. Under <see cref="PhaseThrow.Conserved"/>, momentum at this speed is added to the player body.
     /// </summary>
     public float PlayerPhaseSpeed { get; init; } = 12.7f;
 
-    /// <summary>The minimum delay after phasing successfully, according to the game clock.</summary>
+    /// <summary>
+    /// How long, in game seconds, the cooldown after a phase throw stops the player from aiming another phase.
+    /// </summary>
     public float PlayerPhaseThrowCooldownTime { get; init; } = 0.125f;
 
-    /// <summary>The minimum delay after canceling phasing, according to the game clock.</summary>
+    /// <summary>
+    /// How long, in game seconds, the player must wait after cancelling a phase before the player can phase again.
+    /// This should be long enough to keep the player from hovering with a moving entity by repeatedly phasing and
+    /// cancelling.
+    /// </summary>
     public float PlayerPhaseCancelCooldownTime { get; init; } = 0.25f;
 
     /// <summary>
-    /// How long the last direction held still counts for phasing once it is let go of, in ticks at
-    /// <see cref="TuningTicksPerSecond"/> of real time, counting the tick it is let go on. Within it, the direction
-    /// chooses a phase's target as if it were held, and releasing phase phases in that direction, instead of
-    /// cancelling, whether it was let go of during the aim or just before it. At 1, releasing both on the same tick
-    /// phases; at 0, the direction must still be held.
+    /// How many ticks of real time, at <see cref="TuningTicksPerSecond"/>, a phase direction is remembered after the
+    /// player lets go of it, counting the tick it is let go on. Within this time, the direction chooses a phase's
+    /// target as if it were held, and letting go of the phase button phases in that direction rather than cancelling.
+    /// This applies whether the direction was let go during the aim or just before it. At 1, letting go of the
+    /// direction and the phase button on the same tick still phases. At 0, the direction must still be held.
     /// </summary>
     public int PlayerPhaseDirectionBufferTicks { get; init; } = 4;
 
-    /// <summary>What momentum a phase gives the player and the target. To be chosen by playing.</summary>
+    /// <summary>How the momentum that a phase gives the player and the target is set.</summary>
     public PhaseThrow PlayerPhaseThrow { get; init; } = PhaseThrow.Fixed;
 
     /// <summary>
-    /// The minimum time between spawning the player's block and spawning it again, in game time: long enough that
-    /// spawning it under the player again and again can't be flight.
+    /// How long, in game seconds, the player must wait after spawning the block before spawning the block again. It
+    /// should be long enough that the player can't fly by repeatedly spawning the block and jumping.
     /// </summary>
     public float PlayerSpawnCooldownTime { get; init; } = 1.5f;
 
-    /// <summary>The minimum delay after a spawn is cancelled for want of room, in game time.</summary>
+    /// <summary>
+    /// How long, in game seconds, the player must wait after a spawn is cancelled for lack of room before spawning
+    /// again.
+    /// </summary>
     public float PlayerSpawnCancelCooldownTime { get; init; } = 0.25f;
 
-    /// <summary>How the player's block moves when it is spawned. To be chosen by playing.</summary>
+    /// <summary>How a spawned block moves when the player spawns it.</summary>
     public SpawnMotion PlayerSpawnMotion { get; init; } = SpawnMotion.AtRest;
     #endregion
 
     #region Robots
-    /// <summary>A robot's mass.</summary>
+    /// <summary>The mass of a robot's body.</summary>
     public float RobotMass { get; init; } = 1;
 
-    /// <summary>Speed at which a robot's run drive force falls to zero.</summary>
+    /// <summary>
+    /// The speed at which a robot's drive force falls to zero. It isn't a cap on how fast a robot moves.
+    /// </summary>
     public float RobotTopSpeed { get; init; } = 4f;
 
     /// <summary>
-    /// Force applied to a robot when on the ground, facing the direction of motion or not. A robot doesn't slip, so it
-    /// drives against its friction with the floor, which grows with what it carries.
+    /// The force that drives a robot on the ground, in either direction. It is also the robot's brake force. Robots
+    /// don't slip when driving, so the drive works against friction with the floor.
     /// </summary>
     public float RobotDriveForce { get; init; } = 60f;
 
     /// <summary>
-    /// A robot's coefficient of friction, against everything it touches. It is the same while the robot drives, so it
-    /// must be low enough for the drive to beat it. It is also how hard the robot's head holds what it carries: a block
-    /// slides on it when the robot speeds up or slows down by more than this times gravity.
+    /// The robot's coefficient of friction against everything it touches. Should be low enough for the drive to
+    /// overcome it, and high enough to allow the robot to carry things.
     /// </summary>
     public float RobotEngineFriction { get; init; } = 0.5f;
 
     /// <summary>
-    /// A robot whose speed toward the end it is heading for stays below this for <see cref="RobotStallTime"/> has
-    /// stalled, and turns around.
+    /// The speed along the direction the robot patrols toward, below which it counts as stalled after
+    /// <see cref="RobotStallTime"/>. A robot pushed backwards has a negative speed, so it can stall too. A stalled
+    /// robot turns around.
     /// </summary>
     public float RobotStallSpeed { get; init; } = 0.1f;
-    /// <summary>
-    /// How long, in game time, a robot's speed must stay below <see cref="RobotStallSpeed"/> to stall.
-    /// </summary>
+
+    /// <summary>How long, in game seconds, a robot must stay below <see cref="RobotStallSpeed"/> to stall.</summary>
     public float RobotStallTime { get; init; } = 0.25f;
-    /// <summary>
-    /// The amount of heat added when a robot stalls.
-    /// </summary>
+
+    /// <summary>How much heat a robot gains each time it stalls.</summary>
     public float RobotStallHeat { get; init; } = 1;
+
     /// <summary>
-    /// The maximum amount of stall heat a robot can accumulate before overheating and pausing until its heat is back to 0.
+    /// The most heat a robot can build up from stalling. A robot that reaches it overheats, and pauses until its heat
+    /// cools to 0.
     /// </summary>
     public float RobotStallMaxHeat { get; init; } = 5;
-    /// <summary>
-    /// How quickly a robot sheds stall heat, in heat per game-time second.
-    /// </summary>
+
+    /// <summary>How fast, in heat per game second, a robot cools down.</summary>
     public float RobotStallCooldownRate { get; init; } = 1;
 
-    /// <summary>How far, in tiles, a robot's laser reaches, and so how far away a robot can target the player.</summary>
-    public float RobotLaserRange { get; init; } = 15;
     /// <summary>
-    /// How far above or below level, in degrees, a robot can target the player. The design's 90-degree arcs above and
-    /// below that it can't target leave 45 degrees.
+    /// How far, in tiles, a robot's laser can reach. It is also how far away a robot can target the player.
     /// </summary>
+    public float RobotLaserRange { get; init; } = 15;
+
+    /// <summary>The steepest angle, in degrees, above or below the horizontal that a robot's laser can aim.</summary>
     public float RobotLaserMaxElevation { get; init; } = 45;
-    /// <summary>How long, in game time, a robot's thin beam follows the player before it locks.</summary>
+
+    /// <summary>How long, in game seconds, a robot aims its laser before it locks on.</summary>
     public float RobotLaserAimTime { get; init; } = 1;
-    /// <summary>How long, in game time, a robot's beam stays locked before it fires.</summary>
+
+    /// <summary>How long, in game seconds, a robot waits after locking on before it fires.</summary>
     public float RobotLaserLockTime { get; init; } = 0.75f;
-    /// <summary>How long, in game time, a robot's laser fires.</summary>
+
+    /// <summary>How long, in game seconds, a robot's laser fires.</summary>
     public float RobotLaserFireTime { get; init; } = 0.75f;
-    /// <summary>How long, in game time, a robot waits after its laser stops before it can aim again.</summary>
-    public float RobotLaserCooldownTime { get; init; } = 3;
+
     /// <summary>
-    /// How long, in game time, a robot that is aiming may lose sight of the player before it gives up and cools down.
+    /// How long, in game seconds, a robot must wait before it can aim again. The wait starts whenever the laser stops,
+    /// including when it gives up, not only after it fires.
+    /// </summary>
+    public float RobotLaserCooldownTime { get; init; } = 3;
+
+    /// <summary>
+    /// How long, in game seconds, a robot can aim without seeing the player. Then it gives up and cools down.
     /// </summary>
     public float RobotLaserLoseTime { get; init; } = 0.1f;
+
     /// <summary>
-    /// How long, in game time, a robot whose laser is on may be off the ground before it gives up and cools down, such as
-    /// when it is phased through, thrown or falls. A robot doesn't start aiming in the air.
+    /// How long, in game seconds, a robot's laser tolerates the robot being in the air before it gives up and cools
+    /// down. Being phased through, thrown or falling counts as being in the air.
     /// </summary>
     public float RobotLaserAirTime { get; init; } = 0.1f;
     #endregion
 
     #region Platforms
-    /// <summary>
-    /// A platform's mass per tile of width.
-    /// </summary>
+    /// <summary>The mass of a platform for each tile of its area.</summary>
     public float PlatformMassPerTile { get; init; } = 2.5f;
 
     /// <summary>
-    /// How much mass a platform can hold up, per tile of width. Its drive along its line and its thrust back onto it are
-    /// each capped at the weight of this mass under unscaled gravity, so the same load overloads a platform whichever way
-    /// it moves, and every width accelerates alike. A little above the player's mass, so that every platform carries the
-    /// player.
+    /// The mass per tile that a platform can carry. Its drive along its line and its thrust back onto it are each
+    /// capped at the weight of this mass under unscaled gravity, so the same load overloads a platform whichever way
+    /// it moves, and platforms accelerate alike regardless of size. It should be a little above the player's mass, so
+    /// that every platform can carry the player.
     /// </summary>
     public float PlatformCapacityPerTile { get; init; } = 1.25f;
 
     /// <summary>
-    /// A platform's coefficient of friction, with which it carries what rests on it. The smaller of two bodies'
-    /// coefficients wins, unless one is rough, as a walker's is.
+    /// The platform's coefficient of friction, with which it carries what rests on it. The smaller of two bodies'
+    /// coefficients wins, unless one is rough.
     /// </summary>
     public float PlatformEngineFriction { get; init; } = 0.5f;
 
-    /// <summary>A platform's speed along its line, away from its ends.</summary>
+    /// <summary>The fastest that a platform will move under its own power.</summary>
     public float PlatformTopSpeed { get; init; } = 6;
+
     /// <summary>
-    /// How hard a platform drives toward its target speed along its line: its acceleration, per tile per second short of
-    /// that speed, until its drive is at its maximum. Higher -> holds its speed better under load.
+    /// The acceleration, in tiles per second squared, for each tile per second that the platform is short of its target
+    /// speed, until the drive reaches its maximum. Higher tracks the speed better under load.
     /// </summary>
     public float PlatformDriveGain { get; init; } = 10;
+
     /// <summary>
-    /// How hard a platform plans to brake as it nears the end of its line, as a fraction of its maximum drive. The
-    /// rest is spare, for braking a load. Higher -> stops later and harder.
+    /// How hard a platform plans to brake as it nears the end of its line, as a fraction of its maximum drive. The rest
+    /// of the drive is spare, for braking a load. Higher stops later and harder.
     /// </summary>
     public float PlatformBrakeFrac { get; init; } = 0.5f;
 
     /// <summary>
-    /// The smoothing time, in game seconds, of the critically damped spring that holds a platform on its line. It holds
-    /// platforms of any mass alike. Lower -> less sag.
+    /// The smoothing time, in game seconds, of the critically damped spring that pulls a platform onto its line, across
+    /// it. The spring acts alike on platforms of any mass. Lower means less sag.
     /// </summary>
     public float PlatformSmoothTime { get; init; } = 0.42f;
 
-    /// <summary>How near to the end of its line a platform turns around, in tiles.</summary>
+    /// <summary>
+    /// How near to the end of its line, in tiles, a platform turns around. The braking curve aims past the end by this
+    /// distance, so the platform still moves when it turns.
+    /// </summary>
     public float PlatformTurnDistance { get; init; } = 0.1f;
 
     /// <summary>
-    /// A platform whose speed toward the end it is heading for stays below this for <see cref="PlatformStallTime"/> has
-    /// stalled, and turns around. Below the least speed of its braking curve, about 1.2, so that braking isn't a stall.
+    /// The speed, in the direction the platform heads, below which a platform counts as stalled after
+    /// <see cref="PlatformStallTime"/>. A stalled platform turns around. Should be below the braking curve's least
+    /// speed, about 1.2 tiles per second at the default values, so that braking isn't a stall. The least speed is
+    /// sqrt(2 × deceleration × <see cref="PlatformTurnDistance"/>), where the deceleration is
+    /// <see cref="PlatformBrakeFrac"/> × <see cref="PlatformCapacityPerTile"/> / <see cref="PlatformMassPerTile"/> ×
+    /// <see cref="Constants.Gravity"/>.
     /// </summary>
     public float PlatformStallSpeed { get; init; } = 0.5f;
+
     /// <summary>
-    /// How long, in game time, a platform's speed must stay below <see cref="PlatformStallSpeed"/> to stall. Longer than
-    /// it takes to speed up again after turning around.
+    /// How long, in game seconds, a platform must stay below <see cref="PlatformStallSpeed"/> to stall. Should be
+    /// longer than a platform needs to speed up again after turning around.
     /// </summary>
     public float PlatformStallTime { get; init; } = 0.25f;
 
     /// <summary>
-    /// The time constant, in game time, of the smoothing of <see cref="Entities.PlatformEntity.Strain"/>, which keeps a
-    /// short rise in strain visible between animation steps.
+    /// The time, in game seconds, of smoothing a platform's strain, which is used to animate its face.
     /// </summary>
     public float PlatformStrainTime { get; init; } = 0.16f;
     #endregion
 
     #region Blocks
-    /// <summary>The mass of the block the player spawns, light enough to carry and jump with.</summary>
+    /// <summary>
+    /// The mass of the block that the player spawns. It should be light enough for the player to jump onto a
+    /// 1-tile-high ledge while carrying the block.
+    /// </summary>
     public float PlayerBlockMass { get; init; } = 1;
-    /// <summary>The coefficient of friction of the block the player spawns. See <see cref="BlockEngineFriction"/>.</summary>
+
+    /// <summary>
+    /// The block's coefficient of friction against everything it touches.
+    /// </summary>
     public float PlayerBlockEngineFriction { get; init; } = 0.5f;
 
-    /// <summary>A block's mass.</summary>
+    /// <summary>The mass of a block.</summary>
     public float BlockMass { get; init; } = 2;
+
     /// <summary>
-    /// A block's coefficient of friction, against everything it touches but what carries it. The smaller of two bodies'
-    /// coefficients wins, unless one is rough, as a walker's and a carrier's are.
+    /// The block's coefficient of friction against everything it touches.
     /// </summary>
     public float BlockEngineFriction { get; init; } = 0.5f;
     #endregion
 
     #region Doors
-    /// <summary>The mass of each tile of a door's box, horizontal or vertical.</summary>
+    /// <summary>The mass of a door for each tile that it covers.</summary>
     public float DoorMassPerTile { get; init; } = 2;
-    /// <summary>The amount of thrust a door uses to open and close, as a fraction of its weight. Should be >1 so doors can open.</summary>
+
+    /// <summary>
+    /// The thrust that a door applies to open and close, as a multiple of its weight. It is applied at full strength,
+    /// not as a maximum. Should be more than 1 so doors can actually open.
+    /// </summary>
     public float DoorThrustFrac { get; init; } = 1.1f;
-    /// <summary>The maximum amount of time it should take to open or close a door. Avoids an infinite loop in the controller.</summary>
+
+    /// <summary>
+    /// The most time, in game seconds, that a door's open or close can take. It is a cap, so the door's controller
+    /// can't loop forever if the door doesn't stop moving.
+    /// </summary>
     public float DoorMaxOpenOrCloseTime { get; init; } = 2;
     #endregion
 }
 
 /// <summary>
-/// The code that reads configurations, which System.Text.Json's source generator writes at compile time, made with
-/// <see cref="JsonFiles.Options"/>.
+/// The source generator's JSON context for <see cref="Features"/>, made with <see cref="JsonFiles.Options"/>.
 /// </summary>
 [JsonSerializable(typeof(Features))]
 internal sealed partial class FeaturesJsonContext : JsonSerializerContext;

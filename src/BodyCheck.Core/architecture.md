@@ -26,35 +26,46 @@ Relevant decision records:
 - [051: The scripted run at the spawn](../../docs/decision-records/051-scripted-run-at-the-spawn.md)
 - [052: The talking door](../../docs/decision-records/052-talking-door.md)
 - [055: Unhandled task failures](../../docs/decision-records/055-unhandled-task-failures.md)
+- [056: Scripts for entities](../../docs/decision-records/056-scripts-for-entities.md)
 - [057: Tile kinds](../../docs/decision-records/057-tile-kinds.md)
+- [061: Environments per room](../../docs/decision-records/061-room-environments.md)
+- [064: Starting again at a respawn](../../docs/decision-records/064-starting-again-at-a-respawn.md)
 
 ## What it is
 
-The game's rules, as a class library: entities, character controllers, tuning, the world, its rooms and their tiles. It defines node classes, so its rules need a running engine (`005 §3`, which supersedes that part of `002`). It references the GodotSharp assembly of the installed engine, so `scripts/dev-setup.ps1` has to be run before it builds (`002`), and Godot's source generators, without which the engine never calls a node class's overrides.
+`BodyCheck.Core` is a class library that contains the game's rules. Those rules cover entities, character controllers, tuning, the world, its rooms and the rooms' tiles.
 
-Core's classes have no `res://` path, so they are created in code and can't be attached to a scene in the editor.
+Core defines node classes, so its rules need a running engine (`005 §3`).
+
+Core references the GodotSharp assembly of the installed engine, so `scripts/dev-setup.ps1` must be run before Core is built (`002`).
+
+Core also references Godot's source generators. Without them, the engine never calls the overrides of a node class. Core's classes have no `res://` path, so instances must be created in code, and they can't be attached to a scene in the editor.
 
 ## What it is not for
 
-Anything that knows the Godot project's scenes or asset paths, or reads input devices: those are the game's.
+- Code that knows the Godot project's scenes or asset paths. That belongs to the game.
+- Code that reads input devices. That also belongs to the game, which passes Core the player's input as `PlayerInput`.
 
-## Subsystems
+## Its parts and how they relate
 
-Core is split into subsystems, each a subdirectory and a namespace (`012`). The rules for adding to them are in the root `AGENTS.md`.
+Core is divided into subsystems. Each subsystem is its own subdirectory and namespace (`012`). The repository's `AGENTS.md` gives the rules for adding code to subsystems. The parts are:
 
-- [**`Entities`**](Entities/architecture.md): the things in a room that have a body, and what a controller of one is. Not what any of them does.
-- [**`Controllers`**](Controllers/architecture.md): what decides each entity's actions each tick. Not new capabilities of a body.
-- [**`WorldData`**](WorldData/architecture.md): the world and its rooms, as data. Nothing that runs.
-- [**`Levels`**](Levels/architecture.md): reading LDtk levels into the world's data. Not what a room means once read.
-- [**`Simulation`**](Simulation/architecture.md): the world brought to life, with its entities stepped each tick. Not presentation.
-- [**`Tasks`**](Tasks/architecture.md): tasks that resume only on a tick, and their scheduler. Not what runs on them, or when in a tick.
-- [**`Scripts`**](Scripts/architecture.md): what runs the control entities, which route actions to their targets, and what a script is and sees. Not what a body does when an action reaches it, or the scripts themselves.
-- [**`Maths`**](Maths/architecture.md): standard mathematics, each piece self-contained, such as springs and casting rays through a grid. Not gameplay rules that happen to be arithmetic.
+- [**`Entities`**](Entities/architecture.md) contains the things in the world that have a body and defines the interface for body controllers.
+- [**`Controllers`**](Controllers/architecture.md) decides the actions of each entity on each tick.
+- [**`WorldData`**](WorldData/architecture.md) contains the world and its rooms as plain data.
+- [**`Levels`**](Levels/architecture.md) reads LDtk levels into world data.
+- [**`Simulation`**](Simulation/architecture.md) defines nodes that simulate the world and step its entities each tick.
+- [**`Tasks`**](Tasks/architecture.md) defines tasks that resume only on a tick, and a scheduler for them.
+- [**`Scripts`**](Scripts/architecture.md) contains what runs the control entities, which route actions to their targets, and defines what a script is and sees, but not what a body does when an action reaches it or the scripts themselves.
+- [**`Maths`**](Maths/architecture.md) contains standard mathematics, such as springs and ray casts through a grid, with each piece self-contained.
+
+An arrow goes from a subsystem to a subsystem that it uses. The subsystems have no cycles. Any subsystem may use the root, and the root uses no subsystem, so the root sits at the bottom of every chain of uses. The arrows to the root are left out of the graph.
 
 ```mermaid
 graph BT
     Controllers --> Entities
     Controllers --> Maths
+    Controllers --> Tasks
     Entities --> Tasks
     Levels --> WorldData
     WorldData --> Maths
@@ -69,61 +80,118 @@ graph BT
     Simulation --> Maths
 ```
 
-An arrow points from a subsystem to one it uses. Every subsystem may use the root, which uses none of them, so the root is at the bottom of every chain; those arrows aren't drawn. There are no cycles.
+- `Controllers` to `Entities`: controllers use what a body offers, which is forces, impulses, motors and queries. They also use `IWorldView`, which is what a controller can see of the world beyond its own entity. Entities know about controllers only through the interfaces that entities define, so a controller doesn't know where its entity is in a room or how it got there.
+- `Controllers` to `Maths`: a spring that holds a platform on its line, the distance to a box that `PhaseAction` uses to choose a phase's target, and smoothing of a platform's strain.
+- `Controllers` to `Tasks`: a door's controller runs its actions as async methods that return a `TickTask` and receive an `ITick`.
+- `Entities` to `Tasks`: entities use tasks to run an action (`047 §2.2`). The interface that a route's target implements returns a `TickTask`, and its methods receive the `ITick` to run on.
+- `Levels` to `WorldData`: levels produce the world's data. The world's data knows nothing about its source.
+- `WorldData` to `Maths`: the distance to a box, which `WorldData` uses to find the rooms near a point (`061 §2.3`).
+- `Scripts` to `Controllers`: scripts use controllers for the sake of the player's controller. In a cutscene, a script drives the player by giving input to the player's controller (`051 §2.4`, `§3.3`). A script reaches that controller through `IScriptWorld`, which is a script's view of the world and extends what controllers can see.
+- `Scripts` to `Entities`: scripts use entities to run actions on targets (`043 §3.2`). Scripts run those actions only through the target interface, so a runner can't go around it to reach a controller or a body.
+- `Scripts` to `Tasks`: scripts use tasks to run actions on targets (`043 §3.2`).
+- `Simulation` to `WorldData`: simulation builds each entity from the world's data.
+- `Simulation` to `Entities`: simulation steps each entity each tick.
+- `Simulation` to `Controllers`: simulation gives each entity its controller, and gives controllers the world itself as an `IWorldView`.
+- `Simulation` to `Scripts`: simulation gives scripts the world as an `IScriptWorld`. It builds the routes (`047 §2.3`). It builds a runner from its configuration for each control entity that is a trigger or responds to actions, and `PlayerStart` and `Respawn` get none. It resolves each step of a route to the target's runner or to the target body's controller. As a result, `Scripts` knows nothing about the world's data.
+- `Simulation` to `Tasks`: simulation runs the world's tasks on its own scheduler, at a point in the tick that simulation chooses.
+- `Simulation` to `Maths`: simulation uses the distance to a box to choose among interact triggers and to find a respawn within reach (`WorldNode`), and seeded random values for how tiles look (`RoomNode`).
 
-- **Controllers use entities** through what a body offers: forces, impulses, motors and queries, and through `IWorldView`, what they can see of the world beyond their entity. Entities know nothing of controllers beyond the interfaces they define for them, so a controller doesn't know where its entity is in a room or how it got there.
-- **Entities use tasks** for running an action: the interface that a route's target implements returns a `TickTask`, and is given the `ITick` to run on (`047 §2.2`).
-- **Scripts use entities and tasks** to run actions on their targets, through that interface alone, so a runner can't reach past it to a controller or a body (`043 §3.2`).
-- **Scripts use controllers** for the player's: a script drives the player with input on its controller, in a cutscene, through `IScriptWorld`, what a script sees of the world, which extends what controllers see (`051 §2.4`, `§3.3`).
-- **Controllers, Simulation and WorldData use maths**, each for a few functions, such as a spring to hold a platform on its line, or the distance to a box, which WorldData uses to find the rooms near a point (`061 §2.3`). Maths uses no other subsystem.
-- **Levels produce the world's data.** The world's data knows nothing of where it came from.
-- **Simulation joins the rest.** It builds each entity from the world's data, gives it its controller, and steps it; none of the subsystems it uses know about it. It gives controllers the world itself, as an `IWorldView`, and scripts as an `IScriptWorld`.
-- **Simulation runs the world's tasks** on a scheduler of its own, at its point in the tick.
-- **Simulation builds the routes.** It builds a runner for each control entity from its configuration, and resolves each step to its target's runner or its body's controller, so that Scripts knows nothing of the world's data (`047 §2.3`).
+`Maths` uses no other subsystem.
 
-## How a tick runs
+## What belongs to this level itself
 
-The order of a tick is in [the conventions](../../docs/designs/architecture.md#conventions). Within it:
+Two things belong to Core as a whole: how a tick runs, which spans its subsystems, and the root, which is the code outside them. `Simulation` joins the other subsystems together, and none of the subsystems that it uses know about it.
 
-- `WorldNode` steps each entity, which switches its motors off, applies its carrier's steadying, and runs its controller's `Apply`, with an `IDefer` (`022 §2.1`).
-- **Controllers can defer actions to later in the tick.** A controller hands an action to its `IDefer` for one of two points. `RunAfterEntitySteps` is for an action that changes the world at once, such as moving a body, so that no controller sees it in the same tick: `WorldNode` runs these once it has stepped every entity, on either path, before the engine's step. `RunAfterPhysicsStep` is for an action whose effect controllers this tick must not see even in the engine's step, such as a change of gravity they reckoned with: `WorldNode` runs these at the start of the next tick, played or paused, before it steps any entity. `IDefer` has only those two, so a controller can't run the actions itself. If a tick's entity steps fail partway, `WorldNode` drops that tick's actions, so they never run against a later tick's world (`022 §2.1`).
-- **A controller can ask for the game to pause**, to decide something with everything else standing still: the player's does while a phase is aimed. While the game is paused for that, controllers run on a second path beside the normal one: the game calls `WorldNode.StepPaused`, which calls each `Entity.StepPaused`, which calls the controller's `ApplyPaused`. A controller asks through `RequestsPause`, which its entity passes on, and `WorldNode.PauseRequested` says whether any does. Both are default interface members that do nothing, so only controllers that pause have them. Nothing moves on this path but what controllers defer until after the entity steps: the engine doesn't step (`015 §5.10`). The game decides whether a tick is played or paused.
-- **Controllers get game time and real time.** `Apply` takes each tick's length on both clocks: game time, which the engine's time scale shortens, and real time, a physics tick's length whatever the scale. `ApplyPaused` takes real time only, since no game time passes. A timer that governs the world runs on game time, and one about the player's fingers on real time (`018 §1.1`, `§1.2`). A feature that is a duration on game time is given in game seconds, and one on real time in ticks at `Features.TuningTicksPerSecond`, converted by `Features.TicksToTime`, so that its unit tells its clock (`030 §2.6`).
-- **The world's tick runs tasks.** Running an action is awaitable, so that whatever ran it can wait until it finishes: a `TickTask`, which `WorldNode` resumes once in each played tick, after the entity steps and their deferred actions, before the engine's step, with waits on game time (`046 §1.2`). It is ours rather than .NET's `Task` or Godot's `ToSignal`, whose continuations run outside the world's tick: there the engine's queries fail, some changes to bodies are refused, forces would be applied as often as frames come, what runs while the tree is paused would move actions on behind the menu, and an exception wouldn't fail the tick (`043 §2.4`). A failure that nothing awaiting the task handles goes to the world's sink, which shows it in Godot's debugger, and the rest of the world plays on (`055`).
-- **What runs in the world can ask for a cutscene**, as a controller asks for a pause: a script, or a dialogue's runner, holds one through `IScriptWorld.HoldCutscene`, with a `CutsceneRequest` for how it is to be presented, and `WorldNode.CutsceneRequest` is the join of every hold's, or null if nothing holds one. The game plays a cutscene while it isn't null, starting after the tick, so controllers see it from the next, and presents it as it asks (`051 §3.1`, `§3.2`, `§3.6`).
-- **Triggers are set off just before the tasks run**, by touch or by the player pressing up in them, so that what one starts runs on in the same tick (`048 §1.4`, `052 §2.3`).
-- **Actions that take several ticks are async methods.** A controller's response to an action may be an `async` method that returns a `TickTask`, given the world's `ITick` to wait on, such as a door's `Close`, which thrusts the door down until it stops, and freezes it. It runs where the world resumes tasks, after the entity steps and their deferred actions, so it changes bodies at once, with no `IDefer`. What a controller does every tick stays in `Apply` (`046 §1.1`, `§1.2`).
-- **Cues.** A controller says that something happened to its entity by raising a cue on it, which the entity passes on as an event. Logic knows no sounds or effects: whatever draws the entity reacts to cues. A cue names what happened, not the reaction, so that particles, one-shot animations and the like can react to the same cues later (`021 §1.3`).
+### How a tick runs
 
-## The root
+The order of a tick is set out in the [conventions](../../docs/designs/architecture.md#conventions) of the design docs. `WorldNode` steps each entity in turn. Stepping an entity first turns its motors off, then applies the steadying from its carrier, then runs its controller's `Apply`, which receives an `IDefer` (`022 §2.1`).
 
-The root holds only what several subsystems, or the game, share: telemetry, `Constants`, `Features`, `PhysicsLayer`, `GameMode`, what the game is doing, which the game holds and controllers can see, `PlayerInput`, what the player is pressing, including whether it is interacting, `TriggerAction`, the actions a route can ask of an entity (`045 §4.3`), extension members on Godot's vector types, and `JsonFiles`, how every JSON file the game reads is read and written, the configurations and the saves, with a converter that reads enums by name only. It is not for anything that belongs to one subsystem, even if it is small, except a feature: a value that shapes gameplay belongs in the features, even if only one subsystem reads it. Nor is it for anything derived from a feature or cached from one, or for settings that belong to a machine rather than to gameplay, such as graphics.
+A controller can put off an action until later in the tick, by handing it to its `IDefer` for one of two points. `IDefer` offers only those two points, so a controller can't run deferred actions itself (`022 §2.1`). If the entity steps of a tick fail partway, `WorldNode` discards the tick's deferred actions, so that they don't run against the world of a later tick.
 
-### Telemetry
+`RunAfterEntitySteps` is for an action that changes the world immediately, such as moving a body. No controller should see such a change in the same tick, so `WorldNode` runs those actions after it has stepped all entities and before the engine's step, on both the played path and the paused path (`022 §2.1`).
 
-Game code pushes measurements to `Telemetry`, by `Metric`, an enum. Each metric keeps its last value, as it was reported, until it is reported again or the telemetry is reset. Whatever wants the measurements reads them: the debug overlay, and tests. A read throws if the value is of another type, or if nothing has been reported, unless it gives a fallback for that (`036 §2`). Nothing that reports knows what reads, so telemetry puts no constraint on how game code is divided up (`008 §1`).
+`RunAfterPhysicsStep` is for an action whose effect this tick's controllers must not see, even in the engine's step. A change of gravity that controllers have already reckoned with is an example. `WorldNode` runs those actions at the start of the next tick, before any entity steps, whether that tick is played or paused (`022 §2.1`).
 
-### Constants
+A controller can request a game pause in order to decide something while everything else stays still. The player's controller requests one while a phase is being aimed. A controller requests the pause through `RequestsPause`, its entity passes the request on, and `WorldNode.PauseRequested` reports whether any entity requests a pause. During a pause that a controller requested, controllers run on a second path beside the normal one. Pauses for other reasons, such as the menu or the map, don't use that path. The game calls `WorldNode.StepPaused`, which calls `Entity.StepPaused` on each entity, which calls the controller's `ApplyPaused`. `RequestsPause` and `ApplyPaused` are default interface members that do nothing, so only controllers that pause define them. The game decides whether each tick is played or paused. The engine doesn't step on the paused path, so the only movement there comes from actions that controllers defer until after the entity steps (`015 §5.10`).
 
-`Constants` holds constants that more than one subsystem or the game needs: `TilePixels`, the size of a tile's face in pixels (`009 §5.1`), a level's size in tiles, and `Gravity`, read from the project setting, for what needs gravity without an entity's gravity scale (`025 §2.2`). Other constants move there as we come across them (`012 §2.3`).
+Controllers receive both game time and real time. `Apply` receives the length of the tick in game time and in real time. The engine's time scale shortens game time. In real time, a tick is always one physics tick long, whatever the time scale. `ApplyPaused` receives only real time, because no game time passes.
 
-### Features
+A timer that governs the world uses game time, and a timer that concerns the player's input uses real time (`018 §1.1`, `§1.2`).
 
-`Features` is a record of the values that shape gameplay: the tuning of the player's running, jumping, phasing, carrying and spawning, which includes the choices of `PhaseThrow` and `SpawnMotion`, of the robots' and platforms' controllers, of the walkers' friction, and each kind of body's mass and engine friction (`029 §1.1`). Every name is prefixed with what it tunes: `Player`, `Robot`, `Platform`, `PlayerBlock`, `Block` or `Door` (`016 §3.6`).
+A feature that is a duration in game time is expressed in game seconds (`030 §2.6`). A feature that is a duration in real time is expressed in ticks at `Features.TuningTicksPerSecond`, and `Features.TicksToTime` converts those ticks to time. So the unit of a feature shows which clock it uses.
 
-- `Features.Current` is the only source of each: what uses a feature reads it there, when it uses it. `Features.Set` replaces it and raises `Features.Changed`, and `Features.Reset` puts back the defaults, which are the properties' initializers; tests that change features reset them. `Features.Read` reads a configuration (`017 §2`).
-- A feature is a simple value that nothing derives from or caches, except an action in progress, such as a jump or a phase being aimed, which goes on with the values it started with, so a change takes effect at the next one: changes are eventually consistent, with that bound (`016 §3.1`).
-- A feature the engine holds, such as a body's mass or the tiles' friction, is put there by what owns what holds it, at the start of the tick after `Features.Changed`, so a change takes effect at the next tick (`029 §2`).
-- **Gameplay speed.** The feature `GameplaySpeed`, from 0.5 to 1, is how fast the game plays: the game sets the engine's time scale to it, times any slowdown. Every other feature is tuned at speed 1. What runs on game time, which is every force, speed and world timer, scales with it; what runs on real time doesn't (`030 §1.1`, `§1.3`).
-- Graphics settings, the camera's values and debug toggles are not features (`016 §3.2`, `§3.4`).
+Running an action can be awaited, so that its caller can wait for it to finish. What is awaited is a `TickTask` (`046 §1.2`).
 
-### Physics layers
+`WorldNode` resumes tasks once in each played tick, except on the first physics tick (`056 §1.3`) and while `ControllersEnabled` is false (`046 §1.2`). Tasks resume after the entity steps and the actions deferred to follow them, and before the engine's step. Waits in these tasks count game time.
 
-`PhysicsLayer` names the engine's physics layers, as flags: static tiles, liquids, triggers, props such as blocks, characters, which include platforms and doors, and door stops, which only doors collide with. The game's project settings name the same layers, and a test checks that the two agree. An entity's layer and mask are part of its tuning. Its mask is by default every layer that has a collider but door stops: tiles and both kinds of entity. A door's leaves out tiles, so that it can hide in them, and takes in door stops (`049 §1.1`). Queries should try to use layers instead of filtering what they find.
+A `NextTick` call from `Apply` resumes after the current tick's entity steps and after the actions deferred with `RunAfterEntitySteps`, but before those deferred with `RunAfterPhysicsStep`. That resumption happens only on played ticks (`046 §1.7`). There is no `ITick` equivalent of `RunAfterPhysicsStep`, because the world never runs its tasks before the entity steps.
+
+Core's `Tasks` subsystem has its own task type, `TickTask`, instead of .NET's `Task` or Godot's `ToSignal` (`043 §2.4`). The continuations of those two run outside the world's tick. Outside the tick, the engine's queries fail, some changes to bodies are refused, and forces would be applied as often as frames occur. Outside the tick, an exception wouldn't make the tick fail, and continuations that run while the tree is paused would advance actions behind the menu.
+
+A task failure that no awaiter handles goes to the world's sink (`055`). The sink shows the failure in Godot's debugger, and the rest of the world keeps playing.
+
+Triggers are set off just before the tasks run, so that whatever a trigger starts continues in the same tick. A trigger is set off by touch (`048 §1.4`), by the player pressing up inside it (`052 §2.3`), or at the world's start, `TriggerSetOffBy.WorldStart` (`056 §1.1`–`§1.3`, `064 §2.8`).
+
+A controller may respond to an action with an `async` method that returns a `TickTask` and receives the world's `ITick` to wait on (`046 §1.1`, `§1.2`). A door's `Close` is an example. It thrusts the door down until the door stops or `DoorMaxOpenOrCloseTime` runs out, and then it freezes the door. Such a method runs at the point where the world resumes tasks, after the entity steps and their deferred actions. So it changes bodies immediately and needs no `IDefer`.
+
+A controller whose `Apply` drives its entity records the action and runs it from `Apply` (`046 §1.8`). Work that a controller does on every tick stays in `Apply`.
+
+A controller reports that something happened to its entity by raising a cue on the entity. The entity passes the cue on as an event (`021 §1.3`). Core's rules and controllers know nothing of sounds or effects, so whatever draws the entity reacts to its cues. A cue is named for what happened, not for the reaction to it. So particles, one-shot animations and similar things can react to the same cues later.
+
+Things in the world can request a cutscene, much as a controller requests a pause (`051 §3.1`, `§3.2`, `§3.6`). A script, or a dialogue's runner, holds a cutscene through `IScriptWorld.HoldCutscene`. Each hold carries a `CutsceneRequest` that says how the cutscene should be presented. `WorldNode.CutsceneRequest` is the join of the requests of all holds, and it is null when there is no hold. The game plays a cutscene while `WorldNode.CutsceneRequest` is not null, and presents it in the way the request asks. The cutscene starts after the tick, so controllers first see it on the next tick.
+
+### The root
+
+The root is for what several subsystems or the game share. It contains telemetry, `Constants`, `Features`, `PhysicsLayer`, `GameMode`, `PlayerInput`, `TriggerAction` and extension members on Godot's vector types. It also contains `JsonFiles`.
+
+Something that belongs to a single subsystem doesn't go in the root, however small it is. A feature is the exception. A value that shapes gameplay goes in the features even if only one subsystem reads it. The root is also not for anything derived from a feature or cached from one, and not for settings that belong to a machine rather than to gameplay, such as graphics settings.
+
+`GameMode` says what the game is doing. The game holds the `GameMode`, and controllers can see it. `PlayerInput` says what the player is pressing, and includes whether the player is interacting. `TriggerAction` contains the actions that a route can ask of an entity (`045 §4.3`).
+
+`JsonFiles` sets how the configurations and the saves are read and written. LDtk level files are also JSON, but the level reader reads them with its own options. `JsonFiles` comes with a converter that reads enums only by name.
+
+#### Telemetry
+
+Game code pushes measurements into `Telemetry`. Each measurement is identified by a `Metric`, which is an enum. Each metric retains its last value exactly as reported, until it is reported again or the telemetry is reset (`036 §1.1`).
+
+Anything that wants the measurements reads them from `Telemetry`, such as the debug overlay and the tests. A typed read, `Get<T>`, throws if the value has a different type. It also throws if nothing has been reported, unless the caller gives a fallback for that case. The untyped `Get` returns null instead of throwing (`036 §2`).
+
+Code that reports doesn't know what reads, so telemetry places no limit on how the game's code is divided (`008 §1`).
+
+#### Constants
+
+`Constants` contains the constants that more than one subsystem or the game needs. Other constants move into it as we come across them (`012 §2.3`).
+
+`TilePixels` is the size in pixels of a tile's face (`009 §5.1`).
+
+`Gravity` is read from the project setting (`025 §2.2`). It is for code that needs gravity without an entity's gravity scale applied.
+
+#### Features
+
+`Features` is a record containing the values that shape gameplay. It includes the tuning of the player's running, jumping, phasing, carrying and spawning, including the choices `PhaseThrow` and `SpawnMotion`. It also includes the tuning of the robots' controllers and the platforms' controllers, the friction of the walkers, and the mass of each kind of body. Further features include the player's corner correction and respawn reach, the doors' thrust and time limit, the tiles' friction, `GameplaySpeed` and the camera values.
+
+The engine friction of the bodies that have one is a feature (`029 §1.1`). Doors and the player have none, and `PlayerGroundFriction` is the walker's ground friction.
+
+A feature's name begins with what it tunes: `Player`, `Robot`, `Platform`, `PlayerBlock`, `Block`, `Door` or `Camera` (`016 §3.6`). `GameplaySpeed` and `TileDefaultFriction` are the exceptions.
+
+The camera values whose names begin with `Camera`, such as `CameraLift`, are features. Graphics settings and debug toggles are not features (`016 §3.2`). Other camera values, such as the look delay and map move time in `CameraRig`, are not features (`016 §3.4`).
+
+A feature is a simple value. `Features.Current` is the sole source of every feature. Code that uses a feature reads it from `Features.Current` at the time of use, and nothing derives from a feature or caches it, apart from an action in progress (`016 §3.1`). `Features.Set` replaces `Features.Current` and raises `Features.Changed`. `Features.Reset` restores the defaults, which are the initializers of the properties. A test that changes features resets them. `Features.Read` reads a configuration (`017 §2`).
+
+An action in progress may keep the values it started with (`016 §3.1`). A phase being aimed keeps its gap, throw and speed, and a jump keeps its thrust time. Some values are still read live during an action, such as `PlayerJumpThrustFrac` during a jump's thrust and `DoorThrustFrac` while a door moves. A change to a value that an action has kept takes effect at the next action. So changes are eventually consistent, and that is the bound on the delay.
+
+Some features are held by the engine, such as a body's mass or the friction of the tiles (`029 §2`). The owner of whatever holds such a feature puts the value there at the start of the tick after `Features.Changed`. So the change takes effect at the next tick.
+
+`GameplaySpeed` sets how fast the game plays, and ranges from 0.5 to 1 (`030 §1.1`, `§1.3`). The game sets the engine's time scale to `GameplaySpeed` multiplied by any slowdown. All other features are tuned at a speed of 1. Everything that runs on game time scales with the speed: all forces, speeds and world timers. What runs on real time doesn't scale with it.
+
+#### Physics layers
+
+`PhysicsLayer` names the engine's physics layers, and its values are flags. There is a layer for static tiles, one for liquids, one for triggers, one for props such as blocks, and one for characters. Platforms and doors are on the character layer. There is also a layer for door stops, and only doors collide with door stops. The game's project settings give the layers the same names, and a test checks that the names in the code and the settings agree.
+
+An entity's collision layer and mask are part of its tuning. The default mask includes every layer that has a collider, except door stops, so it covers tiles and both kinds of entity (`049 §1.1`). A door's mask omits tiles, so that the door can hide inside them, and includes door stops. Queries should try to select by layer instead of filtering their results.
 
 ## Open questions
 
-- Whether `IDefer`'s two points become points of `ITick` to await, if a second async action needs one. `NextTick` from `Apply` already resumes after this tick's entity steps, after all of their deferred actions, though only on played ticks. `RunAfterPhysicsStep` has no counterpart: the world never runs its tasks before the entity steps (`046 §1.7`).
-- Guidance on the implicit concurrency of async actions and scripts: what can change while one waits, and how to guard against it. To be written once the routing, the door and scripts have used them (`046 §1.9`).
-
-- Can the Godot editor attach a script to a scene only when the script is in the Godot project itself? Believed so. Core's node classes are created in code, which doesn't need it (`005 §3.2`).
+- It is open whether the two points of `IDefer` should become points that can be awaited on `ITick`, should a second async action need one (`046 §1.7`).
+- Guidance is still needed on the implicit concurrency of async actions and scripts (`046 §1.9`). The guidance would cover what can change while one of them waits, and how to guard against that. It is to be written after the routing, the door and scripts have used async actions.
+- It is open whether the Godot editor can attach a script to a scene only if the script is inside the Godot project (`005 §3.2`). The belief is that this is so, and Core doesn't need that ability, because its node classes are created in code.

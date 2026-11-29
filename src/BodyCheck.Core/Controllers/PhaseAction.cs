@@ -5,37 +5,54 @@ using Godot;
 
 namespace BodyCheck.Core.Controllers;
 
-/// <summary>What a tick of <see cref="PhaseAction.Apply"/> did.</summary>
+/// <summary>The result of one step of <see cref="PhaseAction.Apply"/>.</summary>
 public enum PhaseOutcome
 {
-    /// <summary>Nothing: no phase is aimed.</summary>
+    /// <summary>No phase is aiming, and none has just ended.</summary>
     Idle,
 
-    /// <summary>A phase is aimed, begun on this tick or before.</summary>
+    /// <summary>The walker is aiming a phase. The aim may have begun on this step or earlier.</summary>
     Aiming,
 
-    /// <summary>The aim was released with a direction, and the phase made. The bodies move after the entity steps.</summary>
+    /// <summary>
+    /// The aim was released with a direction, so the walker threw the phase this step. The bodies move after every
+    /// entity has stepped.
+    /// </summary>
     Phased,
 
-    /// <summary>The aim was released with no direction, and nothing moved.</summary>
+    /// <summary>The player released the phase without a direction, so the aim was cancelled.</summary>
     Cancelled,
 }
 
 /// <summary>
-/// How a <see cref="PhaseAction"/> is tuned. Each value is a function that reads it from the features in effect when it
-/// is used, so that a change to them takes effect at once. See the player's, in <see cref="Features"/>, for what each
-/// means.
+/// How a <see cref="PhaseAction"/> is tuned. Supply functions that read the current features. Each is called whenever
+/// its value is used, so a change takes effect at once.
 /// </summary>
 public sealed record PhaseTuning
 {
+    /// <summary>How far, in tiles, past the walker's own size a target can be and still be targeted.</summary>
     public required Func<float> Reach { get; init; }
+    /// <summary>
+    /// How far, in tiles, the offset point sits from the walker in the direction held. The offset point only chooses
+    /// among the entities in reach: the target is the one whose box is nearest it, so holding toward an entity favours
+    /// it.
+    /// </summary>
     public required Func<float> InputOffset { get; init; }
+    /// <summary>The space, in tiles, left between the walker and the target after a phase.</summary>
     public required Func<float> Gap { get; init; }
+    /// <summary>
+    /// The speed, in tiles per second, that a phase throws the walker at under <see cref="PhaseThrow.Fixed"/>. Under
+    /// <see cref="PhaseThrow.Conserved"/>, the momentum at this speed is added to how the walker already moves.
+    /// </summary>
     public required Func<float> Speed { get; init; }
+    /// <summary>How the phase applies its impulses to the walker and the target.</summary>
     public required Func<PhaseThrow> Throw { get; init; }
+    /// <summary>How long, in game seconds, the walker waits after a phase before aiming again.</summary>
     public required Func<float> ThrowCooldownTime { get; init; }
+    /// <summary>How long, in game seconds, the walker waits after a cancelled aim before aiming again.</summary>
     public required Func<float> CancelCooldownTime { get; init; }
 
+    /// <summary>The tuning for a player's phase, read from the player's features.</summary>
     public static PhaseTuning Player { get; } = new()
     {
         Reach = () => Features.Current.PlayerPhaseReach,
@@ -49,29 +66,24 @@ public sealed record PhaseTuning
 }
 
 /// <summary>
-/// Phasing through another entity: choosing it, aiming, and releasing, which phases in the direction held or cancels.
-/// A phase being aimed is <see cref="Aim"/>.
+/// Lets a walker aim at a nearby entity, grab it, and phase it. The walker passes through the target: the two move
+/// about their center of mass onto the line through it in the direction, the walker ahead and the target behind, and
+/// are then thrown apart. Call <see cref="Apply"/> once per step.
 /// </summary>
-/// <param name="entity">The walker that phases.</param>
-/// <param name="tuning">How the action is tuned.</param>
 public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
 {
-    // In game time: how long until a phase can be aimed again.
     private float _cooldownLeft;
 
-    /// <summary>
-    /// The phase being aimed, from when phase is held with a target in reach, after the cooldown, until it is released.
-    /// </summary>
+    /// <summary>The phase in progress, or null when the walker isn't aiming.</summary>
     public PhaseAim? Aim { get; private set; }
 
-    /// <summary>Begins, holds, aims and releases a phase.</summary>
-    /// <param name="held">Whether phase is held.</param>
-    /// <param name="direction">
-    /// The direction the controller means: one of the eight directions, as a unit vector in the plane of play, or zero
-    /// if none. It may be one let go of just now: the leniency for the player's fingers is the controller's.
-    /// </param>
-    /// <param name="gameDt">The tick's length in game time: 0 while the game is paused.</param>
-    /// <param name="defer">An object that allows running actions later in the tick.</param>
+    /// <summary>
+    /// Advances the phase by one step and returns what happened. Supply whether the phase is held, as intent from the
+    /// controller, and the direction held. The direction is one of the eight directions, as a unit
+    /// vector in the plane of play, or zero for none. It may be a direction let go of just now; that leniency is the
+    /// controller's. Supply the game delta time, which is zero while the game is paused, and the
+    /// <paramref name="defer"/> that the entity steps use. Release the phase to throw or cancel the aim.
+    /// </summary>
     public PhaseOutcome Apply(bool held, Vector3 direction, float gameDt, IDefer defer)
     {
         PhaseOutcome outcome = Step(held, direction, gameDt, defer);
@@ -81,6 +93,7 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
 
     private PhaseOutcome Step(bool held, Vector3 direction, float gameDt, IDefer defer)
     {
+        // Start aiming only when the button is held, the cooldown is over, and a target is in reach.
         if (Aim is null && held && _cooldownLeft <= 0 && TargetedEntity(direction) is Entity target)
         {
             Aim = new PhaseAim(
@@ -103,9 +116,8 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
 
         if (held)
         {
-            // Only on ticks of play: while paused, nothing drifts, and the velocities read are from the engine's last
-            // step, so every grab would add the same impulses again. And not on the release, so that the phase reads
-            // the velocities it replaces.
+            // While paused, nothing drifts and the velocities are still from the engine's last step, so each grab would
+            // add the same impulses again. A release doesn't grab, so the phase reads the velocities it replaces.
             if (gameDt > 0)
             {
                 Aim.Grab(gameDt);
@@ -114,6 +126,7 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
         }
 
         PhaseOutcome outcome;
+        // A release with a direction throws the phase. A release without one cancels it.
         if (Aim.Direction != Vector3.Zero)
         {
             Aim.Phase(defer);
@@ -128,21 +141,22 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
             outcome = PhaseOutcome.Cancelled;
         }
 
+        // Stop the aim after either outcome, so that gravity is restored.
         Aim.Stop(defer);
         Aim = null;
         return outcome;
     }
 
     /// <summary>
-    /// The entity in reach that can be phased through, if any, whose box is nearest a point offset from the entity's
-    /// center in the direction held. Reach is a sphere around the entity's center, which meets every entity touching its
-    /// box.
+    /// Returns the nearest phasable entity in reach of the walker, measured from a point ahead of the walker in the
+    /// direction held, or null when there is none.
     /// </summary>
     private Entity? TargetedEntity(Vector3 direction)
     {
+        // Search a sphere that covers the walker's box and the reach.
         float radius = entity.HalfSize.Length() + tuning.Reach();
+        // Measure from a point ahead of the walker, so that the direction held picks the target.
         Vector2 from = (entity.Position + tuning.InputOffset() * direction).ToVector2();
-        // A sphere meets a box exactly when the box's nearest point is within its radius of its center.
         return entity.Overlapping(new SphereShape3D { Radius = radius }, entity.Position)
             .OfType<Entity>()
             .Where(other => other.Tuning.CanBePhased)
@@ -150,31 +164,22 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
     }
 
     /// <summary>
-    /// A phase being aimed: the player and its target, held together by <see cref="Grab"/>, and what is needed to make the
-    /// phase when it is released, with <see cref="Phase"/>. It is made when an aim begins, and dropped on the
-    /// release.
+    /// A phase in progress: a grab that fixes the walker and the target at the offset they had when the aim began, and
+    /// a throw when the aim is released. Create one to start aiming, and call <see cref="Stop"/> to end it.
     /// </summary>
     public sealed class PhaseAim
     {
         private readonly float _gap;
         private readonly PhaseThrow _phaseThrow;
         private readonly float _speed;
-        /// <summary>The initial vector from player to target, which Grab tries to maintain.</summary>
         private readonly Vector3 _grabOffset;
-        /// <summary>Player.GravityScale on the first tick of a phase.</summary>
         private readonly float _playerGravityScale;
-        /// <summary>Target.GravityScale on the first tick of a phase.</summary>
         private readonly float _targetGravityScale;
 
         /// <summary>
-        /// Constructs a PhaseAim and turns off gravity for the player and target.
+        /// Starts an aim of <paramref name="target"/> by <paramref name="player"/>, and turns off both bodies' gravity
+        /// after the next physics step. Supply the <paramref name="defer"/> that the entity steps use.
         /// </summary>
-        /// <param name="player">The walker phasing: the player.</param>
-        /// <param name="target">The entity phased through, fixed when the aim begins.</param>
-        /// <param name="gap">How far apart the two boxes end up, along the phase's direction.</param>
-        /// <param name="phaseThrow">What momentum the phase gives the player and the target.</param>
-        /// <param name="speed">The speed of the momentum the phase gives the player, along its direction.</param>
-        /// <param name="defer">An object that allows running actions later in the tick.</param>
         public PhaseAim(WalkerEntity player, Entity target, float gap, PhaseThrow phaseThrow, float speed, IDefer defer)
         {
             Player = player;
@@ -190,25 +195,26 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
             Target.SetGravityScaleAfterPhysicsStep(0, defer);
         }
 
-        /// <summary>The walker phasing: the player.</summary>
+        /// <summary>The walker that phases the target.</summary>
         public WalkerEntity Player { get; }
 
-        /// <summary>The entity phased through, fixed when the aim begins.</summary>
+        /// <summary>The entity that is phased.</summary>
         public Entity Target { get; }
 
         /// <summary>
-        /// One of the eight directions, as a unit vector in the plane of play, or zero if none is held. Released with none,
-        /// the phase is cancelled.
+        /// The direction held: one of the eight directions, as a unit vector in the plane of play, or zero when none is
+        /// held. Set this each step. Zero cancels the aim when it is released.
         /// </summary>
         public Vector3 Direction { get; set; }
 
-        /// <summary>Computes the center of mass of the player+target system.</summary>
+        /// <summary>Returns the center of mass of the walker and the target.</summary>
         public Vector3 CenterOfMass() =>
             (Player.Mass * Player.Position + Target.Mass * Target.Position) / (Player.Mass + Target.Mass);
 
         /// <summary>
-        /// The impulses on the player and the target, as of now, if the phase were made: the player's along the phase's
-        /// direction, and the target's opposite.
+        /// Returns the impulses for the walker and the target that a throw in <see cref="Direction"/> applies now.
+        /// Under <see cref="PhaseThrow.Fixed"/> they depend on current velocities, which is why the aim marker reads
+        /// them each frame. The walker's impulse is along the direction, and the target's is opposite.
         /// </summary>
         public (Vector3, Vector3) Impulses()
         {
@@ -223,21 +229,20 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
         }
 
         /// <summary>
-        /// Holds the player and the target where they were from each other when the aim began, while they move together
-        /// at the velocity of their center of mass, as in a perfectly inelastic collision. Done on every tick of play while
-        /// a phase is aimed, so that they keep together while the game slows down to the pause, whatever else pushes on
-        /// them, such as a flying block that collides with the player. Without it, they can drift far apart before the
-        /// phase. Momentum is conserved: the impulses on the two are equal and opposite.
+        /// Fixes the walker and the target at their grab offset while aiming. The two move at the velocity of their
+        /// center of mass, as in a perfectly inelastic collision, so momentum is conserved. This binds them together as
+        /// the game slows to a pause, whatever else pushes on them, such as a flying block hitting the walker. Without
+        /// it they can drift far apart before the phase. Call this only on ticks of play, where game time passes; the
+        /// action doesn't call it while paused.
         /// </summary>
         public void Grab(float gameDt)
         {
             float totalMass = Player.Mass + Target.Mass;
             Vector3 velocity = (Player.Mass * Player.LinearVelocity + Target.Mass * Target.LinearVelocity) / totalMass;
 
-            // The relative velocity that takes back how far they have drifted, over a step, but never over less than a
-            // tick's length at full speed. Steps shrink with the time scale as the game slows down, and dividing by a tiny
-            // one would give a velocity large enough to fling them both when play resumes.
             Vector3 drift = Target.Position - Player.Position - _grabOffset;
+            // Ticks shrink as the game slows down. Dividing by a tiny tick would give a closing velocity large enough
+            // to fling both bodies when play resumes, so divide by at least one physics tick's length.
             Vector3 closing = -drift / MathF.Max(gameDt, 1f / Engine.PhysicsTicksPerSecond);
 
             Player.ApplyCentralImpulse(Player.Mass * (velocity - Target.Mass / totalMass * closing - Player.LinearVelocity));
@@ -245,21 +250,22 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
         }
 
         /// <summary>
-        /// Phases through the target in <see cref="Direction"/>: the player and the target move as a pair, keeping their
-        /// center of mass, onto the line through it in that direction, the player ahead of it and the target behind. Each
-        /// moves through entities, but not through tiles, sliding along them, and the engine pushes apart whatever ends up
-        /// overlapping. The player is thrown in that direction, and the target the other way, as the throw says.
+        /// Phases the walker and the target apart along <see cref="Direction"/>. The two move as a pair, conserving
+        /// their center of mass, onto the line through it: the walker ahead and the target behind. Each moves through
+        /// entities but not tiles, sliding along the tiles, and the engine pushes apart any overlap. The throw impulses
+        /// apply now, with the walker thrown along the direction and the target the other way. Call this once, when the
+        /// aim is released in a direction.
         /// </summary>
-        /// <param name="defer">Where the moves wait, so that every controller this tick sees the bodies where they
-        /// were.</param>
         public void Phase(IDefer defer)
         {
-            // Each moves in proportion to the other's mass.
             float totalMass = Player.Mass + Target.Mass;
+            // Place the bodies about their center of mass, so that the throw leaves it where it was.
             Vector3 center = CenterOfMass();
             float separation = Separation();
             Vector3 playerDestination = center + Target.Mass / totalMass * separation * Direction;
             Vector3 targetDestination = center - Player.Mass / totalMass * separation * Direction;
+            // The moves run after every entity has stepped, so every controller this tick sees the bodies where they
+            // were.
             defer.RunAfterEntitySteps(() =>
             {
                 Player.MoveThroughEntities(playerDestination);
@@ -270,18 +276,18 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
             Player.ApplyCentralImpulse(playerImpulse);
             Target.ApplyCentralImpulse(targetImpulse);
 
-            // Facing the camera, as in a jump without moving, for a phase straight up or down.
+            // Face the throw's horizontal direction. Facing 0, for a phase straight up or down, means facing the
+            // camera, as in a jump without moving.
             Player.Facing = Math.Sign(Direction.X);
         }
 
         /// <summary>
-        /// How far apart the centers of the player and the target end up: enough to clear their boxes in the
-        /// direction of the phase, plus the gap.
+        /// Returns the distance along <see cref="Direction"/> that clears the two bodies apart, plus the gap. The
+        /// nearer clearance along either axis decides the distance.
         /// </summary>
         private float Separation()
         {
             Vector2 halfSizes = Player.HalfSize + Target.HalfSize;
-            // Along a diagonal, the boxes clear when they clear on either axis, whichever comes first.
             float clear = MathF.Min(
                 Direction.X == 0 ? float.PositiveInfinity : halfSizes.X / MathF.Abs(Direction.X),
                 Direction.Y == 0 ? float.PositiveInfinity : halfSizes.Y / MathF.Abs(Direction.Y));
@@ -289,8 +295,8 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
         }
 
         /// <summary>
-        /// Restores gravity for the player and target, after the engine's step, so that what controllers reckoned with
-        /// this tick holds through it. This should always be called on the last tick of a phase.
+        /// Restores both bodies' gravity scales after the physics step, so that what the controllers reckoned with this
+        /// tick is still true through the step. Call this on the last tick of every aim.
         /// </summary>
         public void Stop(IDefer defer)
         {

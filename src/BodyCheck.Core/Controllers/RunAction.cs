@@ -5,22 +5,26 @@ using Godot;
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
-/// How a <see cref="RunAction"/> is tuned. Each value is a function that reads it from the features in effect when it is
-/// used, so that a change to them takes effect at once.
+/// How a <see cref="RunAction"/> is tuned. Supply functions that read the current features. Each is called whenever
+/// its value is used, so a change takes effect at once.
 /// </summary>
 public sealed record RunTuning
 {
-    /// <summary>The most speed the entity ever tries to go, relative to its support.</summary>
+    /// <summary>
+    /// The fastest that the body runs, in tiles per second, relative to its support, or to the world when it has none.
+    /// Running on a platform or blocks thus works like running on tiles.
+    /// </summary>
     public required Func<float> TopSpeed { get; init; }
-    /// <summary>The force with which the entity drives the way it moves, on the ground.</summary>
+    /// <summary>The force that accelerates the body on the ground.</summary>
     public required Func<float> GroundDriveForce { get; init; }
-    /// <summary>The force with which the entity drives against the way it moves, on the ground.</summary>
+    /// <summary>The force that slows the body on the ground when the input opposes its motion.</summary>
     public required Func<float> GroundBrakeForce { get; init; }
-    /// <summary>The force with which the entity drives the way it moves, in the air.</summary>
+    /// <summary>The force that accelerates the body in the air.</summary>
     public required Func<float> AirDriveForce { get; init; }
-    /// <summary>The force with which the entity drives against the way it moves, in the air.</summary>
+    /// <summary>The force that slows the body in the air when the input opposes its motion.</summary>
     public required Func<float> AirBrakeForce { get; init; }
 
+    /// <summary>The tuning for a player's run, read from the player's features.</summary>
     public static RunTuning Player { get; } = new()
     {
         TopSpeed = () => Features.Current.PlayerTopSpeed,
@@ -30,7 +34,7 @@ public sealed record RunTuning
         AirBrakeForce = () => Features.Current.PlayerAirBrakeForce,
     };
 
-    /// <summary>A robot, which doesn't drive in the air.</summary>
+    /// <summary>The tuning for a robot's run. A robot has no air control, and it brakes with its drive force.</summary>
     public static RunTuning Robot { get; } = new()
     {
         TopSpeed = () => Features.Current.RobotTopSpeed,
@@ -41,42 +45,34 @@ public sealed record RunTuning
     };
 }
 
-/// <summary>Walking, running or rolling: a walker driving itself along the ground, or through the air.</summary>
-/// <param name="entity">The walker that runs.</param>
-/// <param name="tuning">How the action is tuned.</param>
+/// <summary>
+/// Runs a walking body along the ground, or drives it in the air, from the move input. Call <see cref="Apply"/> once
+/// per step, and add the velocity change that it returns to the body's prediction. The change shows in the body's
+/// velocity only after the engine's step.
+/// </summary>
 public sealed class RunAction(WalkerEntity entity, RunTuning tuning)
 {
     /// <summary>
-    /// Makes the entity run, subject to the following rules:
-    /// - If weightless, it doesn't run.
-    /// - Otherwise, it tries to reach its top speed relative to its support (or relative to the world if no support).
-    /// - Drive force, if used (intent in the direction of motion), falls off smoothly near top speed.
-    /// - Brake force, if used (intent against the direction of motion), is fully applied.
+    /// Applies the run for one step, and returns the change in the body's velocity. The returned slip is true when the
+    /// body drives or jumps on the ground, so that the caller can skip the ground friction for the step. The slip
+    /// matters only for an entity that slips, such as the player; robots don't (see docs/designs/movement.md). Supply
+    /// the move input from -1 to 1, whether the body drives with its ground forces, whether it jumps this step, and the
+    /// game delta time. The body drives with its ground forces on the ground, and for the player just after leaving it
+    /// (coyote time). Whether traction or an air force applies goes by <see cref="Entity.OnGround"/> itself. A body
+    /// with no weight doesn't run, so this returns no change.
     /// </summary>
-    /// <returns>
-    /// The change in the entity's velocity that the drive makes in this tick's step, which shows only after the step,
-    /// and whether the entity should slip on its support this tick, if it is one that slips: the player does, robots
-    /// don't (see docs/designs/movement.md).
-    /// </returns>
-    /// <param name="move">How the entity intends to move on this tick, between -1 and 1.</param>
-    /// <param name="grounded">
-    /// Whether it drives with its forces for the ground: when it is on the ground, or, for the player, just after it left.
-    /// </param>
-    /// <param name="jumps">Whether the entity jumps on this tick.</param>
-    /// <param name="gameDt">The tick's length in game time.</param>
     public (Vector3 DeltaV, bool Slips) Apply(float move, bool grounded, bool jumps, float gameDt)
     {
-        // Don't try to run if weightless (e.g. being grabbed).
+        // A weightless body, such as one that a phase's grab is on, doesn't run. An entity in the air still runs.
         if (entity.Weight == 0) return (Vector3.Zero, false);
 
         float topSpeed = tuning.TopSpeed();
         float driveForce = grounded ? tuning.GroundDriveForce() : tuning.AirDriveForce();
         float brakeForce = grounded ? tuning.GroundBrakeForce() : tuning.AirBrakeForce();
 
-        // Speed is relative to whatever the entity stands on, so running on a platform or blocks works like running on tiles.
         float speed = entity.GroundSpeed;
-        // Driving into something it touches is driving, not braking, whichever way the entity is moving against its
-        // support: a support moving under an entity held by a wall would otherwise make it brake, and grip the wall.
+        // Pushing into a wall counts as moving. Otherwise a support moving under a body held against the wall would
+        // make it brake, and grip the wall.
         bool pushes = (move > 0 && entity.Contacts.HasFlag(Contacts.Right))
             || (move < 0 && entity.Contacts.HasFlag(Contacts.Left));
         bool brake = !pushes && speed != 0 && move * speed <= 0;
@@ -85,30 +81,28 @@ public sealed class RunAction(WalkerEntity entity, RunTuning tuning)
         float drive = 0;
         if (move != 0)
         {
-            // The drive fades out as the entity nears top speed in the input direction.
-            // It never slows an entity that is already faster than that.
+            // The drive weakens as the body nears its top speed, so that it levels off there. It never slows a body
+            // that is already faster than top speed.
             float headroom = Math.Clamp(1 - speed * MathF.Sign(move) / topSpeed, 0, 1);
             drive = MathF.Abs(move) * (brake ? brakeForce : driveForce) * headroom;
         }
 
         Vector3 deltaV = Vector3.Zero;
-        // The drive moves what the entity carries too.
         float mass = entity.LoadedMass;
 
         if (entity.OnGround)
         {
-            // On the ground the drive is traction: the engine applies it, and pushes back on the support. The
-            // entity's friction holds it still on its support while idle. Driving the way the entity is already
-            // going, it slips, so that friction doesn't hold it back. Braking, friction stays on and helps to stop
-            // it, and stops at no slip, so it doesn't push on past zero towards the drive's target. Jumping, it
-            // slips, whichever way it drives, so that a jump leaves with the entity's speed.
             if (move != 0 || jumps)
             {
+                // Idle, friction pins the body to its support. A body that drives the way it goes slips, so that
+                // friction doesn't resist it. When braking, friction stays on and helps it stop, and the body stops at
+                // no slip, so it doesn't push on past zero toward the drive's target. A jump slips whichever way it
+                // drives, so that it leaves with its speed.
                 slips = jumps || !brake;
                 float targetSpeed = MathF.Sign(move) * topSpeed;
                 entity.ApplyTraction(targetSpeed, drive);
-                // The engine's motor changes the speed relative to the support towards the target by at most the
-                // drive's change in a tick, and not past it. Friction, while the entity doesn't slip, makes the change
+                // The motor changes the speed relative to the support toward the target by at most the drive's change
+                // in this tick, and not past the target. While the body doesn't slip, friction makes the change
                 // smaller.
                 float most = drive * gameDt / mass;
                 deltaV = new Vector3(Math.Clamp(targetSpeed - speed, -most, most), 0, 0);
@@ -116,6 +110,7 @@ public sealed class RunAction(WalkerEntity entity, RunTuning tuning)
         }
         else if (drive > 0)
         {
+            // In the air, the force applies directly, since the body has no traction.
             entity.ApplyCentralForce(new Vector3(MathF.Sign(move) * drive, 0, 0));
             deltaV = new Vector3(MathF.Sign(move) * drive * gameDt / mass, 0, 0);
         }

@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 namespace BodyCheck.Core;
 
 /// <summary>
-/// Reads an enum from its name only, for an enum in a file the game reads (see <see cref="JsonFiles"/>). The default
-/// converter also accepts its number.
+/// Converts an enum to and from its name in JSON, and rejects integers. Apply it to an enum with
+/// <c>[JsonConverter(typeof(StrictEnumConverter&lt;TEnum&gt;))]</c>, so that a game file must name the value.
 /// </summary>
 public sealed class StrictEnumConverter<TEnum>() : JsonStringEnumConverter<TEnum>(allowIntegerValues: false)
     where TEnum : struct, Enum;

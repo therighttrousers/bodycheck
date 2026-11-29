@@ -5,11 +5,11 @@ using Godot;
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
-/// Turns player input into forces, impulses and traction on the entity it controls.
+/// Drives a player's body from its input: run, jump, phase, spawn, and corner correction.
 /// </summary>
 public sealed class PlayerController : IController<PlayerEntity>
 {
-    // How far, from 0 to 1, the stick must be pushed for one of the eight directions to count as held.
+    // The stick length below which the held direction counts as no direction.
     private const float DirectionDeadZone = 0.5f;
 
     private readonly PlayerEntity _entity;
@@ -20,22 +20,20 @@ public sealed class PlayerController : IController<PlayerEntity>
     private readonly SpawnAction _spawn;
     private readonly CornerCorrectionAction _cornerCorrection;
 
-    // Each source of input's recent input, both sampled on every tick the controller applies, whatever the game's mode,
-    // so that each one's presses are of its own input: a button the user holds through a cutscene is no new press when
-    // it ends, and a script's first press counts.
+    // Both sources are sampled on every tick the controller applies, whatever the game's mode, so that each one's
+    // presses are of its own input. A button the user holds through a cutscene is no new press when it ends, and a
+    // script's first press counts.
     private RecentInput _recentUserInput;
     private RecentInput _recentScriptedInput;
 
-    // Forgotten as a cutscene starts, so that nothing pressed before it acts during it.
     private Leniency _leniency;
 
-    // The current time in the air, for telemetry: where the feet were on the last tick on the ground.
+    // The state for the air metrics: where the feet were at take-off, and the peak height and time of the current air.
     private bool _inAir;
     private Vector2 _takeOffFeet;
     private float _highestFeet;
     private float _airTime;
 
-    /// <param name="entity">The player, which the controller controls.</param>
     public PlayerController(PlayerEntity entity)
     {
         _entity = entity;
@@ -46,39 +44,48 @@ public sealed class PlayerController : IController<PlayerEntity>
         _cornerCorrection = new CornerCorrectionAction(entity, CornerCorrectionTuning.Player);
     }
 
+    /// <summary>The player's body that this controller drives.</summary>
     public PlayerEntity Entity => _entity;
 
-    /// <summary>Keeps the world, which gives the game's mode and the block the player spawns.</summary>
+    /// <summary>
+    /// Sets the world that the controller reads the game state, the game mode and the player's block from.
+    /// </summary>
     public void Ready(IWorldView world) => _world = world;
 
     /// <summary>
-    /// Supplies what the user is pressing, whatever the game's mode, read when the controller needs it, so that it keeps
-    /// no copy. The player stands idle if this is null, as in tests and probes that give it no input.
+    /// Supplies the user's input, whatever the game's mode. It is called whenever the input is needed, such as when
+    /// <see cref="Input"/> is read, so the controller stores no copy. When null, the player stands idle, as in tests
+    /// and probes that give it no input.
     /// </summary>
     public Func<PlayerInput>? UserInputSource { get; set; }
 
     /// <summary>
-    /// What a script presses for the player, which the controller acts on in a cutscene in place of the user's input.
-    /// It goes back to none when a cutscene ends, so that a script can't leave the player running.
+    /// The input that the controller acts on during a cutscene, in place of the user's input. Set this during a
+    /// cutscene. It goes back to none when a cutscene ends, so that a script can't leave the player running.
     /// </summary>
     public PlayerInput ScriptedInput { get; set; }
 
     /// <summary>
-    /// Whether interact was pressed on the controller's last tick: held then, and not on the tick before, in the input
-    /// it acts on. As for every button, one the user holds through a cutscene is no new press when it ends, so that a
-    /// cutscene the player starts by interacting doesn't start again at once.
+    /// Whether the interact button was pressed this step, in the input the controller acts on: the script's during a
+    /// cutscene. A button the user holds through a cutscene is no new press when it ends, so a cutscene that the player
+    /// starts by interacting doesn't start again at once.
     /// </summary>
     public bool InteractJustPressed => ActiveRecentInput.InteractJustPressed;
 
-    /// <summary>The phase being aimed, if any: see <see cref="PhaseAction.Aim"/>.</summary>
+    /// <summary>
+    /// The phase in progress, from <see cref="PhaseAction.Aim"/>, or null when the player isn't aiming one.
+    /// </summary>
     public PhaseAction.PhaseAim? Phase => _phase.Aim;
 
-    /// <summary>The game is paused while a phase is aimed, so that the player can take its time over the direction.</summary>
+    /// <summary>
+    /// Whether the world should pause for the player. It does while the player aims a phase, so that the player can
+    /// take its time over the direction.
+    /// </summary>
     public bool RequestsPause => Phase is not null;
 
     /// <summary>
-    /// Aims the phase while the game is paused for it. Releasing phase ends the aim, and the bodies move on the next
-    /// tick of play.
+    /// Samples the input and continues an aimed phase while the world is paused. Releasing the phase while paused ends
+    /// the aim, and the bodies move on the next tick of play.
     /// </summary>
     public void ApplyPaused(float realDt, IDefer defer)
     {
@@ -86,6 +93,12 @@ public sealed class PlayerController : IController<PlayerEntity>
         ApplyPhase(ActiveRecentInput.Current, 0, realDt, defer);
     }
 
+    /// <summary>
+    /// Applies the player's input for one step: phase, spawn, run, jump, and corner correction. Called once per
+    /// step, with the game and real delta times. The leniency timers count down in real time, since they are leniency
+    /// for player input, so they don't stretch as the game slows down. While paused, <see cref="ApplyPaused"/>
+    /// runs instead, and only the phase direction buffer counts down.
+    /// </summary>
     public void Apply(float gameDt, float realDt, IDefer defer)
     {
         SampleInput();
@@ -98,11 +111,14 @@ public sealed class PlayerController : IController<PlayerEntity>
             _leniency.GroundTimeLeft = Features.TicksToTime(Features.Current.PlayerCoyoteTicks + 1); // +1 to include this tick
         }
 
+        // Remember a jump press for a few ticks, so that a press just before landing still jumps.
         if (recent.JumpJustPressed)
         {
             _leniency.JumpBufferLeft = Features.TicksToTime(Features.Current.PlayerJumpBufferTicks);
         }
 
+        // An aimed phase, or one thrown this step, replaces running and jumping, but a cancelled one doesn't. The
+        // thrown bodies move after every entity has stepped, when the contacts are from before.
         if (ApplyPhase(input, gameDt, realDt, defer) is PhaseOutcome.Idle or PhaseOutcome.Cancelled)
         {
             if (_world.GameState.Player.CanSpawn)
@@ -110,12 +126,13 @@ public sealed class PlayerController : IController<PlayerEntity>
                 _spawn.Apply(_world.PlayerBlock, recent.SpawnJustPressed, gameDt, defer);
             }
 
-            // A press buffered in the air jumps on landing even if jump has been let go of since, as a tap.
+            // A jump starts when a press is buffered, the player was recently on the ground, and no thrust is running.
+            // A press buffered in the air jumps on landing, even if jump has been let go of since, as a tap.
             bool jumps = _leniency.JumpBufferLeft > 0 && _leniency.GroundTimeLeft > 0 && !_jump.Thrusting;
             Vector3 runDeltaV = ApplyRun(move, gameDt, jumps);
             Vector3 jumpDeltaV = ApplyJump(input.JumpHeld, gameDt, jumps);
 
-            // Predicted player velocity after the engine integrates forces this tick. Used for corner correction.
+            // Predict the velocity after this step, for the corner correction, before the physics step moves the body.
             Vector3 gravDeltaV = _entity.GetGravity() * gameDt;
             Vector3 dragDeltaV = -_entity.Tuning.Drag * _entity.LinearVelocity * gameDt / _entity.Mass;
             Vector3 predictedVelocity = _entity.LinearVelocity + runDeltaV + jumpDeltaV + gravDeltaV + dragDeltaV;
@@ -124,11 +141,10 @@ public sealed class PlayerController : IController<PlayerEntity>
             _cornerCorrection.Apply(predictedVelocity, gameDt, defer);
         }
 
-        // Set animation variables
         _entity.IsGrounded = _leniency.GroundTimeLeft > 0;
         _entity.IsMoving = move != 0;
         _entity.IsJumping = _jump.Thrusting;
-        // Face forward when in the air; otherwise use movement direction.
+        // Face the camera when in the air; otherwise use movement direction.
         _entity.Facing = _entity.IsGrounded ? Math.Sign(move) : 0;
 
         Report(gameDt);
@@ -138,15 +154,18 @@ public sealed class PlayerController : IController<PlayerEntity>
     }
 
     /// <summary>
-    /// The input the controller acts on: the user's, from <see cref="UserInputSource"/>, or in a cutscene,
-    /// <see cref="ScriptedInput"/>, which is none unless a script sets it, so that the player comes to rest while the
-    /// world runs. Reading it has no side effects, so the camera reads it too.
+    /// The input that the player receives this step: <see cref="ScriptedInput"/> during a cutscene, otherwise the
+    /// user's from <see cref="UserInputSource"/>. Reading it has no side effects, so the camera reads it too. During a
+    /// cutscene, the scripted input is none unless a script sets it, so the player comes to rest while the world runs.
     /// </summary>
     public PlayerInput Input => _world.GameMode is GameMode.Cutscene ? ScriptedInput : UserInput;
 
+    /// <summary>The input from the user source, or the default input when there is none.</summary>
     private PlayerInput UserInput => UserInputSource?.Invoke() ?? default;
 
-    // The recent input of the source the controller acts on, as Input chooses it.
+    /// <summary>
+    /// The recent input for the current mode: the scripted input during a cutscene, otherwise the user's.
+    /// </summary>
     private RecentInput ActiveRecentInput =>
         _world.GameMode is GameMode.Cutscene ? _recentScriptedInput : _recentUserInput;
 
@@ -157,11 +176,10 @@ public sealed class PlayerController : IController<PlayerEntity>
     }
 
     /// <summary>
-    /// At the edges of a cutscene. Entering one, it forgets every leniency timer and buffered press, so that nothing
-    /// pressed before it, such as a direction held while aiming a phase, acts during it. Leaving one, the scripted input
-    /// goes back to none, so that a script can't leave the player running. Only at the edges, so that a script that runs
-    /// and jumps the player during a cutscene keeps its own. Which presses are new needs nothing here, since each source
-    /// of input keeps its own.
+    /// Clears the leniency timers, buffered presses and buffered direction when a cutscene starts, so that nothing
+    /// pressed before it acts during it. When a cutscene ends, clears the scripted input, so that a script can't leave
+    /// the player running. This happens only at the edges, so a script that runs and jumps the player during a cutscene
+    /// still uses its own input. Which presses are new needs nothing here, since each source tracks its own presses.
     /// </summary>
     public void GameModeChanged(GameMode from, GameMode to)
     {
@@ -175,7 +193,9 @@ public sealed class PlayerController : IController<PlayerEntity>
         }
     }
 
-    /// <summary>Reports the player's measurements to <see cref="Telemetry"/>, as of the engine's last step.</summary>
+    /// <summary>
+    /// Sends the player's telemetry for this step. It also sends the air metrics when the player lands.
+    /// </summary>
     private void Report(float gameDt)
     {
         var feet = new Vector2(_entity.Position.X, _entity.Position.Y - _entity.HalfSize.Y);
@@ -207,8 +227,9 @@ public sealed class PlayerController : IController<PlayerEntity>
             Telemetry.Report(Metric.AirTime, _airTime);
         }
 
-        // The engine still reports the floor contact for a tick after a jump, when the feet have already
-        // risen. Thrust time counts from the jump, so it marks it.
+        // Update the take-off point only on the ground and outside a jump's thrust, so the rise is measured from the
+        // jump's start. The engine still reports floor contact for a tick after a jump, when the feet have already
+        // risen. The thrust time counts from the jump, so it marks that tick.
         if (!_jump.Thrusting)
         {
             _takeOffFeet = feet;
@@ -216,16 +237,14 @@ public sealed class PlayerController : IController<PlayerEntity>
     }
 
     /// <summary>
-    /// Begins, holds, aims and releases a phase. It takes the place of running and jumping on this tick while it is aimed,
-    /// and on the tick it is made, when the bodies move after the entity steps and the contacts are from before it.
+    /// Advances the phase by one step. When the phase is thrown or cancelled, it clears the coyote time and the
+    /// buffered jump press, and ends any jump's thrust, so that the phase doesn't also cause a jump. The aim controls
+    /// the entity, which applies to a cancelled phase too. Phasing is offered only when the game state allows it.
+    /// Without that ability, the phase counts as let go of with no direction, so losing the ability while aiming
+    /// cancels the aim rather than leaving the game paused for it.
     /// </summary>
-    /// <param name="gameDt">The tick's length in game time: 0 while the game is paused.</param>
-    /// <param name="realDt">The tick's length in real time.</param>
-    /// <param name="defer">An object that allows running actions later in the tick.</param>
     private PhaseOutcome ApplyPhase(PlayerInput input, float gameDt, float realDt, IDefer defer)
     {
-        // Without the ability, phase counts as let go of with no direction, so that losing it while aiming cancels the
-        // aim, rather than leaving the game paused for it.
         bool canPhase = _world.GameState.Player.CanPhase;
         PhaseOutcome outcome = _phase.Apply(
             canPhase && input.PhaseHeld,
@@ -234,7 +253,6 @@ public sealed class PlayerController : IController<PlayerEntity>
             defer);
         if (outcome is PhaseOutcome.Phased or PhaseOutcome.Cancelled)
         {
-            // A phase ends a jump's thrust, coyote time and buffered press, and so does cancelling one: the aim took them.
             _leniency.GroundTimeLeft = 0;
             _jump.Interrupt();
             _leniency.JumpBufferLeft = 0;
@@ -243,14 +261,15 @@ public sealed class PlayerController : IController<PlayerEntity>
     }
 
     /// <summary>
-    /// The direction for phasing: one of the eight directions, from the input, as a unit vector in the plane of play,
-    /// or zero if none. Once a direction is let go of, it still counts for
-    /// <see cref="Features.PlayerPhaseDirectionBufferTicks"/>, for choosing a phase's target as well as for its
-    /// release.
+    /// Returns the direction the player last held: one of the eight directions, as a unit vector in the plane of play,
+    /// or zero. It stays for a buffer of <see cref="Features.PlayerPhaseDirectionBufferTicks"/> after the stick returns
+    /// to the middle, so that a phase direction released slightly early still counts. The buffered direction counts for
+    /// choosing a phase's target as well as for its release.
     /// </summary>
     private Vector3 DirectionHeld(PlayerInput input, float realDt)
     {
         var held = new Vector2(input.XAxis, input.YAxis);
+        // Use the nearest of eight directions, so that a diagonal stick input counts as a direction.
         var direction = held.Length() >= DirectionDeadZone ? Vector2.EightWay(held).ToVector3() : Vector3.Zero;
         if (direction != Vector3.Zero)
         {
@@ -268,10 +287,10 @@ public sealed class PlayerController : IController<PlayerEntity>
         return _leniency.Direction;
     }
 
-    /// <param name="jumps">Whether the entity jumps on this tick.</param>
     private Vector3 ApplyRun(float move, float gameDt, bool jumps)
     {
         (Vector3 deltaV, bool slips) = _run.Apply(move, grounded: _leniency.GroundTimeLeft > 0, jumps, gameDt);
+        // A slip makes the entity skip its ground friction after the step, so the player slides.
         if (slips)
         {
             _entity.SlipAfterEntitySteps();
@@ -279,12 +298,10 @@ public sealed class PlayerController : IController<PlayerEntity>
         return deltaV;
     }
 
-    /// <summary>Jumps, or keeps up a jump's thrust. A jump uses up coyote time and the buffered press.</summary>
-    /// <returns>The change in the player's velocity from the jump, which shows only after the engine's step.</returns>
-    /// <param name="jumps">Whether the player jumps on this tick.</param>
     private Vector3 ApplyJump(bool jumpHeld, float gameDt, bool jumps)
     {
         Vector3 deltaV = _jump.Apply(jumps, jumpHeld, gameDt);
+        // A jump uses up the ground time and the buffered press.
         if (jumps)
         {
             _leniency.GroundTimeLeft = 0;
@@ -294,8 +311,7 @@ public sealed class PlayerController : IController<PlayerEntity>
     }
 
     /// <summary>
-    /// One source of input on the tick it was last sampled and the tick before, and so which buttons were just pressed:
-    /// held on the one, and not on the other.
+    /// The input from the previous and the current step, so that a press can be seen as it starts.
     /// </summary>
     private readonly record struct RecentInput(PlayerInput Previous, PlayerInput Current)
     {
@@ -303,24 +319,22 @@ public sealed class PlayerController : IController<PlayerEntity>
         public bool SpawnJustPressed => Current.SpawnHeld && !Previous.SpawnHeld;
         public bool InteractJustPressed => Current.InteractHeld && !Previous.InteractHeld;
 
-        /// <summary>This, a tick later, when the source gives <paramref name="input"/>.</summary>
+        /// <summary>
+        /// Returns the recent input advanced one step, with <paramref name="input"/> as the new current input.
+        /// </summary>
         public RecentInput Next(PlayerInput input) => new(Current, input);
     }
 
     /// <summary>
-    /// Leniency for the player's fingers, each timer in real time. Coyote time also says when the player runs with its
-    /// forces for the ground.
+    /// The timers that forgive a late or early input: coyote time for a jump from just off the ground, the jump buffer
+    /// for a jump pressed just before landing, and the buffer for a phase direction released just early. Each timer
+    /// counts down in real time. Coyote time also says when the player runs with its forces for the ground.
     /// </summary>
     private struct Leniency
     {
-        // How much longer the player counts as on the ground, so that jumping just after running off an edge jumps.
         public float GroundTimeLeft;
-        // How much longer the last press of jump counts, so that pressing it just before landing jumps.
         public float JumpBufferLeft;
-        // The direction for phasing: the one held, or the last one held while DirectionTimeLeft > 0.
         public Vector3 Direction;
-        // How much longer the last direction held still counts for phasing, once let go of, so that letting go of it
-        // just before releasing phase, or with it, still phases that way.
         public float DirectionTimeLeft;
     }
 }

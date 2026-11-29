@@ -3,37 +3,47 @@ using Godot;
 namespace BodyCheck.Core.Entities;
 
 /// <summary>
-/// A body that moves itself by its grip on what it stands on: the player, a robot. Its controller drives it
-/// with traction. Its friction is its own, as any body's is, except the player's; see <see cref="PlayerEntity"/>.
+/// A body that walks. It grips the ground with a joint, and <see cref="ApplyTraction"/> drives it along the ground.
 /// </summary>
 public partial class WalkerEntity : Entity
 {
     #region Properties for AnimationTree advancement expressions
-    /// <summary>True if the entity is on the ground for animation purposes. Set by the controller.</summary>
+    /// <summary>
+    /// Whether the walker counts as grounded, for the animation tree's expressions. The controller sets it, so it can
+    /// differ from <see cref="Entity.OnGround"/>: the player's includes a leniency time after it leaves the ground.
+    /// </summary>
     public bool IsGrounded { get; set; }
-    /// <summary>True if the entity is walking or running. Set by the controller.</summary>
+    /// <summary>Whether the walker is moving, for the animation tree's expressions.</summary>
     public bool IsMoving { get; set; }
-    /// <summary>True if the entity is jumping. Set by the controller.</summary>
+    /// <summary>Whether the walker is jumping, for the animation tree's expressions.</summary>
     public bool IsJumping { get; set; }
-    /// <summary>The entity's speed relative to its ground support (or to the game world, if no support).</summary>
+    /// <summary>
+    /// The walker's horizontal speed over the ground it stands on, so that a body carried by a moving platform doesn't
+    /// count as moving.
+    /// </summary>
     public float GroundSpeed => LinearVelocity.X - GroundVelocity.X;
-    /// <summary>Facing direction: -1 for left, 0 for toward the camera, 1 for right. Set by the controller.</summary>
+    /// <summary>
+    /// The direction the walker faces: -1 or 1, or 0 to face the camera, as the player's controller sets it in the air.
+    /// The visual turns to face this way.
+    /// </summary>
     public float Facing { get; set; }
     #endregion
 
-    // How far the grip's joint may be above or below where it should act before it is anchored again there.
+    /// <summary>
+    /// How far the ground contact can move vertically before the grip is re-anchored to it, in tiles.
+    /// </summary>
     private const float GripDrift = 0.05f;
 
-    // The joint whose motor grips what the walker stands on: the walker's traction. It is one of Joints' free joints,
-    // so its only effect is the X motor. The walker is the joint's second body, and the first is what it is anchored
-    // to, or nothing for tiles.
+    /// <summary>The joint that connects the walker to the ground it grips.</summary>
     private readonly Generic6DofJoint3D _grip;
     private bool _gripAnchored;
     private Entity? _gripAnchor;
-    // Where the joint is, in the walker's frame: where the engine's joint acts on it.
     private Vector3 _gripPoint;
 
-    /// <param name="visual">What to draw for the entity, centered on the middle of its box.</param>
+    /// <summary>
+    /// Creates a walker's body. Supply a tuning with the walker's size, mass and layers, such as
+    /// <see cref="BodyTuning.Robot"/>.
+    /// </summary>
     public WalkerEntity(string id, BodyTuning tuning, Node3D? visual = null)
         : base(id, tuning, visual)
     {
@@ -42,12 +52,11 @@ public partial class WalkerEntity : Entity
     }
 
     /// <summary>
-    /// Applies traction, at once, for this tick's step: pushes against the ground to bring the walker's horizontal
-    /// speed, relative to the ground, towards <paramref name="targetSpeed"/>, with at most
-    /// <paramref name="maxForce"/>, and pushes the ground the other way equally. It has no effect in the air.
-    /// <para>
-    /// The engine applies it, as the target speed and force limit of a motor.
-    /// </para>
+    /// Drives the walker along the ground toward <paramref name="targetSpeed"/>, with at most
+    /// <paramref name="maxForce"/>. The target speed is relative to the ground the walker stands on, and the motor
+    /// pushes that ground the other way equally. The engine applies it in this tick's step, as a motor's target speed
+    /// and force limit. Call this each tick. The drive stops when the walker isn't on the ground, or when
+    /// <paramref name="maxForce"/> isn't positive.
     /// </summary>
     public void ApplyTraction(float targetSpeed, float maxForce)
     {
@@ -57,8 +66,8 @@ public partial class WalkerEntity : Entity
             return;
         }
 
-        // The grip acts where the walker touches what it stands on. The motor pushes only along X, so only
-        // the joint's height changes what it does.
+        // The grip is re-anchored when the support changes or the contact drifts, so that it stays at the contact
+        // point.
         if (!_gripAnchored || Support != _gripAnchor || MathF.Abs(ToGlobal(_gripPoint).Y - groundContact.Y) > GripDrift)
         {
             _gripAnchored = true;
@@ -71,36 +80,38 @@ public partial class WalkerEntity : Entity
         _grip.SetFlagX(Generic6DofJoint3D.Flag.EnableLinearMotor, true);
     }
 
+    /// <summary>Also forgets the grip's anchor when it is <paramref name="removed"/>.</summary>
     internal override void Forget(Entity removed)
     {
         base.Forget(removed);
         if (_gripAnchor == removed)
         {
-            // Anchored again, to what it stands on then, the next time it applies traction.
             _gripAnchored = false;
             _gripAnchor = null;
         }
     }
 
+    /// <summary>Also turns off the grip's motor.</summary>
     protected override void DisableMotors()
     {
         base.DisableMotors();
         _grip.SetFlagX(Generic6DofJoint3D.Flag.EnableLinearMotor, false);
     }
 
+    /// <summary>Runs the controller, then updates the animation.</summary>
     protected override void Control(float gameDt, float realDt, IDefer defer)
     {
         base.Control(gameDt, realDt, defer);
         UpdateAnimation(gameDt);
     }
 
+    /// <summary>
+    /// Turns the visual toward <see cref="Facing"/>, and drives the animation tree from the ground speed.
+    /// </summary>
     private void UpdateAnimation(float gameDt)
     {
         if (Visual is null) return;
 
-        // TODO: This would be better done by a motor. Using a motor would:
-        // - Allow stacked walkers/entities to influence each other's facing direction
-        // - Require walker collision meshes to be cylinders
         var rot = Visual.Rotation;
         var target = 0.5f * MathF.PI * Facing;
         var newYaw = Mathf.MoveToward(rot.Y, target, 15 * gameDt);
