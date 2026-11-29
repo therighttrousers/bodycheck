@@ -20,7 +20,7 @@ The code here knows nothing of games, worlds or engines. What a tick is, when it
 
 ## What it is not for
 
-Don't put here the work that runs on tasks, such as actions, routing or scripts. Those belong to the code that uses the tasks. Don't put here the choice of when in a tick the scheduler runs, which is the owner's. Don't put here work on other threads. Don't put here work that should resume whenever something completes. .NET's `Task` is for both.
+Not the work that runs on tasks, such as actions, routing or scripts. Those belong to the code that uses the tasks. Not the choice of when in a tick the scheduler runs, which is the owner's. Not multi-threading. Not work that should resume whenever something completes. .NET's `Task` is for both.
 
 ## Tasks and their scheduler
 

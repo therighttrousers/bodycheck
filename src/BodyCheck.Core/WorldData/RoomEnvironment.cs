@@ -10,10 +10,10 @@ namespace BodyCheck.Core.WorldData;
 public enum RoomEnvironment
 {
     /// <summary>
-    /// The environment of a level that doesn't choose one, and of every text room, which uses the default.
+    /// The environment of a level that doesn't choose one, and of every text room.
     /// </summary>
     Default,
-    /// <summary>The environment that a level in the LDtk project chooses for testing.</summary>
+    /// <summary>A test environment.</summary>
     Testing,
     /// <summary>Outdoors.</summary>
     Outside,

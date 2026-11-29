@@ -18,14 +18,16 @@ public sealed class Room : IOffsetTileGrid
     /// <remarks>
     /// An entity is valid when:
     /// <list type="bullet">
-    /// <item>its box has a positive size, though it may lie outside the room;</item> <item>a platform is one tile high,
-    /// and its two ends are different cells;</item> <item>a door's stops are in its columns, its open stop is above it
-    /// and its close stop is below it, and it doesn't touch both stops;</item> <item>a sequence and a fanout have at
-    /// least one step;</item> <item>a trigger that is set off at the world's start starts on.</item>
+    /// <item>its box has a positive size, though it may lie outside the room;</item>
+    /// <item>a platform is one tile high, and its two ends are different cells;</item>
+    /// <item>a door's stops are in its columns, its open stop is above it and its close stop is below it, and it
+    /// doesn't touch both stops;</item>
+    /// <item>a sequence and a fanout have at least one step;</item>
+    /// <item>a trigger that is set off at the world's start starts on.</item>
     /// </list>
     /// </remarks>
     /// <param name="name">The room's name, which error messages use.</param>
-    /// <param name="origin">The room's bottom-left tile in its world.</param>
+    /// <param name="origin">The room's bottom-left tile.</param>
     /// <param name="tiles">
     /// The room's tiles. The room reads them for as long as it exists, so don't change them afterwards.
     /// </param>
@@ -146,7 +148,7 @@ public sealed class Room : IOffsetTileGrid
     /// </remarks>
     /// <param name="name">The room's name.</param>
     /// <param name="text">The room's rows, one per line.</param>
-    /// <param name="origin">The room's bottom-left tile in its world.</param>
+    /// <param name="origin">The room's bottom-left tile.</param>
     public static Room FromText(string name, string text, Vector2I origin = default)
     {
         string[] rows = text.ReplaceLineEndings("\n").Split('\n');
@@ -230,13 +232,13 @@ public sealed class Room : IOffsetTileGrid
     /// </summary>
     public string Name { get; }
 
-    /// <summary>The room's bottom-left tile in its world.</summary>
+    /// <summary>The room's bottom-left tile in world coordinates.</summary>
     public Vector2I Origin { get; }
 
     /// <summary>The room's size in tiles.</summary>
     public Vector2I Size { get; }
 
-    /// <summary>The room's area in its world.</summary>
+    /// <summary>The room's bounds in world coordinates.</summary>
     public Rect2I Bounds => new(Origin, Size);
 
     /// <summary>The room's environment. Rooms near the camera blend their environments.</summary>

@@ -25,7 +25,7 @@ It also contains `TestRoomLibrary`, a library of rooms described as text, which 
 
 ## What it is not for
 
-It is not for anything that runs, such as engine nodes, bodies or colliders. It is not for reading files in an editor's format. It does not track which room an entity is in once the entity moves, because that is a question about what runs.
+It is not for anything that runs, such as engine nodes, bodies or colliders. It is not for reading files in an editor's format. It does not track which room an entity is in once the entity moves, because that is a simulation question.
 
 ## Worlds and rooms
 
@@ -37,7 +37,7 @@ A world has exactly one `PlayerStart` among its rooms (`013 §2.3`, `§3.2`). A 
 
 A world can say which rooms are near a point. `RoomsNear` gives the rooms within a distance of a point, each with its signed distance from the point (`061 §2.3`). The signed distance is below 0 inside the room. There, its size is how far the point is from the room's nearest edge.
 
-A `Room` has a name, an origin in its world, a tile grid and a configuration for each entity that starts in it. The room's tiles and entity starts are in its own coordinates (`013 §2.1`, `§2.2`). A `Room` also has an environment, a `RoomEnvironment`, which is the lighting and sky the game draws the room with (`061 §2.1`, `§3.4`). The room's `EnvironmentBlend` is the width, in tiles, of the band across its edges in which its environment blends with its neighbours'. It isn't negative.
+A `Room` has a name, an origin in world coordinates, a tile grid and a configuration for each entity that starts in it. The room's tiles and entity starts are in its own coordinates (`013 §2.1`, `§2.2`). A `Room` also has an environment, a `RoomEnvironment`, which is the lighting and sky the game draws the room with (`061 §2.1`, `§3.4`). The room's `EnvironmentBlend` is the (nonnegative) width, in tiles, of the band across its edges in which its environment blends with its neighbours'.
 
 ## Entity configurations
 

@@ -12,7 +12,7 @@ public interface IOffsetTileGrid
     Vector2I Origin { get; }
     /// <summary>The grid's size in tiles.</summary>
     Vector2I Size { get; }
-    /// <summary>The grid's area in its world.</summary>
+    /// <summary>The grid's bounds in world coordinates.</summary>
     Rect2I Bounds { get; }
     /// <summary>
     /// Returns the tile at <paramref name="x"/> and <paramref name="y"/>, counted from the grid's bottom-left tile.
