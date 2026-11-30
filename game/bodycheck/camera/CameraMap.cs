@@ -106,7 +106,7 @@ public sealed class CameraMap
 
     /// <summary>
     /// The camera boundary of each tile in <paramref name="world"/>. Tiles outside every room are boundaries, and tiles
-    /// in a room take the result of <see cref="World.IsCameraBoundary"/>.
+    /// in a room get the result of <see cref="World.IsCameraBoundary"/>.
     /// </summary>
     private static bool[,] Boundary(World world)
     {

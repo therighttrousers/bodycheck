@@ -60,7 +60,7 @@ public sealed class CameraFraming
     /// The smooth time of the spring, in game seconds. After a jump it is the larger of
     /// <see cref="Features.CameraMinSmoothTime"/> and the time that gives a peak speed of
     /// <see cref="Features.CameraPanSpeed"/> from rest, so that speed is the fastest a pan goes.
-    /// A short jump pans slower. The pan reaches that peak once and does not hold it.
+    /// A short jump pans slower. The pan reaches that peak once and does not sustain it.
     /// </summary>
     private float _smoothTime;
 

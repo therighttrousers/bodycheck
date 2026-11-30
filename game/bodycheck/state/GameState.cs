@@ -33,7 +33,7 @@ public sealed partial class GameState : RefCounted, IGameState
     private readonly Dictionary<string, string> _respawnIds = [];
 
     /// <summary>
-    /// The saved data of entities that have not been created yet. <see cref="Fill"/> takes each entity's data from here
+    /// The saved data of entities that have not been created yet. <see cref="Fill"/> reads each entity's data from here
     /// when it creates the entity.
     /// </summary>
     private readonly Dictionary<string, EntityData> _saved = [];

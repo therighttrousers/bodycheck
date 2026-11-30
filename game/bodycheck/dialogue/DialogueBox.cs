@@ -294,8 +294,8 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// <summary>
     /// Runs an asked action, a <see cref="TriggerAction"/> named by its string, on the controller of the entity in the
     /// world that has the state's id. A name that isn't an action, an entity that isn't in the world or has no
-    /// controller, or an action that the controller doesn't respond to fails the dialogue. A later failure of the action
-    /// itself goes to the world's unhandled sink, since nothing awaits it, and the dialogue goes on.
+    /// controller, or an action that the controller doesn't respond to fails the dialogue. A later failure of the
+    /// action itself goes to the world's unhandled sink, since nothing awaits it, and the dialogue goes on.
     /// </summary>
     private static async TickTask RunAskedAction(ITick tick, AskedAction asked, IScriptWorld world)
     {
