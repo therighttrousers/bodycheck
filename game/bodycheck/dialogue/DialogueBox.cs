@@ -16,84 +16,74 @@ using Godot;
 namespace BodyCheck.Dialogue;
 
 /// <summary>
-/// The game's <see cref="IDialoguePresenter"/>, and the text box that shows the dialogue, from Dialogue Manager's files
-/// in <see cref="DialogueDirectory"/>, in the font and size of <see cref="ThemePath"/>. It belongs in the game's
-/// viewport, on a layer above the colour pass, along its bottom edge. Beside the line is the speaker's avatar, if they
-/// have one in <see cref="AvatarDirectory"/>. The box itself is still a placeholder. <c>Play</c> shows it only in a
-/// cutscene, and within that, it shows only while a dialogue is presented, so that a cutscene with no dialogue
-/// has no box.
-/// <para>
-/// <see cref="Present"/> starts the dialogue at once if none is presented, and otherwise queues it, to start when the
-/// ones before it have ended. It holds no cutscene: what presents a dialogue holds one, as Core's dialogue runner does,
-/// so that the game's modes know nothing of dialogue. Each line types out, and its responses show once it
-/// has. Jump skips the typing, or once a line has typed out, goes on to the next, and up and down choose a response.
-/// A response can be chosen only <see cref="ResponseAllowedWait"/> after the responses show, so that a jump pressed to
-/// skip the typing doesn't also go on with the first.
-/// </para>
-/// <para>
-/// A dialogue is presented by an async method on the tick it is presented on, the world's, which waits for each line
-/// and for the player to go on from it: it ends when the dialogue does, so what waits for it resumes in that tick. When
-/// the world is dropped, stopping its tick, the method unwinds like any other, and the box drops the dialogue. Dialogue
-/// Manager fetches each line on Godot's frames, with a .NET <c>Task</c>, a frame or more after it is asked, and the
-/// player's input comes off the tick too: the method checks in each tick whether they have come.
-/// </para>
-/// <para>
-/// A dialogue file sees a <see cref="DialogueState"/> while it is presented, as Dialogue Manager's extra game state:
-/// the entities the dialogue is about, by name, and <see cref="DialogueState.Act"/>, which asks one for an action.
-/// Dialogue Manager runs mutations off the tick, so an action asked for waits until the method's next check, which
-/// starts it on the tick.
-/// </para>
+/// Shows dialogue on screen as the game's <see cref="IDialoguePresenter"/>. Play adds it to the world view's viewport,
+/// along the bottom edge. Play also sets its <c>Visible</c>, which is true only in a cutscene. Within a cutscene, the
+/// box shows and takes input only while a dialogue is presented. It runs one dialogue at a time. A request queues
+/// behind every dialogue that is presented or waiting, and they start in the order of the calls. Each dialogue runs as
+/// an async method on the tick of the world it is presented in. When that tick stops, the dialogue ends and the next
+/// one can start at once.
 /// </summary>
 public partial class DialogueBox : CanvasLayer, IDialoguePresenter
 {
     private const string DialogueDirectory = "res://assets/dialogue";
     private const string DialogueExtension = ".dialogue";
     /// <summary>
-    /// The theme, whose default font and size the box's text is in. The font falls back to the tofu font for
-    /// <see cref="Garble.Tofu"/>. A locale with a font of its own would remap the theme.
+    /// The theme for the box's text, which gives its default font and size. The font falls back to the tofu font for
+    /// <see cref="Garble.Tofu"/>. A locale with a font of its own remaps the theme.
     /// </summary>
     private const string ThemePath = "res://assets/fonts/dialogue_theme.tres";
     /// <summary>
-    /// Where the speakers' avatars are: each a PNG, 48 by 48 pixels, named for the speaker's kind, untranslated, as
-    /// <c>Voice.png</c> or <c>Door.png</c>.
+    /// The folder of avatar images. Each avatar is a 48 by 48 pixel PNG named for the speaker's untranslated kind name,
+    /// such as <c>Voice.png</c>. The avatar shows beside the line only if the speaker has one.
     /// </summary>
     private const string AvatarDirectory = "res://assets/avatars";
     /// <summary>
-    /// How long, in seconds, a line's responses show before the player can choose one and go on with it.
+    /// How long, in seconds, a response waits after its line is typed out before the player can choose it.
     /// </summary>
     private const double ResponseAllowedWait = 0.5;
 
-    // So that one dialogue is presented at a time, and the next starts when the one before has ended.
+    /// <summary>
+    /// Runs one dialogue at a time. With <see cref="Reentry.Queue"/>, a later request waits for the running one.
+    /// </summary>
     private readonly ReentrantTask _presenting = new(Reentry.Queue);
-    // The line being shown, or null while the next is being fetched.
+    /// <summary>The line on screen, or null when no line is shown.</summary>
     private DialogueLine? _line;
-    // Whether the player can choose one of the line's responses and go on with it: false until the responses have
-    // shown for ResponseAllowedWait.
+    /// <summary>
+    /// Whether the player may choose a response. It becomes true only after <see cref="ResponseAllowedWait"/>.
+    /// </summary>
     private bool _responseAllowed;
-    // The index of the response chosen from the line's responses.
+    /// <summary>The index of the chosen response.</summary>
     private int _response;
-    // What the player has gone on to from the line shown: the next line's ID, or null until they go on.
+    /// <summary>The id of the line to show next. It is set by <see cref="Advance"/>, and null until then.</summary>
     private string? _next;
-    // Whether the line shown has typed out. Not the label's IsTyping, which is false while an inline mutation, such as
-    // a wait, is awaited partway through the line: going on then would end the line while the label still types it.
+    /// <summary>
+    /// Whether the current line has finished typing out. It is used instead of the label's <c>IsTyping</c>, which is
+    /// false during an inline mutation such as a wait, so it would end the line too early.
+    /// </summary>
     private bool _typedOut;
-    // The actions the dialogue presented has asked for, off the tick, not yet started on it.
+    /// <summary>
+    /// The actions that dialogue asked entities to run. Dialogue Manager asks for them off the tick, and they start on
+    /// the tick at the next check made during one of <see cref="Run"/>'s waits.
+    /// </summary>
     private readonly List<AskedAction> _asked = [];
 
     private readonly TextureRect _avatar = new();
-    // The avatar's border and background, shown only while the speaker has an avatar.
     private readonly PanelContainer _avatarBackground = new()
     {
         CustomMinimumSize = new Vector2I(50, 50),
         CustomMaximumSize = new Vector2I(50, 50),
         SizeFlagsVertical = Control.SizeFlags.ShrinkBegin,
     };
+    /// <summary>The speaker's name.</summary>
     private readonly Label _character = new();
+    /// <summary>The line's text, garbled as the line's <see cref="Garble.Tag"/> asks.</summary>
     private readonly GarbledDialogueLabel _text = new();
+    /// <summary>The response labels for the current line.</summary>
     private readonly VBoxContainer _responses = new();
-    // Everything the box shows, which it shows only while a dialogue is presented.
+    /// <summary>Contains the whole dialogue UI. It is visible only while a dialogue runs.</summary>
     private readonly MarginContainer _shown = new() { Visible = false };
 
+    /// <summary>Builds the dialogue UI. The box starts hidden.</summary>
     public DialogueBox()
     {
         Layer = 2; // Above the colour pass, so the dither leaves it alone.
@@ -101,7 +91,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
 
         _shown.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
         _shown.GrowVertical = Control.GrowDirection.Begin;
-        // Every line's height comes from the theme's font, so that a locale's font sets it.
+        // Every line's height comes from the theme's font, so a locale's font sets the box's height.
         _shown.Theme = GD.Load<Theme>(ThemePath);
         foreach (string side in new[] { "left", "right", "bottom" })
         {
@@ -142,7 +132,8 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         row.AddChild(lines);
 
         _character.Modulate = new Color(1, 0.85f, 0.4f);
-        // The speaker's name comes translated, from its state: translating it again would look it up as a message.
+        // The name arrives already translated, since a dialogue file names each speaker through its state. Translating
+        // it again would look it up as a message.
         _character.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         lines.AddChild(_character);
         lines.AddChild(_text);
@@ -150,18 +141,19 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         _text.FinishedTyping += () => _typedOut = true;
     }
 
-    /// <summary>Whether a dialogue has started and not yet ended.</summary>
+    /// <summary>Whether a dialogue is running.</summary>
     public bool IsPresenting { get; private set; }
 
     /// <summary>
-    /// The world whose dialogues the box presents, where it finds the entities they ask for actions. <c>Play</c>
-    /// sets it for each world it builds.
+    /// The world whose entities run the actions that dialogue asks for. Set it before any dialogue is presented, since
+    /// every wait starts asked actions in it and throws while it is null. Play sets it and <see cref="GameState"/> for
+    /// each world, and both must belong to the same world.
     /// </summary>
     public IScriptWorld? World { get; set; }
 
     /// <summary>
-    /// The game's state for the world whose dialogues the box presents, which they see, and which gives the states of the
-    /// entities they are about. <c>Play</c> sets it for each world it builds.
+    /// The game state that supplies entities and speakers. Set it before a dialogue runs. Dialogue files see it as an
+    /// extra game state, as in <c>{{Voice.Name}}</c>, and it supplies the states of the entities a dialogue is about.
     /// </summary>
     public GameState? GameState { get; set; }
 
@@ -169,13 +161,12 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     public TickTask Present(ITick tick, string file, string title, IReadOnlyList<Entity> entities) =>
         _presenting.Run(() => Run(tick, file, title, entities));
 
-    /// <summary>
-    /// Presents the dialogue, line by line, until it ends, starting the actions it asks for on the tick. A missing file,
-    /// a garble tag that isn't valid, an action that isn't one, or an error in Dialogue Manager fails it. However it
-    /// ends, even by its tick being stopped, the box drops it.
-    /// </summary>
+    /// <summary>Runs the dialogue from its title, one line at a time, until a line leads nowhere.</summary>
     private async TickTask Run(ITick tick, string file, string title, IReadOnlyList<Entity> entities)
     {
+        // The dialogue's actions run on this tick, as do its waits. The dialogue fails when the file is missing, when
+        // GameState or World is unset, when a line's garble tag is invalid, or when Dialogue Manager's task faults.
+        // However it ends, even when the tick stops, the box drops the dialogue.
         Resource resource = Load(file)
             ?? throw new System.IO.FileNotFoundException($"There is no dialogue file {PathOf(file)}.");
         GameState gameState = GameState
@@ -185,6 +176,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             Box = this,
             Entities = [.. entities.Select(entity => gameState.GetEntity(entity.Id))],
         };
+        // Dialogue Manager gives these to the dialogue's scripts as extra game states.
         Godot.Collections.Array<Variant> states = [dialogueState, gameState];
         IsPresenting = true;
         UpdateShown();
@@ -194,14 +186,18 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             while (true)
             {
                 _line = null;
+                // Dialogue Manager fetches the line on Godot's frames, through a .NET Task. It runs mutations off the
+                // tick, and the player's input arrives off it too, so each wait below checks for these on every tick.
                 Task<DialogueLine?> fetching = DialogueManager.GetNextDialogueLine(resource, key, states);
-                // A mutation on its own line runs while the next line is fetched, and may wait for an action it asks for.
+                // Every wait starts the asked actions. A mutation on a line of its own runs while the next line is
+                // fetched, and it may wait for an action that it asked for, so the fetch needs them started too.
                 await tick.While(() => !fetching.IsCompleted, () => StartAskedActions(tick));
                 await tick.UntilCompleted(fetching);
                 if (fetching.Result is not DialogueLine line)
                 {
                     return;
                 }
+                // The rethrow names the file and the dialogue's starting title, not the line with the bad tag.
                 try
                 {
                     _text.GarbleFraction = Garble.FractionOf(line.Tags);
@@ -214,12 +210,14 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
                 _response = 0;
                 _next = null;
                 ShowLine(gameState);
-                // An inline mutation runs as the line types out.
+                // Inline mutations run while the line types out, so this wait starts the asked actions too.
                 await tick.While(() => !_typedOut, () => StartAskedActions(tick));
                 if (_line.Responses.Count > 0)
                 {
-                    // Show responses now, but make the player wait to choose in case they're spamming the skip key.
                     ShowResponses();
+                    // Advance does one thing per press, so the press that finishes typing can't also choose. This wait
+                    // stops a later press, such as one made to skip typing, from choosing a response as soon as they
+                    // show.
                     var waitEndTime = tick.Time + ResponseAllowedWait;
                     await tick.While(() => tick.Time < waitEndTime, () => StartAskedActions(tick));
                     _responseAllowed = true;
@@ -229,17 +227,17 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
                 key = _next!;
             }
         }
+        // Ends the dialogue however it stops. Completing the asked actions' tasks releases the mutations that called
+        // Act, since no wait will start those actions now.
         finally
         {
             IsPresenting = false;
             _line = null;
             _next = null;
-            // Clear IsTyping to ensure the next _text._Process call does nothing. If at this point it's still typing
-            // (e.g. task cancel brought us here), _Process would otherwise try to dereference DialogueLine. Note that
-            // this might fire off a (currently benign) FinishedTyping event.
+            // A dialogue can end while its line is still typing. Stopping the label keeps its next _Process from using
+            // a line that is gone. This may raise FinishedTyping, which is harmless at present.
             _text.IsTyping = false;
             _text.DialogueLine = null;
-            // Nothing will start them now, and what waits for them goes on, with nothing to act for.
             foreach (AskedAction asked in _asked)
             {
                 asked.Done.TrySetResult();
@@ -250,17 +248,21 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         }
     }
 
-    /// <summary>An action that a dialogue has asked an entity for, and what to complete when it has finished.</summary>
+    /// <summary>
+    /// An action that dialogue asked an entity to run, and the source of the task that reports it finished.
+    /// </summary>
     private sealed record AskedAction(EntityState Entity, string Action, TaskCompletionSource Done);
 
     /// <summary>
-    /// Asks <paramref name="entity"/> for the action named <paramref name="action"/>, off the tick, as Dialogue Manager
-    /// runs mutations: the presenting method starts it on the tick when it next checks. The task completes when the
-    /// action finishes, fails or is cancelled, or the dialogue ends first.
+    /// Asks an entity to run an action while the dialogue runs, and returns a task that finishes when the action does.
+    /// Call this through <see cref="DialogueState.Act"/>. Dialogue Manager calls that off the tick, so the action
+    /// starts on the tick at the box's next check. If no dialogue is running, the task finishes at once and the action
+    /// doesn't run. The task also finishes if the dialogue ends before the action starts.
     /// </summary>
     internal Task Ask(EntityState entity, string action)
     {
-        // So that Dialogue Manager goes on when its frames come round, not within the world's tick.
+        // The continuation belongs to Dialogue Manager. It should resume on Godot's frames, not inside the world's tick
+        // where the action finishes.
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         if (IsPresenting)
         {
@@ -273,13 +275,14 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         return done.Task;
     }
 
-    /// <summary>Starts the actions asked for since the last check, on <paramref name="tick"/>.</summary>
+    /// <summary>Starts every asked action that is waiting, without waiting for any of them to finish.</summary>
     private void StartAskedActions(ITick tick)
     {
         if (World is null)
         {
             throw new InvalidOperationException("World must be set before running actions in a dialogue.");
         }
+        // The list is copied and cleared first, so an action asked for during this loop starts on a later call.
         List<AskedAction> asked = [.. _asked];
         _asked.Clear();
         foreach (AskedAction action in asked)
@@ -289,10 +292,10 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     }
 
     /// <summary>
-    /// Runs an action a dialogue asked for, by its <see cref="TriggerAction"/>'s name, on the controller of the entity
-    /// in <paramref name="world"/> with the state's id. One that isn't an action, or an entity that is no longer in the
-    /// world or has no controller, fails the dialogue. A failure of the action itself is the world's, which reports what
-    /// nothing awaits, and the dialogue goes on.
+    /// Runs an asked action, a <see cref="TriggerAction"/> named by its string, on the controller of the entity in the
+    /// world that has the state's id. A name that isn't an action, an entity that isn't in the world or has no
+    /// controller, or an action that the controller doesn't respond to fails the dialogue. A later failure of the action
+    /// itself goes to the world's unhandled sink, since nothing awaits it, and the dialogue goes on.
     /// </summary>
     private static async TickTask RunAskedAction(ITick tick, AskedAction asked, IScriptWorld world)
     {
@@ -312,6 +315,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             }
             await new Call(entity.Controller, action).Run(tick);
         }
+        // Runs even when the action throws, so the dialogue never waits on an action that has already failed.
         finally
         {
             asked.Done.TrySetResult();
@@ -322,39 +326,45 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     public bool Holds(string file, string title) =>
         Load(file) is Resource resource && resource.Call("get_cues").AsStringArray().Contains(title);
 
+    /// <summary>
+    /// Returns the resource path of a dialogue file, given its name without a directory or extension.
+    /// </summary>
     private static string PathOf(string file) => $"{DialogueDirectory}/{file}{DialogueExtension}";
 
-    /// <summary>The dialogue file <paramref name="file"/> names, or null if there is none.</summary>
+    /// <summary>Loads a dialogue file, or returns null if there is none.</summary>
     private static Resource? Load(string file)
     {
         string path = PathOf(file);
         return ResourceLoader.Exists(path) ? GD.Load<Resource>(path) : null;
     }
 
-    /// <summary>Shows the line, and starts typing it out. Its responses show once it has.</summary>
+    /// <summary>Shows the current line, and starts typing its text out.</summary>
     private void ShowLine(GameState gameState)
     {
         _character.Text = _line!.Character;
         _character.Visible = _line.Character != "";
-        // A dialogue file names every speaker through its state, so the name has been translated already.
         _avatar.Texture = gameState.GetSpeaker(_line.Character) is CharacterState speaker
             ? LoadAvatar(speaker.KindName)
             : null;
         _avatarBackground.Visible = _avatar.Texture is not null;
         _text.DialogueLine = _line;
         ClearResponses();
+        // The new line's responses can't be chosen until the wait after typing ends.
         _typedOut = false;
         _responseAllowed = false;
         _text.TypeOut();
     }
 
-    /// <summary>The avatar named <paramref name="name"/>, or null if there is none.</summary>
+    /// <summary>Loads the avatar image for a character kind, or returns null when the kind has none.</summary>
     private static Texture2D? LoadAvatar(string name)
     {
         string path = $"{AvatarDirectory}/{name}.png";
         return name != "" && ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
     }
 
+    /// <summary>
+    /// Removes the response labels. They leave the children at once and are freed at the end of the frame.
+    /// </summary>
     private void ClearResponses()
     {
         foreach (Node child in _responses.GetChildren())
@@ -364,7 +374,9 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         }
     }
 
-    /// <summary>Shows the line's responses, with the chosen one marked.</summary>
+    /// <summary>
+    /// Shows the responses to the current line, marking the chosen response once choosing is allowed.
+    /// </summary>
     private void ShowResponses()
     {
         ClearResponses();
@@ -374,6 +386,8 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         }
         for (int i = 0; i < _line.Responses.Count; i++)
         {
+            // The highlight appears only once the response may be chosen. Before then, the marker is transparent to
+            // keep the layout.
             bool chosen = _responseAllowed && i == _response;
             _responses.AddChild(new RichTextLabel
             {
@@ -389,11 +403,12 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     }
 
     /// <summary>
-    /// Shows the box's contents while a dialogue is presented, so that a cutscene with no dialogue shows no box. The
-    /// next dialogue starts in the same tick as the one before ends, so the box stays up between them.
+    /// Shows the dialogue UI only while a dialogue runs. A queued dialogue starts on the tick that the last one ends,
+    /// so the box stays up between them.
     /// </summary>
     private void UpdateShown() => _shown.Visible = IsPresenting;
 
+    /// <summary>Reads the jump, up and down actions to advance the dialogue and to move through responses.</summary>
     public override void _UnhandledInput(InputEvent @event)
     {
         if (!Visible || !_shown.Visible)
@@ -413,9 +428,10 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     }
 
     /// <summary>
-    /// Skips the typing of the line shown, running its inline mutations that are left; or once it has typed out, goes
-    /// on from it: to the next line, or the chosen response's, if it is allowed, which is fetched in the world's next
-    /// tick. Does nothing while no line is shown.
+    /// Advances the dialogue on the player's request. While the line is typing, a request skips the typing, which also
+    /// runs the line's remaining inline mutations. Once the line has typed out, a request sets the next line, or the
+    /// chosen response's line when choosing is allowed and that response is allowed. Otherwise it does nothing. The
+    /// next line is fetched on the world's next tick. Does nothing when no line is shown.
     /// </summary>
     public void Advance()
     {
@@ -437,7 +453,10 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         }
     }
 
-    /// <summary>Chooses the response <paramref name="step"/> after the chosen one, wrapping around.</summary>
+    /// <summary>
+    /// Moves the chosen response by <paramref name="step"/> responses, wrapping at either end. Does nothing before a
+    /// response may be chosen.
+    /// </summary>
     private void ChooseResponse(int step)
     {
         if (_line is null || _line.Responses.Count == 0 || !_responseAllowed)

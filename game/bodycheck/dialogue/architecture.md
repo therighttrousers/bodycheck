@@ -1,4 +1,4 @@
-# `game/bodycheck/dialogue/`
+# Dialogue
 
 Relevant decision records:
 - [044: Dialogue](../../../docs/decision-records/044-dialogue.md)
@@ -9,27 +9,74 @@ Relevant decision records:
 
 ## What it is
 
-`DialogueBox`, the game's dialogue presenter, which Core's `IDialoguePresenter` describes, and the text box it shows; `DialogueState`, what a dialogue file sees of the entities it is about; and `GarbledDialogueLabel` and `Garble`, which show a line garbled. See [dialogue.md](../../../docs/designs/dialogue.md) for how dialogue is written, shown and translated.
+This directory contains `DialogueBox`, the game's dialogue presenter. `DialogueBox` implements Core's `IDialoguePresenter`, and it is also the text box that shows each line.
+
+`DialogueState` is what a dialogue file can see of the entities that the dialogue is about. `GarbledDialogueLabel` and `Garble` display a line in garbled form.
+
+For how dialogue is written, displayed and translated, read [dialogue.md](../../../docs/designs/dialogue.md).
 
 ## What it is not for
 
-The dialogue files, which are content, in `game/assets/dialogue/`; running a dialogue from a level, which is Core's `DialogueRunner`; or the cutscene a dialogue plays in, which is a mode.
+Dialogue files are content, not code, so they don't belong here. Running a dialogue when a level asks for one is the job of a runner, not a presenter. The cutscene that a dialogue plays in is a mode.
 
 ## Presenting a dialogue
 
-The dialogue box is given the world, where it finds by id the entities a dialogue asks for actions, and the world's `GameState`. A dialogue file sees that `GameState` and a `DialogueState` as Dialogue Manager's extra game states: the first so that a line can branch on the game's state, and the second with the states of the entities the dialogue is about, as the `GameState` holds them, and `Act`, which queues an action, off the tick, for the presenting method to start on the tick at its next check, and returns a .NET task that completes when the action ends, so that `do` waits for it. Each is a script of its own, since Dialogue Manager finds a C# method only on an object whose script is a C# file (`063 §3.2`, `§3.3`).
+Set `World` and `GameState` before any dialogue runs. Both must belong to the same world. `World` is needed because every wait starts asked actions in it, and a wait throws while it is null.
 
-- A dialogue names its file without the directory or the extension.
-- Presenting a dialogue starts it at once if none is presented, and otherwise queues it, to start as the one before ends, so that two asked for in one tick, such as by a `Fanout`, play one after the other, with a `ReentrantTask` that queues; each is presented by an async method on the world's tick, which ends when the dialogue does (`044 §2.5`, `051 §3.5`, `053 §3.1`).
-- Whether a file holds a title, which the world checks when it is built, is whether Dialogue Manager's resource for the file lists it among its cues.
-- When a dialogue ends, its task finishes in that tick, so what waits for it resumes then. When the world it presents for is dropped, its method unwinds, and the box drops the dialogue.
+The `GameState` supplies the entities and speakers. A dialogue file receives it as an extra game state, so that lines can branch on the state of the game. The file also receives a `DialogueState`, which contains the states of the entities that the dialogue is about, taken from the `GameState`. `GameState` and `DialogueState` are each a separate script, because Dialogue Manager only finds a C# method on an object whose script is a C# file (`063 §3.2`, `§3.3`).
+
+A dialogue refers to its file by name, with no directory and no extension. The box loads the file from `assets/dialogue`. The world checks, as it is built, that each dialogue's file contains its title, using `Holds`. A file contains a title if Dialogue Manager's resource for the file lists the title among its cues.
+
+### Asked actions
+
+`DialogueState.Act` asks an entity to run an action, and it returns a .NET `Task` that completes when the action ends. `Act` is called off the tick, so it only queues the action. The presenting method starts queued actions on the tick, at its next check. Those checks happen in each of its waits. The `Task` from `Act` is what makes `do` wait for the action.
+
+An action is a `TriggerAction` given by name. It runs on the controller of the entity in the world that has the state's ID. If no dialogue is presented, the task finishes at once and the action doesn't run. The task also finishes if the dialogue ends before the action starts. A started action's task finishes only when the action finishes, fails or is cancelled, so the dialogue can end while the action still runs.
+
+An action that throws before its first unfinished wait fails the dialogue. That covers an unknown action name, an entity not in the world, an entity with no controller, and an action the controller doesn't respond to. A failure after that wait doesn't fail the dialogue. It goes to the world's unhandled sink, and the dialogue goes on. The task still finishes, so the caller doesn't wait on a failed action.
+
+### Queueing and ending
+
+The box presents one dialogue at a time. If no dialogue is presented, a new one starts at once. Otherwise it waits in a queue, and starts when the dialogue before it ends. If that dialogue fails or is cancelled, the new one fails or is cancelled with it, and never starts. The queue is a `ReentrantTask` with `Reentry.Queue`, so two dialogues requested in the same tick, for example by a `Fanout`, play in turn. Each dialogue runs as an async method on the tick of the world it is presented for, and that method ends when its dialogue ends (`044 §2.5`, `051 §3.5`, `053 §3.1`). The method's task finishes in the same tick, so anything awaiting it resumes in that tick. If that world is dropped, the method unwinds, and the box drops the dialogue.
+
+When a dialogue ends for any reason, the box clears its line, completes the tasks of any asked actions that never started, and hides its UI. Completing those tasks releases the mutations that called `Act`, since no wait will start those actions now.
+
+### Errors
+
+A missing dialogue file or an unset `GameState` throws before the dialogue's first wait. With no dialogue ahead of it, the exception reaches the caller of `Present`. For a dialogue that a trigger starts, it comes out of the world's physics step.
+
+An invalid garble tag fails the dialogue's task. The message for a bad tag names the file and the starting title, not the line with the tag.
+
+An error from Dialogue Manager fails the dialogue's task only if the .NET `Task` that Dialogue Manager returns faults. The addon's C# bridge only ever sets a result on that `Task`, so an error raised inside the addon's GDScript doesn't reach the box.
+
+A failure after the dialogue's first wait fails its task, and so does any failure of a queued dialogue. The failure passes to whatever awaits the task. A failed dialogue task doesn't make the world's tick throw, and a failure that nothing awaits is logged as an error by the world.
 
 ## The text box
 
-`DialogueBox` is also the text box, in the game's viewport, on a layer above the colour pass, along its bottom edge, shown in the cutscene mode only, which shows itself only while a dialogue is presented or waits, so that a cutscene with no dialogue, such as a script's, has no box: the speaker's avatar, in a border, if `assets/avatars/` has one by the speaker's name, the speaker, the line, wrapped, and once the line has typed out, the responses, with the chosen one marked. The box itself, its panel and its margins, is a placeholder. Its font and size are the default of the theme `assets/fonts/dialogue_theme.tres`, so the font sets every line's height.
+The box is a `CanvasLayer` on layer 2, above the colour pass, so that the dither leaves it alone. It sits along the bottom edge of the game's viewport. Its `Visible` is set from outside, and is true only in a cutscene. Within a cutscene, the UI shows, and takes input, only while a dialogue is presented. So a cutscene without a dialogue, such as a script's cutscene, shows no box. The box pauses along with the viewport, so it receives no input while the game is paused (`050 §4.2`).
 
-- The line is a `GarbledDialogueLabel`, Dialogue Manager's `DialogueLabel` with its scene's settings set in code, which types the line out, handles its inline tags and runs its inline mutations, and shows it garbled by `Garble`, by the fraction in the line's garble tag, from the line's ID and a step it counts up every half second, which shifts the garble.
-- Jump skips the typing, or once the line has typed out, goes on, and up and down choose a response. Whether the line has typed out comes from the label's `FinishedTyping`, not its `IsTyping`, which is false while an inline wait is awaited partway through the line.
-- It gets each line from Dialogue Manager, which answers on Godot's frames with a .NET `Task`, a frame or more after it is asked, and waits for it with `ITick.UntilCompleted`, so that the line shows in the first tick after it comes; the player's going on from a line, which comes off the tick, in `_UnhandledInput`, is waited for with `ITick.While` (`044 §1.4`, `053 §3.2`).
-- A dialogue file that doesn't exist, a garble tag that isn't valid, or an error in Dialogue Manager, fails the dialogue's task, which fails the world's tick.
-- It pauses with the game's viewport, so it gets no input while the game is paused (`050 §4.2`).
+The box shows the speaker's name, which arrives already translated, so the box doesn't translate it again. The speaker is the one that the line names, found through `GameState`. The box shows the speaker's avatar beside the line if `assets/avatars/` has a PNG named for the speaker's untranslated kind name, `KindName`. Avatars are meant to be 48 by 48 pixels. The avatar has a border. A speaker without an avatar shows no avatar area.
+
+The panel and margins of the box are placeholders. The font and size of the box's text come from the theme `assets/fonts/dialogue_theme.tres`. The font sets each line's height. The box's height also depends on its avatar area, which is at least 50 pixels tall, and on how many lines and responses show. A locale with a font of its own remaps the theme.
+
+The box shows each line in a `GarbledDialogueLabel`. Dialogue Manager answers each line request through a .NET `Task`, on Godot's frames, at least a frame after the request. The box waits for that `Task` with `ITick.While`, and then calls `ITick.UntilCompleted`, so a line appears in the first tick after it arrives. The player's request to go on arrives off the tick, in `_UnhandledInput`, and the box waits for it with `ITick.While` (`044 §1.4`, `053 §3.2`).
+
+### Typing and choosing
+
+The box learns that typing has finished from the label's `FinishedTyping`, not from its `IsTyping`. `IsTyping` is false during an inline wait partway through the line, so using it would end the line too early.
+
+While the line types, a jump skips to the end of the typing, which runs the line's remaining inline mutations. Once the line has typed out, a jump advances the dialogue. A line without responses sets the next line. A line with responses sets the chosen response's line, but only once choosing is allowed and only if that response is allowed.
+
+Responses appear after the line has typed out. Choosing is allowed 0.5 seconds after the responses appear. Up and down move the chosen response, wrapping at either end, once choosing is allowed. Until then, the chosen response has no mark, and its marker is transparent so the layout stays the same. A response that isn't allowed shows in gray.
+
+## Garbled lines
+
+`Garble` replaces letters and digits in a line's text with `Garble.Tofu`, a glyph at U+EB00 in the Unicode private use area. Only the tofu font, which is the dialogue font's fallback, may have a glyph there, so the tofu looks the same in every locale. A locale's font must have no glyph at U+EB00. A test checks that the dialogue theme's base font lacks one there, and that the fallback has one. Fusion Pixel, the dialogue theme's font, draws glyphs from U+E000 to U+E24F, below the tofu. The glyph is one UTF-16 code unit, because Dialogue Manager counts text in code units and a two-unit glyph would put pauses in the wrong place.
+
+Garbling is for the Voice's broken lines. The fraction of garbled letters comes from the line's `garble` tag, written as `garble=0.5`. A line with no garble tag has a fraction of 0. A line with more than one garble tag, or a value that isn't a number from 0 to 1, throws a `FormatException`.
+
+`Garble.Apply` chooses which letters to garble from a seed and a step. The seed is the line's static ID, or Dialogue Manager's ID when the line has none. A translation keeps the seed, though its text differs. The letters are ranked by a hash, and the first ones are garbled. So a larger fraction garbles the same letters as a smaller one, and more. A new step garbles a different set of letters. BBCode tags, spaces and punctuation are never garbled, so lines wrap and pause as written, and character positions stay the same at every step.
+
+`GarbledDialogueLabel` extends Dialogue Manager's `DialogueLabel`. The base label takes its settings from its scene, so the constructor applies them in code. It turns on BBCode and fits the height to the text, which without `FitContent` would show nothing in a container. It also wraps at words, doesn't scroll, and turns off shortcut keys. It counts visible characters after shaping, which is how inline mutations are placed. The base label types the line out, pausing at punctuation, and it runs inline tags and mutations as it reaches them.
+
+The box sets `GarbleFraction` before it sets `DialogueLine`, because the label garbles the text when the line is set. The garble step is the time since the line was set, divided by half a second. When the step changes, the label reshuffles the garbled letters. It restores the visible count afterwards, since garbling replaces letters one for one. A line with no garble is never reshuffled. A line that Dialogue Manager has freed shows no text.
