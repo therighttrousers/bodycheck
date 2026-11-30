@@ -11,46 +11,48 @@ using Godot;
 namespace BodyCheck.State;
 
 /// <summary>
-/// The game's state, which the game owns: everything the story, the dialogue and the game's rules read or change. Core
-/// sees part of it, as <see cref="IGameState"/>, which is where the rules write what they own, such as a door's last
-/// action; the game's own view of those parts lets it read them only, and change them by asking for an action.
-/// <para>
-/// It outlives worlds: a new game makes one, and every world built is given it, so that a restart, or a switch to
-/// another world and back, keeps what has happened. It is filled in lazily: before a world is built, <see cref="Fill"/>
-/// adds the states its entities lack, as its data says they start, and keeps those it has, so that one path serves a
-/// new game, a world entered for the first time, a level edited and read again, and a save loaded.
-/// </para>
-/// <para>
-/// A save holds only what the levels' data can't make again, as a <see cref="SaveData"/>. Each entity's state keeps
-/// what is saved of it in a record of its own, an <see cref="EntityData"/>, which is all it holds besides its id and its
-/// name, so that what is saved and what the game sees can't drift apart; a kind's state and its record are in one
-/// file, named for the state. Loading a save fills in nothing itself:
-/// <see cref="Fill"/> makes each state an entity lacks from the save's record for it, if there is one, and from the
-/// data if not, and the records for worlds not filled in yet are kept, and written again as they are.
-/// </para>
+/// The state of a game in progress: its entities, its story and its player. A new game creates one, and every world is
+/// built with it, so restarting a world, or leaving it and coming back, keeps what has happened. Call
+/// <see cref="Fill"/> with a world before the world is built from this state, and before its entities are read, since
+/// the world's configuration creates them. It may be called again, and entities that already exist keep their state.
+/// Core sees part of this state through <see cref="IGameState"/>. Core's rules write the pieces they own, such as a
+/// door's last action. For those pieces, the game's own view is read-only, and the game changes them only by asking for
+/// an action.
 /// </summary>
 public sealed partial class GameState : RefCounted, IGameState
 {
-    // Every entity that a world filled in has had, with a body or without, and the player, by id.
+    /// <summary>Every entity that has been created, by ID. Contains the player.</summary>
     private readonly Dictionary<string, EntityState> _entities = [];
 
-    // Every entity with a name given in its data, and the player, by that name.
+    /// <summary>
+    /// Entities by name. Contains the player under its untranslated name, and others under their given names.
+    /// </summary>
     private readonly Dictionary<string, EntityState> _entitiesByName = [];
 
-    // Each world's current respawn's id, by the world's name.
+    /// <summary>The respawn ID of each world, keyed by world name.</summary>
     private readonly Dictionary<string, string> _respawnIds = [];
 
-    // The loaded save's records of entities that no world filled in has had yet, by id.
+    /// <summary>
+    /// The saved data of entities that have not been created yet. <see cref="Fill"/> takes each entity's data from here
+    /// when it creates the entity.
+    /// </summary>
     private readonly Dictionary<string, EntityData> _saved = [];
 
-    /// <summary>A new game's state, with no world's entities in it yet.</summary>
+    /// <summary>
+    /// Creates a new game with a new story and player. Call <see cref="Fill"/> to add the world's entities.
+    /// </summary>
     public GameState() : this(DateTimeOffset.Now, story: null, player: null) { }
 
-    /// <summary>A new game's state, filled in for <paramref name="world"/>.</summary>
-    /// <exception cref="ArgumentException">One of its entities is named as the player is.</exception>
+    /// <summary>Creates a new game and fills it with the entities of <paramref name="world"/>.</summary>
+    /// <exception cref="ArgumentException">
+    /// Thrown if an entity of <paramref name="world"/> has the player's name.
+    /// </exception>
     public GameState(World world) : this() => Fill(world);
 
-    /// <summary>The state that <paramref name="save"/> holds, with no world's entities in it yet.</summary>
+    /// <summary>
+    /// Restores a game from <paramref name="save"/>. Call <see cref="Fill"/> with the world afterwards, so that the
+    /// world's entities are created from their saved data.
+    /// </summary>
     public GameState(SaveData save)
         : this(save.Started, save.Story, save.Entities.GetValueOrDefault(Constants.PlayerId) as PlayerData)
     {
@@ -59,6 +61,7 @@ public sealed partial class GameState : RefCounted, IGameState
         {
             _respawnIds[worldName] = respawnId;
         }
+        // Keep the data of the other entities until Fill creates them. The player was passed to the constructor above.
         foreach ((string id, EntityData data) in save.Entities)
         {
             if (id != Constants.PlayerId)
@@ -68,6 +71,7 @@ public sealed partial class GameState : RefCounted, IGameState
         }
     }
 
+    /// <summary>Creates the story and the player, and registers the player. Called by the other constructors.</summary>
     private GameState(DateTimeOffset started, StoryState? story, PlayerData? player)
     {
         Started = started;
@@ -77,16 +81,17 @@ public sealed partial class GameState : RefCounted, IGameState
         _entitiesByName[Player.UntranslatedName] = Player;
     }
 
-    /// <summary>When the game was started.</summary>
+    /// <summary>When this game began. It is saved with the game.</summary>
     public DateTimeOffset Started { get; }
 
     /// <summary>
-    /// What a save of the state holds, saved at <paramref name="saved"/>: what has happened in every world filled in,
-    /// and what the loaded save, if any, held for the worlds not filled in yet. It shares its records with the state,
-    /// so write it at once.
+    /// Creates a save of this game, stamped with <paramref name="saved"/> as the time it was saved. The save shares its
+    /// entity records and its story with this game, so write it before the game changes. It also includes the saved
+    /// data of entities in worlds that haven't been filled in yet.
     /// </summary>
     public SaveData ToSave(DateTimeOffset saved)
     {
+        // Start from the data of entities not yet created, so that saving doesn't lose it.
         var entities = new Dictionary<string, EntityData>(_saved);
         foreach (EntityState entity in _entities.Values)
         {
@@ -108,13 +113,13 @@ public sealed partial class GameState : RefCounted, IGameState
     }
 
     /// <summary>
-    /// Fills in the states that <paramref name="world"/>'s entities lack, as the loaded save, if any, says they are, or
-    /// else as its data says they start, and keeps those it has, before the world is built. A saved record of the wrong
-    /// kind is ignored. Each entity's name is taken from its data again, since a level may have been edited since. No
-    /// two entities in the data have the same name, so a name that another entity's state still has was that entity's
-    /// before an edit, and goes to this one.
+    /// Creates the entities of <paramref name="world"/> that this game doesn't have yet, and sets the given name of
+    /// each entity in the world. Entities that already exist keep their state, but their names are set again, since a
+    /// level may have been edited since the world was last filled in. A new entity's state comes from the saved
+    /// data for its ID if there is any, and otherwise from the world's configuration. Saved data of the wrong kind is
+    /// ignored.
     /// </summary>
-    /// <exception cref="ArgumentException">One of its entities is named as the player is.</exception>
+    /// <exception cref="ArgumentException">Thrown if an entity's given name is the player's name.</exception>
     public void Fill(World world)
     {
         foreach (EntityConfig config in world.Bodies.Concat(world.Controls))
@@ -122,6 +127,7 @@ public sealed partial class GameState : RefCounted, IGameState
             if (!_entities.TryGetValue(config.Id, out EntityState? entity))
             {
                 var kindName = KindName(config.Kind);
+                // Saved data is used only once, when the entity is created, so remove it from the pending data.
                 _saved.Remove(config.Id, out EntityData? saved);
                 entity = config switch
                 {
@@ -137,9 +143,14 @@ public sealed partial class GameState : RefCounted, IGameState
         }
     }
 
-    /// <summary>Gives <paramref name="entity"/> the name <paramref name="name"/>, or none, to be found by.</summary>
+    /// <summary>
+    /// Sets the given name of <paramref name="entity"/> to <paramref name="name"/>, or clears it if null.
+    /// </summary>
+    /// <exception cref="ArgumentException">Thrown if <paramref name="name"/> is the player's name.</exception>
     private void Rename(EntityState entity, string? name)
     {
+        // Remove the old name only if it still maps to this entity. If it maps to another, a level edit gave that
+        // entity the name, and it has already been renamed to it.
         if (entity.GivenName is string old && _entitiesByName.GetValueOrDefault(old) == entity)
         {
             _entitiesByName.Remove(old);
@@ -155,33 +166,35 @@ public sealed partial class GameState : RefCounted, IGameState
         }
     }
 
-    /// <summary>The name of the world being played, which the game sets when it builds one, or null before any.</summary>
+    /// <summary>
+    /// The name of the world that the game is in, or null if none has been set. It is saved so that a continued game
+    /// starts in that world. The game sets it when it builds a world, and <see cref="Fill"/> doesn't set it.
+    /// </summary>
     public string? WorldName { get; set; }
 
-    /// <summary>What has happened in the story, beat by beat, which the dialogue reads and sets.</summary>
+    /// <summary>
+    /// The state of the story. The dialogue reads and sets it, as in <c>Story.TheCall.InnerDoorWontCloseReason</c>. It
+    /// is saved with the game.
+    /// </summary>
     public StoryState Story { get; }
 
     /// <summary>
-    /// The id of the current respawn of the world named <paramref name="worldName"/>, or null if it has none yet, so
-    /// that the player starts at its <c>PlayerStart</c>.
+    /// Gets the respawn ID for <paramref name="worldName"/>, or null if none has been set. Null means the player starts
+    /// at the world's <c>PlayerStart</c>.
     /// </summary>
     public string? GetRespawnId(string worldName) => _respawnIds.GetValueOrDefault(worldName);
 
-    /// <summary>
-    /// Makes the respawn whose id is <paramref name="respawnId"/> the current one of the world named
-    /// <paramref name="worldName"/>.
-    /// </summary>
+    /// <summary>Sets the respawn ID for <paramref name="worldName"/>, replacing any earlier one.</summary>
     public void SetRespawnId(string worldName, string respawnId) => _respawnIds[worldName] = respawnId;
 
-    /// <summary>
-    /// The player's kind's name as a speaker, untranslated, which is its name too: <c>B-CON</c>, which in English
-    /// sounds like "beacon".
-    /// </summary>
+    // The player's kind name, which is also its name, kept untranslated here. It is marked for translation because
+    // "B-CON" sounds like "beacon" in English, so translators may need to change it.
     private static readonly string PlayerKindName = Translatable.Mark("B-CON", KindContext);
 
     /// <summary>
-    /// The name of an entity's kind as a speaker, untranslated, which its avatar is named for, and which is its name if
-    /// its data gives it none.
+    /// Gets the kind name for <paramref name="kind"/>. A speaker's avatar is named for it, and it is an entity's name
+    /// when the entity's data gives it none. Only some kinds are marked for translation; the others return their enum
+    /// name, unmarked.
     /// </summary>
     private static string KindName(EntityKind kind) => kind switch
     {
@@ -189,49 +202,59 @@ public sealed partial class GameState : RefCounted, IGameState
         _ => kind.ToString(),
     };
 
-    /// <summary>The context of a kind's name, as a speaker, in translation.</summary>
+    /// <summary>The translation context for kind names. It keeps them apart from entity names.</summary>
     internal const string KindContext = "kind";
 
-    /// <summary>The context of a name that an entity's data gives it, in translation.</summary>
+    /// <summary>The translation context for the given names of entities.</summary>
     internal const string NameContext = "entity name";
 
+    /// <summary>
+    /// Gets <paramref name="entity"/> as a <typeparamref name="T"/>, and throws if it is of another type.
+    /// </summary>
     private static T CastEntity<T>(object entity, string id) => entity switch
     {
         T value => value,
         var value => throw new InvalidOperationException($"Entity {id} is a {value.GetType().Name}, not a {typeof(T).Name}."),
     };
 
-    /// <summary>The player's state; e.g. its abilities.</summary>
+    /// <summary>The player. Its ID is <see cref="Constants.PlayerId"/>.</summary>
     public PlayerState Player { get; }
 
-    /// <summary>The Voice, which calls the player, and speaks with no body.</summary>
+    /// <summary>
+    /// The Voice, the character that calls the player. It is the only speaker that isn't an entity. Dialogue names it
+    /// as <c>{{Voice.Name}}:</c>.
+    /// </summary>
     public CharacterState Voice { get; } = new(Translatable.Mark("Voice", KindContext));
 
-    /// <summary>The entity whose id is <paramref name="id"/>.</summary>
-    /// <exception cref="KeyNotFoundException">There is none.</exception>
+    /// <summary>
+    /// Gets the entity with <paramref name="id"/>. Throws <see cref="KeyNotFoundException"/> if there is no such
+    /// entity.
+    /// </summary>
     public EntityState GetEntity(string id) => _entities[id];
 
-    /// <summary>The entity whose id is <paramref name="id"/>, as the state of its kind.</summary>
-    /// <exception cref="KeyNotFoundException">There is none.</exception>
-    /// <exception cref="InvalidOperationException">Its state isn't a <typeparamref name="T"/>.</exception>
+    /// <summary>
+    /// Gets the entity with <paramref name="id"/> as a <typeparamref name="T"/>. Throws
+    /// <see cref="KeyNotFoundException"/> if there is no such entity, and <see cref="InvalidOperationException"/> if it
+    /// isn't a <typeparamref name="T"/>.
+    /// </summary>
     public T GetEntity<T>(string id) where T : EntityState => CastEntity<T>(GetEntity(id), id);
 
     /// <summary>
-    /// The entity whose name, untranslated, as its data gives it, is <paramref name="name"/>, such as
-    /// <c>Bridge trigger</c>, in any world filled in so far; or the player, as <c>B-CON</c>. An entity whose data gives
-    /// it no name can't be found by name.
+    /// Gets the entity with the untranslated name <paramref name="name"/>: a given name from the level data, or the
+    /// player's name. An entity with no given name can't be found this way. The search covers every world filled in so
+    /// far. Throws <see cref="KeyNotFoundException"/> if no entity matches.
     /// </summary>
-    /// <exception cref="KeyNotFoundException">There is none.</exception>
     public EntityState GetEntityNamed(string name) => _entitiesByName[name];
 
     /// <summary>
-    /// The character whose name, translated, is <paramref name="name"/>, as a dialogue line gives its speaker, or null
-    /// if there is none: the Voice, or an entity in any world filled in so far. Entities that have no names of their
-    /// own share their kind's, and so their avatar, so any one of them will do.
+    /// Gets the speaker whose translated name is <paramref name="name"/>, as a dialogue line gives it: the
+    /// <see cref="Voice"/>, or else an entity from any world filled in so far. Entities with no name of their own share
+    /// their kind's name, and so its avatar, so any one of them will do. Returns null if neither matches.
     /// </summary>
     public CharacterState? GetSpeaker(string name) =>
         Voice.Name == name ? Voice : _entities.Values.FirstOrDefault(entity => entity.Name == name);
 
+    /// <summary>Gives Core access to the player through its interface.</summary>
     IGameState.IPlayerState IGameState.Player => Player;
 
     T IGameState.GetEntity<T>(string id) => CastEntity<T>(_entities[id], id);

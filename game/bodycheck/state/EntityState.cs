@@ -3,28 +3,33 @@ using Godot;
 namespace BodyCheck.State;
 
 /// <summary>
-/// What every entity has, with a body or without: its id, and its name, the one its data gives it, or else its kind's.
-/// A kind with state of its own extends it, and keeps that state in its <see cref="EntityData"/>, which it gives as
-/// <see cref="Saved"/>. Every entity is a character, so that any can be made to speak.
+/// An entity in the world, such as a door or the player, identified by <paramref name="id"/>. Every entity has one of
+/// these, including controls such as triggers and onces that have no body, so that any entity can be made to speak, and
+/// every entity's state is found by ID the same way. Its name is its given name if it has one, and its kind's name
+/// otherwise. A kind with state of its own subclasses this class, keeps that state in an <see cref="EntityData"/>, and
+/// returns that record from <see cref="Saved"/>.
 /// </summary>
 public partial class EntityState(string id, string kindName) : CharacterState(kindName)
 {
-    /// <summary>Its configuration's id, which Core finds its state by.</summary>
+    /// <summary>
+    /// The ID of this entity, by which Core finds its state. IDs are unique across every world in the game. The
+    /// player's ID is <see cref="BodyCheck.Core.Constants.PlayerId"/>.
+    /// </summary>
     public string Id => id;
 
     /// <summary>
-    /// The name its data gives it, untranslated, taken from its data again each time its world is filled in; or null,
-    /// if it has none, and is known by its kind's name.
+    /// The name that the world's configuration gives this entity, as the level data writes it (untranslated), or null
+    /// if it has none. Only <see cref="GameState"/> sets it, so that its name lookup stays correct.
     /// </summary>
     internal string? GivenName { get; set; }
 
-    /// <summary>Its name, translated, such as <c>Bridge trigger</c>, or, if its data gives it none, its kind's.</summary>
+    /// <summary>The translated given name, or the kind's name if the entity has no given name.</summary>
     public override string Name =>
         GivenName is null ? base.Name : Translatable.Translate(GivenName, GameState.NameContext);
 
     /// <inheritdoc/>
     public override string UntranslatedName => GivenName ?? base.UntranslatedName;
 
-    /// <summary>What a save holds of it, or null if it has no state of its own.</summary>
+    /// <summary>The data to save for this entity, or null if the entity has no state to save.</summary>
     internal virtual EntityData? Saved => null;
 }

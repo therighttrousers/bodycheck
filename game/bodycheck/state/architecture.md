@@ -1,4 +1,4 @@
-# `game/bodycheck/state/`
+# Game state
 
 Relevant decision records:
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
@@ -6,40 +6,70 @@ Relevant decision records:
 
 ## What it is
 
-`GameState`, the game's state, which the game owns: everything the story, the dialogue and the rules read or change. It implements Core's `IGameState`, and keeps more beside it that Core never sees, such as each entity's name (`063 §1.1`). It holds an `EntityState` for every entity, with a body or without, with its id, its kind's name and its name, or, for a kind with state of its own, a subclass, such as `DoorState`, or `SwitchState`, whether a trigger or a once is on, or `PlayerState`, all found by id in one way, by the game and by Core (`063 §1.9`, `065 §1.8`). It also holds which world is being played, each world's current respawn, and the story, a `StoryState`, with a state for each beat, such as `TheCallBeat`, whose properties the dialogue reads and sets, as `Story.TheCall.InnerDoorWontCloseReason`.
+This directory contains the game's state: all that the story, the dialogue and the rules read or change. `GameState` is that state. The game owns `GameState`, which implements Core's `IGameState`. It also contains things that Core never sees, such as the name of each entity (`063 §1.1`).
 
-It outlives worlds. A new game makes one, and every world built is given it, so that a restart, or a switch to another world and back, keeps what has happened, and a world is built from its data and the state (`065 §1.1`). It is filled in lazily: before a world is built, `Fill` adds the states its entities lack, as its data says they start, and keeps those it has, which serves a new game, a world entered for the first time, a level edited and read again, and a save loaded alike (`065 §1.2`).
+`GameState` contains an `EntityState` for each entity, whether or not the entity has a body. An `EntityState` has the entity's ID, the name of its kind, and its name. A kind that has state of its own uses a subclass of `EntityState`, such as `DoorState`, `SwitchState` (whose state is whether a trigger or a once is on), and `PlayerState`. The game and Core both find these states by ID, in the same way (`063 §1.9`, `065 §1.8`).
+
+`GameState` contains which world is being played, the current respawn of each world, and the story as a `StoryState`. The story contains a state for each beat, such as `TheCallBeat`. The dialogue reads and sets these, as in `Story.TheCall.InnerDoorWontCloseReason`.
 
 ## What it is not for
 
-State that only presents something, such as what a dialogue shows now, or state of Core's rules that the game doesn't read.
+State that only presents something doesn't belong here, such as what a dialogue is showing at the moment. State of Core's rules that the game doesn't read doesn't belong here either.
+
+## Lifetime and filling
+
+`GameState` lasts longer than any one world. A new game creates a `GameState`, and each world that is built receives it. A world is built from its data together with this state (`065 §1.1`). So what has happened survives a restart, and switching to another world and back.
+
+`GameState` is filled in lazily. Before a world is built, `Fill` adds the states that the world's entities don't have yet. A state that `Fill` adds starts from the saved data for the entity's ID, if there is data of the right kind. Otherwise it starts as the world's data says. `Fill` keeps the states that already exist. This one way of filling covers a new game, a world entered for the first time, a level that was edited and read again, and a loaded save (`065 §1.2`).
 
 ## Names
 
-Every character is a `CharacterState`, with a name: the Voice, which has no body, and every entity, an `EntityState`, so that any can be made to speak. An entity's name is the one its data gives it, such as `Bridge trigger`, which no other entity in the game has, or else its kind's name, such as `Door`; the player's is `B-CON`, its kind's, and its id is `player` in every world, so that its state is the game's, not a world's (`065 §1.3`). An entity is found by its name only if its data gives it one, or if it is the player, in any world filled in so far; names are taken from a world's data again each time it is filled in, since a level may have been edited (`065 §1.5`, `§1.8`). A dialogue's speakers are found among the Voice and every entity filled in so far. A kind's name, untranslated, is also what its avatar is named for (`063 §1.5`, `§3.4`). A name is translated when it is read, through `Translatable`, so that the game's state holds no translated text and follows the locale ([dialogue.md](../../../docs/designs/dialogue.md#translation), `063 §3.6`).
+Each character is a `CharacterState` and has a name. The Voice is a character with no body. Each entity's `EntityState` is also a character, so that any entity can be made to speak.
+
+An entity's name is the name its data gives it, such as `Bridge trigger`. No other entity in the game has the same name from data. An entity with no name from its data is named by its kind's name, such as `Door`. The player's name is `B-CON`, the name of its kind. The player's ID is `player` in all worlds, so the player's state belongs to the game and not to one world (`065 §1.3`).
+
+An entity can be found by name only if its data names it, or if it is the player. The search covers all worlds filled in so far. Each time a world is filled in, names are read from its data again, because the level may have been edited (`065 §1.5`, `§1.8`).
+
+A dialogue's speaker is looked for among the Voice and all entities filled in so far. The untranslated name of a kind is also the name used for the kind's avatar (`063 §1.5`, `§3.4`).
+
+A name is translated at the time it is read, using `Translatable` ([dialogue.md](../../../docs/designs/dialogue.md#translation), `063 §3.6`). So the game's state contains no translated text, and it follows the locale.
 
 ## Saves
 
-A save is a `SaveData`, a plain record that holds only what the levels' data can't make again: which world is being played, each world's current respawn, the story, its `StoryState` as it is, and an `EntityData` for each entity with state of its own, the player's included, by id; names come from the data. It also holds its format's version, 1, and when the game was started and last saved, which a menu of saves would show. It is JSON, by `System.Text.Json`'s source generator, with the options of every file the game reads, Core's `JsonFiles`, but skipping a property the game no longer has, so that removing one doesn't lose saves, and each entity's record says its kind, such as `"Kind": "Door"`, so that one map holds every kind (`065 §3.2`).
+A save is a `SaveData`, which is a plain record. It contains only what can't be recreated from the data of the levels. That is the world being played, the current respawn of each world, the story as the `StoryState` itself, and an `EntityData` by ID for each entity that has its own state, including the player. Names come from the data, not the save. The save also contains the version of its format, which is 1, and when the game was started and last saved, which a menu of saves would show (`065 §3.2`).
 
-- **A state is its record.** Each kind with state of its own has a state class, such as `DoorState`, and a record of what is saved of it, such as `DoorData`, in one file, named for the state. The state holds the record as all it has besides its id and its name, and its properties read and write the record's, so that what is saved and what the game and Core see can't drift apart. An entity's state is made from its configuration as well as its record, so a save can't hold the state itself.
-- **The story is saved as it is.** `StoryState` and its beats, such as `TheCallBeat`, are Godot objects, so that the dialogue can read and set them, with nothing in them but what is saved. The save is read and written through `SaveJson`, which leaves out of a Godot object every member the engine declares, such as its `NativeInstance`, and keeps the game's own.
-- **A saved type's properties are `{ get; set; }`, with how a new game starts as the initializer,** so that a save written before a property was added reads, with no new version; or `required`, if the start comes from the levels' data, as a switch's does. Never `init` without `required`: the source generator gives such a property that a file lacks its type's default, such as null, not its initializer, and the save then fails to write. `SaveTest` checks every type a save holds for this, and that it holds nothing of the engine's.
+A save is JSON. `SaveJson` supplies the JSON type info, generated by the source generator of `System.Text.Json`, and `SaveStore` reads and writes with it (`065 §3.2`). Saves use the same options as all files the game reads, which come from Core's `JsonFiles`. Unlike those options, reading a save skips a property that the game no longer has, so that removing a property doesn't lose saves.
 
-- **Loading is lazy.** A `GameState` made from a save makes no entity's state itself: `Fill` makes each from the save's value for its id, if there is one, or else from the data. A saved value no world has filled in yet is kept, and written again as it is, so a save keeps the worlds not entered this session; one whose id is in no level is never used, and stays (`065 §3.3`).
-- **`SaveStore`** reads and writes saves, a file for each slot, `{slot}.json`, in one directory, the game's being `user://saves`, with one slot, `default`, for now (`065 §3.4`, `§3.5`). It writes to a temporary file and renames it over the old one, so that a crash while writing leaves the last save whole. A file that can't be read, doesn't parse or is of another version is renamed aside, to `{slot}.bad.json`, and its loading throws, so that a new game doesn't write over it.
+The record of each entity states its kind, such as `"Kind": "Door"`, so that a single map can hold all kinds (`065 §3.2`). A kind with state of its own has a state class, such as `DoorState`, and a record of what is saved, such as `DoorData`. The two are in one file, named for the state. Apart from its ID and its name, the state contains only the record. Its properties read and write the record's properties, so what is saved can never drift apart from what the game and Core see. A save can't contain the state object itself, because the state is made from the entity's configuration as well as from its record.
 
-## Keeping track of something new
+The story is saved as it is. `StoryState` and its beats, such as `TheCallBeat`, are Godot objects, so that the dialogue can read and set them. They contain nothing except what is saved. For a Godot object, `SaveJson` omits all members that the engine declares, such as `NativeInstance`, and keeps the members that the game declares.
 
-- **A field of a kind that has state:** add it to the kind's record, such as `DoorData`, with how the kind starts as its initializer, and a property on its state that reads and writes it, such as `DoorState.LastAction`: public and settable if the game owns it, or read-only, with an explicit implementation of Core's view to set it, if Core's rules own it. Nothing else changes: saving, loading and old saves follow from the record.
-- **A flag of the story:** a property on its beat, such as `TheCallBeat.InnerDoorWontCloseReason`, `{ get; set; }`, with how a new game starts as its initializer. Nothing else changes.
-- **A beat of the story:** a file named for it, such as `TheCallBeat.cs`, holding a `RefCounted` with its flags, and a property for it on `StoryState`, `{ get; set; } = new();`.
-- **A kind with state of its own:** a file named for its state, holding the state, which extends `EntityState` and overrides `Saved` to give its record, and the record, which extends `EntityData`; a `[JsonDerivedType]` line for the record in `EntityData.cs`, with the name its save gives its kind, which must never change once saves exist; and a case in `GameState.Fill`, which makes the state from its saved record, or else from its configuration.
+A saved property is `{ get; set; }` with an initializer that says how a new game starts, so that a save written before the property existed still reads without a new version. If the type doesn't know the start, the property is `required` instead, such as a switch's, whose start comes from the data of the levels. `init` is allowed only together with `required`, as on `SaveData`'s `Version`, `Started`, `Saved`, `RespawnIds` and `Entities`. Otherwise the source generator gives a missing property the default of its type, such as null, instead of its initializer, and the save then fails to write. `SaveTest` checks that every type a save contains is free of `init` without `required`, and that none of those types contains anything that belongs to the engine.
+
+Loading is lazy. A `GameState` made from a save creates only the player's state itself, from the player's saved data if there is any. Saved data that no world has filled in yet is kept. It is written to the next save unchanged, so a save keeps the worlds that weren't entered in this session. Saved data whose ID is in no level is never used, and it remains in the save (`065 §3.3`).
+
+`SaveStore` reads and writes saves. Each slot has its own file, `{slot}.json`, in one directory that `SaveStore` receives as a parameter, so the tests can use a temporary one. The game's directory is `user://saves`, and for now it has one slot, `default` (`065 §3.4`, `§3.5`).
+
+`SaveStore` writes a temporary file and then renames it over the old file, so that a crash during writing leaves the last save intact. A file that can't be read, doesn't parse, or has a different version is renamed to `{slot}.bad.json`, so that a new game doesn't overwrite it. Loading such a file throws.
+
+## Adding to the state
+
+To add a field to a kind that has state, add it to the kind's record, such as `DoorData`. The new field's initializer says how the kind starts. The kind's state gets a property that reads and writes the field, such as `DoorState.LastAction`. If the game owns the field, that property is public and settable. If Core's rules own it, the property is read-only, and an explicit implementation of Core's view sets the field. A new field needs no other change, because saving, loading and the handling of old saves all follow from the record.
+
+To add a flag to the story, add a property to its beat, such as `TheCallBeat.InnerDoorWontCloseReason`. The flag's property is `{ get; set; }`, with an initializer that says how a new game starts. A new flag needs no other change.
+
+A new beat of the story gets its own file, named for the beat, such as `TheCallBeat.cs`. That file contains a `RefCounted` that has the beat's flags. The beat also gets a property on `StoryState`, declared `{ get; set; } = new();`.
+
+A new kind with state gets a file named for its state, which contains the state and the record. The state extends `EntityState` and overrides `Saved` to return its record. The record extends `EntityData`. The record needs a `[JsonDerivedType]` line in `EntityData.cs`, which gives the name by which a save identifies the kind. That name must never change after saves exist. The kind also needs a case in `GameState.Fill` that makes the state from the saved record, or otherwise from the configuration.
 
 ## Two views of one state
 
-Where Core's rules own a piece, such as a door's `LastAction`, Core's view sets it and the game's reads it only, through an explicit implementation of Core's interface, so that the game changes it only by asking for an action, and GDScript, which sees only public members, can't set it at all (`063 §1.6`). The player's abilities are the game's: they are public and settable, and Core's view reads them only. Visibility says who owns a piece.
+Some pieces of state are owned by Core's rules, such as a door's `LastAction`. Core's view sets such a piece, through an explicit implementation of Core's interface. The game's view can only read it. So the game changes such a piece only by asking for an action. GDScript sees only public members, so it can't set such a piece at all (`063 §1.6`).
+
+The player's abilities are owned by the game. They are public and settable. Core's view can only read them. The visibility of a member shows who owns that piece of state.
 
 ## Conventions
 
-What the game's own view holds has types that GDScript and dialogue files can use, so no enums: a door's `LastAction` is `"None"`, `"Open"` or `"Close"` there. Each class's explicit implementation of Core's view goes at the bottom of the class (`063 §1.10`). A kind's state class and its record go in one file, the record first.
+The types of what the game's view contains are usable by GDScript and dialogue files. So the view has no enums: a door's `LastAction` is `"None"`, `"Open"` or `"Close"` in it. The one exception is `GameState.Started`, a public `DateTimeOffset`. Methods are outside this rule, such as `GameState.ToSave`, which receives a `DateTimeOffset` and returns a `SaveData`. The explicit implementation of Core's view is placed at the bottom of each class (`063 §1.10`).
+
+The state class of a kind and its record share one file, and in that file the record comes first.

@@ -3,10 +3,11 @@ using Godot;
 namespace BodyCheck.State;
 
 /// <summary>
-/// What has happened in the story, which the dialogue reads and sets, as <c>Story.TheCall.InnerDoorWontCloseReason</c>,
-/// and a save holds as it is: a beat for each part of the story, each in a file of its own.
+/// The state of the story. The dialogue reads and sets it, as in <c>Story.TheCall.InnerDoorWontCloseReason</c>. It has
+/// one property per beat of the story, and each beat is in its own file. The game saves this object as it is.
 /// </summary>
 public sealed partial class StoryState : RefCounted
 {
+    /// <summary>The state of the story's call, which the game saves.</summary>
     public TheCallBeat TheCall { get; set; } = new();
 }
