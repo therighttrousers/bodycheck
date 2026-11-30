@@ -5,35 +5,49 @@ using Godot;
 namespace BodyCheck.Modes;
 
 /// <summary>
-/// Muffles every sound while the game slows down for a phase and while it is paused, with the first low-pass filter on
-/// the master bus. Each frame, it sets the filter's cutoff from the <see cref="GameMode"/> and the
-/// <see cref="GameModeManager.SlowdownFactor"/>: open while playing and in a cutscene; falling in octaves with the slowdown factor while
-/// slowing for a phase, most of the way early on; closed in every mode
-/// that pauses. It keeps no state of its own, so it can't drift from the slowdown.
-/// <para>
-/// The filter is tuned in the bus layout: its cutoff there is the closed one, and its slope how sharply it cuts above
-/// that. It is off there, so that sounds aren't
-/// muffled in the editor, and this turns it on only while muffling. With no such filter, this does nothing.
-/// </para>
+/// Muffles the game's sound by mode: fully in <see cref="GameMode.Menu"/>, <see cref="GameMode.Map"/>,
+/// <see cref="GameMode.EndingMap"/> and <see cref="GameMode.Phasing"/>, gradually in
+/// <see cref="GameMode.SlowingForPhase"/>, and not at all in <see cref="GameMode.Playing"/> or
+/// <see cref="GameMode.Cutscene"/>.
 /// </summary>
+/// <remarks>
+/// It muffles with the first low-pass filter on the master bus. The filter's cutoff in the audio bus layout is the
+/// cutoff when fully muffled, and its slope sets how sharply it cuts above that cutoff. Without such a filter, the
+/// muffler does nothing, and it warns when it starts.
+/// The layout disables the filter so that the editor doesn't muffle sound, and the muffler enables it only while
+/// muffling.
+/// The muffler keeps no muffling state of its own. It sets the cutoff each frame from the game mode and
+/// <see cref="GameModeManager.SlowdownFactor"/>, so it can't drift from the slowdown.
+/// </remarks>
 public partial class Muffler : Node
 {
-    /// <summary>The cutoff, in hertz, with the filter open: the highest the engine allows.</summary>
+    // The cutoff, in hertz, at which the filter muffles nothing: just above human hearing, and the highest the
+    // engine allows.
     private const float OpenCutoff = 20500;
 
     /// <summary>
-    /// The power that shapes the fall while slowing for a phase. Below 1, most of it comes early: at 0.5, it is half
-    /// muffled, in octaves, a quarter of the way through the slowdown.
+    /// The exponent that shapes muffling during a slowdown. Muffling is measured in octaves of cutoff, so at 0.5 the
+    /// sound is half muffled a quarter of the way through the slowdown. Below 1, it muffles quickly at first and more
+    /// slowly toward the end.
     /// </summary>
     private const float SlowdownCurve = 0.5f;
 
+    /// <summary>The index of the master audio bus.</summary>
     private const int MasterBus = 0;
 
+    /// <summary>The manager whose mode and slowdown decide how muffled the sound is.</summary>
     private readonly GameModeManager _gameModeManager;
+
+    /// <summary>The master bus's first low-pass filter, or null if the layout has none.</summary>
     private AudioEffectLowPassFilter? _filter;
+
+    /// <summary>The filter's index on the master bus, for enabling and disabling it.</summary>
     private int _filterIndex;
+
+    /// <summary>The cutoff that the layout sets, which is the cutoff when fully muffled.</summary>
     private float _closedCutoff;
 
+    /// <summary>Receives the manager to read the game mode and slowdown from.</summary>
     public Muffler(GameModeManager gameModeManager)
     {
         _gameModeManager = gameModeManager;
@@ -41,7 +55,9 @@ public partial class Muffler : Node
 
     public override void _Ready()
     {
+        // Runs while the tree is paused, so that the sound stays muffled during menus and maps.
         ProcessMode = ProcessModeEnum.Always;
+        // Reads the cutoff before _Process changes it, because the layout's cutoff is the fully muffled value.
         for (int i = 0; i < AudioServer.GetBusEffectCount(MasterBus); i++)
         {
             if (AudioServer.GetBusEffect(MasterBus, i) is AudioEffectLowPassFilter filter)
@@ -62,7 +78,7 @@ public partial class Muffler : Node
             return;
         }
 
-        // How far muffled, from 0, open, to 1, closed.
+        // Muffling is 0 while playing or in a cutscene, rises with the slowdown, and is 1 in the other modes.
         float muffling = _gameModeManager.GameMode switch
         {
             GameMode.Playing or GameMode.Cutscene => 0,
@@ -70,7 +86,9 @@ public partial class Muffler : Node
                 (1 - _gameModeManager.SlowdownFactor) / (1 - GameModeState.SlowestSlowdownFactor), 0, 1), SlowdownCurve),
             _ => 1,
         };
+        // Enabled only while muffling, since the layout disables the filter so that the editor doesn't muffle sound.
         AudioServer.SetBusEffectEnabled(MasterBus, _filterIndex, muffling > 0);
+        // The cutoff is interpolated by ratio, since pitch is logarithmic.
         _filter.CutoffHz = OpenCutoff * Mathf.Pow(_closedCutoff / OpenCutoff, muffling);
     }
 }
