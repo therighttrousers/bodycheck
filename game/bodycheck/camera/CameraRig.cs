@@ -14,82 +14,129 @@ using PhantomCamera;
 namespace BodyCheck.Camera;
 
 /// <summary>
-/// The camera, which Phantom Camera moves: its host on the <see cref="Camera3D"/> puts the camera where the phantom
-/// camera of highest priority is, and tweens it from one to the other when that changes. There are two. The player's
-/// follows a target that this node moves each frame, with no damping of its own: <see cref="CameraFraming"/> moves the
-/// target, toward a point above where the player last stood and ahead of the way they last pressed, where its map lets
-/// the view's centre be, and smooths it. The map's is far back, where it shows the whole world, and takes over in
-/// <see cref="GameMode.Map"/>.
-/// <para>
-/// The rig processes while the tree is paused, so that the camera can move to the map and back. The player looks up
-/// or down only while playing, not while paused or in a cutscene, and not when the user is giving any other movement
-/// input.
-/// </para>
+/// The game's camera, which follows the player in play and shows the whole world in <see cref="GameMode.Map"/>. Phantom
+/// Camera's host moves the camera to the phantom camera of highest priority, which is <see cref="CameraPriority"/> in
+/// play and <see cref="MapCameraPriority"/> in the map, and tweens it when that changes. <see cref="_phantomCamera"/>
+/// follows <see cref="_target"/> with no damping of its own, since <see cref="CameraFraming"/> smooths the target,
+/// which the rig moves each frame. <see cref="_mapPhantomCamera"/> is far back, where it shows the whole world.
+/// <see cref="OnGameModeChanged"/> switches between the two. The rig processes while the tree is paused, as it is in
+/// the map, a menu and a phase. That lets the camera move to the map and back, and keeps the framing's spring running
+/// in <see cref="GameMode.Phasing"/>, where game time still runs, slowly. The player looks up or down only while
+/// playing, not while paused or in a cutscene, and only while <see cref="PlayerInput.CanLook"/> holds.
 /// </summary>
 public partial class CameraRig : Node3D
 {
+    /// <summary>The vertical field of view, in degrees, of the play camera and the map camera.</summary>
     private const float Fov = 50;
 
     /// <summary>
-    /// Half the view's height, in tiles, at the plane of the tiles' front faces. The view is as many tiles high as a
-    /// 320x240 screen, at every size of the viewport, so a tile's face is TilePixels high at 320x240 and the other
-    /// sizes show the same framing.
+    /// Half the height, in tiles, of the view at the plane of the tiles' front faces. The view is this many tiles high
+    /// at every viewport size. It is the resolution's height in pixels, divided by <see cref="Constants.TilePixels"/>
+    /// and halved, so a tile's face is <see cref="Constants.TilePixels"/> pixels high at
+    /// <see cref="Constants.Resolution"/>. Other sizes show the same framing.
     /// </summary>
     private static readonly float HalfHeight = (float)Constants.Resolution.Y / Constants.TilePixels / 2;
 
-    /// <summary>How far from the player's centre the view's centre is, in tiles, when the player looks up or down and the world allows it.</summary>
+    /// <summary>
+    /// How far, in tiles, the camera looks ahead vertically from the player's centre when the player looks. It is three
+    /// quarters of <see cref="HalfHeight"/>. The framing may clamp it.
+    /// </summary>
     private static readonly float LookOffset = 0.75f * HalfHeight;
-    /// <summary>How long the user must hold up or down before panning starts, in real seconds.</summary>
+
+    /// <summary>How long, in real seconds, the look input must be held before the camera starts to look.</summary>
     private const float LookDelay = 0.5f;
-    /// <summary>How long it takes to pan fully up or down after panning starts, in real seconds.</summary>
+
+    /// <summary>How long, in real seconds, the camera takes to finish looking once it has started.</summary>
     private const float LookTime = 1;
-    /// <summary>How long the camera takes to move to the map and back, in real seconds.</summary>
+
+    /// <summary>
+    /// How long, in real seconds, the camera takes to tween between the play and map views, whatever the gameplay
+    /// speed.
+    /// </summary>
     private const float MapMoveTime = 0.25f;
 
+    /// <summary>The game mode manager that the rig listens to for mode changes.</summary>
     private GameModeManager _gameModeManager = null!;
 
-    /// <summary>The priority of the player's camera, which is above the map camera's when the map is closed.</summary>
+    /// <summary>
+    /// The priority of the play camera. It is above the map camera's priority outside <see cref="GameMode.Map"/>.
+    /// </summary>
     private const int CameraPriority = 50;
-    /// <summary>The priority of the map camera, when it's enabled. Should be greater than all other priorities.</summary>
+
+    /// <summary>
+    /// The priority of the map camera in <see cref="GameMode.Map"/>. It must be higher than the priority of every other
+    /// phantom camera, not only <see cref="CameraPriority"/>, so that the map wins.
+    /// </summary>
     private const int MapCameraPriority = 1000;
 
+    /// <summary>
+    /// The node that the play camera follows. The camera's centre is set here each frame. Physics interpolation is off,
+    /// so the target moves exactly where it is set.
+    /// </summary>
     private readonly Node3D _target = new() { PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off };
+
+    /// <summary>The phantom camera that follows <see cref="_target"/> in play.</summary>
     private PhantomCamera3D _phantomCamera = null!;
+
+    /// <summary>The phantom camera that frames the whole world in <see cref="GameMode.Map"/>.</summary>
     private PhantomCamera3D _mapPhantomCamera = null!;
+
+    /// <summary>
+    /// The cameras in the current tween, from the one tweened away from to the most recent. It is reset to one camera
+    /// when a tween completes.
+    /// </summary>
     private List<PhantomCamera3D> _currentCameras = [];
+
+    /// <summary>The world that the rig follows, or null before <see cref="Follow"/> is called.</summary>
     private WorldNode? _world;
+
+    /// <summary>
+    /// Frames the camera's centre for <see cref="_world"/>, or null before <see cref="Follow"/> is called.
+    /// </summary>
     private CameraFraming? _framing;
 
-    /// <summary>The framing of the world the rig follows; null until it follows one.</summary>
+    /// <summary>The framing that places the camera's centre, or null before <see cref="Follow"/> is called.</summary>
     public CameraFraming? Framing => _framing;
 
-    /// <summary>How long the player has been looking, in real seconds; 0 while the player isn't.</summary>
+    /// <summary>How long, in real seconds, the look input has been held during play.</summary>
     private float _lookHeldTime;
 
     /// <summary>
-    /// The height the view is lifted from, in tiles: never above the player's centre, nor more than twice the lift
-    /// below it; null until the rig follows a world's player.
+    /// The height that the view is lifted from, or null before the camera is placed for a world. It is not the camera's
+    /// height: the wanted height when not looking is this plus <see cref="Features.CameraLift"/>. The anchor does not
+    /// hold during a fall below it, since it follows the player down at once.
     /// </summary>
     private float? _anchor;
 
-    /// <summary>How far ahead of the player the view wants to be, in tiles, to the right if positive.</summary>
+    /// <summary>
+    /// The horizontal offset, in tiles, that the camera leads the player by. Positive means ahead to the right.
+    /// </summary>
     private float _lead;
-    /// <summary>How fast <see cref="_lead"/> changes, in tiles per game second, as its spring moves it.</summary>
+
+    /// <summary>The velocity of <see cref="_lead"/>, in tiles per game second.</summary>
     private float _leadVelocity;
-    /// <summary>How long, in game seconds, the lead holds before it starts back to 0, now that the player has let go.</summary>
+
+    /// <summary>
+    /// The game seconds left before the lead starts to return to zero after the player stops steering. It counts down
+    /// by the frame's game-time <c>delta</c>.
+    /// </summary>
     private float _leadReturnTimeLeft;
 
+    /// <summary>The camera that renders the view. The phantom cameras move it.</summary>
     public Camera3D Camera { get; } = new() { Fov = Fov, Current = true };
 
+    /// <summary>Creates the rig, and listens to <paramref name="gameModeManager"/> for mode changes.</summary>
     public CameraRig(GameModeManager gameModeManager)
     {
         _gameModeManager = gameModeManager;
         _gameModeManager.GameModeChanged += OnGameModeChanged;
     }
 
+    /// <summary>Creates the cameras and adds them to the scene.</summary>
     public override void _Ready()
     {
-        // Allow the rig to move when the game is paused so the camera can show the entire world as the map.
+        // Every mode but Playing, SlowingForPhase and Cutscene pauses the tree. Process while paused so the camera can
+        // move to the map and back, and so the camera keeps damping in Phasing, where game time still runs slowly.
         ProcessMode = ProcessModeEnum.Always;
 
         AddChild(_target);
@@ -100,7 +147,8 @@ public partial class CameraRig : Node3D
         phantom.Set("follow_mode", (int)FollowMode3D.Simple);
         AddChild(phantom);
         _phantomCamera = phantom.AsPhantomCamera3D();
-        // From the plane of play back to where a tile's front face, half a tile in front of it, is the right size.
+        // The view spans HalfHeight at the tiles' front faces from distance d, found from the field of view. The front
+        // faces are half a tile in front of the plane of play, so the camera stands d + 0.5 from the plane of play.
         float distance = HalfHeight / Mathf.Tan(Mathf.DegToRad(Fov / 2));
         _phantomCamera.FollowOffset = new Vector3(0, 0, distance + 0.5f);
         _phantomCamera.FollowTarget = _target;
@@ -119,7 +167,14 @@ public partial class CameraRig : Node3D
         _mapPhantomCamera.TweenCompleted += () => OnTweenCompleted(_mapPhantomCamera);
     }
 
-    /// <summary>Follows the player of <paramref name="world"/>, from where the camera should be at once, undamped.</summary>
+    /// <summary>
+    /// Starts following <paramref name="world"/>, and places the target with no motion on the framing's first goal: the
+    /// valid point nearest the player's position lifted by <see cref="Features.CameraLift"/>. Call this when a world is
+    /// loaded.
+    /// </summary>
+    /// <remarks>
+    /// It resets the look, the lead and the hold, so none of them carry over from the previous world.
+    /// </remarks>
     public void Follow(WorldNode world)
     {
         _world = world;
@@ -134,24 +189,33 @@ public partial class CameraRig : Node3D
         _phantomCamera.Node3D.Call("teleport_position");
     }
 
-    /// <summary>Switches to the map camera in <see cref="GameMode.Map"/>, and back to the player's otherwise.</summary>
+    /// <summary>Sets the tween durations and the map camera's priority from <paramref name="modeState"/>.</summary>
+    /// <remarks>
+    /// The tween durations are scaled by <see cref="Features.GameplaySpeed"/>. The host tweens over a duration in game
+    /// time. In the map, and on the way back from it, game time runs at the gameplay speed, whatever mode the map was
+    /// opened from. Scaling keeps the move at <see cref="MapMoveTime"/> real seconds however slow the game is. The map
+    /// camera has priority only in <see cref="GameMode.Map"/>.
+    /// </remarks>
     private void OnGameModeChanged(GameModeState modeState)
     {
-        // The host tweens to a camera over that camera's duration, in game time. In the map, and on the way back from
-        // it, game time runs at the gameplay speed, whatever mode the map was opened from, so this keeps the move quick
-        // however slow the game is.
         float duration = MapMoveTime * Features.Current.GameplaySpeed;
         _phantomCamera.TweenDuration = duration;
         _mapPhantomCamera.TweenDuration = duration;
         _mapPhantomCamera.Priority = modeState.Mode == GameMode.Map ? MapCameraPriority : 0;
     }
 
+    /// <summary>Adds <paramref name="camera"/> to the current tween, and reports the change.</summary>
     private void OnTweenStarted(PhantomCamera3D camera)
     {
         _currentCameras.Add(camera);
         ReportCurrentCameras();
     }
 
+    /// <summary>
+    /// Makes <paramref name="camera"/> the only current camera, and reports the change. When a camera other than the
+    /// map camera finishes its tween, this calls <see cref="GameModeManager.NotLookingAtMap"/>, which ends
+    /// <see cref="GameMode.EndingMap"/>.
+    /// </summary>
     private void OnTweenCompleted(PhantomCamera3D camera)
     {
         _currentCameras = [camera];
@@ -162,24 +226,37 @@ public partial class CameraRig : Node3D
         }
     }
 
+    /// <summary>Reports the current cameras to telemetry, as their names joined by arrows.</summary>
     private void ReportCurrentCameras()
     {
         var names = _currentCameras.Select(camera => camera.Node3D.Name.ToString()).ToArray();
         Telemetry.Report(Metric.CurrentCamera, string.Join(" -> ", names));
     }
 
-    // A parent is processed before its children, so the phantom camera reads where the target is this frame.
+    /// <summary>
+    /// Places the map camera, then moves the target by <paramref name="delta"/> game seconds. The map camera does not
+    /// use <paramref name="delta"/>, since it is placed from the world's size and the viewport.
+    /// </summary>
+    /// <remarks>
+    /// The rig is processed before its children, so the phantom camera reads the target's position from this frame.
+    /// </remarks>
     public override void _Process(double delta)
     {
         MoveMapCamera();
-        // On game time, as the camera's damping is.
         MoveTarget((float)delta);
     }
 
     /// <summary>
-    /// Puts the map camera over the middle of the world, back to where the whole world fits in the view at the tiles'
-    /// front faces, in both directions. The viewport is read each frame, as for the player's camera.
+    /// Positions the map camera over the middle of the world in x and y, and back along z from the world's plane, so
+    /// that the whole world fits in the view. The world is fitted at the plane of the tiles' front faces, which is why
+    /// 0.5 is added. The viewport is read every frame, as for the play camera, so a resize is followed.
     /// </summary>
+    /// <remarks>
+    /// The world's half-height must fit within the view, which needs a visible half-height of <c>h</c>. Its half-width
+    /// must also fit, which needs a visible half-height of <c>w = half-width × viewport height ÷ viewport width</c>.
+    /// The camera stands at the larger of <c>h</c> and <c>w</c>, divided by <c>tan(Fov / 2)</c>, so that the view spans
+    /// that half-height at its distance.
+    /// </remarks>
     private void MoveMapCamera()
     {
         if (_world is null)
@@ -197,6 +274,11 @@ public partial class CameraRig : Node3D
             mapDistance + 0.5f);
     }
 
+    /// <summary>
+    /// Moves the target to the centre that the framing wants this frame, from the player's position, the lead and the
+    /// look.
+    /// </summary>
+    /// <param name="delta">The frame's length, in game seconds.</param>
     private void MoveTarget(float delta)
     {
         if (_world is null || _framing is null)
@@ -204,18 +286,20 @@ public partial class CameraRig : Node3D
             return;
         }
 
-        // The player's interpolated position, since the target moves every frame and the player every physics tick.
+        // The target moves every frame and the player every physics tick, so use the player's interpolated position.
         Vector3 player = _world.Player.GetGlobalTransformInterpolated().Origin;
 
         StepLook(_world, delta);
         StepLead(_world, delta);
+        // The height the camera wants when it is not looking, which is CameraLift above the held anchor.
         float lifted = StepHold(_world, player.Y, delta) + Features.Current.CameraLift;
-        // A look measures from the player, and eases from the lifted height. Not looking, the look amount is 0, and
-        // the framing's spring eases the view back.
+        // The height the camera wants when it is looking, which is ahead of the player in the look direction.
         float looked = player.Y + LookOffset * _world.PlayerController.Input.YAxis;
 
         Vector2 viewport = GetViewport().GetVisibleRect().Size;
+        // Half the view's size in tiles, with the width from the aspect ratio.
         var halfSize = new Vector2(HalfHeight * viewport.X / viewport.Y, HalfHeight);
+        // LookAmount blends the wanted height from the lifted height (0) to the looked height (1).
         var wanted = new Vector2(player.X + _lead, Mathf.Lerp(lifted, looked, LookAmount));
         CameraFraming.Result framed = _framing.Frame(new Vector2(player.X, player.Y), wanted, halfSize, delta);
         Telemetry.Report(Metric.CameraWanted, wanted);
@@ -225,15 +309,19 @@ public partial class CameraRig : Node3D
     }
 
     /// <summary>
-    /// Times the look for <paramref name="delta"/> game seconds: while the game is playing and
-    /// <see cref="PlayerInput.CanLook"/>, the player is looking, and otherwise not, so a look starts again from the
-    /// beginning. The look is the player's hands, not the world, so it's timed in real seconds.
+    /// Adds to the look timer while <see cref="PlayerInput.CanLook"/> holds in <see cref="GameMode.Playing"/>, and
+    /// resets it otherwise.
     /// </summary>
+    /// <remarks>
+    /// <paramref name="delta"/> is already scaled by <see cref="Engine.TimeScale"/>, so dividing by it gives real
+    /// seconds. Slow motion therefore does not change how long the player must hold the look input. The division is
+    /// safe because the time
+    /// scale while playing is the gameplay speed, which is never 0.
+    /// </remarks>
     private void StepLook(WorldNode world, float delta)
     {
         if (world.GameMode == GameMode.Playing && world.PlayerController.Input.CanLook)
         {
-            // While playing, the time scale is the gameplay speed, which is never 0.
             _lookHeldTime += delta / (float)Engine.TimeScale;
         }
         else
@@ -243,9 +331,12 @@ public partial class CameraRig : Node3D
     }
 
     /// <summary>
-    /// How far the player has looked, from 0 (not at all) to 1 (fully): nothing for <see cref="LookDelay"/>, then
-    /// eased in, quadratically, over <see cref="LookTime"/>.
+    /// How far the wanted height has blended from the lifted height (0) to the looked height (1). It is 0 until
+    /// <see cref="LookDelay"/> has passed, then rises over <see cref="LookTime"/>.
     /// </summary>
+    /// <remarks>
+    /// The square of the progress makes the start of the look gentle, with the change speeding up over time.
+    /// </remarks>
     private float LookAmount
     {
         get
@@ -256,18 +347,18 @@ public partial class CameraRig : Node3D
     }
 
     /// <summary>
-    /// Moves the lead for <paramref name="delta"/> game seconds, by the horizontal input the player's controller acts
-    /// on: the user's while playing, and a script's in a cutscene. In every other mode, it stays as it is, since the
-    /// input then either doesn't move the player or aims a phase.
-    /// <para>
-    /// The lead follows a critically damped spring. While there is input, its goal is <see cref="Features.CameraLead"/>
-    /// the way it presses, however far, so that pressing against a wall leads too; its smoothing time is
-    /// <see cref="Features.CameraLeadTime"/>, so that a tap moves it only a little. When the input stops, its goal is
-    /// wherever it is, so that it settles and holds, for <see cref="Features.CameraLeadReturnDelay"/>, and then 0, with
-    /// the smoothing time <see cref="Features.CameraLeadReturnTime"/>. Because the goal is set by input and not by the
-    /// player's velocity, stopping doesn't pull the view back.
-    /// </para>
+    /// Moves the lead toward its goal, from the horizontal input that the player's controller acts on. While the input
+    /// is held, the goal is <see cref="Features.CameraLead"/> in the pressed direction, however far the stick is
+    /// pushed, so pressing against a wall still leads. After the input stops, the lead holds for
+    /// <see cref="Features.CameraLeadReturnDelay"/> and then returns to zero.
     /// </summary>
+    /// <remarks>
+    /// The input is the player's while playing, and a script's in a cutscene. The goal follows the input, not the
+    /// player's velocity, so stopping doesn't pull the view back. The smoothing time is
+    /// <see cref="Features.CameraLeadTime"/>, so a tap moves the lead only a little. The return to zero uses
+    /// <see cref="Features.CameraLeadReturnTime"/>. In other modes the lead stays where it is, because the input then
+    /// either doesn't move the player or aims a phase.
+    /// </remarks>
     private void StepLead(WorldNode world, float delta)
     {
         if (world.GameMode is not (GameMode.Playing or GameMode.Cutscene))
@@ -287,6 +378,7 @@ public partial class CameraRig : Node3D
         }
         else if (_leadReturnTimeLeft > 0)
         {
+            // While the lead holds, its goal is its current value, so it stays where it is.
             goal = _lead;
             time = features.CameraLeadTime;
             _leadReturnTimeLeft = Math.Max(0, _leadReturnTimeLeft - delta);
@@ -300,23 +392,23 @@ public partial class CameraRig : Node3D
     }
 
     /// <summary>
-    /// Moves the anchor for <paramref name="delta"/> game seconds, for a player whose centre is at
-    /// <paramref name="player"/>, and gives it: the height the view is lifted from. See
-    /// <c>docs/designs/rendering.md</c>, on the camera.
-    /// <para>
-    /// The anchor holds while the player is within twice the lift above it, and is pushed along when they leave that
-    /// range, either way. So a jump doesn't move the view; a fall below the anchor follows the player at once, to show
-    /// where they'll land; and a higher rise, such as from a platform moving up, follows them, with the player as far
-    /// above the view's centre as the lift puts them below it at rest. Being pushed, rather than following the player
-    /// out of range and back, the anchor stays where a high jump took it until the player falls back to it, so the
-    /// view moves up as the player rises and down only at the end of the fall.
-    /// </para>
-    /// <para>
-    /// On the ground, the anchor also moves up to where the player stands, smoothed exponentially with time constant
-    /// <see cref="Features.CameraLandTime"/>, so that landing higher pans the view rather than jumping it. Stepping
-    /// down needs no smoothing: the range alone puts the anchor where the player stands.
-    /// </para>
+    /// Moves the anchor, which is the height that the view is lifted from, and returns it.
     /// </summary>
+    /// <param name="player">The player's height, in tiles.</param>
+    /// <param name="delta">The frame's length, in game seconds.</param>
+    /// <remarks>
+    /// The wanted height when not looking is the anchor plus <see cref="Features.CameraLift"/>. The anchor stays
+    /// between <c>player - 2 × CameraLift</c> and <c>player</c>, and holds while the player stays in that range, so a
+    /// jump less than <c>2 × CameraLift</c> high doesn't move the view. A fall below the anchor makes the anchor follow
+    /// the player at once, to show where they'll land. A higher rise, such as on a platform moving up, pushes the
+    /// anchor up, keeping it <c>2 × CameraLift</c> below the player. The wanted height is then <c>CameraLift</c> below
+    /// the player, so the player is as far above the view's centre as the lift puts them below it at rest. The view
+    /// stays up until the player falls back to the anchor. On the ground, the anchor rises to the player with
+    /// exponential smoothing whose time constant is <see cref="Features.CameraLandTime"/>, so landing higher pans the
+    /// view rather than jumping it. Stepping down needs no smoothing, because the clamp alone puts the anchor where the
+    /// player stands. The look blends the wanted height away, and the framing then moves and clamps the centre. See
+    /// <c>docs/designs/rendering.md</c>.
+    /// </remarks>
     private float StepHold(WorldNode world, float player, float delta)
     {
         float anchor = Math.Clamp(_anchor ?? player, player - 2 * Features.Current.CameraLift, player);
@@ -328,7 +420,11 @@ public partial class CameraRig : Node3D
         return anchor;
     }
 
-    /// <summary>Phantom Camera's nodes are GDScript classes, which the C# wrappers wrap but can't create.</summary>
+    /// <summary>
+    /// Creates a node from the phantom camera addon script at <paramref name="script"/>, within the addon's scripts
+    /// folder. Phantom Camera's nodes are GDScript classes. The C# wrappers wrap them but can't create them, so the rig
+    /// creates each node from its script.
+    /// </summary>
     private static T NewPhantomCameraNode<T>(string script) where T : Node =>
         (T)GD.Load<GDScript>($"res://addons/phantom_camera/scripts/{script}").New();
 }
