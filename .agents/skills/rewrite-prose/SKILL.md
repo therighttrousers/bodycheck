@@ -17,6 +17,8 @@ So a writer works in an isolated workspace, and a reviewer checks its work in th
 - **Opus** reviews comments, where the errors are subtle, such as in timing, failure and cancellation.
 - **Sonnet** extracts a doc's facts and reviews docs, which is more mechanical.
 
+In every writer's and fixer's prompt, say that the subagent must never call any session or hand-off tool, such as one that starts or proposes a session. Writers on a cheap model have tried to, even when told not to "start or hand off to another session". If your harness offers an agent type without those tools, use it for writers and fixers.
+
 ## Saving tokens
 
 A rewrite of five subsystems used most of a five-hour limit, mostly in the coordinating session and the Opus reviews. So:
@@ -36,7 +38,7 @@ A rewrite of five subsystems used most of a five-hour limit, mostly in the coord
 ## Comments
 
 1. Prepare the workspace: `.\.agents\skills\rewrite-prose\New-Rewrite.ps1 -Path <directory> -OutDir <scratch directory>`. It contains the C# code of Core and the game, with every whole-line comment removed, and an `AGENTS.md` that contains only [the guideline](guideline.md).
-2. **Write.** Give a Haiku subagent the prompt in `prompt.txt`, and tell it the workspace is its project root: it must not read or change anything outside it, nor start or hand off to another session. Tell it to prefer "receives" to "takes" for arguments, and "contains" to "holds" for containment, as Neil does.
+2. **Write.** Give a Haiku subagent the prompt in `prompt.txt`, and tell it the workspace is its project root: it must not read or change anything outside it. Tell it to prefer "receives" to "takes" for arguments, and "contains" to "holds" for containment, as Neil does.
 3. Apply the draft: `New-Rewrite.ps1 -OutDir <scratch directory> -Apply`. It warns if anything other than comments changed.
 4. **Review.** Give an Opus subagent the review prompt below. It writes `review.md` beside the workspace.
 5. Read `review.md`, then copy it into the workspace.
