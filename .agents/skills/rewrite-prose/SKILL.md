@@ -17,6 +17,8 @@ So a writer works in an isolated workspace, and a reviewer checks its work in th
 - **Opus** reviews comments, where the errors are subtle, such as in timing, failure and cancellation.
 - **Sonnet** extracts a doc's facts and reviews docs, which is more mechanical.
 
+In every writer's and fixer's prompt, say that the subagent must never call any session or hand-off tool, such as one that starts or proposes a session. Writers on a cheap model have tried to, even when told not to "start or hand off to another session". If your harness offers an agent type without those tools, use it for writers and fixers.
+
 ## Saving tokens
 
 A rewrite of five subsystems used most of a five-hour limit, mostly in the coordinating session and the Opus reviews. So:
@@ -31,12 +33,13 @@ A rewrite of five subsystems used most of a five-hour limit, mostly in the coord
 
 - Rewrite a directory's comments before its `architecture.md`, so that the doc's writer can read clean comments.
 - Rewrite the docs bottom-up: a directory's `architecture.md` after those of its subdirectories, since it summarizes them.
-- One commit per subsystem or part, its comments and its `architecture.md` together. One PR may cover several.
+- Don't commit anything until the user has reviewed all the changes, so that `git diff` shows the whole rewrite. The scripts read the working tree, so a later step sees an earlier one's uncommitted rewrite.
+- After the review, make one commit per subsystem or part, its comments and its `architecture.md` together. One PR may cover several.
 
 ## Comments
 
 1. Prepare the workspace: `.\.agents\skills\rewrite-prose\New-Rewrite.ps1 -Path <directory> -OutDir <scratch directory>`. It contains the C# code of Core and the game, with every whole-line comment removed, and an `AGENTS.md` that contains only [the guideline](guideline.md).
-2. **Write.** Give a Haiku subagent the prompt in `prompt.txt`, and tell it the workspace is its project root: it must not read or change anything outside it, nor start or hand off to another session. Tell it to prefer "receives" to "takes" for arguments, and "contains" to "holds" for containment, as Neil does.
+2. **Write.** Give a Haiku subagent the prompt in `prompt.txt`, and tell it the workspace is its project root: it must not read or change anything outside it. Tell it to prefer "receives" to "takes" for arguments, and "contains" to "holds" for containment, as Neil does.
 3. Apply the draft: `New-Rewrite.ps1 -OutDir <scratch directory> -Apply`. It warns if anything other than comments changed.
 4. **Review.** Give an Opus subagent the review prompt below. It writes `review.md` beside the workspace.
 5. Read `review.md`, then copy it into the workspace.
@@ -99,6 +102,6 @@ The doc review prompt:
 - Build as CI does: `dotnet build -p:CI=true`.
 - Check doc references: `dotnet build src\BodyCheck.Core -p:CI=true -p:GenerateDocumentationFile=true -p:NoWarn=CS1591`. Fix any error in the rewritten files, other than a missing `<param>` tag.
 - Run `dotnet format --verify-no-changes`.
-- Read the result yourself before asking the user to review it.
+- Read the result yourself before asking the user to review it. Leave it uncommitted until they have.
 
 Don't change code, error messages included, even where a comment's new wording suggests it. Leave that to the user.

@@ -3,10 +3,10 @@
 Rewraps C# comments that are longer than 120 characters, or that split an inline doc tag across lines.
 
 .DESCRIPTION
-Each run of comment lines with the same prefix, such as "    /// ", is a paragraph, except that a line with only a
-doc tag, such as "<summary>", stands alone, and a line that starts with a block tag, such as "<param", starts a new
-paragraph. A paragraph that fits and splits no tag is left as it is. Inline tags, such as <see cref="X"/>, are never
-split.
+Each run of comment lines with the same prefix, such as "    /// ", is a paragraph, except that a line with only doc
+tags, such as "<summary>" or "</description></item>", stands alone, and a line that starts with a block tag, such as
+"<param" or "<item>", starts a new paragraph. A paragraph that fits and splits no tag is left as it is. Inline tags,
+such as <see cref="X"/>, are never split.
 
 .EXAMPLE
 .\.agents\skills\rewrite-prose\Format-CommentWidth.ps1 (git ls-files 'src/BodyCheck.Core/Scripts/*.cs')
@@ -18,8 +18,8 @@ param(
 $ErrorActionPreference = "Stop"
 $width = 120
 $prefixPattern = '^(\s*///? )(.*)$'
-$tagOnly = '^</?\w+[^>]*>$'
-$startsParagraph = '^<(param|typeparam|returns|exception|remarks|summary|para|value)\b'
+$tagOnly = '^(</?\w+[^>]*>)+$'
+$startsParagraph = '^<(param|typeparam|returns|exception|remarks|summary|para|value|item|/?list)\b'
 $enclosed = '^(<(\w+)[^>]*>)(.*)(</\2>)$'
 
 function Format-Wrapped([string] $prefix, [string] $text) {
