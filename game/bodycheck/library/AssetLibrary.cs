@@ -13,11 +13,17 @@ using Godot;
 namespace BodyCheck.Library;
 
 /// <summary>
-/// What the game draws for each kind of entity, a model or a box the size of its body, and for tiles. It loads the
-/// tile's mesh once, and each darkened copy of it once. It decorates each room with its environment's decorators.
+/// Supplies the visuals for the simulation. Most visuals are scenes under <c>res://assets/</c>, so moving an asset file
+/// means changing its path here. Doors and debug boxes are built in code, and room decorators are read from each
+/// environment's scene. Tile meshes and decorators are cached, so each is made once.
 /// </summary>
 public class AssetLibrary : IAssetLibrary
 {
+    /// <summary>
+    /// The scene for each room environment. Each scene needs a <c>WorldEnvironment</c> child and a <c>Lighting</c>
+    /// node, which contains the scene's lights for the environment mixer. A <c>Decorations</c> child is optional, but
+    /// when present it must be a <see cref="RoomDecorations"/> with no empty decorator.
+    /// </summary>
     private static readonly Dictionary<RoomEnvironment, string> EnvironmentPaths = new()
     {
         [RoomEnvironment.Default] = "res://assets/environments/default.tscn",
@@ -26,20 +32,35 @@ public class AssetLibrary : IAssetLibrary
         [RoomEnvironment.OutsideToDarkCave] = "res://assets/environments/outside_to_dark_cave.tscn",
         [RoomEnvironment.DarkCave] = "res://assets/environments/dark_cave.tscn",
     };
+
+    /// <summary>The scene for each tile. Each scene contains the mesh that <see cref="GetTileMesh"/> finds.</summary>
     private static readonly Dictionary<TileIndex, string> TilePaths = new()
     {
         [TileIndex.Ground] = "res://assets/tiles/ground.tscn",
         [TileIndex.Grass] = "res://assets/tiles/grass.tscn",
     };
+
+    /// <summary>
+    /// The scene for a block. Entities of <see cref="EntityKind.Block"/> use it, and so does the player's block.
+    /// </summary>
     private const string BlockPath = "res://assets/entities/block/block.tscn";
+
+    /// <summary>The scene for a platform. Its width is set in code, by <see cref="InstantiatePlatform"/>.</summary>
     private const string PlatformPath = "res://assets/entities/platform/platform.tscn";
 
-    // How opaque the player's block is: a ghost of a block.
+    /// <summary>The opacity of the player's block, which makes it look ghostly.</summary>
     private const float PlayerBlockAlpha = 0.4f;
 
+    /// <summary>The tile meshes already built, keyed by tile and darkening. Each is built once.</summary>
     private readonly Dictionary<(TileIndex index, float darkening), (Mesh Mesh, Transform3D Transform)> _tiles = [];
+
+    /// <summary>The decorators for each environment, loaded once per environment and reused for every room.</summary>
     private readonly Dictionary<RoomEnvironment, RoomDecorator[]> _decorators = [];
 
+    /// <summary>
+    /// Creates the visual for an entity from its config. Returns null for an entity kind with no visual. The caller
+    /// owns the returned node.
+    /// </summary>
     public Node3D? GetEntityVisual(EntityConfig config) => config.Kind switch
     {
         EntityKind.Robot => InstantiateScene("res://assets/entities/robot/robot.tscn"),
@@ -50,8 +71,13 @@ public class AssetLibrary : IAssetLibrary
             or EntityKind.Dialogue or EntityKind.Script => null,
     };
 
+    /// <summary>Creates the player's visual. The caller owns the returned node.</summary>
     public Node3D? GetPlayerVisual() => InstantiateScene("res://assets/entities/player/player.tscn");
 
+    /// <summary>
+    /// Creates the visual for the player's block: a block model, drawn ghostly. The model keeps its own size, so
+    /// <paramref name="halfSize"/> doesn't change it. The caller owns the returned node.
+    /// </summary>
     public Node3D GetPlayerBlockVisual(Vector2 halfSize)
     {
         Node3D model = InstantiateScene(BlockPath);
@@ -60,8 +86,8 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Makes an environment's scene, with a <c>WorldEnvironment</c> and a <c>Lighting</c> node, as
-    /// the environment mixer wants it, and with the post effects that every environment has switched on.
+    /// Creates the room environment of the given kind, with screen-space indirect lighting, ambient occlusion,
+    /// reflections and glow switched on. The caller owns the returned node.
     /// </summary>
     public static Node3D GetEnvironment(RoomEnvironment kind)
     {
@@ -74,6 +100,11 @@ public class AssetLibrary : IAssetLibrary
         return node;
     }
 
+    /// <summary>
+    /// Gets the mesh and transform for a tile, darkened by <paramref name="darkening"/> (0 for none). The transform
+    /// places the mesh as its scene does, relative to the scene's root. Callers must not change the mesh, since every
+    /// caller with the same tile and darkening gets the same one.
+    /// </summary>
     public (Mesh Mesh, Transform3D Transform) GetTileMesh(TileIndex index, float darkening = 0)
     {
         if (!_tiles.TryGetValue((index, darkening), out var tile))
@@ -84,6 +115,10 @@ public class AssetLibrary : IAssetLibrary
         return tile;
     }
 
+    /// <summary>
+    /// Creates the decoration for a room, or returns null when no decorator decorates it. The caller owns the returned
+    /// node.
+    /// </summary>
     public Node3D? GetRoomDecoration(Room room)
     {
         if (!_decorators.TryGetValue(room.Environment, out var decorators))
@@ -103,8 +138,8 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// The decorators in the <see cref="RoomDecorations"/> named <c>Decorations</c> in an environment's scene, or none if
-    /// it has no <c>Decorations</c>.
+    /// Loads the decorators of an environment from its <c>Decorations</c> child. Returns an empty array when there is
+    /// no such child. Throws when the child is not a <see cref="RoomDecorations"/>, or has an empty decorator.
     /// </summary>
     private static RoomDecorator[] LoadDecorators(RoomEnvironment kind)
     {
@@ -122,10 +157,17 @@ public class AssetLibrary : IAssetLibrary
         }
         finally
         {
+            // Each decorator is a Resource, which is reference counted and not owned by the scene's nodes, so it stays
+            // valid after the scene is freed.
             scene.Free();
         }
     }
 
+    /// <summary>
+    /// Creates a box for debug drawing, or as a placeholder visual such as a door's. The box is
+    /// <paramref name="size"/>, in tiles, in the plane, and 1 tile deep. An alpha below 1 makes it transparent. The
+    /// caller owns the returned node.
+    /// </summary>
     public MeshInstance3D GetDebugBoxVisual(Vector2 size, Color color, float alpha = 0.5f)
     {
         return new MeshInstance3D
@@ -142,11 +184,15 @@ public class AssetLibrary : IAssetLibrary
         };
     }
 
-    /// <summary>A door: a box the size of its body, and its sounds, which are placeholders.</summary>
+    /// <summary>
+    /// Creates the visual for a vertical door: a <see cref="GetDebugBoxVisual"/> the size of the door's body, its
+    /// <c>MapSize</c>, drawn opaque. The sounds for its open and close cues are placeholders.
+    /// </summary>
     private Node3D InstantiateDoor(EntityConfig config)
     {
         var door = new Node3D();
         door.AddChild(GetDebugBoxVisual(config.MapSize, config.MapColor, alpha: 1));
+        // CueSounds finds each sound by its name, so the sounds are named by their cues.
         var sounds = new CueSounds();
         sounds.AddChild(CueSound(EntityCue.DoorOpened, "res://assets/entities/door/sounds/door_open.wav"));
         sounds.AddChild(CueSound(EntityCue.DoorClosed, "res://assets/entities/door/sounds/door_close.wav"));
@@ -154,7 +200,10 @@ public class AssetLibrary : IAssetLibrary
         return door;
     }
 
-    /// <summary>What plays a sound for a cue, under a <see cref="CueSounds"/>.</summary>
+    /// <summary>
+    /// Creates a positional sound player for a cue. Its name is the cue's name, since <see cref="CueSounds"/> finds it
+    /// by that name. The <c>Sfx</c> bus must exist in the audio bus layout.
+    /// </summary>
     private static AudioStreamPlayer3D CueSound(EntityCue cue, string path) => new()
     {
         Name = cue.ToString(),
@@ -162,6 +211,7 @@ public class AssetLibrary : IAssetLibrary
         Bus = "Sfx",
     };
 
+    /// <summary>Instantiates the scene at <paramref name="path"/>, whose root must be a <see cref="Node3D"/>.</summary>
     private static Node3D InstantiateScene(string path)
     {
         var scene = GD.Load<PackedScene>(path);
@@ -169,8 +219,9 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// The platform's model, <paramref name="width"/> tiles wide: its end caps, whose origins are at their outer ends, go
-    /// to the ends, and its center, one tile wide, stretches between them.
+    /// Creates a platform visual of the given width, in tiles. The scene's <c>Model/CapLeft</c> and
+    /// <c>Model/CapRight</c> meshes have their origins at their outer ends, and <c>Model/Center</c> is one tile wide.
+    /// The caps are moved to the two ends, and the centre is scaled to the width left between them.
     /// </summary>
     private static Node3D InstantiatePlatform(float width)
     {
@@ -180,14 +231,15 @@ public class AssetLibrary : IAssetLibrary
         var center = model.GetNode<MeshInstance3D>("Model/Center");
         capLeft.Position = capLeft.Position with { X = -width / 2 };
         capRight.Position = capRight.Position with { X = width / 2 };
+        // The centre is scaled to the width left after the caps, so the caps keep their own size.
         float capsWidth = capLeft.GetAabb().Size.X + capRight.GetAabb().Size.X;
         center.Scale = center.Scale with { X = width - capsWidth };
         return model;
     }
 
     /// <summary>
-    /// The first mesh in the scene at <paramref name="path"/>, with the transform from the scene's root to it. The
-    /// scene's nodes are freed; the mesh outlives them.
+    /// Loads the first mesh in a scene, with its transform relative to the scene's root, then frees the scene. The
+    /// root's own transform isn't included. Throws when the scene has no <see cref="MeshInstance3D"/>.
     /// </summary>
     private static (Mesh Mesh, Transform3D Transform) LoadMesh(string path)
     {
@@ -199,10 +251,17 @@ public class AssetLibrary : IAssetLibrary
         }
         finally
         {
+            // The mesh is a resource, so it stays valid after the scene that contains it is freed.
             root.Free();
         }
     }
 
+    /// <summary>
+    /// Finds the first mesh under <paramref name="node"/>, depth first, and returns it with <paramref name="accum"/>
+    /// followed by the transform from <paramref name="node"/> to that mesh. The transform of <paramref name="node"/>
+    /// itself isn't applied, so pass the identity transform for the root. Returns null when there is no mesh. If
+    /// <paramref name="node"/> is itself a <see cref="MeshInstance3D"/>, returns <paramref name="accum"/> unchanged.
+    /// </summary>
     private static (Mesh Mesh, Transform3D Transform)? FindMesh(Node3D node, Transform3D accum)
     {
         if (node is MeshInstance3D meshInstance)
@@ -223,11 +282,17 @@ public class AssetLibrary : IAssetLibrary
         return null;
     }
 
-    /// <summary>A copy of <paramref name="mesh"/> with each surface's albedo darkened by <paramref name="factor"/>.</summary>
+    /// <summary>
+    /// Returns a copy of <paramref name="mesh"/> with the albedo colour of each <see cref="BaseMaterial3D"/> surface
+    /// darkened by <paramref name="factor"/>.
+    /// </summary>
     private static Mesh DarkenedMesh(Mesh mesh, float factor) =>
         WithMaterials(mesh, material => material.AlbedoColor = material.AlbedoColor.Darkened(factor));
 
-    // Makes every mesh under the node see-through, with copies of their meshes, so that the scene's own are unchanged.
+    /// <summary>
+    /// Makes the meshes under <paramref name="node"/> see-through, replacing each with a copy. Meshes that other
+    /// instances of the same scene share, such as those of block entities, are left unchanged.
+    /// </summary>
     private static void MakeGhostly(Node node)
     {
         if (node is MeshInstance3D meshInstance)
@@ -244,7 +309,11 @@ public class AssetLibrary : IAssetLibrary
         }
     }
 
-    /// <summary>A copy of <paramref name="mesh"/> with a copy of each surface's material, changed by <paramref name="change"/>.</summary>
+    /// <summary>
+    /// Returns a copy of <paramref name="mesh"/> whose <see cref="BaseMaterial3D"/> surfaces are changed by
+    /// <paramref name="change"/>. The copy and its materials are new, so the original isn't changed. Other surfaces are
+    /// copied as they are.
+    /// </summary>
     private static Mesh WithMaterials(Mesh mesh, Action<BaseMaterial3D> change)
     {
         var copy = (Mesh)mesh.Duplicate();

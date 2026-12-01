@@ -14,32 +14,83 @@ Relevant decision records:
 
 ## What it is
 
-The scripts of the game's top-level scenes, the ones Godot switches between, each of which puts the game's other parts together. Their scenes are in `game/scenes/`, named for their scripts in snake case. For now there is one, `Play`, on `play.tscn`, the main scene. A main menu, or a cutscene played on its own rather than in a world, would go here.
+This directory contains the scripts of the game's top-level scenes. A top-level scene is one that Godot switches between. Each top-level scene puts the game's other parts together.
+
+The scenes themselves are in `game/scenes/`. Each scene is named for its script, in snake case. For now there is one script, `Play`, on the scene `play.tscn`, and `play.tscn` is the main scene. A main menu would belong in this directory, and so would a cutscene played on its own, outside a world.
 
 ## What it is not for
 
-Anything a top-level scene uses that could be built and tested without it, such as a mode, the camera or an overlay: those are parts of their own, which these scenes put together. Nor for cutscenes in the world, which are scripts and dialogues.
+Something a top-level scene uses, which could be built and tested without that scene, does not belong here. Such things are parts of their own, and the top-level scenes put them together. Examples are a mode, the camera and an overlay. Cutscenes in the world, which are scripts and dialogues, do not belong here.
 
 ## `Play`
 
-`Play` adds the camera, the environments and the game's mode to a `WorldNode`, gives its player's controller the user's input, and switches worlds. Its worlds are the worlds of `levels/main.ldtk` (`065 §1.7`); if the project has an error, the error is shown and the worlds read before are kept, or, at the start, the only world is an empty room. The first plays unless the command line names another, and comma and period switch between them (`009 §4.3`, `011 §3.2`, `013 §4.6`). The game is drawn in a `WorldViewportContainer`, a viewport of its own at low resolution, and `Play`'s other children are drawn at the window's resolution.
+`Play` is the script of the main scene. It reads the levels and configurations, loads and switches between worlds, handles the world, configuration, reload, new game, respawn, F1, F2 and debug dialogue keys, and saves the game. Other keys have their own parts. `GameModeManager` handles the menu and map keys. `DebugOverlay` and `CollisionDebug` handle F3 and F4. `LookSwitches` handles the look keys.
 
-- **What it gives each world.** It gives each world it builds the game's asset library, the game's `ScriptLibrary`, the dialogue box as its dialogue presenter, and an environment mixer. It fills in a `GameState` from each world's data before it builds the world, and the world reads it from then on (`063 §1.4`). It gives the dialogue box the world and its `GameState`.
-- **What it shows by mode.** It shows the pause menu in the menu mode only, the dialogue box in the cutscene mode only, the interact prompt while playing only, and sets the letterbox's `Shown` while the cutscene's request asks for black bars.
-- **Replacing a world.** `Play` drops a world it replaces, such as on F5, once the new one is in place, which stops the old one's tick, so that its scripts and dialogues unwind: the dialogue box drops a dialogue whose method unwinds, and the new world's dialogues don't wait for it (`053 §2.3`, `§3.1`).
-- **Music.** The music, which has no place in the world, is an `AudioStreamPlayer` in `play.tscn`, which processes always, so that it plays on while the game is paused, looping by its import settings (`021 §5.1`).
-- **Saving.** `Play` holds the slot the game is saved in, and loads its save at the start, in the save's world unless the command line names one; if there is none, or it can't be read, which is shown as an error, a new game starts. It saves at save points only: when the current respawn changes, once no cutscene is held, so that a save never catches a beat halfway. Quitting writes nothing, since the file holds the last save point already. Ctrl+F5's new game is saved at once; the respawn keys, ';' and "'", save nothing (`065 §2.1`, `§3.1`).
-- **Probes.** With `--probe=` and a name, `Play` runs that probe instead of playing, with a new game's state, which it neither loads nor saves; its code for that is under `#if TOOLS`, since probes are only in the editor's build (`031 §2.3`).
+### Composition
+
+`Play` combines a `WorldNode` with the camera, the environments and the game's mode. It adds an `EnvironmentMixer` as a child of the `WorldNode`. The camera rig is not a child of the `WorldNode`: it is in the world view and follows the `WorldNode`. The mode manager is a child of `Play` and is given the `WorldNode`. `Play` gives the user's input to the controller of the world's player.
+
+The game is drawn in a `WorldViewportContainer`, which is a separate viewport at low resolution. `Play`'s other children are drawn at the window's resolution.
+
+### Worlds
+
+The worlds it uses are those of `levels/main.ldtk` (`065 §1.7`). At the start, the world named on the command line plays, whether or not there is a save. If none is named, the save's world plays. The first world is the fallback: it plays when there is no save to name a world, or when the name used matches no world. The comma and period keys switch between worlds (`009 §4.3`, `011 §3.2`, `013 §4.6`).
+
+`Play` gives each world it builds:
+
+- the game's asset library;
+- the game's `ScriptLibrary`;
+- the dialogue box, as the world's dialogue presenter.
+
+Before it builds a world, `Play` fills in a `GameState` from that world's data. The world then reads the `GameState`, which can differ from that data, because filling keeps state that is already there (`063 §1.4`). `Play` also gives the dialogue box the world and the world's `GameState`.
+
+If the LDtk project (`levels/main.ldtk`) has an error, the error is shown. After such an error, the worlds read before are kept. If the error happens at the start, the only world is an empty room.
+
+### Modes and overlays
+
+`Play` shows and hides these overlays according to the game's mode:
+
+- The pause menu shows only in the menu mode.
+- The dialogue box shows only in the cutscene mode.
+- The interact prompt shows only while playing.
+- `Play` sets the letterbox's `Shown` while the cutscene's request asks for black bars.
+
+### Replacing a world
+
+A world can be replaced, for example on F5. `Play` drops the replaced world only after the new world is in place. Dropping the old world stops its tick, so that its scripts and dialogues unwind. The dialogue box drops a dialogue whose method unwinds, and the new world's dialogues don't wait for the dropped dialogue (`053 §2.3`, `§3.1`).
+
+### Music
+
+The music has no place in the world. It is an `AudioStreamPlayer` in `play.tscn`, which processes always, so the music keeps playing while the game is paused, and it loops by its import settings (`021 §5.1`).
+
+### Saving
+
+`Play` names the save slot that the game is saved in. At the start, `Play` loads the slot's save. If there is no save, a new game starts. If the save can't be read, that is shown as an error, and a new game starts.
+
+The game saves only at save points, apart from the new game of Ctrl+F5. A save point is a change of the current respawn. The save happens once no cutscene is held, so that it never catches a cutscene beat halfway. Quitting writes nothing, because the file already holds the last save point. The new game started by Ctrl+F5 is saved at once. The respawn keys, ';' and "'", save nothing (`065 §2.1`, `§3.1`).
+
+### Probes
+
+With `--probe=` followed by a name, `Play` runs that probe instead of playing. A probe runs with a new game's state, and for a probe the state is neither loaded nor saved. `Play`'s probe code is under `#if TOOLS`, because probes exist only in the editor's build (`031 §2.3`).
 
 ## Playtesting
 
-A playtester plays from a clone of the repository, started by `play.cmd`, which builds the game and runs it, or by `godot-editor.cmd`, which builds it and opens the Godot editor, whose Game tab has a toolbar that changes the game's speed, and edits maps in LDtk and configurations in a text editor (`017`).
+A playtester plays from a clone of the repository. The playtester starts the game with `play.cmd`, which builds the game and runs it, or with `godot-editor.cmd`, which builds the game and opens the Godot editor. The playtester edits maps in LDtk and configurations in a text editor. The Godot editor's Game tab has a toolbar that changes the game's speed (`017`).
 
-- A *configuration* is a set of features: the defaults, or a JSONC file (JSON with comments and trailing commas) in `game/configurations/`, named after the file, that names only the features it changes. `Play` plays one, the defaults unless the command line names another with `--configuration=`; '[' and ']' switch between them without restarting the world, reading each file as it is switched to. The window's title names the world and the configuration.
-- F5 reads the LDtk project and the list of configurations again, puts the current configuration in effect again, and restarts the current world, keeping both by name, with the player at the world's current respawn: the last one the player came within 2 tiles of, box to box, the feature `PlayerRespawnReach`. ';' and "'" restart the world at its previous and next respawn, in its levels' order. The game's state remembers each world's current respawn by its LDtk `iid`, which survives edits to the map; if it is gone, the player starts at the world's `PlayerStart` (`024 §5.1`). Each of these keeps the game's state, and so does switching worlds, so a restart is as a respawn will be; Ctrl+F5 does what F5 does with a new game's state, as a browser's hard refresh: with no world in it yet, it starts in the first, `Main`, and is saved (`065 §4.1`).
-- An error in a file doesn't stop play: the error overlay shows it, and the game goes on without the project's worlds, or with the features it had.
-- `Play` also has the debug keys, which [`debugging/`](../debugging/architecture.md) describes.
+A *configuration* is a set of features. A configuration is either the defaults or a JSONC file in `game/configurations/`. JSONC is JSON with comments and trailing commas. A configuration from a file is named after the file, and the file names only the features that it changes. `Play` plays with one configuration: the defaults, unless the command line names another with `--configuration=`. The '[' and ']' keys switch between configurations without restarting the world. Each configuration file is read at the time it is switched to. The window's title names the world and the configuration.
+
+F5 reads the LDtk project and the list of configurations again, puts the current configuration into effect again, and restarts the current world. It keeps the current world and configuration by name. After F5, the player is at the world's current respawn. The current respawn is the last one the player came within 2 tiles of, measured box to box. That distance is the feature `PlayerRespawnReach`. The ';' and "'" keys restart the world at its previous and next respawn, in the order of the world's levels.
+
+The game's state remembers each world's current respawn by its LDtk `iid`. The `iid` survives edits to the map. If the remembered respawn is gone, the player starts at the world's `PlayerStart` (`024 §5.1`).
+
+F5 and the respawn keys each keep the game's state, and so does switching worlds. As a result, a restart is like what a respawn will be.
+
+Ctrl+F5 does what F5 does, but with a new game's state. This is like a browser's hard refresh. A new game's state has no world in it yet, so Ctrl+F5 starts in the first world, `Main`, and its new game is saved (`065 §4.1`).
+
+An error in a file doesn't stop play, and the error overlay shows the error. After an error in the LDtk project, the game goes on with the worlds read before, or with an empty room if none have been read. After an error in a configuration file, the game goes on with the features it had.
+
+`Play` also has the debug keys, which are described by [`debugging/`](../debugging/architecture.md).
 
 ## Open questions
 
-- The game can hit the same race at exit as [the tests](../tests/architecture.md). A crash then comes after the last frame, so it loses nothing that was supposed to persist, as long as nothing that must happen is left to a finalizer: .NET doesn't promise to run them when a process exits. When the menu gets a way to quit, quitting and closing the window should share one path that flushes files explicitly, then runs the garbage collector and waits for its finalizers, then quits.
+- The game can hit the same race at exit as [the tests](../tests/architecture.md) can. A crash from this race comes after the last frame, so it loses nothing that must persist, provided nothing that must happen is left to a finalizer. That condition is needed because .NET doesn't promise to run finalizers when a process exits. This question also covers the planned quit path. When the menu gets a way to quit, quitting and closing the window should share one path. That path should flush files explicitly, run the garbage collector and wait for its finalizers, and then quit.

@@ -5,46 +5,54 @@ using Godot;
 namespace BodyCheck.Environments;
 
 /// <summary>
-/// A layer of an environment's backdrop, under the scene's <c>Backdrop</c> node: a quad at some depth behind the tiles,
-/// facing the camera, showing one copy of a picture, which may repeat across, or up and down, without end.
-/// <list type="bullet">
-/// <item>
-/// It is authored as an ordinary quad, with its mesh's own UVs: where it is, and its size, scaled, are where one copy of
-/// the picture is. The script doesn't run in the editor, so there it stays so.
-/// </item>
-/// <item>
-/// In the game, along each axis on which the picture repeats, the quad is stretched to cover the view at its depth and
-/// moves with the camera, while its UVs are set so that the picture stays where it was authored, repeated. Along an axis
-/// on which it doesn't, the quad keeps its authored place and size. The picture stays fixed in the world either way, so
-/// the camera's perspective gives the parallax: the deeper the layer, the slower it moves.
-/// </item>
-/// </list>
-/// Its mesh must be a <see cref="QuadMesh"/> and its material a <see cref="StandardMaterial3D"/>, and it may be scaled
-/// but not turned. It takes copies of both, so that layers that share them don't change each other.
-/// See <c>docs/designs/rendering.md</c>.
+/// A layer of a backdrop, drawn as a quad. Along each axis whose <c>RepeatX</c> or <c>RepeatY</c> is set, the quad
+/// covers the camera's view and moves with the camera. Along any other axis, it keeps its authored place and size.
+/// The texture stays fixed in the world either way.
 /// </summary>
+/// <remarks>
+/// A layer is authored as an ordinary quad under an environment scene's <c>Backdrop</c> node. Its position and scaled
+/// size give where one copy of the picture is in the world. The script doesn't run in the editor, so the editor shows
+/// the quad as authored. The camera's perspective gives the parallax, so the deeper the layer, the slower it seems to
+/// move. The design is in <c>docs/designs/rendering.md</c>. Scale the node rather than rotating it, and give it a
+/// <see cref="QuadMesh"/> with a <see cref="StandardMaterial3D"/>. Layers can share the scene's mesh and material, but
+/// each one changes its own every frame, so it draws with copies.
+/// </remarks>
 public partial class BackdropLayer : MeshInstance3D
 {
-    // How much more than the view a repeating quad covers on each side, as a fraction of the view, so that its edges
-    // never show while the camera moves on before the quad catches up.
+    // The fraction of the view's half size that a repeating axis's quad extends past each side. The quad is placed from
+    // the camera each frame, so without this margin its edges show when the camera moves on before the quad catches up.
     private const float Margin = 0.1f;
 
+    // The quad that this layer draws, a copy of the scene's mesh. Its size is set every frame.
     private QuadMesh _quad = null!;
+    // The layer's own copy of the scene's material. Its UV offset and scale are set every frame.
     private StandardMaterial3D _material = null!;
-    // Where the authored quad's centre is, and its size, in the world: where one copy of the picture is.
+    // The layer's authored position. The texture is fixed at this point, though the layer moves every frame.
     private Vector3 _centre;
+    // The layer's authored size in world units, with its scale applied.
     private Vector2 _size;
-    // The picture's size in texels, or zero if it has no texture.
+    // The albedo texture's size in pixels, or zero if there is no texture.
     private Vector2 _texels;
 
-    /// <summary>Whether the picture repeats across.</summary>
+    /// <summary>
+    /// Whether the texture repeats across the layer's width. If not, it is drawn once at the layer's authored place and
+    /// size along the width.
+    /// </summary>
     [Export] public bool RepeatX { get; set; } = true;
 
-    /// <summary>Whether the picture repeats up and down. Turn it off for a horizon, such as mountains.</summary>
+    /// <summary>
+    /// Whether the texture repeats across the layer's height. If not, it is drawn once at the layer's authored place
+    /// and size along the height. Turn it off for a horizon, such as mountains.
+    /// </summary>
     [Export] public bool RepeatY { get; set; } = true;
 
+    /// <summary>
+    /// Checks that the layer can be drawn, then copies its mesh and material. Throws if the node is rotated, or if its
+    /// mesh or material has the wrong type.
+    /// </summary>
     public override void _Ready()
     {
+        // The layer's axes must match the world's, so the layer can only be scaled. Its scale is folded into _size.
         Basis basis = GlobalBasis;
         Vector3 scale = basis.Scale;
         if (!basis.IsEqualApprox(Basis.FromScale(scale)))
@@ -61,21 +69,30 @@ public partial class BackdropLayer : MeshInstance3D
                 $"The backdrop layer {GetPath()}'s material isn't a {nameof(StandardMaterial3D)}.");
         }
 
+        // Keep the authored placement, since the layer moves itself every frame.
         _centre = GlobalPosition;
         _size = new Vector2(quad.Size.X * scale.X, quad.Size.Y * scale.Y);
         _texels = material.AlbedoTexture?.GetSize() ?? Vector2.Zero;
 
-        // From here on, the quad is sized in the world's units.
+        // Remove the scale, which is now in _size.
         GlobalBasis = Basis.Identity;
+        // Copy the mesh and material, because the layer changes them every frame and the scene's resources may be
+        // shared.
         _quad = (QuadMesh)quad.Duplicate();
         Mesh = _quad;
         _material = (StandardMaterial3D)material.Duplicate();
+        // The texture is mapped by UV across the quad, not by world position, and it must repeat for Axis to offset it.
         _material.Uv1Triplanar = false;
         _material.Uv1WorldTriplanar = false;
         _material.TextureRepeat = true;
+        // Draw the copy, not the material on the mesh.
         MaterialOverride = _material;
     }
 
+    /// <summary>
+    /// Fits the quad to the camera's view along each repeating axis, and sets its UVs so that the texture stays fixed
+    /// in the world. Does nothing without a camera, so the layer keeps its last placement.
+    /// </summary>
     public override void _Process(double delta)
     {
         Camera3D? camera = GetViewport().GetCamera3D();
@@ -84,49 +101,64 @@ public partial class BackdropLayer : MeshInstance3D
             return;
         }
 
-        // The view's half size at the layer's depth. The camera keeps its height, so its field of view is vertical.
         Vector3 eye = camera.GlobalPosition;
+        // The distance from the camera to the layer's plane, along the view axis. The camera looks along negative z,
+        // so this is positive when the layer lies ahead of the camera.
         float depth = eye.Z - _centre.Z;
         Vector2 viewport = GetViewport().GetVisibleRect().Size;
+        // The half-height of the view at the layer's depth. Godot's cameras take their field of view as vertical by
+        // default. The margin extends the quad past the view's edges.
         float halfHeight = depth * Mathf.Tan(Mathf.DegToRad(camera.Fov / 2)) * (1 + Margin);
+        // Scale the half-height by the viewport's aspect ratio to get the half-width.
         float halfWidth = halfHeight * viewport.X / viewport.Y;
 
+        // Fit the quad to the view on each axis. The UV offset and scale keep the texture fixed in the world.
         (float x, float width, float u, float uScale) =
             Axis(RepeatX, eye.X, halfWidth, _centre.X, _size.X, _texels.X, sign: 1);
         (float y, float height, float v, float vScale) =
             Axis(RepeatY, eye.Y, halfHeight, _centre.Y, _size.Y, _texels.Y, sign: -1);
+        // Move the layer within its own plane, keeping its authored depth.
         GlobalPosition = new Vector3(x, y, _centre.Z);
         _quad.Size = new Vector2(width, height);
         _material.Uv1Scale = new Vector3(uScale, vScale, 1);
         _material.Uv1Offset = new Vector3(u, v, 0);
 
-        // With a perspective camera, Godot sorts transparent things by their straight-line distance from it, so a near
-        // layer far above or below the view could sort behind a deeper one. Offsetting the distance down to the depth
-        // along the view, which is along -Z since the camera never turns, sorts the layers by depth.
+        // Godot sorts transparent objects by their straight-line distance from the camera, minus SortingOffset. Setting
+        // the offset to that distance minus the depth along the view makes the sort key the depth, so a layer far above
+        // or below the view doesn't sort behind a deeper one. This relies on the camera never turning, so that its view
+        // is along -Z.
         Vector3 centre = GlobalTransform * GetAabb().GetCenter();
         SortingOffset = eye.DistanceTo(centre) - (eye.Z - centre.Z);
     }
 
     /// <summary>
-    /// The quad's centre and size along one axis, and the scale and offset of its UVs along it. A picture that repeats
-    /// covers the view, centred on the camera, with UVs that put a copy where the authored quad was. One that doesn't is
-    /// where it was authored, with UVs from half a texel in from one edge of the picture to half a texel in from the
-    /// other: the texture repeats, so a pixel on the quad's edge whose UV lands a hair outside 0 to 1 would otherwise
-    /// show the picture's opposite edge, such as a line along the top of mountains whose bottom row is opaque.
+    /// Places the quad and maps the texture along one axis. If <paramref name="repeat"/> is true, the quad spans the
+    /// view and the texture stays fixed in the world. Otherwise, the quad keeps the layer's authored centre and size.
     /// </summary>
-    /// <param name="texels">The picture's size along the axis in texels, or 0 if it has no texture.</param>
-    /// <param name="sign">1 if the UV grows with the axis, as U does with x; -1 if it shrinks, as V does with y.</param>
+    /// <param name="repeat">Whether the texture repeats along this axis.</param>
+    /// <param name="eye">The camera's position along this axis.</param>
+    /// <param name="halfView">Half the view's extent along this axis, at the layer's depth.</param>
+    /// <param name="centre">The layer's authored centre along this axis.</param>
+    /// <param name="size">The layer's authored size along this axis, in world units. Should be positive.</param>
+    /// <param name="texels">The texture's size along this axis in pixels, or zero if there is no texture.</param>
+    /// <param name="sign">1 for the x-axis, or -1 for the y-axis, whose texture rows run downward.</param>
+    /// <returns>The quad's centre and size along this axis, and the UV offset and scale.</returns>
     private static (float Centre, float Size, float Offset, float Scale) Axis(
         bool repeat, float eye, float halfView, float centre, float size, float texels, float sign)
     {
+        // Drawn once: the quad keeps the layer's authored placement. The UVs stop half a texel inside each edge,
+        // because the texture repeats, and filtering at an edge would otherwise blend in the texture's opposite edge.
         if (!repeat)
         {
             float inset = texels > 0 ? 0.5f / texels : 0;
             return (centre, size, inset, 1 - 2 * inset);
         }
-        // The UV at the quad's starting edge, the left or the top, measured in copies of the picture from the starting
-        // edge of the authored one. Only its fraction matters, since the texture repeats, and it keeps precision.
+        // Repeating: the quad is centred on the eye, so it spans the view. Each repeat is size world units wide, so the
+        // quad contains 2 * halfView / size repeats.
         float start = eye - sign * halfView;
+        // Where the quad starts, in repeats from the layer's authored start edge, which is repeat 0. For the y-axis
+        // (sign -1) the start is the top edge, because texture rows run downward. Only the fractional part matters,
+        // since the texture repeats. Keeping it small keeps precision when the camera is far from the authored copy.
         float offset = sign * (start - centre) / size + 0.5f;
         return (eye, 2 * halfView, offset - Mathf.Floor(offset), 2 * halfView / size);
     }

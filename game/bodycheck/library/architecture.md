@@ -9,15 +9,34 @@ Relevant decision records:
 
 ## What it is
 
-`AssetLibrary`, the game's asset library, which implements Core's `IAssetLibrary`: it makes each kind of entity's visual and gives each kind of tile's mesh, so that Core doesn't know the game's assets (`012 §3.1`, `020 §2.2`), and it makes each room environment's scene and each room's decoration.
+This directory contains `AssetLibrary`, the game's asset library. `AssetLibrary` implements Core's `IAssetLibrary`. It makes the visual for each kind of entity that has one, and some kinds have none. It also supplies the mesh for each kind of tile, the scene of each room environment, and the decoration of each room.
+
+Supplying entity visuals and tile meshes through `AssetLibrary` means Core has no knowledge of the game's assets (`012 §3.1`, `020 §2.2`).
 
 ## What it is not for
 
-The assets themselves, which are content, in `game/assets/`, or what runs in an entity's scene once it is made.
+The assets themselves don't belong here, since they are content, not code. Neither does code that runs in an entity's scene after the scene has been made.
 
 ## What it makes
 
-- **Entities.** Each kind's visual is its wrapper scene in `assets/entities/`, or a box the size of its body. The door's look is built in code, with its sounds as a `CueSounds` with placeholder sounds.
-- **Tiles.** It maps each kind of tile to its wrapper scene in `assets/tiles/`, and loads each kind's mesh, and each darkened copy, once (`057 §3.1`).
-- **Environments.** It makes each room environment's scene, from `assets/environments/`, with SSR, SSAO, SSIL and glow switched on in code, so that no environment has to remember them (`061 §1.2`).
-- **Decorations.** It reads the decorators in each environment's `Decorations` the first time a room of it is built, from a copy of the scene it then frees, and puts what each makes for the room under one node, which `RoomNode` adds. A scene without `Decorations` has none; one whose `Decorations` isn't a `RoomDecorations`, or lists an empty slot, is an error (`062 §3.4`).
+The paths below are in the Godot project, `game/`.
+
+### Entities
+
+The visual of a `Robot`, `Platform` or `Block` is that kind's wrapper scene in `assets/entities/`. The visual of a `VerticalDoor` is a box the size of the door's body. The door's look is built in code, and its sounds are a `CueSounds` with placeholder sounds.
+
+`PlayerStart`, `Respawn`, `Trigger`, `Sequence`, `Fanout`, `Once`, `Dialogue` and `Script` get no visual, so `GetEntityVisual` returns null.
+
+### Tiles
+
+`AssetLibrary` maps every kind of tile to a wrapper scene in `assets/tiles/` (`057 §3.1`). It builds the mesh for each combination of tile kind and darkening once, and reuses it.
+
+### Environments
+
+`AssetLibrary` makes the scene of each room environment from `assets/environments/`. It turns on `SsrEnabled`, `SsaoEnabled`, `SsilEnabled` and `GlowEnabled` for each environment in code, so that no environment has to remember to turn them on (`061 §1.2`).
+
+### Decorations
+
+Each environment's decorators are in its `Decorations` child, and an environment scene with no `Decorations` has no decorators. `AssetLibrary` reads an environment's decorators the first time a room of that environment is built. It reads them from a copy of the environment's scene, then frees that copy.
+
+`AssetLibrary` puts what each decorator makes for a room under a single node, and `RoomNode` adds that node. It is an error if a scene's `Decorations` isn't a `RoomDecorations`, or if a `RoomDecorations` lists an empty slot (`062 §3.4`).

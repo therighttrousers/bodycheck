@@ -8,28 +8,39 @@ using BodyCheck.Core.Tasks;
 
 namespace BodyCheck.Scripts;
 
+/// <summary>
+/// Makes the player run right until they leave a ledge, then waits until they land. The script holds a cutscene
+/// while it runs. Its waits are cancelled once <see cref="Timeout"/> has passed, so it ends then even if the player
+/// never leaves the ledge.
+/// </summary>
 public class RunRightOffLedge : IScript
 {
-    // Game seconds. The run and fall take about 1.5. If the player starts where it can't run off a ledge, the script
-    // ends anyway, and lets go of the cutscene, rather than holding it forever.
+    /// <summary>
+    /// The game seconds the script may run before its waits are cancelled. A run and fall take about 1.5 game seconds,
+    /// so the timeout ends the script early only when the player can't run off the ledge. That releases the cutscene
+    /// instead of holding it forever.
+    /// </summary>
     private const double Timeout = 2;
 
+    /// <summary>Runs the script. The cutscene it holds ends when the script ends.</summary>
     public async TickTask Run(IScriptWorld world)
     {
-        // Go into cutscene mode for the duration of this method.
         using IDisposable cutscene = world.HoldCutscene(new() { BlackBars = true });
 
+        // Each wait below is cancelled once the time reaches endTime, which cancels this task, so Run finishes
+        // cancelled. The using block still releases the cutscene.
         double endTime = world.Tick.Time + Timeout;
         ITick tick = world.Tick.Scoped(() => world.Tick.Time < endTime);
 
         PlayerEntity player = world.Player;
         PlayerController controller = world.PlayerController;
 
-        // Hold right until the ground falls away.
+        // Run right, as the player's input, until they leave the ground.
         controller.ScriptedInput = new PlayerInput(XAxis: 1);
         await tick.While(() => player.OnGround);
 
-        // Fall with no input until landing. The camera's lead holds, which hints to the user where to go next: right.
+        // Set no input, so the player falls without steering. The camera's lead to the right hints that they should go
+        // right next. Their input returns when the cutscene ends.
         controller.ScriptedInput = new PlayerInput();
         await tick.While(() => !player.OnGround);
     }

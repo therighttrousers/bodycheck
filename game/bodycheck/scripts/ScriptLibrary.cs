@@ -8,15 +8,27 @@ using BodyCheck.Core.Scripts;
 namespace BodyCheck.Scripts;
 
 /// <summary>
-/// The game's <see cref="IScriptLibrary"/>: the classes in this namespace that implement <see cref="IScript"/>, by their
-/// names without the namespace, so that levels name them briefly. Each takes its entities through its one public
-/// constructor, as <see cref="ScriptArguments"/> says.
+/// Finds and creates scripts by class name. A script is a non-abstract class in this namespace that implements
+/// <see cref="IScript"/>. A level names a script by its class name without the namespace, matched case-sensitively,
+/// so that levels can name scripts briefly.
+/// <para>
+/// A script needs exactly one public constructor. It receives the entities it runs on, matched to its parameters as
+/// <see cref="ScriptArguments"/> defines.
+/// </para>
 /// </summary>
 public sealed class ScriptLibrary : IScriptLibrary
 {
+    /// <summary>
+    /// Reports whether the named script exists and can receive entities of these types. Check with this before calling
+    /// <see cref="Create"/>.
+    /// </summary>
     public bool Holds(string className, IReadOnlyList<Type> entityTypes) =>
         Find(className) is Type type && ScriptArguments.Constructor(type, entityTypes) is not null;
 
+    /// <summary>
+    /// Creates the named script, giving it the entities that its constructor receives. Throws when the script doesn't
+    /// exist or can't receive these entities.
+    /// </summary>
     public IScript Create(string className, IReadOnlyList<Entity> entities)
     {
         Type type = Find(className) ?? throw new ArgumentException($"{className} isn't a script.", nameof(className));
@@ -25,6 +37,7 @@ public sealed class ScriptLibrary : IScriptLibrary
         return (IScript)constructor.Invoke(ScriptArguments.For(constructor, entities));
     }
 
+    /// <summary>Finds the script class with this name in this namespace, or returns null when there is none.</summary>
     private static Type? Find(string className)
     {
         Type? type = typeof(ScriptLibrary).Assembly.GetType($"{typeof(ScriptLibrary).Namespace}.{className}");

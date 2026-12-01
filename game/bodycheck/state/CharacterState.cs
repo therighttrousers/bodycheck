@@ -3,22 +3,26 @@ using Godot;
 namespace BodyCheck.State;
 
 /// <summary>
-/// What every character that can speak has, with a body or without: its kind's name and its name, for the story and
-/// the dialogue, which see it as it is. Every speaker is a character, so that every name is translated one way.
+/// A speaker in the story, named by its kind. Every entity is a character, and so is the
+/// <see cref="GameState.Voice"/>, which isn't an entity, so that every speaker's name is translated the same way. The
+/// story and dialogue read this object. Its <see cref="Name"/> is translated in <see cref="GameState.KindContext"/>.
+/// Subclasses may give a different name.
 /// </summary>
 public partial class CharacterState(string kindName) : RefCounted
 {
     /// <summary>
-    /// Its kind's name, untranslated, such as <c>Door</c>, which its avatar is named for, as <c>Door.png</c>.
+    /// The untranslated name of this character's kind. Only some kinds' names are marked with
+    /// <see cref="Translatable.Mark"/>. A speaker's avatar is named for it, so a door's avatar is <c>Door.png</c>.
     /// </summary>
     public string KindName => kindName;
 
     /// <summary>
-    /// Its name in the current locale, translated when it is read, as a line in a dialogue file names its speaker,
-    /// as <c>{{Voice.Name}}:</c>: its kind's name.
+    /// The name to show for this character, translated into the current locale each time it is read, so callers
+    /// shouldn't keep it. A plain character's name is its translated kind name. Dialogue lines name a speaker by this
+    /// name, and <see cref="GameState.GetSpeaker"/> matches it.
     /// </summary>
     public virtual string Name => Translatable.Translate(KindName, GameState.KindContext);
 
-    /// <summary>Its name before translation.</summary>
+    /// <summary>The name before translation. For a plain character, this is its kind's name.</summary>
     public virtual string UntranslatedName => KindName;
 }
