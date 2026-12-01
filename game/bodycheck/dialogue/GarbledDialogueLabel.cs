@@ -5,43 +5,54 @@ using Godot;
 namespace BodyCheck.Dialogue;
 
 /// <summary>
-/// Dialogue Manager's <see cref="DialogueLabel"/>, which types a line out, pausing at punctuation, and handles its
-/// inline tags and runs its inline mutations as it reaches them, but which shows the line garbled by
-/// <see cref="Garble"/>, shifting which glyphs are garbled as it is shown.
-/// <para>
-/// The label's settings are in its scene, not its class, so they are set here: without them it is a plain
-/// <c>RichTextLabel</c>, which, without <c>FitContent</c>, asks for no height in a container and shows nothing.
-/// </para>
+/// A dialogue label that garbles each line it shows, before and after typing. Set <see cref="GarbleFraction"/> for each
+/// line, and the label reshuffles the garbled letters at each step, every <c>ShiftSeconds</c>. It extends Dialogue
+/// Manager's <c>DialogueLabel</c>, which types a line out, pausing at punctuation, and runs inline tags and mutations
+/// as it reaches them.
 /// </summary>
 public partial class GarbledDialogueLabel : DialogueLabel
 {
+    /// <summary>
+    /// Sets up the label for dialogue. The base label takes these settings from its scene, not its class, so without
+    /// them it is a plain <c>RichTextLabel</c>. Without <c>FitContent</c>, it asks for no height in a container and
+    /// shows nothing. This turns on BBCode, fits the height to the text, and wraps at words. It neither scrolls nor
+    /// takes shortcut keys. It shows text by visible characters, counted after shaping, which is how inline mutations
+    /// are placed.
+    /// </summary>
     public GarbledDialogueLabel()
     {
         BbcodeEnabled = true;
         FitContent = true;
         ScrollActive = false;
         ShortcutKeysEnabled = false;
-        // Shows text by its visible characters, which inline mutations are placed by, counted after shaping.
         VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
         AutowrapMode = TextServer.AutowrapMode.WordSmart;
     }
 
     /// <summary>
-    /// How long the garble stays still before it shifts to other glyphs, in seconds, on the same clock as the typing.
+    /// How long, in seconds, the garbled letters stay the same before they shift. Should be positive.
     /// </summary>
     private const double ShiftSeconds = 0.5;
 
-    // How long the line has been shown, and the garble's step, which counts its shifts from when it was.
+    /// <summary>The seconds since the current line was set. The garble step comes from it.</summary>
     private double _shownSeconds;
+    /// <summary>The current garble step. <see cref="Garble.Apply"/> uses it to choose the garbled letters.</summary>
     private int _step;
 
-    /// <summary>The fraction of the line's letters and digits garbled, from 0 to 1.</summary>
+    /// <summary>
+    /// The fraction of the current line's letters to garble, from 0 to 1. Set this before setting
+    /// <see cref="DialogueLabel.DialogueLine"/>, since the text is garbled when the line is set.
+    /// </summary>
     public float GarbleFraction { get; set; }
 
-    /// <summary>Types the line out, and shifts its garble every <see cref="ShiftSeconds"/>.</summary>
+    /// <summary>
+    /// Calls the base <c>_Process</c>, which types the line out. Then it advances the garble step as time passes, and
+    /// reshuffles the garbled letters when the step changes.
+    /// </summary>
     public override void _Process(double delta)
     {
         base._Process(delta);
+        // A line with no garble is never reshuffled, so its text stays as it is.
         if (GarbleFraction == 0 || DialogueLine is null)
         {
             return;
@@ -51,15 +62,15 @@ public partial class GarbledDialogueLabel : DialogueLabel
         if (step != _step)
         {
             _step = step;
-            // How much of the line is shown is put back after the text is set. The label's indices, by which it
-            // pauses and runs inline mutations, still hold, since the garble replaces glyphs one for one.
+            // Setting the text resets the visible count. Restoring it is enough, because the garble replaces letters
+            // one for one, so the indices for pauses and inline mutations still hold.
             int visible = VisibleCharacters;
             SetGarbledText();
             VisibleCharacters = visible;
         }
     }
 
-    /// <summary>Sets the text from the line, garbled, with the garble back at its first step.</summary>
+    /// <summary>Restarts the garble steps for a new line, and garbles its text from the first step.</summary>
     protected override void UpdateText()
     {
         _shownSeconds = 0;
@@ -68,17 +79,19 @@ public partial class GarbledDialogueLabel : DialogueLabel
     }
 
     /// <summary>
-    /// Sets the text from the line, garbled at the current step from a seed taken from its ID: its static ID, which is
-    /// its translation key, or Dialogue Manager's own ID if it has none.
+    /// Sets the text to the current line, garbled at the current step. Shows nothing when the line is gone.
     /// </summary>
     private void SetGarbledText()
     {
         DialogueLine? line = DialogueLine;
+        // Dialogue Manager can free a line while this label still refers to it, so the line is checked before use.
         if (line is null || !IsInstanceValid(line))
         {
             Text = "";
             return;
         }
+        // The seed is the line's static id, its translation key, or Dialogue Manager's id when it has none. A
+        // translation keeps the seed, though its text differs.
         string seed = line.StaticId != "" ? line.StaticId : line.Id;
         Text = Garble.Apply(line.Text, GarbleFraction, seed, _step);
     }

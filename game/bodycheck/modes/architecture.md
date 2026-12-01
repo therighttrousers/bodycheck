@@ -12,25 +12,70 @@ Relevant decision records:
 
 ## What it is
 
-The game's mode, which `GameModeManager` holds: playing, the menu or the map, on Escape and Tab or the gamepad's Start and Back, phasing, while the world asks for a pause, during which it steps the world's controllers on their paused path, and cutscenes. Every mode but playing, slowing for a phase and cutscenes pauses the tree, which stops the entities' controllers too (`013 §1.2`). `GameModeState` is a mode with what goes with it, and `Muffler` makes each mode sound as it should.
+This directory contains the game's mode. `GameModeManager` keeps the current mode, and a `GameModeState` is a mode together with what accompanies it, such as how a cutscene is presented. One mode is playing. The menu and the map are modes, and so are phasing and cutscenes. `Muffler` gives each mode its proper sound.
+
+The menu and the map are reached with Escape and Tab, or with Start and Back on a gamepad. Phasing is a mode that applies while the world requests a pause. During phasing, `GameModeManager` steps the world's controllers along their paused path.
+
+The tree is paused in every mode except playing, slowing for a phase and cutscenes. That pause also stops the entities' controllers (`013 §1.2`).
 
 ## What it is not for
 
-How a mode is presented, such as the pause menu, the letterbox or the dialogue box, or what holds a cutscene, which is Core's: the mode's state is for what Core doesn't read (`051 §3.2`).
+Anything that shows a mode, such as the pause menu, the letterbox or the dialogue box, is presentation, and it belongs with the code that presents it.
+
+Keeping what holds a cutscene open doesn't belong here. Core keeps those holds, since it reads them (`051 §3.2`).
 
 ## The modes
 
-- **What stops while the game is paused.** The game's viewport pauses with the game, as does all of it that inherits its process mode, the world and the dialogue box included; what must run while paused, such as the camera rig, processes always. A container passes input on to its viewport only while it processes, so nothing in the game's viewport gets input while paused. When dialogue paused the game, the viewport processed always so that the box got input; cutscenes don't pause, so it no longer does (`050 §4.2`).
-- **A tick is either played or paused, never both.** `GameModeManager` steps after the world, by its physics priority, so on the tick it pauses or unpauses the world, the world's turn has already passed (`022 §1.1`).
-- **Gameplay speed.** Each physics tick, `GameModeManager` sets the engine's time scale to the feature `GameplaySpeed`, times the slowdown's factor (`030 §1.1`).
-- **Slowing for a phase.** Before phasing, it slows the game down to the pause: its `SlowdownFactor` falls from 1 to `SlowestSlowdownFactor`, 0.05, over 0.5 real seconds, and the engine's time scale falls with it, which keeps 60 physics ticks a second and shortens each. It stops short of 0 to avoid very small steps (`015 §5.12`, `030 §1.2`). While phasing, the factor stays at the slowest, so that the camera, whose damping runs on game time, creeps on at the same pace rather than speeding up and snapping into place (`039 §1.3`). Probes run with nothing pausing for them, so their player aims while the world runs.
-- **The menu and the map** are pauses for the user: opening one remembers the mode it was opened from, and closing it goes back to that mode, so a slowdown goes on where it stopped. While either is open, the factor is 1 (`039 §1.2`). Closing the map keeps the game paused, in `EndingMap`, until the camera's tween back is done: the camera rig tells `GameModeManager` when the player's camera takes over again. Opening the menu during the tween back and closing it skips the rest of the wait, which is accepted (`039 §1.1`, `§1.5`).
-- **Cutscenes**, which dialogue plays in, don't pause the game: the world, its controllers, its scripts, animations and the camera run as in play, and the player's controller acts on no input but a script's, so that the player comes to rest by the normal path unless a script drives it. The same rules hold for every cutscene, whether the player talks or is scripted. Sound isn't muffled (`050 §1.2`, `§2.1`, `§3.3`). At its point in the tick, from playing or slowing for a phase, `GameModeManager` switches to the cutscene mode, at once and at full speed, when the world asks for a cutscene with its `CutsceneRequest`, which Core's runners of scripts and dialogues hold one for; when the world no longer asks, it goes back to playing. The mode's state, a `GameModeState.Cutscene`, carries the request, and is made again whenever the request changes, as holds come and go, so that what presents the cutscene follows (`051 §3.6`). It knows nothing of dialogue (`051 §3.1`, `§3.5`). A phase being aimed is cancelled, since the player's controller gets none of the player's input. The menu and the map, opened from it, go back to it.
+### What stops while the game is paused
+
+Pausing the game pauses the game's viewport, and everything in it that inherits its process mode, including the world and the dialogue box. Anything that has to run during a pause is set to process always, such as the camera rig. A viewport container forwards input to its viewport only while the container is processing, so nothing inside the game's viewport receives input during a pause.
+
+The viewport doesn't process always. Cutscenes don't pause the game, so nothing in the viewport needs input during a pause (`050 §4.2`).
+
+### Ticks, speed and slowing for a phase
+
+Any one tick is played or paused, and never both. `GameModeManager` has a physics priority one above the world's, so it steps after the world (`022 §1.1`). So when it pauses or unpauses the world, the world has already had its turn on that tick.
+
+On every physics tick, `GameModeManager` sets the engine's time scale to the `GameplaySpeed` feature multiplied by the slowdown factor (`030 §1.1`).
+
+`GameModeManager` slows the game toward the pause before phasing begins. Its `SlowdownFactor` drops from 1 to `GameModeState.SlowestSlowdownFactor`, which is 0.05, over 0.5 seconds of real time. The engine's time scale drops along with it. Lowering the time scale keeps the rate at 60 physics ticks per second and makes each tick shorter.
+
+The factor stops above 0 so that steps don't become very small (`015 §5.12`, `030 §1.2`).
+
+The factor remains at its slowest during phasing. The reason is the camera, whose damping uses game time. With the factor held, the camera keeps creeping at an unchanged pace, and doesn't speed up and snap into place (`039 §1.3`).
+
+Probes run with nothing that pauses for them, so a probe's player aims while the world is running.
+
+### The menu and the map
+
+The menu and the map are pauses meant for the user. The first of these pauses saves the mode it was opened from, and closing the pause returns to that saved mode, so a slowdown resumes where it stopped. Switching between the menu, the map and `EndingMap` keeps the first saved mode, so closing either one returns to the mode from before the first of them. The factor is 1 while the menu or map is open (`039 §1.2`).
+
+After the map is closed, the game stays paused in `EndingMap` until the camera rig calls `NotLookingAtMap`, once the camera has finished tweening back (`039 §1.1`). Opening and then closing the menu during that tween cuts the remaining wait short. The shortcut is accepted (`039 §1.5`).
+
+### Cutscenes
+
+Dialogue plays inside cutscenes. A cutscene doesn't pause the game. The world, its controllers, its scripts and its animations keep running as they do in play. The camera keeps running too, but the player can look up or down with it only while playing, not in a cutscene.
+
+The player's controller acts only on the script's input, and still samples the user's. So unless a script drives the player, the player comes to rest in the normal way. All cutscenes follow these same rules, both those where the player talks and those where the player is scripted, and sound is not muffled in them (`050 §1.2`, `§2.1`, `§3.3`).
+
+The world asks for a cutscene through its `CutsceneRequest`. Core's `DialogueRunner` holds a cutscene while it presents a dialogue, and a script takes its own hold if it wants one. Core's `ScriptRunner` takes no hold.
+
+`GameModeManager` can enter the cutscene mode from playing or from slowing for a phase, when the world asks. It makes this switch at its own point in the tick. The switch is immediate, and the game goes to full speed. Once the world stops asking, the mode returns to playing.
+
+The state for this mode is a `GameModeState.Cutscene`, which carries the request. A new state is created each time the request changes, as holds are added and removed, so that the presentation of the cutscene keeps up (`051 §3.6`). `GameModeManager` has no knowledge of dialogue (`051 §3.1`, `§3.5`).
+
+A phase being aimed when a cutscene starts is released, unless the script's input is still pressing phase. When it is released, the aim is cancelled if the script's input contains no direction, and thrown if it contains one. The menu and map can be opened from a cutscene, and closing them returns to it.
 
 ## Muffling
 
-`Muffler` muffles every sound with the low-pass filter on `Master`, which the bus layout leaves off: each frame, it sets the cutoff from the game's mode and `GameModeManager`'s slowdown factor, open while playing and in a cutscene, falling in octaves with the factor while slowing for a phase, most of the way early on, and closed while paused for any reason, at the cutoff the layout gives the filter (`021 §2.2`, `§2.5`).
+`Muffler` muffles all sounds with the first low-pass filter on the `Master` bus. The bus layout has that filter turned off, and `Muffler` enables it only while muffling. `Muffler` receives `GameModeManager` in its constructor and keeps no muffling state of its own. It sets the filter's cutoff every frame from the game's mode and `GameModeManager`'s slowdown factor, so the sound can't drift from the slowdown.
+
+The filter is open during play and cutscenes. While slowing for a phase, the cutoff drops by octaves as the factor drops, and most of that drop happens early. The filter is closed during a pause of any kind, at the cutoff that the bus layout sets on it (`021 §2.2`, `§2.5`).
 
 ## Open questions
 
-- Input across the game's modes (issue #174). The player's input is polled with `Input.IsActionPressed`, which sees a held key whether or not a node handled its press, so a key that closes the menu or the map can reach play on the next played tick. The jump that ends a dialogue doesn't, since the player's controller counts a button held as a cutscene ends as no new press (`050 §4.3`); input that owns its own presses would do that for every mode, and for the camera and scripted input too. Input is read in several places, in two ways.
+How input should work across the game's modes is open (issue #174).
+
+The player's input is polled, with `Input.IsActionPressed` for buttons and `Input.GetAxis` for movement. Polling sees a key that is held down, whether or not some node handled the press. So a key held as the menu or map closes can be seen by play on the next played tick. The keys that now close them (Escape, Tab, Start and Back) are not bound to any of the player's input, so those keys themselves don't affect the player.
+
+The jump press that ends a dialogue doesn't carry into play. The reason is that the player's controller doesn't treat a button still held at the end of a cutscene as a new press (`050 §4.3`). Input that owns its own presses would give this behaviour in every mode, and to the camera and to scripted input as well. Input is read in several places, and it is read in two different ways.

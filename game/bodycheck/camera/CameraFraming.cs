@@ -9,54 +9,75 @@ using Godot;
 namespace BodyCheck.Camera;
 
 /// <summary>
-/// Chooses where the player's camera looks, keeping the player in view, <see cref="PlayerMargin"/> inside its edges.
-/// See <c>docs/designs/rendering.md</c>, on the camera.
-/// <list type="bullet">
-/// <item>
-/// Each frame, the goal is the point nearest the wanted framing where the <see cref="Map"/> lets the view's centre be.
-/// As the wanted framing moves, the goal may jump, across a gap in the map or round a corner of it. A jump that would
-/// cross the camera boundary, which no view should see through, is refused: the goal is then the nearest point that
-/// can be seen from where it was.
-/// </item>
-/// <item>
-/// The target follows the goal like a critically damped spring, which may take it off the map for a while. After a
-/// jump, its smoothing time is long enough that it pans at about <see cref="Features.CameraPanSpeed"/> at most, and
-/// then shortens toward <see cref="Features.CameraMinSmoothTime"/>, so that a pan speeds up toward its end.
-/// </item>
-/// </list>
-/// Each pixel of the map stands for its whole cell, so that along the map's straight edges the goal slides smoothly
-/// rather than stepping from pixel to pixel.
+/// Moves the camera's centre toward the point it wants, while keeping the player in view. Each frame, the goal is the
+/// valid point nearest that point, and a spring carries the centre toward the goal. When the goal would jump across the
+/// camera boundary, the goal is instead the valid point nearest the wanted point among those the old goal can see. If
+/// the old goal can see none, the jump across the boundary stands. After a jump, the smooth time makes the pan peak at
+/// most at <see cref="Features.CameraPanSpeed"/>, then shortens toward <see cref="Features.CameraMinSmoothTime"/>, so
+/// the pan speeds up toward its end. Each map pixel stands for its whole cell, so the goal slides smoothly along the
+/// map's straight edges. See <c>docs/designs/rendering.md</c>. Call
+/// <see cref="Frame"/> once per frame. Call <see cref="Teleport"/> to cut the camera to a new place without motion.
 /// </summary>
 public sealed class CameraFraming
 {
     /// <summary>
-    /// How far inside each edge of the view the player's centre is kept, in tiles: far enough that the whole player, 1x2
-    /// tiles, shows.
+    /// The least distance, in tiles, from the player's centre to the edge of the view. One tile is enough for the whole
+    /// player, which is 1 by 2 tiles, to show. <see cref="Frame"/> shrinks the view by this much on each side when it
+    /// finds where the centre may go.
     /// </summary>
     internal const float PlayerMargin = 1;
 
-    /// <summary>The smoothing time, in game seconds, of the smoothing time's own shortening toward its least after a jump.</summary>
+    /// <summary>
+    /// The time constant, in game seconds, of the exponential smoothing with which <see cref="Frame"/> brings the
+    /// smooth time back to <see cref="Features.CameraMinSmoothTime"/>. It applies on every frame without a jump.
+    /// </summary>
     private const float SmoothTimeShortening = 0.5f;
 
+    /// <summary>
+    /// The number of map pixels in each tile, on each axis. Multiply a position in tiles by this to get pixels.
+    /// </summary>
     private static readonly Vector2 Scale = CameraMap.PixelsPerTile;
+
+    /// <summary>The size of one map pixel, in tiles, on each axis.</summary>
     private static readonly Vector2 Cell = Vector2.One / Scale;
 
-    /// <summary>The target as of the last frame; null until the first.</summary>
+    /// <summary>
+    /// The centre the camera is at, or null until the first call to <see cref="Frame"/> or <see cref="Teleport"/>.
+    /// </summary>
     private Vector2? _target;
+
+    /// <summary>
+    /// The velocity of the centre, in tiles per game second, which the spring carries from one frame to the next.
+    /// </summary>
     private Vector2 _velocity;
-    /// <summary>The goal as of the last frame.</summary>
+
+    /// <summary>
+    /// The goal the centre was last moving toward. <see cref="Frame"/> compares it with the new goal to detect a jump.
+    /// </summary>
     private Vector2 _goal;
+
+    /// <summary>
+    /// The smooth time of the spring, in game seconds. After a jump it is the larger of
+    /// <see cref="Features.CameraMinSmoothTime"/> and the time that gives a peak speed of
+    /// <see cref="Features.CameraPanSpeed"/> from rest, so that speed is the fastest a pan goes.
+    /// A short jump pans slower. The pan reaches that peak once and does not sustain it.
+    /// </summary>
     private float _smoothTime;
 
+    /// <summary>Creates framing for the world, and builds the <see cref="CameraMap"/> of its valid pixels.</summary>
     public CameraFraming(World world) => Map = new CameraMap(world);
 
-    /// <summary>Where the view's centre may be.</summary>
+    /// <summary>The pixels of the world that the camera centre may be on.</summary>
     public CameraMap Map { get; }
 
-    /// <summary>The view's centre, and the goal it moves toward, for <see cref="Telemetry"/>.</summary>
+    /// <summary>The camera's centre this frame, and the goal that it moves toward.</summary>
     public readonly record struct Result(Vector2 Centre, Vector2 Goal);
 
-    /// <summary>Puts the target at <paramref name="target"/>, at rest.</summary>
+    /// <summary>
+    /// Places the centre at <paramref name="target"/> with no motion. Call this when the camera should cut to a new
+    /// place. The next <see cref="Frame"/> starts from it with a smooth time of
+    /// <see cref="Features.CameraMinSmoothTime"/>.
+    /// </summary>
     public void Teleport(Vector2 target)
     {
         _target = target;
@@ -66,16 +87,30 @@ public sealed class CameraFraming
     }
 
     /// <summary>
-    /// The view's centre for a player at <paramref name="player"/> who wants it at <paramref name="wanted"/>, for a view
-    /// of <paramref name="halfSize"/> either side of its centre at the tiles' front faces, <paramref name="delta"/> game
-    /// seconds after the last frame. On the first frame, it's
-    /// the goal.
+    /// Moves the centre toward <paramref name="wanted"/>, and returns where the centre is now and where it is heading.
+    /// If the camera has not been placed yet, this places it on the goal with no motion.
     /// </summary>
+    /// <param name="player">The player's position, in tiles.</param>
+    /// <param name="wanted">The point that the camera would like to centre on, in tiles.</param>
+    /// <param name="halfSize">
+    /// Half the view's size, in tiles, at the plane of the tiles' front faces. Should be positive.
+    /// </param>
+    /// <param name="delta">
+    /// The frame's length, in game seconds: the engine's scaled frame time, not real seconds. The springs run on game
+    /// time.
+    /// </param>
+    /// <returns>
+    /// The centre after this frame, and the goal that it moves toward. The centre is clamped to the box round the
+    /// player, but it may be off the map, because the spring may carry it there.
+    /// </returns>
     public Result Frame(Vector2 player, Vector2 wanted, Vector2 halfSize, float delta)
     {
+        // The centre may move within this box around the player, so the player stays inside the view by PlayerMargin.
         Vector2 box = (halfSize - new Vector2(PlayerMargin, PlayerMargin)).Max(Vector2.Zero);
         var area = new Box(player - box, player + box);
 
+        // The goal is the valid point nearest to the wanted point. If no valid pixel lies in the area, use the wanted
+        // point clamped to the area.
         Vector2 goal = Nearest(wanted, area, from: null) ?? wanted.Clamp(area.Min, area.Max);
         if (_target is not Vector2 target)
         {
@@ -86,11 +121,17 @@ public sealed class CameraFraming
         Features features = Features.Current;
         if (IsJump(_goal, goal))
         {
+            // A goal beyond the camera boundary can't be seen from the old goal. Choose the nearest point to the wanted
+            // point that the old goal can see, so that the camera doesn't pan across the boundary.
             if (CrossesBoundary(_goal, goal))
             {
                 goal = Nearest(wanted, area, from: _goal) ?? goal;
             }
         }
+        // A critically damped spring that starts at rest and moves a distance d with smooth time s peaks at 2d / (e s).
+        // Setting the peak to CameraPanSpeed gives s = 2d / (e × CameraPanSpeed). The larger of that and the minimum is
+        // used, so short jumps pan slower. The velocity may not be zero at a jump, so the formula only approximates the
+        // pan.
         if (IsJump(_goal, goal))
         {
             float jump = _goal.DistanceTo(goal);
@@ -99,24 +140,31 @@ public sealed class CameraFraming
         }
         else
         {
+            // Without a jump, the smooth time eases back to its minimum.
             _smoothTime = Smoothing.Exponential(_smoothTime, features.CameraMinSmoothTime, SmoothTimeShortening, delta);
         }
         _goal = goal;
 
+        // The spring moves the centre toward the goal. The velocity carries over from earlier frames and the goal can
+        // change, so the centre can overshoot the new goal once.
         (target, _velocity) = Spring.CriticallyDamped(target, _velocity, goal, _smoothTime, delta);
-        // The player in view comes first. Where the box stops the target, it stops moving that way.
         Vector2 clamped = target.Clamp(area.Min, area.Max);
+        // Stop the velocity on any axis that was clamped, so the spring doesn't keep pushing the centre against the
+        // edge.
         _velocity = new Vector2(clamped.X == target.X ? _velocity.X : 0, clamped.Y == target.Y ? _velocity.Y : 0);
         _target = clamped;
         return new Result(clamped, goal);
     }
 
     /// <summary>
-    /// Whether the goal jumped from <paramref name="from"/> to <paramref name="to"/>, rather than sliding: whether the
-    /// map is missing at the point halfway between them and at all the pixels next to it. As the wanted framing moves,
-    /// the goal moves a little each frame along the map, so halfway is on it; when it jumps across a gap or a corner,
-    /// halfway is off it.
+    /// Whether the move from <paramref name="from"/> to <paramref name="to"/> is a jump, which is a move with no valid
+    /// pixel among the pixel that contains its midpoint and that pixel's eight neighbours.
     /// </summary>
+    /// <remarks>
+    /// The goal moves only a little each frame as it slides along the map, so the midpoint of two successive goals lies
+    /// on the map or right beside it. A jump across a gap or round a corner puts the midpoint off the map. The
+    /// neighbours allow for a midpoint that falls in a pixel just off a thin line.
+    /// </remarks>
     private bool IsJump(Vector2 from, Vector2 to)
     {
         Vector2I middle = PixelOf((from + to) / 2);
@@ -134,9 +182,14 @@ public sealed class CameraFraming
     }
 
     /// <summary>
-    /// Whether the line from <paramref name="from"/> to <paramref name="to"/> crosses a tile of the camera boundary,
-    /// not counting the tiles they're in, since the map's margin lets a point be on the boundary's edge.
+    /// Whether the straight line from <paramref name="from"/> to <paramref name="to"/> passes through a boundary tile.
     /// </summary>
+    /// <remarks>
+    /// The tiles that contain either end are not counted. <see cref="GridSpace.CastRay"/> never tests the tile of
+    /// <paramref name="from"/>, and this test skips the tile of <paramref name="to"/>. The map grows into the boundary
+    /// by <see cref="CameraMap.MarginTiles"/>, so a valid point can lie in a boundary tile at its edge, and must not be
+    /// refused.
+    /// </remarks>
     private bool CrossesBoundary(Vector2 from, Vector2 to)
     {
         var end = (Vector2I)to.Floor();
@@ -144,17 +197,16 @@ public sealed class CameraFraming
     }
 
     /// <summary>
-    /// The point nearest <paramref name="point"/> that the view's centre may be at, within the box; if
-    /// <paramref name="from"/> is given, only among those that can be seen from it without crossing the camera
-    /// boundary. Null if there's none.
-    /// <para>
-    /// The map is a grid of pixels, each on it or not, and each pixel stands for its whole cell, a rectangle a third of
-    /// a tile wide and a quarter high. So the points the centre may be at are the union of those rectangles, cut to the
-    /// box. The nearest point of one rectangle is <paramref name="point"/> clamped into it: itself if it's inside, and
-    /// otherwise the nearest point on its edge. The nearest of the union is the nearest of those, over every pixel on the
-    /// map in the box.
-    /// </para>
+    /// The valid point nearest to <paramref name="point"/> within <paramref name="area"/>, or null if there is none.
+    /// If <paramref name="from"/> is given, the straight line from it to the point must not cross the camera boundary,
+    /// so that the point can be seen from it.
     /// </summary>
+    /// <remarks>
+    /// Each valid pixel is clipped to the area, and its nearest point to <paramref name="point"/> is a candidate. Each
+    /// pixel stands for its whole cell, so the point is clamped into the cell rather than snapped to the pixel's
+    /// centre. That lets the goal slide smoothly along the map's straight edges. The squared distance is compared,
+    /// because it orders points in the same way as the distance.
+    /// </remarks>
     private Vector2? Nearest(Vector2 point, Box area, Vector2? from)
     {
         Vector2? best = null;
@@ -167,7 +219,7 @@ public sealed class CameraFraming
                 {
                     continue;
                 }
-                // The pixel's cell, cut to the box; nothing, if the box only touches it.
+                // The part of this pixel that lies within the area.
                 Vector2 min = (new Vector2(x, y) * Cell).Max(area.Min);
                 Vector2 max = (new Vector2(x + 1, y + 1) * Cell).Min(area.Max);
                 if (min.X > max.X || min.Y > max.Y)
@@ -186,16 +238,27 @@ public sealed class CameraFraming
         return best;
     }
 
-    /// <summary>The map's pixel that <paramref name="point"/> is in.</summary>
+    /// <summary>The pixel that contains <paramref name="point"/>, in tiles, as pixel coordinates.</summary>
     private static Vector2I PixelOf(Vector2 point) =>
         new(Mathf.FloorToInt(point.X * Scale.X), Mathf.FloorToInt(point.Y * Scale.Y));
 
-    /// <summary>The box round the player, in tiles, and the map's pixels whose cells it overlaps.</summary>
+    /// <summary>A rectangle in tiles, with the range of pixels that it covers.</summary>
+    /// <remarks>
+    /// <see cref="X0"/> to <see cref="X1"/> and <see cref="Y0"/> to <see cref="Y1"/> are inclusive, so the range
+    /// contains the pixels at both ends.
+    /// </remarks>
     private readonly record struct Box(Vector2 Min, Vector2 Max)
     {
+        /// <summary>The first pixel column that the box covers.</summary>
         public int X0 => Mathf.FloorToInt(Min.X * Scale.X);
+
+        /// <summary>The first pixel row that the box covers.</summary>
         public int Y0 => Mathf.FloorToInt(Min.Y * Scale.Y);
+
+        /// <summary>The last pixel column that the box covers.</summary>
         public int X1 => Mathf.FloorToInt(Max.X * Scale.X);
+
+        /// <summary>The last pixel row that the box covers.</summary>
         public int Y1 => Mathf.FloorToInt(Max.Y * Scale.Y);
     }
 }

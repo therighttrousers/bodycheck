@@ -9,35 +9,31 @@ using BodyCheck.Core.Maths;
 namespace BodyCheck.Dialogue;
 
 /// <summary>
-/// The garble of the Voice's broken lines: a fraction of a line's letters and digits replaced with <see cref="Tofu"/>,
-/// chosen from a seed and a step, so that a line garbles the same way every time it is shown. A line is garbled only if
-/// its <see cref="Tag"/> says so. A label shifts the garble by showing the line at each step in turn: the fraction
-/// garbled stays the same, but which glyphs are garbled changes, so that the whole line can be pieced together.
+/// Garbles dialogue text by replacing some of its letters and digits with <see cref="Tofu"/>. A line's
+/// <see cref="Tag"/> sets how many are replaced. The letters are chosen from a seed and a step, so a line garbles the
+/// same way each time it is shown. Each step garbles different letters at the same fraction, so the player can piece
+/// the whole line together. Garbling is for the Voice's broken lines.
 /// </summary>
 public static class Garble
 {
     /// <summary>
-    /// The garbled glyph's codepoint, in the Private Use Area. Only the tofu font, the dialogue font's fallback, may
-    /// have a glyph for it, so that it looks the same whatever the locale's font. Fonts do draw glyphs of their own in
-    /// the Private Use Area, Fusion Pixel from U+E000 to U+E24F, so a locale's font must be checked for it.
-    /// <para>
-    /// It is in the Basic Multilingual Plane, one UTF-16 code unit, because Dialogue Manager's C# label indexes its
-    /// text in code units, where Godot counts codepoints: past a codepoint of two, its punctuation pauses would land in
-    /// the wrong place.
-    /// </para>
+    /// The glyph that replaces a garbled letter. It is in the Unicode private use area, where only the tofu font, the
+    /// dialogue font's fallback, may have a glyph for it, so that it looks the same in every locale. A locale's font
+    /// must not have one, and must be checked, since some fonts draw glyphs in that area (Fusion Pixel does, from
+    /// U+E000 to U+E24F). A test checks this. It is in the Basic Multilingual Plane, so it is one UTF-16 code unit.
+    /// Dialogue Manager indexes text in code units, while Godot counts codepoints, and a two-unit glyph would put
+    /// pauses in the wrong place.
     /// </summary>
     public static readonly Rune Tofu = new(0xEB00);
 
-    /// <summary>The tag that garbles a line in a dialogue file, as <c>[#garble=0.25]</c>, with the fraction garbled.</summary>
+    /// <summary>The name of the tag that marks a line for garbling, written as <c>garble=0.5</c>.</summary>
     public const string Tag = "garble";
 
     /// <summary>
-    /// The fraction a line with these tags is garbled: its <see cref="Tag"/>'s value, or 0 if it has none, so that only
-    /// the lines marked are garbled, and never the player's.
+    /// Returns the garble fraction from 0 to 1 for a line with the given tags. Supply the tags of one line. Returns 0
+    /// when the line has no garble tag. Throws a <see cref="FormatException"/> when the line has more than one garble
+    /// tag, or when the tag's value isn't a number from 0 to 1.
     /// </summary>
-    /// <exception cref="FormatException">
-    /// When the tag has no value, or one that isn't a number from 0 to 1, or the line has it more than once.
-    /// </exception>
     public static float FractionOf(IEnumerable<string> tags)
     {
         string[] values = [.. tags.Where(t => t == Tag || t.StartsWith(Tag + "=", StringComparison.Ordinal))];
@@ -50,6 +46,7 @@ public static class Garble
             throw new FormatException($"A line has more than one '{Tag}' tag.");
         }
         string value = values[0].Length > Tag.Length ? values[0][(Tag.Length + 1)..] : "";
+        // NaN fails every < and > comparison, so the constant pattern is what rejects it.
         if (!float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float fraction)
             || fraction is < 0 or > 1 or float.NaN)
         {
@@ -59,12 +56,20 @@ public static class Garble
     }
 
     /// <summary>
-    /// Replaces <paramref name="fraction"/> of the letters and digits in <paramref name="text"/>, rounded to the nearest
-    /// whole glyph, with <see cref="Tofu"/>, chosen by <paramref name="seed"/> and <paramref name="step"/>. Spaces and
-    /// punctuation stay, so lines wrap and pause as written, and so do BBCode tags. Each glyph is replaced by one
-    /// codepoint, so a label's character indices, by which Dialogue Manager places inline mutations, waits and speed
-    /// changes, are the same in the garbled text, at every step.
+    /// Returns <paramref name="text"/> with <paramref name="fraction"/> of its letters and digits replaced by
+    /// <see cref="Tofu"/>. Supply a fraction from 0 to 1. Each garbled letter becomes one codepoint. Spaces,
+    /// punctuation and BBCode tags are kept, so lines wrap and pause as written, and character indices stay the same at
+    /// every step, which places inline mutations, waits and speed changes. The count is rounded to the nearest whole
+    /// letter. For the same text, seed and step, a larger fraction garbles every letter that a smaller one garbles, and
+    /// more.
     /// </summary>
+    /// <param name="text">The line's text, which may contain BBCode tags.</param>
+    /// <param name="fraction">The share of eligible letters and digits to garble, from 0 to 1.</param>
+    /// <param name="seed">The text that picks which letters are garbled. Use the same seed for the same line.</param>
+    /// <param name="step">
+    /// The garble step. A new step garbles a different set of letters, so the text shifts over time.
+    /// </param>
+    /// <returns>The garbled text.</returns>
     public static string Apply(string text, float fraction, string seed, int step)
     {
         Rune[] runes = text.EnumerateRunes().ToArray();
@@ -74,8 +79,8 @@ public static class Garble
         {
             return text;
         }
-        // Each glyph gets a rank from the seed, the step and its place, and the lowest ranked are garbled. At each step, a
-        // more garbled line garbles the same glyphs as a less garbled one, and more.
+        // Letters are ranked by a hash and the first ones are garbled, so a larger count garbles the same letters and
+        // more.
         ulong stepHash = Rand.SplitMix64(Rand.Fnv1a(seed) ^ (ulong)step);
         foreach (int i in eligible.OrderBy(i => Rand.SplitMix64(stepHash ^ (ulong)i)).Take(count))
         {
@@ -89,7 +94,9 @@ public static class Garble
         return garbled.ToString();
     }
 
-    /// <summary>The indices of the letters and digits in <paramref name="runes"/>, outside BBCode tags.</summary>
+    /// <summary>
+    /// Returns the indices of the letters and digits that may be garbled, which are those outside BBCode tags.
+    /// </summary>
     private static int[] Eligible(Rune[] runes)
     {
         var eligible = new List<int>();
@@ -97,6 +104,7 @@ public static class Garble
         for (int i = 0; i < runes.Length; i++)
         {
             Rune rune = runes[i];
+            // Tags such as [color=red] are skipped, so that garbling can't break them.
             if (inTag)
             {
                 inTag = rune.Value != ']';

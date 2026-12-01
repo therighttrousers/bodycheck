@@ -9,66 +9,73 @@ using Godot;
 namespace BodyCheck.Modes;
 
 /// <summary>
-/// Holds the <see cref="GameMode"/>, and switches it on the "menu" and "map" actions. The tree is paused in every mode
-/// but <see cref="GameMode.Playing"/>, <see cref="GameMode.SlowingForPhase"/> and <see cref="GameMode.Cutscene"/>, so
-/// this node processes while it's paused. "menu" opens or closes the menu, and "map" the map; either opens its own from the other. Closing the map
-/// goes through <see cref="GameMode.EndingMap"/>, still paused, until the camera reports with
-/// <see cref="NotLookingAtMap"/> that it has moved back.
-/// <para>
-/// The menu and the map remember the mode they were opened from, and closing them goes back to it: a slowdown goes on
-/// where it stopped. While either is open, the <see cref="SlowdownFactor"/> is 1.
-/// </para>
-/// <para>
-/// When the <see cref="World"/> asks for a pause, for the player aiming a phase, the game first slows down to it: the
-/// mode is <see cref="GameMode.SlowingForPhase"/>, and the <see cref="SlowdownFactor"/> falls in a straight line from 1
-/// to <see cref="GameModeState.SlowestSlowdownFactor"/> over half a real second, while the world runs and the player
-/// aims. Then the mode is <see cref="GameMode.Phasing"/>, and this steps the world's controllers each physics tick in the
-/// world's place. The factor stays at the slowest, so that what runs on game time while the tree is paused, such as the
-/// camera's damping, goes on at the same pace. When the world stops asking, play resumes at full speed at once, even
-/// partway through the slowdown.
-/// </para>
-/// <para>
-/// When the <see cref="World"/> asks for a cutscene, such as for a script or a dialogue, from playing or slowing for a
-/// phase, the mode is <see cref="GameMode.Cutscene"/>, at once and at full speed, in a
-/// <see cref="GameModeState.Cutscene"/> that carries what the world's holds ask of it, made again whenever that changes,
-/// so that what presents it follows. The world runs, and the player's controller acts on no input but a script's, so the
-/// player comes to rest unless a script drives it. When the world no longer asks, play resumes.
-/// </para>
-/// <para>
-/// The engine's time scale is the factor times <see cref="Features.GameplaySpeed"/>, set each physics tick, so that a
-/// slower game slows down to the pause as the game at speed 1 does, only slower.
-/// </para>
+/// Sets the game's <see cref="GameMode"/>, and pauses and slows the game to match it. Subscribe to
+/// <see cref="GameModeChanged"/> to react to changes.
 /// </summary>
+/// <remarks>
+/// The tree is paused in every mode except <see cref="GameMode.Playing"/>, <see cref="GameMode.SlowingForPhase"/> and
+/// <see cref="GameMode.Cutscene"/>, so this node processes while the tree is paused. The menu and map actions each open
+/// or close their own screen. Pressed while the other is open, each opens its own. Closing the map goes through
+/// <see cref="GameMode.EndingMap"/> until the camera calls <see cref="NotLookingAtMap"/>. The menu and map return to
+/// the mode from before the pause, so a slowdown resumes where it stopped. While either is open,
+/// <see cref="SlowdownFactor"/> is 1. When the world requests a pause, the game slows in
+/// <see cref="GameMode.SlowingForPhase"/>, then enters <see cref="GameMode.Phasing"/>. There the manager calls
+/// <see cref="WorldNode.StepPaused"/> each physics tick, in place of the world's step. When the world stops requesting
+/// a pause, play resumes at full speed at once. When the world requests a cutscene, the mode becomes
+/// <see cref="GameMode.Cutscene"/> at full speed, and the world keeps running. A new state is made whenever the request
+/// changes, so that presentation follows it. The engine's time scale is <see cref="SlowdownFactor"/> times
+/// <see cref="Features.GameplaySpeed"/>, set each physics tick, so that a lower gameplay speed slows the pause in the
+/// same way, only more slowly.
+/// </remarks>
 public partial class GameModeManager : Node
 {
+    /// <summary>
+    /// The state under the most recent UI pause, which ending the pause returns to. Null when none is saved.
+    /// </summary>
     private GameModeState? _savedModeState;
+    /// <summary>The current state. Starts as <see cref="GameModeState.Playing"/>.</summary>
     private GameModeState _modeState = GameModeState.Playing;
 
+    /// <summary>The current game mode.</summary>
     public GameMode GameMode => _modeState.Mode;
 
     /// <summary>
-    /// How far the slowdown for a phase has slowed the game: from 1, not at all, to <see cref="SlowestSlowdownFactor"/>.
-    /// It falls in <see cref="GameMode.SlowingForPhase"/>, stays at the slowest in <see cref="GameMode.Phasing"/>, and is 1
-    /// in every other mode.
+    /// The fraction of <see cref="Features.GameplaySpeed"/> at which game time runs: 1 when not slowed, and smaller
+    /// when slower. It falls from 1 to <see cref="GameModeState.SlowestSlowdownFactor"/> in
+    /// <see cref="GameMode.SlowingForPhase"/>, stays at that in <see cref="GameMode.Phasing"/>, and is 1 in every other
+    /// mode.
     /// </summary>
     public double SlowdownFactor => _modeState.SlowdownFactor;
 
-    /// <summary>The world being played, whose controllers may ask for a pause.</summary>
+    /// <summary>
+    /// The world whose requests this manager reads on every physics tick. <see cref="WorldNode.PauseRequested"/> starts
+    /// and ends phases, and <see cref="WorldNode.CutsceneRequest"/> starts and ends cutscenes. Can be set at any time.
+    /// While it is null, the manager starts no phases or cutscenes, and it ends a cutscene in progress. It neither
+    /// steps nor ends a phase in progress.
+    /// </summary>
     public WorldNode? World { get; set; }
 
-    /// <summary>Raised after the mode changes and the tree is paused or unpaused to match.</summary>
+    /// <summary>
+    /// Raised with the new state when the manager moves to a new state: a new mode, or a new
+    /// <see cref="GameModeState.Cutscene"/> when the request changes. It is not raised as a slowdown progresses, since
+    /// <see cref="GameModeState.SlowingForPhase"/> changes in place. The tree's paused state already matches the new
+    /// state.
+    /// </summary>
     public event Action<GameModeState>? GameModeChanged;
 
     public override void _Ready()
     {
+        // Runs while the tree is paused, so that the menu and map can still be closed. Runs after the world's physics,
+        // so that a tick is either played or paused, never both: when this pauses or unpauses the world, the world's
+        // turn in that tick has already passed.
         ProcessMode = ProcessModeEnum.Always;
-        // After the world, so that a tick is either played or paused, never both: on the tick this pauses or unpauses
-        // the world, the world's turn has already come and gone.
         ProcessPhysicsPriority = WorldNode.PhysicsPriority + 1;
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        // Each key toggles its own screen. A null state returns to the state saved under the UI pause. The map's key
+        // in the map starts ending it, and NotLookingAtMap finishes that.
         if (@event.IsActionPressed("menu"))
         {
             GetViewport().SetInputAsHandled();
@@ -99,6 +106,11 @@ public partial class GameModeManager : Node
         }
     }
 
+    /// <summary>
+    /// Ends the map, which returns to the state saved when the map was opened, and unpauses the tree if that state
+    /// doesn't pause. The camera rig calls this when the camera has finished moving back from the map. It does nothing
+    /// in other modes.
+    /// </summary>
     public void NotLookingAtMap()
     {
         if (GameMode == GameMode.EndingMap)
@@ -109,7 +121,9 @@ public partial class GameModeManager : Node
 
     public override void _PhysicsProcess(double delta)
     {
-        // Before the phase, so that a cutscene asked for while slowing for one stops the slowdown.
+        // Checked before the phase, so that a cutscene requested while slowing for a phase stops the slowdown. The
+        // phase check then sees GameMode.Cutscene and does nothing. A new request replaces the current cutscene, and
+        // clearing the request ends it.
         CutsceneRequest? cutsceneRequest = World?.CutsceneRequest;
         if (GameMode is GameMode.Playing or GameMode.SlowingForPhase && cutsceneRequest is not null)
         {
@@ -121,13 +135,15 @@ public partial class GameModeManager : Node
             {
                 SetGameModeState(GameModeState.Playing);
             }
-            // Holds come and go during a cutscene, such as a dialogue's within a script's.
             else if (cutsceneRequest != cutscene.Request)
             {
                 SetGameModeState(new GameModeState.Cutscene(cutsceneRequest));
             }
         }
 
+        // While phasing, the world's own step doesn't run, since the tree is paused. The manager calls StepPaused
+        // instead, which runs the entities' paused steps on real time. Nothing moves in those steps, and no game time
+        // passes for what waits on the world's tick. Once the world stops asking to pause, the manager resumes playing.
         if (World is not null)
         {
             if (GameMode == GameMode.Phasing)
@@ -150,9 +166,18 @@ public partial class GameModeManager : Node
             }
         }
 
+        // Set after the state changes above, so that this step uses the state it has just moved to.
         Engine.TimeScale = SlowdownFactor * Features.Current.GameplaySpeed;
     }
 
+    /// <summary>
+    /// Changes to <paramref name="newModeState"/>. Pass null to end a UI pause and return to the state saved under it.
+    /// </summary>
+    /// <remarks>
+    /// Entering a UI pause saves the current state, so that ending the pause returns to it. Changing between UI pauses,
+    /// such as from the menu to the map, keeps the first saved state, so that ending either returns to the state before
+    /// the first pause. With no saved state, ending a pause returns to playing.
+    /// </remarks>
     private void SetGameModeState(GameModeState? newModeState)
     {
         if (newModeState is null)
@@ -170,6 +195,7 @@ public partial class GameModeManager : Node
             _modeState = newModeState;
         }
 
+        // Set before the event is raised, so that subscribers see the tree's new paused state.
         GetTree().Paused = _modeState.Pause;
         GameModeChanged?.Invoke(_modeState);
     }

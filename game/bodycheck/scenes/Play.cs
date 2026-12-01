@@ -27,55 +27,81 @@ using Godot;
 namespace BodyCheck.Scenes;
 
 /// <summary>
-/// Plays one world, drawn as gray boxes: a world of the LDtk project at <see cref="LevelsPath"/>, with one room per
-/// level. It adds the camera, the environments and the player's input to a <see cref="WorldNode"/>,
-/// and the rendering pipeline's switches (see <see cref="LookSwitches"/>). The game is drawn in a <see cref="WorldViewportContainer"/>, and the overlay over
-/// it at the window's full resolution.
-/// <para>
-/// The worlds are the LDtk project's, in its order. The game continues the save in its slot, in the save's world, or
-/// starts a new game, in the first world, if there is none; a world named on the command line plays instead. It is
-/// saved at save points, when the current respawn changes, once no cutscene is held. Comma and period switch to the
-/// previous and next world.
-/// </para>
-/// <para>
-/// The game plays with a configuration of <see cref="Features"/>: the defaults, or one of the files in
-/// <see cref="ConfigurationsDirectory"/>, named after the file. The defaults are used unless one is named. '[' and ']'
-/// switch to the previous and next configuration, without restarting the world. F5 reads the LDtk project and the
-/// configurations again, and restarts the world, with the game's state as it is, and the player at the world's current
-/// respawn, if it has one; Ctrl+F5 does the same with a new game, and saves it. ';' and "'" restart the world at its previous and next
-/// respawn, in the order of its levels. An error in a file is shown, and play goes on without it.
-/// </para>
-/// <para>
-/// Escape and Tab, or the gamepad's Start and Back, open and close the menu and the map (see
-/// <see cref="GameModeManager"/>), which pause the game. The camera, and the debug tools, work while it's paused.
-/// </para>
-/// <para>
-/// User arguments, after "--" on the command line: a world's name; "--configuration=" and a configuration's
-/// name; "--probe=" and a probe's name to run that probe and quit, in the editor's build only; "--overlay" to start with the
-/// <see cref="DebugOverlay"/> showing; "--collisions" to start with the <see cref="CollisionDebug"/> showing; "--markers" to start with
-/// the world's <see cref="WorldNode.MapMarkers"/> showing; "--camera" to start with the <see cref="CameraDebug"/> showing.
-/// F1 switches the camera's debug drawing on and off, and F2 the markers, for every world loaded after, F3 the overlay, and F4 the
-/// collisions. 2 presents the debug dialogue in a cutscene, as a level's dialogue is presented,
-/// queued after any dialogue already presented (see <see cref="DialogueBox"/>).
-/// </para>
+/// The top-level scene of the game. It reads the levels and configurations, loads and switches between worlds, handles
+/// the world, configuration, reload, new game, respawn, F1, F2 and debug dialogue keys, and saves the game.
 /// </summary>
+/// <remarks>
+/// <para>The command-line user arguments (after <c>--</c>) are:</para>
+/// <list type="bullet">
+/// <item>A bare argument names the world to play, instead of the one in the save.</item>
+/// <item><c>--configuration=&lt;name&gt;</c> picks a configuration.</item>
+/// <item><c>--probe=&lt;name&gt;</c> runs that probe and quits. Only the editor's (<c>TOOLS</c>) build supports
+/// it.</item>
+/// <item><c>--overlay</c>, <c>--collisions</c>, <c>--camera</c> and <c>--markers</c> show the debug overlay, the
+/// collisions, the camera debug, and the map markers of the <see cref="WorldNode"/>.</item>
+/// </list>
+/// <para>The keys are:</para>
+/// <list type="bullet">
+/// <item><c>,</c> and <c>.</c> load the previous and next world.</item>
+/// <item><c>[</c> and <c>]</c> switch to the previous and next configuration, without restarting the world.</item>
+/// <item>F5 rereads the LDtk project and the configuration list, and restarts the world with the game's state as it
+/// is, at the world's current respawn.</item>
+/// <item>Ctrl+F5 starts a new game and saves it.</item>
+/// <item><c>;</c> and <c>'</c> restart the world at the previous and next respawn, in the order of the world's
+/// levels.</item>
+/// <item>F1 toggles the camera's debug drawing, and F2 the map markers, for the current world and each world loaded
+/// after.</item>
+/// <item>F3 and F4 toggle the debug overlay and the collisions. Their own classes handle these keys.</item>
+/// <item>2 presents the debug dialogue.</item>
+/// <item>Escape and Tab (gamepad Start and Back) open and close the menu and the map, which pause the game. The
+/// game's keys stop while paused, but the camera and the debug overlays keep running.</item>
+/// </list>
+/// <para>
+/// The worlds are those in the LDtk project, in its order. The game continues the save in its slot, or starts a new
+/// game in the first world if there is no save. It saves when the current respawn changes (a save point), once no
+/// cutscene is held. The game is drawn in a <see cref="WorldViewportContainer"/> at low resolution, and the overlays
+/// over it at the window's full resolution. The <see cref="LookSwitches"/> change how the view looks. A configuration
+/// sets the <see cref="Features"/>, and the defaults configuration is used unless one is named. An error in the levels
+/// or a configuration file is shown, and play goes on with the old worlds or features.
+/// </para>
+/// </remarks>
 public partial class Play : Node
 {
+    /// <summary>The LDtk file that contains every world.</summary>
     private const string LevelsPath = "res://levels/main.ldtk";
+    /// <summary>The directory that contains the configuration files.</summary>
     private const string ConfigurationsDirectory = "res://configurations";
     private const string ConfigurationExtension = ".jsonc";
+    /// <summary>
+    /// The configuration that is always present, and that uses the built-in features. It is listed first.
+    /// </summary>
     private const string DefaultConfiguration = "defaults";
 
-    // The world for judging the rendering, which LookProps adds turning shapes to.
+    /// <summary>
+    /// The name of the world for judging the rendering. <see cref="LookProps"/>, which adds turning shapes, is added to
+    /// it.
+    /// </summary>
     private const string LookWorldName = "Look";
 
     private readonly GameModeManager _gameModeManager = new();
     private readonly AssetLibrary _assets = new();
+    /// <summary>
+    /// The worlds in the levels file, in the order they are cycled through. If the file has never been read without
+    /// error, this is one empty room. After a failed reread, it keeps the worlds from the last good read.
+    /// </summary>
     private IReadOnlyList<World> _worlds = null!;
+    /// <summary>The index in <see cref="_worlds"/> of the current world.</summary>
     private int _worldIndex;
+    /// <summary>The configuration names, with <see cref="DefaultConfiguration"/> first and the rest sorted.</summary>
     private IReadOnlyList<string> _configurations = [DefaultConfiguration];
+    /// <summary>The index in <see cref="_configurations"/> of the current configuration.</summary>
     private int _configurationIndex;
+    /// <summary>The error from reading the levels file, or null if it read without error.</summary>
     private string? _levelsError;
+    /// <summary>
+    /// The error from the last attempt to switch configurations, or null if that attempt read without error. A failed
+    /// switch leaves the current configuration in effect.
+    /// </summary>
     private string? _configurationError;
     private WorldNode _world = null!;
     private CameraRig _cameraRig = null!;
@@ -87,20 +113,26 @@ public partial class Play : Node
     private readonly DialogueBox _dialogueBox = new();
     private readonly Letterbox _letterbox = new();
     private CollisionDebug _collisions = null!;
-    // Whether each world's map markers show, kept as worlds are loaded.
     private bool _showMapMarkers;
     private bool _showCameraDebug;
     private CameraDebug _cameraDebug = null!;
-    // The game's state, which every world built is given, and which only a new game replaces.
+    /// <summary>
+    /// The game's state, which every built world is given. Only a new game (Ctrl+F5) or loading the save at the start
+    /// replaces it. Switching worlds, reloading and cycling respawns keep it.
+    /// </summary>
     private GameState _gameState = new();
-    // Where the game is saved, and the slot it is saved in, which a new game is in too.
     private readonly SaveStore _saves = new(SaveStore.GameDirectory);
     private const string Slot = SaveStore.DefaultSlot;
-    // Whether the game is loaded from and saved to its slot, which a probe's isn't, so that it measures the same each
-    // time.
+    /// <summary>
+    /// Whether the game saves its state. It is false when a probe runs: a probe neither loads nor saves the game, so
+    /// that it measures the same each time it runs.
+    /// </summary>
     private bool _saving;
-    // Whether the current respawn, a save point, has changed since the game was last saved. Saving waits until no
-    // cutscene is held, so that it doesn't catch a beat halfway.
+    /// <summary>
+    /// Whether a save point was reached and the game should be saved. Only a change of the current respawn sets it, and
+    /// only while saving is on. The save happens at the first physics tick with no cutscene held
+    /// (<c>WorldNode.CutsceneRequest</c> is null).
+    /// </summary>
     private bool _savePending;
     private readonly PhaseAimMarker _phaseAimMarker = new();
     private readonly InteractPrompt _interactPrompt = new();
@@ -108,8 +140,15 @@ public partial class Play : Node
     private IProbe? _probe;
 #endif
 
+    /// <summary>
+    /// Builds the scene's children, reads the command-line arguments, and loads the configuration and the world. With
+    /// the <c>--probe</c> argument, it starts the probe in the editor's (<c>TOOLS</c>) build. Other builds print an
+    /// error and quit with exit code -1.
+    /// </summary>
     public override void _Ready()
     {
+        // The input actions come first, because the children added below read them, such as GameModeManager (menu and
+        // map) and DialogueBox (jump, move_up and move_down).
         AddInputActions();
         AddChild(_worldView);
         AddLook();
@@ -128,13 +167,14 @@ public partial class Play : Node
         _worldView.World.AddChild(_pauseMenuOverlay);
         _worldView.World.AddChild(_letterbox);
         _worldView.World.AddChild(_dialogueBox);
+        // Each mode decides which overlays show. The letterbox shows bars only for a cutscene that asks for them. Under
+        // the menu it is not shown, but its bars stay where they are, since the paused tree stops the letterbox
+        // sliding. It is hidden in the map and ending map modes.
         _gameModeManager.GameModeChanged += modeState =>
         {
             _pauseMenuOverlay.Visible = modeState.Mode == GameMode.Menu;
             _interactPrompt.Visible = modeState.Mode == GameMode.Playing;
             _dialogueBox.Visible = modeState.Mode == GameMode.Cutscene;
-            // When a cutscene's holds ask for them. Left as they are under the menu, since the tree is paused, and
-            // hidden in the map.
             _letterbox.Shown = modeState is GameModeState.Cutscene state && state.Request.BlackBars;
             _letterbox.Visible = modeState.Mode is not (GameMode.Map or GameMode.EndingMap);
         };
@@ -174,15 +214,17 @@ public partial class Play : Node
             }
         }
 
+        // The files are read before the configuration is switched, because the configuration names come from them.
         ReadFiles();
         SwitchConfiguration(Math.Max(IndexOf(_configurations, configurationName), 0));
 
+        // A probe takes over the scene and loads its own worlds, with saving off and the game's own input unused. Its
+        // input comes from this node's physics tick, which stops while the game is paused. So the mode manager gets no
+        // world, and starts no phase or cutscene that would pause the game.
         if (probeName is not null)
         {
 #if TOOLS
             _probe = Probe.Start(probeName, world => LoadWorld(world));
-            // A probe's input comes from this node's physics tick, which stops while the game is paused, so nothing
-            // pauses for its player. Unpaused, the player aims a phase while the world runs.
             _gameModeManager.World = null;
             return;
 #else
@@ -192,9 +234,14 @@ public partial class Play : Node
 #endif
         }
 
+        // Saving is turned on here. Building a world sets its respawn without raising CurrentRespawnChanged, so loading
+        // never marks a save pending.
         _saving = true;
         _gameState = LoadGame();
+        // A world named on the command line wins over the one in the save.
         LoadWorld(Math.Max(IndexOf(_worlds.Select(world => world.Name), worldName ?? _gameState.WorldName), 0));
+        // The player's input is set after the world loads, because LoadWorld copies the source from the world it
+        // replaces.
         _world.PlayerController.UserInputSource = () => new PlayerInput(
             Input.GetAxis("move_left", "move_right"),
             Input.GetAxis("move_down", "move_up"),
@@ -203,10 +250,15 @@ public partial class Play : Node
             Input.IsActionPressed("spawn"));
     }
 
+    /// <summary>
+    /// Saves a pending save when no cutscene is held, and handles the scene's key actions. It runs before the world's
+    /// own physics tick, because a parent is processed before its children. Each frame runs at most one key action:
+    /// when several are pressed, the first in the order of the chain below runs and the rest are ignored. While a probe
+    /// runs, this method only ticks the probe, and quits the game when the probe is done.
+    /// </summary>
     public override void _PhysicsProcess(double delta)
     {
 #if TOOLS
-        // This runs before the world's own tick, because a parent is processed before its children.
         if (_probe is not null)
         {
             _probe.Tick((float)delta);
@@ -218,13 +270,14 @@ public partial class Play : Node
         }
 #endif
 
+        // The save waits until no cutscene is held, so that it never catches a cutscene's beat halfway.
         if (_savePending && _world.CutsceneRequest is null)
         {
             SaveGame();
         }
 
-        // Exactly match all hotkeys, so modified keys don't register as unmodified keys;
-        // e.g. so Ctrl+F5 doesn't register as F5.
+        // The key actions are checked in this order, and only the first one pressed runs. Each check uses exactMatch,
+        // so a modified key doesn't count as the unmodified one: Ctrl+F5 (new_game) doesn't also trigger F5 (reload).
 
         if (Input.IsActionJustPressed("next_world", exactMatch: true))
         {
@@ -250,7 +303,7 @@ public partial class Play : Node
         {
             _gameState = new GameState();
             Reload();
-            // A state known to be good, so that quitting now doesn't bring back the old game.
+            // A new game is saved at once, so that quitting straight after doesn't bring back the old game.
             if (_saving)
             {
                 SaveGame();
@@ -281,8 +334,10 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Presents the debug dialogue, as a level's <c>Dialogue</c> entity does, holding a cutscene while it does, and says
-    /// when the world has resumed what waits for it, which is in the tick it ends.
+    /// Presents the debug dialogue in the current world, as a level's <c>Dialogue</c> entity does: it holds a cutscene
+    /// while it runs, and is queued after any dialogue already presented or waiting (see
+    /// <c>DialogueRunner.Present</c>). The message is printed when the dialogue ends, unless the world is replaced
+    /// first, which cancels it.
     /// </summary>
     private async TickTask PresentDebugDialogue()
     {
@@ -291,24 +346,27 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Reads the LDtk project and the configurations again, puts the current configuration in effect again, and restarts the
-    /// current world, with the game's state as it is. Both are kept by name, or are the first if they are gone.
+    /// Reads the files again and reloads the current configuration and world, so that edits to the files take effect.
+    /// The game's state is kept, and the player restarts at the world's current respawn. The world and the
+    /// configuration are found again by name, ignoring case, and the first one is used if its name is gone.
     /// </summary>
     private void Reload()
     {
+        // The names are kept before the files are read, because reading them can change the lists the indices refer to.
         string? worldName = _gameState.WorldName;
         string configurationName = _configurations[_configurationIndex];
         ReadFiles();
-        // Kept even if it has an error now, so that the title names it, since its features stay in effect.
+        // Set before the switch, so that after an error it still names this configuration, whose old features stay in
+        // effect.
         _configurationIndex = Math.Max(IndexOf(_configurations, configurationName), 0);
         SwitchConfiguration(_configurationIndex);
         LoadWorld(Math.Max(IndexOf(_worlds.Select(world => world.Name), worldName), 0));
     }
 
     /// <summary>
-    /// Reads the LDtk project's worlds, and lists the configurations. If the project has an error, the error is shown,
-    /// and the worlds read before are kept, so that a mistake made while editing a level leaves the game playable; if
-    /// none were read before, the only world is an empty room, since every world is the project's.
+    /// Reads the worlds and the names of the configurations. If the levels file can't be read, the error is shown and
+    /// the worlds from the last good read are kept, so that a mistake made while editing a level leaves the game
+    /// playable. An empty test room stands in only when no worlds have been read before.
     /// </summary>
     private void ReadFiles()
     {
@@ -321,9 +379,11 @@ public partial class Play : Node
         {
             GD.PushError(e.Message);
             _levelsError = e.Message;
+            // The game needs at least one world, so an empty room stands in for the levels when none has been read.
             _worlds ??= [new World(TestRoomLibrary.EmptyFrame(20, 15))];
         }
 
+        // The configuration names are the file names without their extension, with the default one first.
         _configurations = [
             DefaultConfiguration,
             .. DirAccess.GetFilesAt(ConfigurationsDirectory)
@@ -335,9 +395,13 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Reads the configuration at this index, wrapping around, and puts it in effect. If it has an error, the features
-    /// stay as they were, and the error is shown.
+    /// Makes the configuration at <paramref name="index"/> the current one, wrapping the index around the list. Index 0
+    /// is the defaults, which are not read from a file. If the configuration file can't be read, the error is shown,
+    /// and the index and the features stay as they were.
     /// </summary>
+    /// <param name="index">
+    /// The index in <see cref="_configurations"/>. It may be out of range, and wraps around.
+    /// </param>
     private void SwitchConfiguration(int index)
     {
         index = Mathf.PosMod(index, _configurations.Count);
@@ -354,24 +418,30 @@ public partial class Play : Node
             _configurationError = e.Message;
         }
         ShowErrors();
+        // The title shows the configuration's name, so it is updated when the configuration changes. The world is null
+        // only before the first load.
         if (_world is not null)
         {
             ShowTitle();
         }
     }
 
+    /// <summary>Shows the levels and configuration errors that are set, if any.</summary>
     private void ShowErrors() =>
         _errorOverlay.ShowErrors([.. new[] { _levelsError, _configurationError }.OfType<string>()]);
 
-    /// <summary>The index of the name, ignoring case, or -1 if it isn't there or is null.</summary>
+    /// <summary>Finds the index of a name, ignoring case.</summary>
+    /// <returns>The index of the name, or -1 if it isn't in <paramref name="names"/>.</returns>
     private static int IndexOf(IEnumerable<string> names, string? name) =>
         names.ToList().FindIndex(other => other.Equals(name, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Reports the tile under the mouse each frame.</summary>
     public override void _Process(double delta) => ReportMouseTile();
 
-    /// <summary>Reports the tile under the mouse, where the camera's ray through it meets the plane of play.</summary>
+    /// <summary>Reports the tile under the mouse, by casting the mouse's ray onto the plane at depth zero.</summary>
     private void ReportMouseTile()
     {
+        // The ray is cut at the point where its depth is zero. The tile is the cell that contains that point.
         Vector2 mouse = _worldView.World.GetMousePosition();
         Vector3 origin = _cameraRig.Camera.ProjectRayOrigin(mouse);
         Vector3 direction = _cameraRig.Camera.ProjectRayNormal(mouse);
@@ -379,6 +449,8 @@ public partial class Play : Node
         Telemetry.Report(Metric.MouseTile, new Vector2I(Mathf.FloorToInt(point.X), Mathf.FloorToInt(point.Y)));
     }
 
+    /// <summary>Loads the world at <paramref name="index"/>, wrapping the index around the list of worlds.</summary>
+    /// <param name="index">The index in <see cref="_worlds"/>. It may be out of range, and wraps around.</param>
     private void LoadWorld(int index)
     {
         _worldIndex = Mathf.PosMod(index, _worlds.Count);
@@ -386,15 +458,19 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Replaces the current world, if there is one, and has the camera follow the new one's player, with the old one's
-    /// input. The new one is built from its data and the game's state, which it fills in first, at its current respawn.
-    /// The old world is dropped once the new one is in place, so that what runs in it cleans up, and the game is whole
-    /// even if its cleanup throws.
+    /// Builds <paramref name="world"/> as the current world and replaces the previous one. The new world's player keeps
+    /// the input source of the previous one, and the map markers and camera debug keep their visibility. The game's
+    /// state is filled from the world first, and the world is built at its current respawn from that state. The camera
+    /// follows the new player.
     /// </summary>
+    /// <param name="world">The world to build.</param>
+    /// <returns>The built world node.</returns>
     private WorldNode LoadWorld(World world)
     {
+        // The old world is kept so that its input source can be copied after the new world is built.
         WorldNode? old = _world;
         Telemetry.Reset();
+        // The game state is filled from the world before the world is built, so the new world reads the state.
         _gameState.Fill(world);
         _gameState.WorldName = world.Name;
         _world = WorldNode.Build(
@@ -407,12 +483,15 @@ public partial class Play : Node
         _world.PlayerController.UserInputSource = old?.PlayerController.UserInputSource;
         _world.GameModeSource = () => _gameModeManager.GameMode;
         _world.MapMarkers.Visible = _showMapMarkers;
+        // A new respawn point is recorded in the game state. It is saved at the first physics tick with no cutscene
+        // held, when saving is on.
         _world.CurrentRespawnChanged += respawn =>
         {
             _gameState.SetRespawnId(world.Name, respawn.Id);
             _savePending = _saving;
             ShowTitle();
         };
+        // The look props belong only to the Look world.
         if (world.Name == LookWorldName)
         {
             _world.AddChild(new LookProps(_world.World.Size));
@@ -422,21 +501,26 @@ public partial class Play : Node
         _cameraRig.Follow(_world);
         _cameraDebug = new CameraDebug(_cameraRig.Framing!.Map) { Visible = _showCameraDebug };
         _world.AddChild(_cameraDebug);
+        // The overlays and the mode manager are pointed at the new world only after it is in the tree.
         _gameModeManager.World = _world;
         _phaseAimMarker.World = _world;
         _interactPrompt.World = _world;
         _dialogueBox.World = _world;
         _dialogueBox.GameState = _gameState;
         ShowTitle();
+        // The old world is freed last, so that the new world is complete before the old world's tasks unwind. The game
+        // stays whole even if their cleanup throws.
         old?.StopAndQueueFree();
         return _world;
     }
 
     /// <summary>
-    /// Restarts the current world at the respawn <paramref name="step"/> after its current one, in the order of its
-    /// respawns, wrapping around: the first or the last if it has no current one. Does nothing in a world without
-    /// respawns.
+    /// Moves to the respawn point <paramref name="step"/> places along from the current one, in the order of the
+    /// world's levels, wrapping around. With no current respawn point, a step forward goes to the first and a step back
+    /// to the last. A world without respawn points is left unchanged. Otherwise the current world is rebuilt with the
+    /// game's state as it is. This doesn't reread the files, unlike <c>Reload</c>.
     /// </summary>
+    /// <param name="step">The number of respawn points to move. It may be negative.</param>
     private void CycleRespawn(int step)
     {
         EntityConfig.Respawn[] respawns = [.. _world.World.Controls.OfType<EntityConfig.Respawn>()];
@@ -454,8 +538,10 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// The game in its slot, or a new game if there is none, or if its save can't be read, which is shown as an error.
+    /// Reads the game state from the save slot. An unreadable save is shown as an error, and <c>SaveStore.Load</c>
+    /// moves that file aside, so the slot is left empty.
     /// </summary>
+    /// <returns>The saved state, or a new state if there is no save or the save is invalid.</returns>
     private GameState LoadGame()
     {
         try
@@ -469,9 +555,12 @@ public partial class Play : Node
         }
     }
 
-    /// <summary>Saves the game to its slot, at a save point. A save that can't be written is shown as an error.</summary>
+    /// <summary>
+    /// Writes the game state to the save slot. If the write fails, it shows an error and the game goes on.
+    /// </summary>
     private void SaveGame()
     {
+        // The pending flag is cleared first, so a failed write isn't retried every frame.
         _savePending = false;
         try
         {
@@ -483,6 +572,8 @@ public partial class Play : Node
         }
     }
 
+    /// <summary>Reads the text of a file in the project's resources.</summary>
+    /// <exception cref="System.IO.IOException">The file can't be opened.</exception>
     private static string ReadFile(string path)
     {
         using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read)
@@ -490,10 +581,15 @@ public partial class Play : Node
         return file.GetAsText();
     }
 
+    /// <summary>Shows the world, respawn, configuration and look in the window's title.</summary>
     private void ShowTitle() => GetWindow().Title =
         $"Body Check: {_world.World.Name}{RespawnTitle()}, with {_configurations[_configurationIndex]} ({_look.Summary})";
 
-    /// <summary>Which of the world's respawns is the current one, for the title, if any is.</summary>
+    /// <summary>Describes the current respawn point for the title.</summary>
+    /// <returns>
+    /// The respawn's position in the world, or an empty string if no respawn point is current, such as before the
+    /// player starts at or comes near one, or when the world has none.
+    /// </returns>
     private string RespawnTitle()
     {
         EntityConfig.Respawn[] respawns = [.. _world.World.Controls.OfType<EntityConfig.Respawn>()];
@@ -501,9 +597,12 @@ public partial class Play : Node
         return current < 0 ? "" : $" at respawn {current + 1} of {respawns.Length}";
     }
 
-    /// <summary>Adds the colour pass, the animation stepper, and the switches that turn parts of the pipeline on and off.</summary>
+    /// <summary>
+    /// Adds the colour pass, the animation stepper, and the look switches, which change how the view looks.
+    /// </summary>
     private void AddLook()
     {
+        // The clear colour shows as the bars around the view when its aspect ratio doesn't match the window's.
         RenderingServer.SetDefaultClearColor(Colors.Black); // The bars around the view.
 
         var colorPass = new ColorPass();
@@ -518,6 +617,10 @@ public partial class Play : Node
         _look.Changed += ShowTitle;
     }
 
+    /// <summary>
+    /// Registers the game's input actions, each with its keyboard and gamepad events. The actions are added in code so
+    /// that they exist without a project input map.
+    /// </summary>
     private static void AddInputActions()
     {
         AddAction("move_left",
@@ -571,8 +674,12 @@ public partial class Play : Node
         AddAction("previous_world", new InputEventKey { PhysicalKeycode = Key.Comma });
     }
 
+    /// <summary>Adds an input action, with the given events that trigger it.</summary>
+    /// <param name="name">The name of the action.</param>
+    /// <param name="events">The events that trigger the action.</param>
     private static void AddAction(string name, params InputEvent[] events)
     {
+        // The deadzone ignores small stick movements, so a loose stick doesn't move the player.
         InputMap.AddAction(name, deadzone: 0.2f);
         foreach (InputEvent e in events)
         {

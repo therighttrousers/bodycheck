@@ -14,28 +14,62 @@ Relevant decision records:
 
 ## What it is
 
-The camera: `CameraRig`, which moves it, `CameraFraming`, which frames the player, and `CameraMap`, where the view's centre may be. See [rendering.md](../../../docs/designs/rendering.md#scale) for how it frames.
+This directory contains the camera. `CameraRig` moves the camera. `CameraFraming` frames the player by choosing the centre of the view. `CameraMap` records where that centre may be. How the camera frames is described in [rendering.md](../../../docs/designs/rendering.md#scale).
 
 ## What it is not for
 
-How the image is made from what the camera sees, which is the look's, or drawing the map for debugging.
+Making the image from what the camera sees is a rendering job, not a camera job. Drawing the camera map for debugging belongs to the debugging role.
 
 ## The rig
 
-`CameraRig` is the camera: a `Camera3D` with a Phantom Camera host, which puts it where the phantom camera of highest priority is, and two phantom cameras, the player's and the map's. Phantom Camera's nodes are GDScript classes; C# reaches them through the wrappers it ships, which can't create them, so the rig creates them from their scripts.
+`CameraRig` is a `Node3D` that contains a `Camera3D`, which is the camera itself. The `Camera3D` has a Phantom Camera host, which moves the `Camera3D` to the phantom camera with the highest priority. The rig has two phantom cameras, one for the player and one for the map. Phantom Camera's nodes are GDScript classes. C# uses them through the wrappers that Phantom Camera ships. The wrappers cannot create the nodes, so the rig creates each node from its script.
 
-- The player's phantom camera follows a target, with no damping of its own, which the rig moves each frame: `CameraFraming` moves it toward the point of its `CameraMap` nearest the wanted framing, above where the player last stood, ahead of the way the player last pressed, and up or down by where the player looks, as a critically damped spring (`010 §1.3`, `§2.1`, `042 §5.3`, `058 §7`). `CameraFraming` is built from the world when the rig starts to follow it, and the rig gives it the wanted framing, the view's size and the frame's game time each frame, and reports to telemetry what it wanted, the goal and the view's centre.
-- The rig reads the look from the input the player's controller acts on, its `Input`. It looks only while the game is playing, not while paused or in a cutscene. It looks only while that input `CanLook`, after a hold: `StepLook` adds up how long the player has looked, reset when the look stops, and the look amount eases in from that (`014`, `060 §1`). Looking up or down is the player's hands, so its delay and pan run on real time (`030 §3.1`).
-- The rig keeps the anchor that holds the view's height through a jump, from the player's height and whether they are on the ground, in every mode, since it follows the world and not input (`060 §2`). Each of the wanted framing's offsets, the look, the lead and the hold, is stepped by a method of its own, and `MoveTarget` only adds them up: the look eases the wanted height from the lifted anchor toward the player's height plus the look's offset (`060 §2.7`).
-- The framing's spring runs on game time, so that the camera lags a moving player by the same distance at any speed. Its smoothing times are features, so that a configuration can tune them (`030 §4.4`, `058 §7.2`).
-- The rig keeps the lead itself, as a spring of its own, from the horizontal input the player's controller acts on, its `Input`: the user's while playing, and the controller's `ScriptedInput` in a cutscene. It reads it only while playing and in a cutscene; in other modes the lead holds, since the input either does nothing or aims a phase (`059 §1.3`, `§1.6`). Its spring runs on game time, as the framing's does, and its distance, smoothing times and the delay before it goes back are features.
-- The rig processes while the tree is paused, so that the camera can move, and the player doesn't look up or down then.
+The player's phantom camera follows a target node with no damping of its own. The rig moves that target every frame. The rig processes while the tree is paused, so that the camera can move.
+
+## Framing the player
+
+Each frame, the rig gives `CameraFraming` the wanted framing, the size of the view and the frame's game time. `CameraFraming` is built from the world when the rig starts following that world. The rig reports the wanted framing, the goal and the centre of the view to telemetry.
+
+The target moves as a critically damped spring toward the point of `CameraMap` nearest the wanted framing, which is above the anchor, ahead of the player in the way last pressed, and up or down with the look (`010 §1.3`, `§2.1`, `042 §5.3`, `058 §7`). The spring runs on game time, so the camera lags a moving player by the same distance at any speed. Its smoothing times are features, so a configuration can tune them (`030 §4.4`, `058 §7.2`).
+
+## Looking
+
+The player can look only while the game is playing, and not while it is paused or in a cutscene. The player can also look only while the input's `CanLook` is true. The rig reads the look from `Input` on the player's controller, which is the input that the controller acts on.
+
+Looking starts only after the look input has been held for a delay. `StepLook` accumulates how long the player has been looking, resets that time when the look stops, and the look amount eases in from it (`014`, `060 §1`).
+
+Looking up or down is driven by the player's hands, so its delay and its pan run on real time (`030 §3.1`).
+
+## The lead
+
+The rig keeps the lead itself, as a separate spring. The lead is driven by the horizontal input in the player controller's `Input`: the player's input while playing, and the controller's `ScriptedInput` in a cutscene (`059 §1.3`).
+
+The rig reads that input for the lead only while playing and in a cutscene. In other modes the lead stays where it is, because the input then either does nothing or aims a phase (`059 §1.6`).
+
+The lead's spring runs on game time, like the framing's spring. The lead's distance, its smoothing times and the delay before it goes back to zero are features.
+
+## The anchor and the offsets
+
+The rig keeps an anchor, which is the height that the view is lifted from. The anchor is worked out from the player's height and whether the player is on the ground (`060 §2`). The rig updates the anchor in every mode, because the anchor follows the world and not input.
+
+The wanted framing has three offsets: the look, the lead and the hold. Each offset is stepped by its own method, and `MoveTarget` only combines them (`060 §2.7`).
+
+The look eases the wanted height from the lifted height, which is the anchor plus `CameraLift`, toward the player's height plus the look's offset (`060 §2.7`).
 
 ## The world as the map
 
-(Neil.) In the map, the map's phantom camera takes priority: it is over the middle of the world, back to where the whole world fits in the view, and the host tweens the camera there and back, in 0.25 real seconds whatever the gameplay speed: the host's tween runs on game time, so the rig multiplies its duration by the speed (`030 §3.1`). The rig tells `GameModeManager` when the player's camera takes over again, which ends the map's mode (`039 §1.1`). The world itself is the map; nothing else is drawn for it.
+(Neil.) In the map, the map's phantom camera takes priority. It sits over the middle of the world, far enough back that the whole world fits in the view. The host tweens the camera to the map view and back. The tween takes 0.25 real seconds at any gameplay speed. The host's tween runs on game time, so the rig multiplies the tween's duration by the gameplay speed (`030 §3.1`).
+
+The rig tells `GameModeManager` when the player's camera has taken over again. That notice ends the map's mode (`039 §1.1`).
+
+The map is the world itself. Nothing else is drawn to make the map.
 
 ## Open questions
 
-- The rest of the world as the map (Neil): the map pauses the tree and zooms out, but doesn't yet hide what moves or is expensive to draw, or show only the rooms the player has explored. Rooms already draw their own tiles (`020 §2.1`), so this would be revealing the explored ones, perhaps with a cheaper look each, and it means caching could unload a room's entities and colliders but not its look (`013`, Context). The zoom's tween is linear in distance, which does most of the visible zooming early; an exponential transition may feel more even at the sizes of a whole game, 16x16 to 32x32 rooms.
-- Phantom Camera's lookahead and newer framed-follow features are described for its 2D camera only, and are unverified in 3D. Its limits are 2D only; `CameraRig` moves the target instead (`010 §2.1`).
+The rest of the world as the map (Neil) is still open. The map currently pauses the tree and zooms out. It does not yet hide things that move or are expensive to draw, and it does not yet show only the rooms the player has explored.
+
+Rooms already draw their own tiles (`020 §2.1`). So the remaining work on explored rooms would be to reveal them, perhaps with a cheaper look for each room. Because the map would show explored rooms, a room's look must stay loaded, so caching could unload only its entities and colliders (`013`, Context).
+
+The zoom's tween is linear in distance, so a linear tween does most of the visible zooming early. An exponential transition may feel more even at the sizes of a whole game, which are 16x16 to 32x32 rooms.
+
+Phantom Camera's lookahead and its newer framed-follow features are described only for its 2D camera. Whether those features work in 3D is unverified. Phantom Camera's limits exist only in 2D, so `CameraRig` moves the target instead of using limits (`010 §2.1`).

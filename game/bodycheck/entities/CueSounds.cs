@@ -5,15 +5,22 @@ using Godot;
 namespace BodyCheck.Entities;
 
 /// <summary>
-/// Plays an entity's sounds for its <see cref="EntityCue"/>s. It goes in the scene that draws the entity, with an audio
-/// player under it for each cue that has a sound, named after the cue, such as "PhaseBegan". A cue with no player
-/// named after it plays nothing. It listens to the entity it is under.
+/// Plays the sounds for the cues of the <see cref="Entity"/> above it in the scene tree. Each sound is a direct child
+/// of this node: an <c>AudioStreamPlayer</c> or <c>AudioStreamPlayer3D</c> named after the <see cref="EntityCue"/> it
+/// plays, such as <c>DoorOpened</c>. A child of another type, or a cue with no child, is silent.
 /// </summary>
 [GlobalClass]
 public partial class CueSounds : Node3D
 {
+    /// <summary>
+    /// The entity whose cues this node plays, or null when no <see cref="Entity"/> is above it in the tree.
+    /// </summary>
     private Entity? _entity;
 
+    /// <summary>
+    /// Subscribes to the nearest entity above this node. This runs each time the node enters the tree, so the
+    /// subscription follows the node in and out of the tree.
+    /// </summary>
     public override void _EnterTree()
     {
         for (Node? node = GetParent(); node is not null; node = node.GetParent())
@@ -27,6 +34,7 @@ public partial class CueSounds : Node3D
         }
     }
 
+    /// <summary>Unsubscribes, so the entity doesn't call this node after it leaves the tree.</summary>
     public override void _ExitTree()
     {
         if (_entity is not null)
@@ -36,6 +44,7 @@ public partial class CueSounds : Node3D
         }
     }
 
+    /// <summary>Plays the sound for <paramref name="cue"/>, if this node has a player named for it.</summary>
     private void Play(EntityCue cue)
     {
         switch (GetNodeOrNull(cue.ToString()))

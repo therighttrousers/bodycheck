@@ -12,67 +12,89 @@ using Godot;
 namespace BodyCheck.State;
 
 /// <summary>
-/// A save, as its file holds it: only what of the game's state the levels' data can't make again. Names come from the
-/// data. <see cref="GameState"/> is made from one, and writes one; nothing else reads it.
-/// <para>
-/// What a save holds may be plain C#, such as an entity's record, or a Godot object, such as the story's beats, which
-/// the dialogue sees as they are; of a Godot object, only the members declared in the game are written, not the
-/// engine's. Each property is <c>{ get; set; }</c>, with how a new game starts as its initializer, so
-/// that a file written before it was added reads; or <c>required</c>, if its start isn't known here, so that a file
-/// without it is kept aside. Never <c>init</c> without <c>required</c>: the source generator gives such a property
-/// that a file lacks its type's default, such as null, not its initializer. <c>SaveTest</c> checks this.
-/// </para>
+/// A saved game, as written to a save file. Create it with <see cref="GameState.ToSave"/>, and restore a game from it
+/// with the <see cref="GameState"/> constructor that receives it. A save contains only what the levels' data can't
+/// recreate, so names come from the data, not the save.
 /// </summary>
+/// <remarks>
+/// Follow these rules for each property of a type that a save contains. A property is <c>{ get; set; }</c> with an
+/// initializer that gives how a new game starts, so that a file written before the property existed still loads. If
+/// the property's start isn't known here, make it <c>required</c>, so that a file without it is moved aside. Never use
+/// <c>init</c> without <c>required</c>: the source generator then gives a missing property the type's default, such as
+/// null, rather than its initializer. <c>SaveTest</c> checks this. Only properties that the game declares on a Godot
+/// object are saved, not those the engine declares.
+/// </remarks>
 public sealed record SaveData
 {
-    /// <summary>The version of the file's format that the game reads and writes.</summary>
+    /// <summary>
+    /// The save format version that this code writes, and the only version it reads. Change it only for an incompatible
+    /// change, since every older save is then moved aside, not converted. Compatible changes, such as adding a property
+    /// with an initializer or removing one, need no new version.
+    /// </summary>
     public const int CurrentVersion = 1;
 
-    /// <summary>The version of the file's format, which must be <see cref="CurrentVersion"/>.</summary>
+    /// <summary>The save format version. A save loads only if it equals <see cref="CurrentVersion"/>.</summary>
     public required int Version { get; init; }
 
-    /// <summary>When the game was started, which a menu of saves would show.</summary>
+    /// <summary>When the game began. It is saved so that a menu of saves can show it.</summary>
     public required DateTimeOffset Started { get; init; }
 
-    /// <summary>When the game was last saved, which a menu of saves would show.</summary>
+    /// <summary>When the game was saved. It is saved so that a menu of saves can show it.</summary>
     public required DateTimeOffset Saved { get; init; }
 
-    /// <summary>The name of the world being played, or null if none had been built.</summary>
+    /// <summary>The name of the world that the game was in, or null if none was set.</summary>
     public string? WorldName { get; set; }
 
-    /// <summary>What has happened in the story. A save from before there was a story has none, and reads as a new one.</summary>
+    /// <summary>
+    /// The state of the story at the time of the save. It has an initializer, so that a save from before the story
+    /// existed loads with a new one.
+    /// </summary>
     public StoryState Story { get; set; } = new();
 
-    /// <summary>Each world's current respawn's id, by the world's name.</summary>
+    /// <summary>The respawn ID of each world, keyed by world name.</summary>
     public required IReadOnlyDictionary<string, string> RespawnIds { get; init; }
 
     /// <summary>
-    /// What is saved of each entity's state, and the player's, by id. Entities with no state of their own have none.
+    /// The saved data of each entity that has state of its own, keyed by entity ID. Contains the player under
+    /// <see cref="Constants.PlayerId"/>. Entities with no state of their own have no entry.
     /// </summary>
     public required IReadOnlyDictionary<string, EntityData> Entities { get; init; }
 }
 
+/// <summary>
+/// The source-generated JSON metadata for <see cref="SaveData"/>. Only <see cref="SaveJson"/> uses it.
+/// </summary>
 [JsonSerializable(typeof(SaveData))]
 internal sealed partial class SaveJsonContext : JsonSerializerContext;
 
 /// <summary>
-/// How a save is read and written: with the options of every file the game reads, <see cref="JsonFiles.Options"/>, by
-/// <see cref="SaveJsonContext"/>'s generated code, but of a Godot object, only what the game declares, not the
-/// engine's members, such as its <c>NativeInstance</c>. A property the game no longer has is skipped, not an error,
-/// so that removing one doesn't lose a save: only the game writes saves, so it is no typo.
+/// Provides the JSON type info that reads and writes <see cref="SaveData"/>. It uses the options of
+/// <see cref="JsonFiles.Options"/>, which every file the game reads uses, with two changes: unknown members are
+/// skipped, and engine members of Godot objects are left out.
 /// </summary>
 internal static class SaveJson
 {
+    /// <summary>
+    /// The JSON type info for <see cref="SaveData"/>. <see cref="SaveStore"/> reads and writes saves with it.
+    /// </summary>
     public static JsonTypeInfo<SaveData> Info { get; } = Make();
 
+    /// <summary>Configures the options for saves, and returns the type info they give.</summary>
     private static JsonTypeInfo<SaveData> Make()
     {
         JsonSerializerOptions options = JsonFiles.Options();
+        // Skip unknown members, so that removing a property from the game doesn't lose existing saves. This is safe
+        // because only the game writes saves, so an unknown member can't be a typo.
         options.UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip;
         options.TypeInfoResolver = SaveJsonContext.Default.WithAddedModifier(SkipEngineMembers);
         return (JsonTypeInfo<SaveData>)options.GetTypeInfo(typeof(SaveData));
     }
 
+    /// <summary>
+    /// Removes from <paramref name="info"/> the properties that the engine declares on Godot types, such as
+    /// <c>NativeInstance</c>, because they are not saved data. Properties that the game declares are kept, even on
+    /// Godot types.
+    /// </summary>
     private static void SkipEngineMembers(JsonTypeInfo info)
     {
         if (typeof(GodotObject).IsAssignableFrom(info.Type))

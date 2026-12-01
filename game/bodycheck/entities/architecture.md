@@ -6,13 +6,16 @@ Relevant decision records:
 
 ## What it is
 
-The scripts on the nodes of entities' scenes, which make an entity look and sound as its state and its cues say: `CueSounds` and `LaserBeam`.
+This directory holds scripts that go on the nodes of entities' scenes. The scripts make an entity look and sound the way its state and its cues say it should. The scripts are `CueSounds` and `LaserBeam`.
 
 ## What it is not for
 
-What an entity does, which is Core's, or which scene an entity of each kind gets.
+Code that decides what an entity does doesn't belong here, since that is Core's. Neither does code that chooses which scene each kind of entity gets.
 
 ## The scripts
 
-- `CueSounds`, in a character's scene, or in a door's look, which is built in code, plays the sounds for its entity's cues (see [models.md](../../../docs/designs/models.md#sounds)). Characters' sounds are `AudioStreamPlayer3D`s, which the camera hears from where it is. It can only because `WorldViewportContainer` turns on 3D audio listening in the game's viewport, which the camera is in: a `SubViewport` leaves it off, and then no 3D sound is heard at all. Entities' sounds pause with the tree.
-- `LaserBeam`, in the robot's scene, draws the robot's laser from its state each tick, and plays its sound from when it locks until it stops firing, and stops it if the laser gives up first: a sound that lasts as long as a stage follows the stage, not a cue (`035 §6.1`).
+`CueSounds` plays the sounds for the cues of its entity (see [models.md](../../../docs/designs/models.md#sounds)). It is used in a character's scene, and in a door's look, which is built in code. Entities' sounds pause when the tree pauses.
+
+Characters' sounds are `AudioStreamPlayer3D`s. The camera is the listener for these sounds, so it hears them from where the camera is. The camera is in the game's viewport, and `WorldViewportContainer` turns on 3D audio listening there. A `SubViewport` has 3D audio listening off unless it is turned on. With it off, no 3D sound is heard at all, so the camera can hear characters' sounds only because the container turns listening on.
+
+`LaserBeam` is in the robot's scene. It draws the robot's laser from the laser's state every frame, in `_Process`. It plays its sound from the moment the laser locks until the laser stops firing. If the laser gives up before then, it stops the sound. `LaserBeam` drives its sound from the laser's stage, not from a cue, because a sound that lasts as long as a stage is driven by the stage (`035 §6.1`).

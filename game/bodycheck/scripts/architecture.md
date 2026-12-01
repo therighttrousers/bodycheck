@@ -5,8 +5,10 @@ Relevant decision records:
 
 ## What it is
 
-The scripts that `Script` entities run, and `ScriptLibrary`, the game's script library, which finds a script by its class's name without the namespace, so that levels name scripts briefly. See [Core's `Scripts`](../../../src/BodyCheck.Core/Scripts/architecture.md#scripts) for what a script is (`051 §2.2`, `§2.3`).
+This directory contains the scripts that `Script` entities run. It also contains `ScriptLibrary`, the game's script library, which finds a script by its class name without the namespace, so that levels can name scripts briefly.
+
+Core's [`Scripts`](../../../src/BodyCheck.Core/Scripts/architecture.md#scripts) describes what a script is (`051 §2.2`, `§2.3`).
 
 ## What it is not for
 
-What runs scripts, or what they see of the world, which are Core's; or a cutscene that isn't in a world.
+Code that runs scripts doesn't belong here, and neither does code that gives them their view of the world: both are Core's. A cutscene that runs outside a world doesn't belong here either.

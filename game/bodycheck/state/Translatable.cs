@@ -3,26 +3,31 @@ using Godot;
 namespace BodyCheck.State;
 
 /// <summary>
-/// Text the game writes in C# that players read, such as names, which is translated as dialogue files are. Godot's
-/// POT generation doesn't read C#, so a string is written where it is used, as a literal, in a call of
-/// <see cref="Mark"/> or <see cref="Translate"/>, which a translation parser plugin for C# files is to find. A comment
-/// starting <c>TRANSLATORS:</c> just before it says what translators need to know, such as what a placeholder means.
+/// Marks and translates the text that the game shows. Use <see cref="Mark"/> for text that stays untranslated where it
+/// is kept, such as a kind's name, and translate it where it is shown. Use <see cref="Translate"/> directly on a
+/// literal where it is shown. Use the same context in both, so the translation is found.
 /// </summary>
+/// <remarks>
+/// Godot's translation template generator doesn't read C#, so write each text as a literal inside a call to
+/// <see cref="Mark"/> or <see cref="Translate"/>, so that a future translation parser plugin for C# can find it. Put a
+/// comment that starts with <c>TRANSLATORS:</c> just before the call to tell translators what they need to know, such
+/// as what a placeholder means.
+/// </remarks>
 public static class Translatable
 {
     /// <summary>
-    /// Marks <paramref name="text"/> for translation where it is written, and returns it untranslated, as gettext's
-    /// <c>N_()</c> does: for text kept untranslated, such as a kind's name, which avatars are named for, and translated
-    /// with <see cref="Translate"/> with the same <paramref name="context"/> where it is shown.
+    /// Returns <paramref name="text"/> unchanged, and marks it in <paramref name="context"/> for the translation tools.
+    /// It works like gettext's <c>N_()</c>: it is for text that stays untranslated where it is kept, and is translated
+    /// where it is shown with <see cref="Translate"/>, using the same context. The context says what the text is, so
+    /// that the same English word in two roles can be translated differently.
     /// </summary>
-    /// <param name="context">What the text is, so that the same English word in two roles can be translated apart.</param>
     public static string Mark(string text, string context) => text;
 
     /// <summary>
-    /// <paramref name="text"/> in the current locale, or as it is if there is no translation. Text with parts filled
-    /// in, such as a name, uses named placeholders, such as <c>{kind} {serial}</c>, filled in after translating, so
-    /// that a translator can reorder them.
+    /// Returns the translation of <paramref name="text"/> in <paramref name="context"/>, in the current locale, or
+    /// <paramref name="text"/> if there is none. Use named placeholders, such as <c>{kind} {serial}</c>, for parts that
+    /// are filled in after translating, so that translators can reorder them. The context means what it does for
+    /// <see cref="Mark"/>.
     /// </summary>
-    /// <param name="context">What the text is, as for <see cref="Mark"/>.</param>
     public static string Translate(string text, string context) => TranslationServer.Translate(text, context).ToString();
 }
