@@ -6,8 +6,7 @@ namespace BodyCheck.State;
 public sealed partial class TheCallBeat : RefCounted
 {
     /// <summary>
-    /// The index of the next reason that the inner door gives for not closing. The dialogue (<c>TheCall.dialogue</c>)
-    /// sets it. It cycles through 0, 1 and 2, then back to 0, so 0 means the first reason comes next.
+    /// The index of the next reason that the inner door gives for not closing. Used by <c>TheCall.dialogue</c>.
     /// </summary>
     public int InnerDoorWontCloseReason { get; set; }
 }

@@ -9,7 +9,7 @@ public sealed record DoorData : EntityData
 {
     /// <summary>
     /// The last action asked of the door, or <see cref="OpenableAction.None"/> if none has been asked since the game
-    /// started. An action can be blocked, so this doesn't say whether the door is open.
+    /// started. An action can be blocked, so this doesn't say whether the door is open or closed.
     /// </summary>
     public OpenableAction LastAction { get; set; } = OpenableAction.None;
 }

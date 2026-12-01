@@ -16,12 +16,11 @@ using Godot;
 namespace BodyCheck.Dialogue;
 
 /// <summary>
-/// Shows dialogue on screen as the game's <see cref="IDialoguePresenter"/>. Play adds it to the world view's viewport,
-/// along the bottom edge. Play also sets its <c>Visible</c>, which is true only in a cutscene. Within a cutscene, the
-/// box shows and takes input only while a dialogue is presented. It runs one dialogue at a time. A request queues
-/// behind every dialogue that is presented or waiting, and they start in the order of the calls. Each dialogue runs as
-/// an async method on the tick of the world it is presented in. When that tick stops, the dialogue ends and the next
-/// one can start at once.
+/// Shows dialogue on screen as the game's <see cref="IDialoguePresenter"/>. Should be visible only during a cutscene.
+/// Takes input only while a dialogue is presented. It runs one dialogue at a time. A request queues behind every
+/// dialogue that is presented or waiting, and they start in the order of the calls. Each dialogue runs as an async
+/// method on the tick of the world it is presented in. When that tick stops, the dialogue ends and the next one can
+/// start at once.
 /// </summary>
 public partial class DialogueBox : CanvasLayer, IDialoguePresenter
 {

@@ -315,8 +315,7 @@ public partial class CameraRig : Node3D
     /// <remarks>
     /// <paramref name="delta"/> is already scaled by <see cref="Engine.TimeScale"/>, so dividing by it gives real
     /// seconds. Slow motion therefore does not change how long the player must hold the look input. The division is
-    /// safe because the time
-    /// scale while playing is the gameplay speed, which is never 0.
+    /// safe because the time scale while playing is the gameplay speed, which is never 0.
     /// </remarks>
     private void StepLook(WorldNode world, float delta)
     {

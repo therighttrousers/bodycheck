@@ -58,9 +58,9 @@ To add a field to a kind that has state, add it to the kind's record, such as `D
 
 To add a flag to the story, add a property to its beat, such as `TheCallBeat.InnerDoorWontCloseReason`. The flag's property is `{ get; set; }`, with an initializer that says how a new game starts. A new flag needs no other change.
 
-A new beat of the story gets its own file, named for the beat, such as `TheCallBeat.cs`. That file contains a `RefCounted` that has the beat's flags. The beat also gets a property on `StoryState`, declared `{ get; set; } = new();`.
+To add a new beat to the story, create a file named for the beat, such as `TheCallBeat.cs`. Define a subclass of `RefCounted` that has the beat's flags and other data. Add a property for it, such as `TheCall`, to `StoryState`, declared `{ get; set; } = new();`.
 
-A new kind with state gets a file named for its state, which contains the state and the record. The state extends `EntityState` and overrides `Saved` to return its record. The record extends `EntityData`. The record needs a `[JsonDerivedType]` line in `EntityData.cs`, which gives the name by which a save identifies the kind. That name must never change after saves exist. The kind also needs a case in `GameState.Fill` that makes the state from the saved record, or otherwise from the configuration.
+To add a new kind with state, create a new file that contains the state and the record. The state should extend `EntityState` and override `Saved` to return its record. The record should extend `EntityData`. Add a `[JsonDerivedType]` line in `EntityData.cs` for the record to give the name by which a save identifies the kind. That name must never change after saves that use it exist. Add a case in `GameState.Fill` for the kind that makes the state from the saved record, or otherwise from the configuration.
 
 ## Two views of one state
 

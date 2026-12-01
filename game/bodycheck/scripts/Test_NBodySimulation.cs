@@ -12,7 +12,9 @@ namespace BodyCheck.Scripts;
 
 /// <summary>
 /// A test script that moves the entities it receives under their mutual gravity, as an N-body simulation. It removes
-/// any entity that escapes, and it ends when none are live. Use it to check the physics.
+/// any entity that escapes, and it ends when none are live. This serves as a check on the scripting system, ensuring
+/// that scripts can control multiple entities, run for unbounded time without leaking resources, and stop when
+/// relevant entities are removed.
 /// </summary>
 /// <param name="entities">
 /// The bodies to simulate. Each should have a positive <see cref="RigidBody3D.Mass"/>, since the speeds divide by it.

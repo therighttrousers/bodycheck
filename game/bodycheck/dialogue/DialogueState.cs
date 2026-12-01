@@ -30,7 +30,8 @@ public sealed partial class DialogueState : RefCounted
     /// <summary>
     /// Asks an entity to run an action, and returns a task that finishes when the action does. The action is a
     /// <see cref="TriggerAction"/>, given by name, such as <c>"Open"</c>. Dialogue files call this to make an entity
-    /// act. With <c>do Act(Speaker, "Open")</c>, the dialogue waits for the action to finish; <c>do!</c> doesn't wait.
+    /// act. With <c>$&gt; Act(Speaker, "Open")</c>, the dialogue waits for the action to finish; <c>$&gt;&gt;</c>
+    /// doesn't wait.
     /// </summary>
     public Task Act(EntityState entity, string action) => Box.Ask(entity, action);
 }

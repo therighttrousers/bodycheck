@@ -168,8 +168,7 @@ public partial class LaserBeam : Node3D
 
     /// <summary>
     /// Gets the colour of a firing laser. It stays near <see cref="FiringColor"/> and fades to
-    /// <see cref="AimingColor"/>, made fully transparent, at the end. The fifth power keeps the colour near the firing
-    /// colour until late in the shot.
+    /// <see cref="AimingColor"/>, made fully transparent, at the end.
     /// </summary>
     private Color GetFiringColor(Laser laser)
     {
