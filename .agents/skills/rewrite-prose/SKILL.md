@@ -33,7 +33,8 @@ A rewrite of five subsystems used most of a five-hour limit, mostly in the coord
 
 - Rewrite a directory's comments before its `architecture.md`, so that the doc's writer can read clean comments.
 - Rewrite the docs bottom-up: a directory's `architecture.md` after those of its subdirectories, since it summarizes them.
-- One commit per subsystem or part, its comments and its `architecture.md` together. One PR may cover several.
+- Don't commit anything until the user has reviewed all the changes, so that `git diff` shows the whole rewrite. The scripts read the working tree, so a later step sees an earlier one's uncommitted rewrite.
+- After the review, make one commit per subsystem or part, its comments and its `architecture.md` together. One PR may cover several.
 
 ## Comments
 
@@ -101,6 +102,6 @@ The doc review prompt:
 - Build as CI does: `dotnet build -p:CI=true`.
 - Check doc references: `dotnet build src\BodyCheck.Core -p:CI=true -p:GenerateDocumentationFile=true -p:NoWarn=CS1591`. Fix any error in the rewritten files, other than a missing `<param>` tag.
 - Run `dotnet format --verify-no-changes`.
-- Read the result yourself before asking the user to review it.
+- Read the result yourself before asking the user to review it. Leave it uncommitted until they have.
 
 Don't change code, error messages included, even where a comment's new wording suggests it. Leave that to the user.
