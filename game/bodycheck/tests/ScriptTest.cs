@@ -21,11 +21,12 @@ using static GdUnit4.Assertions;
 
 namespace BodyCheck.Tests;
 
-/// <summary>Scripts, run by the world from a <c>Script</c> entity.</summary>
+/// <summary>Tests the scripts that the world runs from a <see cref="EntityConfig.Script"/> entity.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class ScriptTest
 {
+    /// <summary>How many ticks a test script runs for: half a second at 60 ticks a second.</summary>
     private const int RunTicks = 30;
 
     private RoomRun? _run;
@@ -43,7 +44,7 @@ public class ScriptTest
         _run = null;
     }
 
-    /// <summary>Holds a cutscene, and runs the player right for <see cref="RunTicks"/> ticks.</summary>
+    /// <summary>Walks the player right for <see cref="RunTicks"/> ticks, inside a cutscene.</summary>
     private sealed class RunRight : IScript
     {
         public async TickTask Run(IScriptWorld world)
@@ -57,7 +58,9 @@ public class ScriptTest
         }
     }
 
-    /// <summary>A script that takes a block, and finishes at once.</summary>
+    /// <summary>
+    /// Receives one entity and runs nothing. The tests use it to check which entity the library passes.
+    /// </summary>
     private sealed class TakesABlock(Entity block) : IScript
     {
         public Entity Block { get; } = block;
@@ -66,8 +69,8 @@ public class ScriptTest
     }
 
     /// <summary>
-    /// Knows <see cref="RunRight"/>, which takes no entities, and <see cref="TakesABlock"/>, by their names, and keeps
-    /// the scripts it makes.
+    /// A script library that contains <see cref="RunRight"/>, which receives no entities, and
+    /// <see cref="TakesABlock"/>, which receives one plain entity. It records each script it makes.
     /// </summary>
     private sealed class Library : IScriptLibrary
     {
@@ -89,8 +92,9 @@ public class ScriptTest
     }
 
     /// <summary>
-    /// A room with a trigger around the player, which runs the script <paramref name="className"/>, given
-    /// <paramref name="entities"/>, when it is set off by <paramref name="setOffBy"/>.
+    /// A room with a trigger over the player's start that runs a script of class <paramref name="className"/>, which
+    /// receives the entities named by <paramref name="entities"/>. The other parameters set how the trigger is set off
+    /// and whether it starts on.
     /// </summary>
     private static Room RoomWithScript(
         string className,
@@ -117,6 +121,7 @@ public class ScriptTest
             ClassName = className,
             Entities = entities ?? [],
         };
+        // The trigger covers the player's start, so a touch trigger goes off on the first tick.
         var trigger = new EntityConfig.Trigger
         {
             Id = "Trigger",
@@ -130,6 +135,9 @@ public class ScriptTest
         return new Room(room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Append(trigger).Append(script));
     }
 
+    /// <summary>
+    /// The script's input moves the player during its cutscene, and the input is cleared when the script ends.
+    /// </summary>
     [TestCase]
     public async Task The_player_runs_on_a_scripts_input_while_the_script_holds_a_cutscene()
     {
@@ -138,11 +146,14 @@ public class ScriptTest
         world.GameModeSource = () => world.CutsceneRequest is null ? GameMode.Playing : GameMode.Cutscene;
         float start = world.Player.Position.X;
 
+        // Half of the script's run: the player must already be moving.
         await _run.Tick(RoomRun.Idle, RunTicks / 2);
         AssertThat(world.RunningScripts.Count).IsEqual(1);
         AssertThat(world.CutsceneRequest).IsNotNull();
+        // The scripted run moves the player more than half a tile in that time.
         AssertThat(world.Player.Position.X - start).IsGreater(0.5f);
 
+        // The script ends after RunTicks, so its cutscene and its input are gone.
         await _run.Tick(RoomRun.Idle, RunTicks);
         AssertThat(world.RunningScripts.Count).IsEqual(0);
         AssertThat(world.CutsceneRequest).IsNull();
@@ -153,14 +164,20 @@ public class ScriptTest
     public async Task A_start_trigger_runs_its_script_once_given_its_entities()
     {
         var library = new Library();
-        // A text room's ids are its name and the cell: the block's 'B' is at 28,3.
+        // A text room names each entity by its room's name and its cell, so the block's B, at column 28 and row 3, is
+        // "Test 28,3".
         _run = new RoomRun(RoomWithScript(nameof(TakesABlock), TriggerSetOffBy.WorldStart, ["Test 28,3"]), scripts: library);
 
+        // A world-start trigger sets off on the world's first step. Three ticks show that it runs only once.
         await _run.Tick(RoomRun.Idle, 3);
         AssertThat(library.Made).HasSize(1);
         AssertThat(((TakesABlock)library.Made[0]).Block).IsSame(_run.Node.Entities["Test 28,3"]);
     }
 
+    /// <summary>
+    /// Removing an entity ends the scopes that depend on it while the entity is still in the tree. Only then is it
+    /// taken out.
+    /// </summary>
     [TestCase]
     public async Task Removing_an_entity_ends_its_scopes_while_it_is_whole_then_takes_it_out()
     {
@@ -171,6 +188,7 @@ public class ScriptTest
         WorldNode world = _run.Node;
         Entity block = world.EntitiesOf(EntityKind.Block).Single();
         bool wasInTree = false;
+        // This tick is scoped to the block being live, so waits made on it are cancelled once the block is removed.
         ITick tick = world.Tick.Scoped(block.IsLive);
 
         async TickTask Hovers()
@@ -184,12 +202,14 @@ public class ScriptTest
             }
             finally
             {
+                // Record the block's state at the moment its scope ends.
                 wasInTree = block.IsInsideTree();
             }
         }
 
-        // Awaited, and its cancellation caught, as a script's route would await it, so that the world doesn't warn of it.
         bool cancelled = false;
+        // Awaits Hovers and catches its cancellation, as a script's route would, so the world doesn't warn of a
+        // cut-short task.
         async TickTask Awaits()
         {
             try
@@ -205,24 +225,30 @@ public class ScriptTest
         _ = Awaits();
         await _run.Tick(RoomRun.Idle, 2);
         world.Remove(block);
+        // Removing a second time is harmless and changes nothing.
         world.Remove(block);
         AssertThat(block.IsLive()).IsFalse();
 
+        // The block leaves the tree on the next step, after its scopes have ended.
         await _run.Tick(RoomRun.Idle);
         AssertThat(wasInTree).IsTrue();
         AssertThat(cancelled).IsTrue();
         AssertThat(world.EntitiesOf(EntityKind.Block)).IsEmpty();
-        // Out of the tree at once, and freed by the end of the frame.
+        // Removal takes the block out of the tree at once but frees it only by the end of the frame, so either state
+        // passes.
         AssertThat(!GodotObject.IsInstanceValid(block) || !block.IsInsideTree()).IsTrue();
+        // The player and its block can't be removed.
         AssertThrown(() => world.Remove(world.Player)).IsInstanceOf<ArgumentException>();
         AssertThrown(() => world.Remove(world.PlayerBlock)).IsInstanceOf<ArgumentException>();
     }
 
+    /// <summary>A world-start trigger that starts off would never set off, so the room refuses it.</summary>
     [TestCase]
     public void A_room_rejects_a_world_start_trigger_that_starts_off() =>
         AssertThrown(() => RoomWithScript(nameof(RunRight), TriggerSetOffBy.WorldStart, startsOn: false))
             .IsInstanceOf<ArgumentException>();
 
+    /// <summary>A script's constructor receives entities in order, and a trailing list receives the rest.</summary>
     [TestCase]
     public void A_script_takes_entities_through_its_constructor_in_order_with_a_list_for_the_rest()
     {
@@ -234,7 +260,9 @@ public class ScriptTest
         AssertThat(ScriptArguments.Constructor(typeof(RobotThenRest), robotAndBlocks)).IsNotNull();
         AssertThat(ScriptArguments.Constructor(typeof(RobotThenRest), [typeof(RobotEntity)])).IsNotNull();
         AssertThat(ScriptArguments.Constructor(typeof(RobotThenRest), [typeof(Entity)])).IsNull();
+        // A list must come last, so the robot can't follow it.
         AssertThat(ScriptArguments.Constructor(typeof(RestThenRobot), robotAndBlocks)).IsNull();
+        // TakesABlock receives exactly one entity.
         AssertThat(ScriptArguments.Constructor(typeof(TakesABlock), [typeof(Entity), typeof(Entity)])).IsNull();
     }
 
@@ -245,6 +273,7 @@ public class ScriptTest
         public TickTask Run(IScriptWorld world) => TickTask.Finished;
     }
 
+    /// <summary>Has its list first, which <see cref="ScriptArguments.Constructor"/> must reject.</summary>
     private sealed class RestThenRobot(IReadOnlyList<Entity> rest, RobotEntity robot) : IScript
     {
         public IReadOnlyList<Entity> Entities { get; } = [robot, .. rest];
@@ -252,6 +281,10 @@ public class ScriptTest
         public TickTask Run(IScriptWorld world) => TickTask.Finished;
     }
 
+    /// <summary>
+    /// A cutscene hold keeps the game in a cutscene until it is disposed. Black bars show while any undisposed hold
+    /// asks for them.
+    /// </summary>
     [TestCase]
     public async Task The_game_presents_a_cutscene_as_the_holds_held_ask_as_they_come_and_go()
     {
@@ -260,7 +293,7 @@ public class ScriptTest
             "#.P.#",
             "#####"));
         WorldNode world = _run.Node;
-        // Added after the world, as the game adds it.
+        // The game adds the GameModeManager after the world, so this test does too.
         _manager = new GameModeManager { World = world };
         ((SceneTree)Engine.GetMainLoop()).Root.AddChild(_manager);
         GameModeState? state = null;
@@ -272,12 +305,13 @@ public class ScriptTest
         await _run.Tick(RoomRun.Idle);
         AssertThat(BlackBars()).IsFalse();
 
-        // Two holds that share a request each count.
+        // The two holds share one request, but each one counts on its own.
         var bars = new CutsceneRequest(BlackBars: true);
         IDisposable first = world.HoldCutscene(bars);
         IDisposable second = world.HoldCutscene(bars);
         await _run.Tick(RoomRun.Idle);
         AssertThat(BlackBars()).IsTrue();
+        // The second hold still asks for black bars, so they stay up.
         first.Dispose();
         await _run.Tick(RoomRun.Idle);
         AssertThat(BlackBars()).IsTrue();

@@ -7,27 +7,41 @@ using Godot;
 namespace BodyCheck.Decoration;
 
 /// <summary>
-/// Makes something that an environment adds to each of its rooms, such as a back wall, from the room alone. An
-/// environment's scene lists its decorators in a <see cref="RoomDecorations"/>, and each decorator's exported properties
-/// are its settings, for tuning in the editor.
-/// <para>
-/// A decorator is pure and deterministic: what it makes depends only on the room, its own settings and the asset
-/// library's meshes, and never on the scene tree or the game's state, so that it can one day run in the editor too, to
-/// preview a room. What it makes is in the room's coordinates, with its origin at the room's bottom-left tile, and is
-/// built of the engine's own nodes. See <c>docs/designs/rendering.md</c>.
-/// </para>
+/// The base class for a rule that decorates a room, such as a <see cref="BackWall"/>. Each decorator is a resource: an
+/// environment's scene lists its decorators in a <see cref="RoomDecorations"/>, and each decorator's exported
+/// properties are its settings, tuned in the editor.
 /// </summary>
+/// <remarks>
+/// A decorator must be pure and deterministic. Its output depends only on the room, its own settings and the asset
+/// library's meshes, never on the scene tree or the game's state, so that it could run in the editor to preview a room.
+/// It builds its output from the engine's own nodes. See docs/designs/rendering.md.
+/// </remarks>
 [GlobalClass]
 public abstract partial class RoomDecorator : Resource
 {
-    /// <summary>Makes what this decorator adds to <paramref name="room"/>, or null if it adds nothing to it.</summary>
+    /// <summary>
+    /// Makes the decoration for a room. Receives the room and the asset library that supplies its tile meshes, and
+    /// returns the decoration, or null if there is nothing to add.
+    /// </summary>
+    /// <remarks>
+    /// Positions in the returned node are relative to the room's origin, which is its bottom-left tile, because the
+    /// node is added to the room's node.
+    /// </remarks>
     public abstract Node3D? Decorate(Room room, IAssetLibrary assets);
 
     /// <summary>
-    /// A random number from 0 to 1 for a tile of <paramref name="room"/>, in the room's coordinates, the same on every
-    /// run. It is seeded by the room's name rather than where it is in the world, so that moving a room keeps its
-    /// decorations, and anything placed by hand around them.
+    /// Returns a random number from 0 to 1, though rarely exactly 1, for a tile. The number is the same each time for
+    /// the same room, tile and salt, so a decoration can vary from tile to tile without changing between loads. It
+    /// doesn't depend on the room's position, so moving a room keeps its decorations and anything placed by hand around
+    /// them.
     /// </summary>
+    /// <param name="room">
+    /// The room that contains the tile. Its name is part of the seed, so renaming it changes the numbers.
+    /// </param>
+    /// <param name="coord">The tile's coordinates within the room.</param>
+    /// <param name="salt">
+    /// A name for this choice. Supply a different salt for each independent choice, or the choices will match.
+    /// </param>
     public static float RandomForTile(Room room, Vector2I coord, string salt) =>
         new Rand($"{room.Name},{coord.X},{coord.Y},{salt}").NextFloat();
 }

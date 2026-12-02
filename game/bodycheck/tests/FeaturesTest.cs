@@ -12,9 +12,14 @@ namespace BodyCheck.Tests;
 [TestSuite]
 public class FeaturesTest
 {
+    /// <summary>
+    /// The features the file names are set, and the rest keep their defaults. So the result equals a Features with only
+    /// those two set.
+    /// </summary>
     [TestCase]
     public void Reads_only_the_features_it_names()
     {
+        // The file has a comment and a trailing comma, and both are allowed, as in the game's other JSON files.
         Features features = Features.Read("test.jsonc", """
             {
                 // A stronger jump.
@@ -26,6 +31,11 @@ public class FeaturesTest
         AssertThat(features).IsEqual(new Features { PlayerJumpSpeed = 15, PlayerPhaseThrow = PhaseThrow.Conserved });
     }
 
+    /// <summary>
+    /// Each JSON text is not a valid features file, for one of these reasons: a name that is misspelled or in the wrong
+    /// case, a value of the wrong type, a number for an enum, unfinished JSON, or null. Each error starts with the
+    /// file's path.
+    /// </summary>
     [TestCase("""{ "PlayerJumpSped": 15 }""")]
     [TestCase("""{ "playerJumpSpeed": 15 }""")]
     [TestCase("""{ "PlayerJumpSpeed": "high" }""")]

@@ -16,7 +16,10 @@ using static GdUnit4.Assertions;
 
 namespace BodyCheck.Tests;
 
-/// <summary>Triggers set off by the player's touch.</summary>
+/// <summary>
+/// Tests when the player sets triggers off: by touch, by pressing up on the ground, and when a trigger moves with an
+/// entity.
+/// </summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class TouchTest
@@ -30,7 +33,10 @@ public class TouchTest
         _run = null;
     }
 
-    /// <summary>A script that does nothing, for a trigger to run, and the library that makes it.</summary>
+    /// <summary>
+    /// A script that does nothing, and a library that contains only it. The tests check whether a trigger is set off,
+    /// not what it runs.
+    /// </summary>
     private sealed class Nothing : IScript, IScriptLibrary
     {
         public TickTask Run(IScriptWorld world) => TickTask.Finished;
@@ -41,7 +47,10 @@ public class TouchTest
         public IScript Create(string className, IReadOnlyList<Entity> entities) => this;
     }
 
-    /// <summary>A <c>Script</c> entity that runs <see cref="Nothing"/>.</summary>
+    /// <summary>
+    /// A Script entity that runs <see cref="Nothing"/>, which the test triggers' steps name. Its class name makes the
+    /// <see cref="Nothing"/> library create the script for it, though the library doesn't contain this entity.
+    /// </summary>
     private static readonly EntityConfig.Script NothingScript = new()
     {
         Id = "Nothing",
@@ -52,12 +61,14 @@ public class TouchTest
         Entities = [],
     };
 
-    /// <summary>A run of <paramref name="room"/>, whose triggers run <see cref="NothingScript"/>.</summary>
+    /// <summary>Starts a run of <paramref name="room"/>, with <see cref="Nothing"/> as its scripts.</summary>
     private static RoomRun RunOf(Room room) => new(room, scripts: new Nothing());
 
     /// <summary>
-    /// A text room with a trigger whose box is <paramref name="size"/> tiles with its lower-left tile at
-    /// <paramref name="origin"/>, which runs a script that does nothing.
+    /// Adds a trigger to the room made from rows, and returns the room with it. The trigger covers the tiles from
+    /// <paramref name="origin"/>, its lower-left tile, with a size of <paramref name="size"/> tiles. The trigger runs
+    /// <see cref="NothingScript"/>, which is added to the room too. The trigger starts on, so setting it off runs its
+    /// step.
     /// </summary>
     private static Room RoomWithTrigger(
         string[] rows, Vector2I origin, Vector2I size, TriggerSetOffBy setOffBy = TriggerSetOffBy.Touch)
@@ -77,10 +88,14 @@ public class TouchTest
             room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Append(trigger).Append(NothingScript));
     }
 
+    /// <summary>
+    /// The player runs right through the trigger, then back left through it. The trigger is 3 tiles wide, 5 tiles right
+    /// of the player, and the player takes several ticks to cross it each way. Those several ticks inside make setting
+    /// it off once per entry meaningful.
+    /// </summary>
     [TestCase]
     public async Task The_player_sets_a_trigger_off_each_time_it_comes_into_it()
     {
-        // A trigger 3 tiles wide, 5 tiles to the right of the player.
         string[] rows =
         [
             "################",
@@ -93,17 +108,22 @@ public class TouchTest
         var touches = new List<string>();
         _run.Node.TriggerSetOff += trigger => touches.Add(trigger.Id);
 
-        // Running right through it, taking several ticks to cross, then back.
         await _run.Tick(RoomRun.Right, 60);
         AssertArray(touches).ContainsExactly("Trigger");
         await _run.Tick(RoomRun.Left, 60);
         AssertArray(touches).ContainsExactly("Trigger", "Trigger");
     }
 
+    /// <summary>
+    /// Pressing up sets off an interact trigger only when the player stands on the ground inside it. Coming into the
+    /// trigger and standing in it sets nothing off, and a press sets it off once, however long it is held. The jump
+    /// doesn't leave the trigger: it is 3 tiles high around the player, and the press comes 3 ticks into the jump,
+    /// still inside it. The press sets nothing off because the player is in the air, which is also why the interact
+    /// trigger is null.
+    /// </summary>
     [TestCase]
     public async Task The_player_sets_off_an_interact_trigger_by_pressing_up_in_it_on_the_ground()
     {
-        // A trigger 3 tiles wide and 3 high around the player, which starts on the ground.
         string[] rows =
         [
             "##########",
@@ -118,26 +138,27 @@ public class TouchTest
         _run.Node.TriggerSetOff += trigger => setOffs.Add(trigger.Id);
         var up = new PlayerInput(0, 1, false);
 
-        // Coming into it, and standing in it, set nothing off.
         await _run.Tick(RoomRun.Idle, 10);
         AssertArray(setOffs).IsEmpty();
         AssertThat(_run.Node.InteractTrigger?.Id).IsEqual("Trigger");
 
-        // A press sets it off once, however long it is held.
         await _run.Tick(up, 10);
         AssertArray(setOffs).ContainsExactly("Trigger");
 
-        // In the air, a press sets nothing off.
         await _run.Tick(RoomRun.Jump, 3);
         await _run.Tick(new PlayerInput(0, 1, true), 1);
         AssertArray(setOffs).ContainsExactly("Trigger");
         AssertThat(_run.Node.InteractTrigger).IsNull();
     }
 
+    /// <summary>
+    /// Holding up through a cutscene must not set the trigger off again when play resumes. The test sets the game mode
+    /// to a cutscene itself, as a cutscene that the trigger starts would. Only a new press, made after releasing up,
+    /// sets it off.
+    /// </summary>
     [TestCase]
     public async Task Interact_held_through_a_cutscene_is_no_new_press_when_it_ends()
     {
-        // The same room and trigger, with the game's mode set by the test, as a cutscene the trigger starts would set it.
         string[] rows =
         [
             "##########",
@@ -149,13 +170,13 @@ public class TouchTest
         ];
         _run = RunOf(RoomWithTrigger(rows, new Vector2I(3, 1), new Vector2I(3, 3), TriggerSetOffBy.Interact));
         GameMode mode = GameMode.Playing;
+        // Lets the test set the game mode, so that it can start and end a cutscene.
         _run.Node.GameModeSource = () => mode;
         var setOffs = new List<string>();
         _run.Node.TriggerSetOff += trigger => setOffs.Add(trigger.Id);
         var up = new PlayerInput(0, 1, false);
         await _run.Tick(RoomRun.Idle, 10);
 
-        // A press sets it off, and up stays held through the cutscene and after it.
         await _run.Tick(up, 1);
         AssertArray(setOffs).ContainsExactly("Trigger");
         mode = GameMode.Cutscene;
@@ -164,17 +185,20 @@ public class TouchTest
         await _run.Tick(up, 10);
         AssertArray(setOffs).ContainsExactly("Trigger");
 
-        // A press after the cutscene sets it off again.
         await _run.Tick(RoomRun.Idle, 1);
         await _run.Tick(up, 1);
         AssertArray(setOffs).ContainsExactly("Trigger", "Trigger");
     }
 
+    /// <summary>
+    /// Two interact triggers overlap the player. The trigger that moves with the block is chosen over the fixed one,
+    /// although the fixed one is first in the room's order. The prompt goes over the top of the trigger's area, 4 tiles
+    /// up, at the x where the block is. Once the block is removed, the fixed trigger is chosen, because the moving
+    /// trigger's area goes with the block.
+    /// </summary>
     [TestCase]
     public async Task Interacting_sets_off_a_trigger_that_moves_with_an_entity_before_one_that_doesnt()
     {
-        // Two interact triggers 3 tiles square around the player: one that stays where it is, first in the room's order,
-        // and one that moves with the block beside the player.
         string[] rows =
         [
             "##########",
@@ -209,14 +233,12 @@ public class TouchTest
 
         await _run.Tick(RoomRun.Idle, 10);
         AssertThat(_run.Node.InteractTrigger?.Id).IsEqual("Moves");
-        // The prompt goes over the top of its area, where the block has it.
         Vector2 top = _run.Node.InteractTriggerTop!.Value;
         AssertFloat(top.X).IsEqualApprox(blockEntity.Position.X, 0.01f);
         AssertFloat(top.Y).IsEqualApprox(4, 0.01f);
         await _run.Tick(new PlayerInput(0, 1, false), 1);
         AssertArray(setOffs).ContainsExactly("Moves");
 
-        // Its area goes with the block, and the other is set off instead.
         _run.Node.Remove(blockEntity);
         await _run.Tick(RoomRun.Idle, 2);
         AssertThat(_run.Node.InteractTrigger?.Id).IsEqual("Stays");
@@ -224,10 +246,16 @@ public class TouchTest
         AssertArray(setOffs).ContainsExactly("Moves", "Stays");
     }
 
+    /// <summary>
+    /// The player crosses a one-tile trigger between ticks. Each tick moves the player 1.5 tiles, which is more than
+    /// the trigger is wide, so the player can cross it within a tick. That is less than the player and trigger widths
+    /// together, 1.8 tiles, so some tick ends with them overlapping, and the trigger must be set off. The eachTick
+    /// callback sets the player's speed before each tick's step, holding it up against gravity, so the player crosses
+    /// in mid-air.
+    /// </summary>
     [TestCase]
     public async Task A_body_that_crosses_a_trigger_within_a_tick_but_moves_less_than_both_are_wide_sets_it_off()
     {
-        // A trigger 1 tile wide, which the player crosses in mid-air.
         string[] rows =
         [
             "##############################",
@@ -244,10 +272,9 @@ public class TouchTest
         var touches = new List<string>();
         _run.Node.TriggerSetOff += trigger => touches.Add(trigger.Id);
 
-        // 1.5 tiles a tick, more than the trigger is wide, but less than the trigger and the player's 0.8 tiles together.
+        // The speed is 1.5 tiles per tick.
         float speed = 1.5f * Engine.PhysicsTicksPerSecond;
         Entity player = _run.Player;
-        // Holding the player's speed, and holding it up, before each tick's step.
         await _run.Tick(RoomRun.Idle, 20, () => player.LinearVelocity = new Vector3(speed, 0, 0));
 
         AssertFloat(player.Position.X).IsGreater(21);

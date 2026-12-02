@@ -6,29 +6,31 @@ Relevant decision records:
 
 ## What it is
 
-The game's code: the scripts of its scenes and nodes, which put Core's rules on screen and in the player's hands, and the tests and probes. It is split into parts, one per subdirectory, each in the namespace `BodyCheck.` and its directory's name in Pascal case, as Core's subsystems are (`012`).
+This directory contains the game's code. That code contains the scripts for the game's scenes and nodes, the tests and the probes. The scripts show Core's rules on screen and let the player act through them.
+
+The code is divided into parts. Each subdirectory is one part. Each part has its own namespace, `BodyCheck.` followed by the directory's name in Pascal case. Core's subsystems are laid out the same way (`012`).
 
 ## What it is not for
 
-Content: scenes, resources, models, sounds, levels, dialogue files and configurations, even those that exist only to hold a script. Code reaches content by its `res://` path, and content attaches code's scripts by theirs.
+Content does not belong here. Content means scenes, resources, models, sounds, levels, dialogue files and configurations. A file of those kinds is still content if its only purpose is to hold a script. Code reaches content through the content's `res://` path, and content attaches the code's scripts through the scripts' `res://` paths.
 
 ## Its parts and how they relate
 
-- [**`scenes/`**](scenes/architecture.md): the top-level scenes' scripts, which put the other parts together: for now `Play`, and the playtester's controls.
-- [**`state/`**](state/architecture.md): the game's state, which the game owns and Core sees a view of, and its saves.
-- [**`modes/`**](modes/architecture.md): the game's mode, its pauses and slowdowns, and how each sounds.
-- [**`camera/`**](camera/architecture.md): the camera, its framing of the player, and the map of where its view may be.
-- [**`dialogue/`**](dialogue/architecture.md): the dialogue presenter and its text box.
-- [**`overlays/`**](overlays/architecture.md): what is drawn over the world by mode: the letterbox, the menu, the interact prompt and the phase's aim.
-- [**`library/`**](library/architecture.md): the asset library, which gives Core what to draw for entities, tiles and environments.
-- [**`entities/`**](entities/architecture.md): the scripts in entities' scenes, which make them look and sound as their state and cues say.
-- [**`environments/`**](environments/architecture.md): the mixer that blends a world's environments, and the backdrops' layers.
-- [**`decoration/`**](decoration/architecture.md): the decorators, which add things to each room of an environment.
-- [**`look/`**](look/architecture.md): the low-resolution view, the colour pass and the tools for judging the rendering.
-- [**`debugging/`**](debugging/architecture.md): the debug and playtesting overlays.
-- [**`scripts/`**](scripts/architecture.md): the scripts that `Script` entities run, and the script library.
-- [**`probes/`**](probes/architecture.md): scripted measurements, run headless.
-- [**`tests/`**](tests/architecture.md): the tests.
+- [**`scenes/`**](scenes/architecture.md) contains the scripts of the top-level scenes, which put the other parts together, and for now the only one is `Play`, which also contains the controls for playtesters.
+- [**`state/`**](state/architecture.md) contains the game's state, which the game owns and Core sees a view of, and the saves of that state.
+- [**`modes/`**](modes/architecture.md) contains the game's mode, its pauses and slowdowns, and how each of these sounds.
+- [**`camera/`**](camera/architecture.md) contains the camera, the way it frames the player, and the map of the places its view may be.
+- [**`dialogue/`**](dialogue/architecture.md) contains the presenter for dialogue and the presenter's text box.
+- [**`overlays/`**](overlays/architecture.md) contains what is drawn on top of the world, depending on the mode: the letterbox, the menu, the interact prompt and the aim of the phase.
+- [**`library/`**](library/architecture.md) contains the asset library, which tells Core what to draw for entities, tiles and environments.
+- [**`entities/`**](entities/architecture.md) contains the scripts used in the scenes of entities, which make entities look and sound the way their state and cues say.
+- [**`environments/`**](environments/architecture.md) contains the mixer, which blends the environments of a world, and the layers of the backdrops.
+- [**`decoration/`**](decoration/architecture.md) contains the decorators, each of which adds things to every room of an environment.
+- [**`look/`**](look/architecture.md) contains the low-resolution view, the colour pass, and tools for judging the rendering.
+- [**`debugging/`**](debugging/architecture.md) contains the overlays for debugging and playtesting.
+- [**`scripts/`**](scripts/architecture.md) contains the scripts that entities of kind `Script` run, and the script library.
+- [**`probes/`**](probes/architecture.md) contains measurements that follow a script, and they run headless.
+- [**`tests/`**](tests/architecture.md) contains the tests.
 
 ```mermaid
 graph BT
@@ -58,20 +60,36 @@ graph BT
     tests --> state
 ```
 
-An arrow points from a part to one whose code it uses. Every part may use Core, and the root; those arrows aren't drawn. There are no cycles.
+Each arrow goes from the part that does the using to the part whose code is used. Any part is allowed to use Core, and any part is allowed to use the root. The graph leaves out the arrows to Core and to the root, and it has no cycles.
 
-- **Scenes use everything else**, to put a world together with its camera, its environments, its mode, its overlays, the dialogue box and the debug tools, and give it the asset library, the script library and the game's state. Nothing uses them.
-- **Scenes run probes**, in the editor's build only, when the command line names one.
-- **The camera uses modes** to look only while playing, to hold the lead outside play and cutscenes, and to tell the mode when the map's tween back is done.
-- **Dialogue uses the state**, which a dialogue file branches on and which holds the states of the entities it is about.
-- **The debug tools use the camera** to draw its map, and **the look** for the game's viewport, which the collisions are drawn for.
-- **Environments use the library** for each environment's scene.
-- **The library uses decoration** to decorate each room, and **entities** for the door's sounds, which it builds in code.
-- **Tests use** the parts they test, the library to build worlds that look as they do in play, the script library to build the game's worlds as they are played, and the state that those worlds read.
+No part uses `scenes/`.
+
+- `scenes/` uses `camera/`, `environments/`, `modes/`, `overlays/`, `dialogue/` and `debugging/` to assemble a world with its camera, environments, mode, overlays, dialogue box and debug tools.
+- `scenes/` uses `look/` for the low-resolution view, in which it puts the world, the camera and the in-world overlays, and for the colour pass, stepped animation, the keys that switch the look, and the props of the world named `Look`.
+- `scenes/` uses `library/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
+- `scenes/` runs a probe, in the editor's build only, when the command line names one.
+- `camera/` uses `modes/` to hear of mode changes (`GameModeManager.GameModeChanged`), on which it gives the map's camera priority in the map.
+- `camera/` uses `modes/` to tell the mode that the tween back from the map has finished.
+- `dialogue/` uses `state/` because dialogue files branch on the state.
+- `dialogue/` uses `state/` because the state contains the states of the entities that a dialogue is about.
+- `debugging/` uses `camera/` in order to draw the camera's map.
+- `debugging/` uses `look/` to get the game's viewport, since the collisions are drawn for that viewport.
+- `environments/` uses `library/` to get the scene of each environment.
+- `library/` uses `decoration/` to decorate every room.
+- `library/` uses `entities/` for the sounds of the door, which the library builds in code.
+- `tests/` uses `camera/`, `dialogue/`, `modes/` and `state/`, the parts that it tests.
+- `tests/` uses `library/` so that the worlds it builds look the way they do in play.
+- `tests/` uses `scripts/` so that it builds the game's worlds the way they are played.
+- `tests/` uses `state/` because those worlds read the state.
 
 ## What belongs to this level itself
 
-- **The rules for parts are Core's rules for subsystems**, in the root `AGENTS.md`: no cycles, light references, and a new `using` of another part is a new dependency, to check against the graph above. The root, the namespace `BodyCheck` itself, is for things that more than one part needs, and holds nothing yet.
-- **Scenes live outside.** A scene and its script are in different directories: a top-level scene is in `game/scenes/`, named for its script in snake case, and every other scene is in `game/assets/`, beside what it is made of.
-- **The editor's build only.** Tests and probes are only in the editor's build, `Debug`, where Godot defines `TOOLS`; exports leave them out (`031 §2.3`), and so does code under `#if TOOLS`.
-- **Namespaces match directories.** The project's `RootNamespace` is empty, so that the analyzer's rule that a namespace matches its directory expects `bodycheck.look` for `game/bodycheck/look/`, which, ignoring case, `BodyCheck.Look` does.
+The parts follow the same rules as Core's subsystems, which the root `AGENTS.md` writes down. One rule is that there are no cycles, and another is that references between parts are light. A new `using` directive for another part is a new dependency, so check it against the graph in this doc.
+
+The root is the namespace `BodyCheck` itself. It is meant for things that more than one part needs, and it is empty for now.
+
+A scene is kept in a different directory from its script, outside this one. Top-level scenes are in `game/scenes/`, and a top-level scene's file name is its script's name in snake case. All other scenes are in `game/assets/`, each next to the things it is made of.
+
+Tests and probes exist only in the editor's build, which is `Debug`. Godot defines `TOOLS` in that build. Exports don't include the tests or probes (`031 §2.3`), and they also don't include code inside `#if TOOLS`.
+
+The project sets `RootNamespace` to empty. The reason is the analyzer rule that a namespace must match its directory: with `RootNamespace` empty, the rule expects `bodycheck.look` for `game/bodycheck/look/`. `BodyCheck.Look` satisfies that expectation, because case is ignored.

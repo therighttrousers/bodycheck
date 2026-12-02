@@ -10,34 +10,43 @@ using Godot;
 namespace BodyCheck.Decoration;
 
 /// <summary>
-/// A wall behind a room's tiles, with holes in it: the tiles its growths cover, each of which spreads from one kind of
-/// tile into the empty tiles around it, by chance, so that the wall is densest near those tiles. It is drawn with a kind
-/// of tile's mesh, darkened, each tile at a random depth, turned by a random quarter-turn, as one multimesh.
+/// A wall behind a room, built from the tiles that its <see cref="Growths"/> reach. Each wall tile is a box, set back
+/// from the room's tiles by <see cref="Depth"/> plus a random part of <see cref="Unevenness"/>, and turned by a random
+/// quarter-turn. The wall is patchy, with tiles only where its growths reach.
 /// </summary>
 [GlobalClass]
 public partial class BackWall : RoomDecorator
 {
     /// <summary>
-    /// What the wall covers: the tiles that any of them does. Several growths can make a wall grow further in some
-    /// directions than others, such as far up and down, and a little across.
+    /// The growths that choose the wall's tiles. Using several lets the wall reach further in some directions than
+    /// others. A tile that several growths reach is drawn once.
     /// </summary>
     [Export] public Godot.Collections.Array<BackWallGrowth> Growths { get; set; } = [];
 
-    /// <summary>The kind of tile whose mesh the wall is drawn with.</summary>
+    /// <summary>The kind of tile whose mesh draws the wall.</summary>
     [Export] public TileIndex DrawnAs { get; set; } = TileIndex.Ground;
 
-    /// <summary>How much darker than its tiles the wall is, from 0 to 1.</summary>
+    /// <summary>How much the wall's mesh is darkened, from 0 to 1.</summary>
     [Export(PropertyHint.Range, "0,1")] public float Darkening { get; set; } = 0.6f;
 
     /// <summary>
-    /// How far the wall's front is behind the back of the tiles' front layer, at least, in tiles. The darker layer of
-    /// tiles behind them is from 1 to 1.75 deep, so at 1, the wall is as deep as the shallowest of them.
+    /// How far the wall starts behind the back of the room's front layer of tiles (z = -0.5), in tiles. It is a
+    /// minimum: each wall tile is at least this far back. Behind that front layer is a darker layer, 1 to 1.75 tiles
+    /// deep. A depth of 1 puts the wall's front level with the darker layer's shallowest part, so parts of the darker
+    /// layer reach further back than the wall.
     /// </summary>
     [Export(PropertyHint.Range, "0,4")] public float Depth { get; set; } = 1;
 
-    /// <summary>How much further back than <see cref="Depth"/> a tile of the wall may be, in four steps, in tiles.</summary>
+    /// <summary>
+    /// How far a wall tile can sit behind <see cref="Depth"/>, in tiles. Each tile's extra depth is random, in four
+    /// steps: 0, 1/3, 2/3 or all of this value.
+    /// </summary>
     [Export(PropertyHint.Range, "0,4")] public float Unevenness { get; set; } = 0.75f;
 
+    /// <summary>
+    /// Builds the wall for a room. Returns a node named <c>BackWall</c> that draws the wall's boxes, or null if no
+    /// growth reaches a tile. Throws if a growth in <see cref="Growths"/> is null.
+    /// </summary>
     public override Node3D? Decorate(Room room, IAssetLibrary assets)
     {
         var wall = new HashSet<Vector2I>();
@@ -60,6 +69,7 @@ public partial class BackWall : RoomDecorator
         foreach (var coord in wall)
         {
             float step = Mathf.Floor(RandomForTile(room, coord, "back_wall_depth") * 4) / 3;
+            // -0.5 must match the depth at which RoomNode starts the room's tile boxes.
             float front = -0.5f - Depth - step * Unevenness;
             float rot = Mathf.Floor(RandomForTile(room, coord, "back_wall_rot") * 4) * Mathf.Pi / 2;
             boxes.Add((new Aabb(new Vector3(coord.X, coord.Y, front - thickness), new Vector3(1, 1, thickness)), rot));

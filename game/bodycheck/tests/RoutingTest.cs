@@ -13,17 +13,26 @@ using static GdUnit4.Assertions;
 
 namespace BodyCheck.Tests;
 
-/// <summary>The runners of the control entities, on a scheduler of their own, with no world.</summary>
+/// <summary>The suite tests the runners of the control entities, on a scheduler of their own, with no world.</summary>
 [TestSuite]
 public class RoutingTest
 {
+    /// <summary>One tick, in seconds, at 60 ticks a second.</summary>
     private const float Dt = 1f / 60;
 
-    // gdUnit4 runs a suite's tests on one instance, so each test starts with a scheduler and a log of its own.
+    /// <summary>
+    /// The scheduler that runs the tasks under test. It rethrows unhandled task failures out of its run, which fails
+    /// the test.
+    /// </summary>
     private TickScheduler _scheduler = new(Rethrow);
 
+    /// <summary>The starts and ends of the targets' runs, in the order that they happened.</summary>
     private readonly List<string> _log = [];
 
+    /// <summary>
+    /// Gives each test a new scheduler and an empty log. gdUnit4 runs all of a suite's tests on one instance, so each
+    /// test needs its own scheduler and log.
+    /// </summary>
     [BeforeTest]
     public void Reset()
     {
@@ -31,7 +40,9 @@ public class RoutingTest
         _log.Clear();
     }
 
-    /// <summary>A target that logs when its action starts and ends, which takes some ticks.</summary>
+    /// <summary>
+    /// A target that logs when its run starts and ends, and runs for the given number of ticks between.
+    /// </summary>
     private sealed class Target(string name, int ticks, List<string> log) : IActionTarget
     {
         public async TickTask Run(ITick tick)
@@ -42,6 +53,7 @@ public class RoutingTest
         }
     }
 
+    /// <summary>A run call on a target of the given name, which runs for the given number of ticks.</summary>
     private Call CallOf(string name, int ticks) => new(new Target(name, ticks, _log), TriggerAction.Run);
 
     private void RunTicks(int ticks)
@@ -103,6 +115,7 @@ public class RoutingTest
 
         TickTask first = trigger.SetOff(_scheduler.Tick);
         RunTicks(1);
+        // Setting it off again while its step runs returns the run already in progress.
         AssertThat(trigger.SetOff(_scheduler.Tick)).IsSame(first);
         AssertThat(_log).ContainsExactly("a starts");
 
@@ -124,6 +137,10 @@ public class RoutingTest
         AssertThat(_log).ContainsExactly("a starts");
     }
 
+    /// <summary>
+    /// Run again while its step runs, the once returns the run in progress, which finishes when the first run does. Run
+    /// again after its step has finished, it finishes at once and runs nothing. Turned on, it runs its step again.
+    /// </summary>
     [TestCase]
     public void A_once_turns_off_when_its_step_finishes_and_runs_again_once_turned_on()
     {
@@ -132,28 +149,35 @@ public class RoutingTest
 
         TickTask first = once.Run(_scheduler.Tick);
         RunTicks(1);
-        // Asked while it runs, it finishes when the first run does, and it is still on until then.
         AssertThat(once.Run(_scheduler.Tick)).IsSame(first);
+        // The once stays on while its step runs.
         AssertThat(state.IsOn).IsTrue();
 
         RunTicks(1);
-        // Asked after, it finishes at once, and runs nothing.
+        // It turns off when its step ends.
         AssertThat(state.IsOn).IsFalse();
         AssertThat(once.Run(_scheduler.Tick).IsFinished).IsTrue();
         AssertThat(_log).ContainsExactly("a starts", "a ends");
 
-        // Turned on again, it runs again.
+        // Turned back on, the once runs its step again.
         once.TurnOn(_scheduler.Tick);
         once.Run(_scheduler.Tick);
         AssertThat(_log).ContainsExactly("a starts", "a ends", "a starts");
     }
 
-    /// <summary>A trigger's or a once's switch, as the game's state would hold it.</summary>
+    /// <summary>
+    /// A switch state whose on or off value the test sets directly. It stands in for a trigger's or a once's switch, as
+    /// the game's state would contain it.
+    /// </summary>
     private sealed class Switch : IGameState.ISwitchState
     {
         public bool IsOn { get; set; }
     }
 
+    /// <summary>
+    /// Returns a function that returns one switch state, set to <paramref name="isOn"/>, so a runner reads the same
+    /// state each time.
+    /// </summary>
     private static Func<IGameState.ISwitchState> SwitchOf(bool isOn)
     {
         var state = new Switch { IsOn = isOn };

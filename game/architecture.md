@@ -10,51 +10,114 @@ Relevant decision records:
 
 ## What it is
 
-The Godot project: the game's code, which puts Core's rules on screen and in the player's hands, and the content it uses. It is one C# project, `BodyCheck.csproj`, whose assembly holds the game, and in the editor's build, `Debug`, the tests and the probes too (`031 §2.3`).
+`game/` is the Godot project. It contains the game's code, which puts Core's rules on screen and in the player's hands, and the content that the code uses. The project is a single C# project, `BodyCheck.csproj`, and its assembly contains the game. In the editor's build, `Debug`, the same assembly also contains the tests and the probes (`031 §2.3`).
 
 ## What it is not for
 
-The game's rules: those are Core's, which the game builds on and which knows nothing of the game.
+The game's rules don't belong here.
 
 ## Its parts and how they relate
 
-- [**`bodycheck/`**](bodycheck/architecture.md): the game's code, all of it, and nothing else.
-- **`scenes/`**: the top-level scenes, which Godot switches between, each named for its script in `bodycheck/scenes/` in snake case: for now `play.tscn`, the main scene.
-- **`assets/`**: models, sounds, music, fonts, images, dialogue and the rooms' environments. Each thing's model files are in a folder of their own, and its sound files in another, each with its sources if it has any, such as a `.blend`. Godot's scenes and resources for it, such as a model's wrapper scene, go one level up, beside those folders. A model is a wrapper scene around an imported glTF file, with its origin at its base. See [models.md](../docs/designs/models.md).
-  - `entities/<kind>/`: an entity's `<kind>.tscn` wrapper scene, with its `model/` and `sounds/` folders. An entity doesn't need all three: the robot's scene inherits the player's, and the door's look is built in code with only its sounds. `entities/shared/` holds what more than one kind uses, such as the laser's sound.
-  - `tiles/`: each kind's `<kind>.tscn`, with its model in `tiles/<kind>/`.
-  - `environments/`: each room environment's scene, with what its backdrop is made of. See [rendering.md](../docs/designs/rendering.md#environments).
-  - `dialogue/`: Dialogue Manager's dialogue files, which a dialogue names without the directory or the extension. For now, `debug`, which the debug key 2 presents, and the levels' dialogues. Dialogue Manager's editor plugin lists each in `project.godot` as a translation template, which is committed with the file.
-  - `fonts/`: the dialogue's theme, with each font in its own folder with its licence, including the tofu font; see [dialogue.md](../docs/designs/dialogue.md).
-  - `music/<track>/`: a track's `.ogg`, with the LMMS project it was made from.
-  - `avatars/` and `prompts/`: the dialogue's avatars and the interact prompt.
-  - `authoring/` holds what is for making assets and levels, which the game doesn't load: `ldtk-atlas.png`, LDtk's tileset, which also textures the placeholder tile models, and `128-color-palette.png`, a screenshot of the palette card, scaled down, to draw pixel art from (`057 §3.2`, `§3.3`).
-  - `unused/` holds sounds kept for later, under their original names. Godot ignores it.
+### `bodycheck/`
 
-  Assets made by others are credited in [`ACKNOWLEDGEMENTS.md`](../ACKNOWLEDGEMENTS.md), which keeps what their file names no longer say.
-- **`levels/`**: the LDtk project whose worlds are the game's maps. Core's [`Levels`](../src/BodyCheck.Core/Levels/architecture.md) says what it must hold.
-- **`configurations/`**: the playtester's configurations, which [`bodycheck/scenes/`](bodycheck/scenes/architecture.md#playtesting) describes.
-- **`addons/`**: Phantom Camera, without its examples, and Dialogue Manager, whole. `.editorconfig` treats `addons/` as generated code, so formatting and the analyzers leave it as its authors wrote it, and turns off the compiler warnings it has.
+[**`bodycheck/`**](bodycheck/architecture.md) contains all of the game's code, and nothing else.
+
+### `scenes/`
+
+`scenes/` contains the top-level scenes, which are the ones Godot switches between. Each is named after its script in `bodycheck/scenes/`, in snake case. For now there is `play.tscn`, which is the main scene.
+
+### `assets/`
+
+`assets/` contains models, sounds, music, fonts, images, dialogue and the rooms' environments. Each thing's model files get their own folder, and each thing's sound files get another. Those folders also contain the files' sources, where there are any, such as a `.blend`. Godot's scenes and resources for a thing sit one level above those folders, next to them, as a model's wrapper scene does.
+
+A model is a wrapper scene around an imported glTF file. A model's origin is at its anchor, which is its base for most bodies but its center for a hovering platform (`platform.tscn`). Tile meshes are also placed by the center of their cell, not by a base. More about models is in [models.md](../docs/designs/models.md).
+
+#### `entities/<kind>/`
+
+`entities/<kind>/` contains the entity's wrapper scene, `<kind>.tscn`, along with its `model/` and `sounds/` folders. Not every entity needs all three. The robot's scene inherits the player's scene. The door's look is currently built in code, so its folder has only its sounds. `entities/shared/` contains things used by more than one kind, such as the laser's sound.
+
+#### `tiles/`
+
+`tiles/` contains a `<kind>.tscn` for each tile kind. Each kind's model is in `tiles/<kind>/`.
+
+#### `environments/`
+
+`environments/` contains the scene of each room environment, and the things that each environment's backdrop is made from. More is in [rendering.md](../docs/designs/rendering.md#environments).
+
+#### `dialogue/`
+
+`dialogue/` contains the dialogue files of Dialogue Manager. A dialogue refers to its file by name, leaving off the directory and the extension. Dialogue Manager's editor plugin lists each file in `project.godot` as a translation template, and that change to `project.godot` is committed along with the dialogue file.
+
+There is currently `debug.dialogue`, which the debug key 2 presents, `Testing.dialogue` meant to be used by the `Testing` world, and per-beat dialogue for the `Main` world. Dialogue is intended to be organized primarily by story beat, with dialogue file names the same as game state beat names, such as `TheCall`. But different or additional organization might make sense. For example, if some entity kinds have the same short dialogue everywhere in the game world and throughout the story, all of their dialogue could go in `grunts.dialogue`.
+
+#### `fonts/`
+
+`fonts/` contains the theme for dialogue, and each font has a folder of its own. The fonts include the tofu font. The Fusion Pixel font's folder (`fusion_pixel/`) contains its licences, but the tofu font's folder (`tofu/`) contains only `tofu.png` and its import file, with no licence. More is in [dialogue.md](../docs/designs/dialogue.md).
+
+#### `music/<track>/`
+
+`music/<track>/` contains a track's `.ogg` and the LMMS project that the `.ogg` was made from.
+
+#### `avatars/` and `prompts/`
+
+`avatars/` contains the avatars used in dialogue. `prompts/` contains the interact prompt.
+
+#### `authoring/`
+
+`authoring/` contains things used to make assets and levels, and the game doesn't load them (`057 §3.3`). `ldtk-atlas.png` is the tileset that LDtk uses, and currently also textures the placeholder tile models (`057 §3.2`). `128-color-palette.png` is a scaled-down screenshot of the palette card, and pixel art is meant to be drawn or quantized using it (`057 §3.3`).
+
+#### `unused/`
+
+`unused/` contains assets saved for later use, under their original names. Godot ignores this folder.
+
+#### Credits
+
+Assets that other people made are credited in [`ACKNOWLEDGEMENTS.md`](../ACKNOWLEDGEMENTS.md), which preserves the information that the assets' file names no longer carry. Note that information for `ACKNOWLEDGEMENTS.md` such as authorship and license can often be mined from file properties.
+
+### `levels/`
+
+`levels/` contains the LDtk project, and the worlds in that project are the game's maps. Core's [`Levels`](../src/BodyCheck.Core/Levels/architecture.md) states what the project must contain.
+
+### `configurations/`
+
+`configurations/` contains the playtester's configurations, which are described by [`bodycheck/scenes/`](bodycheck/scenes/architecture.md#playtesting).
+
+### `addons/`
+
+`addons/` contains Phantom Camera and Dialogue Manager. Phantom Camera is included without its examples, and Dialogue Manager is included in full. `.editorconfig` marks `addons/` as generated code, so that formatting and the analyzers leave the addons as their authors wrote them. `.editorconfig` also disables the compiler warnings that the addons have.
+
+### The graph
 
 ```mermaid
 graph BT
     scenes --> bodycheck
     assets --> bodycheck
-    bodycheck -. loads .-> scenes
     bodycheck -. loads .-> assets
     bodycheck -. loads .-> levels
     bodycheck -. loads .-> configurations
     bodycheck --> addons
 ```
 
-A solid arrow points from a directory to one whose code it uses, and a dotted one to content that code loads by its `res://` path. Every directory's code may use Core; those arrows aren't drawn.
+A solid arrow goes from a directory to a directory whose code it uses. A dotted arrow goes to content that the code loads through its `res://` path. Code in any directory may use Core, and the arrows to Core are left out of the graph.
 
-- **Scenes attach code's scripts**: a top-level scene its script in `bodycheck/scenes/`, and an entity's or an environment's scene the scripts of its nodes.
-- **Code loads content**: the asset library loads the entities', tiles' and environments' scenes, the dialogue box the dialogue files, the avatars and the theme, and the top-level scene the levels and the configurations.
-- **Code uses the addons**: the camera Phantom Camera, and the dialogue box Dialogue Manager.
+Each arrow is used as follows:
+
+- `scenes --> bodycheck`: a top-level scene attaches its script from `bodycheck/scenes/`.
+- `assets --> bodycheck`: the scene of an entity or an environment attaches the scripts of its nodes.
+- `bodycheck -. loads .-> assets`: the asset library loads the scenes of entities, tiles and environments, the dialogue box loads the dialogue files, the avatars and the theme, and the interact prompt loads its image.
+- `bodycheck -. loads .-> levels` and `bodycheck -. loads .-> configurations`: the top-level scene loads the levels and the configurations.
+- `bodycheck --> addons`: the camera uses Phantom Camera, and the dialogue box uses Dialogue Manager.
 
 ## What belongs to this level itself
 
-- **The project's settings**, in `project.godot`, which names the main scene and the physics layers, and holds the addons' settings. Keep the order in which the Godot editor writes it.
-- **The bus layout**, `default_bus_layout.tres`, which has `Sfx` and `Music` buses, which send to `Master`, and a low-pass filter on `Master`, left off, which the game's modes use to muffle sound (`021 §2.2`).
-- **The export preset**, in `export_presets.cfg`, which leaves out the tests, the probes, the test adapter's runner and LDtk's backups. See [the exports](../docs/designs/architecture.md#exports).
+### Project settings
+
+The project's settings belong to this level, in `project.godot`. `project.godot` names the main scene and the physics layers, and it contains the addons' settings. Its contents must stay in the order that the Godot editor writes them.
+
+### Bus layout
+
+The audio bus layout, `default_bus_layout.tres`, belongs to this level. It has an `Sfx` bus and a `Music` bus, and both send to `Master`. `Master` has a low-pass filter, which the layout leaves turned off. The game's modes use that filter to muffle sound (`021 §2.2`).
+
+### Export preset
+
+The export preset, in `export_presets.cfg`, belongs to this level. It excludes the tests, the probes, the test adapter's runner and LDtk's backups from exports. More is in [the exports](../docs/designs/architecture.md#exports).

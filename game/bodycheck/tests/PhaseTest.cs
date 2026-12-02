@@ -19,13 +19,15 @@ using static GdUnit4.Assertions;
 namespace BodyCheck.Tests;
 
 /// <summary>
-/// The player phasing through a robot. Phase is aimed while it is held, and made when it is released. Nothing pauses
-/// the game here, so the player aims while it runs, except where a test pauses it as the game does.
+/// Tests the phase: aiming at a body, moving the player past it and throwing the body back the other way, and the pause
+/// and slowdown of the game while aiming. A phase is aimed while the phase button is held and made when it is released.
+/// Tests run the game unpaused unless they pause it as the game does.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class PhaseTest
 {
+    // The aiming inputs hold the phase button, AimNowhere with no direction. Down presses down without holding it.
     private static readonly PlayerInput AimRight = new(1, 0, false, PhaseHeld: true);
     private static readonly PlayerInput AimDown = new(0, -1, false, PhaseHeld: true);
     private static readonly PlayerInput AimNowhere = new(0, 0, false, PhaseHeld: true);
@@ -36,6 +38,7 @@ public class PhaseTest
     private RoomRun? _run;
     private GameModeManager? _manager;
 
+    /// <summary>Resets the global state that the tests change: the time scale, the pause and the features.</summary>
     [AfterTest]
     public void TearDown()
     {
@@ -48,16 +51,25 @@ public class PhaseTest
         Features.Reset();
     }
 
-    /// <summary>Loads a room with the player and a robot standing on the floor, and waits for them to settle.</summary>
+    /// <summary>
+    /// Starts a room from rows and returns its player and its only robot. The controllers are off for 30 ticks while
+    /// the bodies settle onto the floor, so that the robots don't patrol and stay where they started.
+    /// </summary>
     private async Task<(Entity Player, Entity Robot)> Start(params string[] rows)
     {
-        // Robots that don't patrol, so that where they are is where they started.
         _run = new RoomRun(RoomRun.RoomOf(rows), controllersEnabled: false);
         await _run.Tick(RoomRun.Idle, 30);
         _run.Node.ControllersEnabled = true;
         return (_run.Player, _run.Node.EntitiesOf(EntityKind.Robot).Single());
     }
 
+    /// <summary>
+    /// Checks the bodies after a phase. They end up separated by their half sizes plus the phase gap, their center of
+    /// mass is unchanged, and the player leaves at the phase speed while the robot leaves the other way. The player and
+    /// the robot have the same mass, so the center of mass is the midpoint of their positions. The teleport and
+    /// impulses take effect in the engine's step after the release, not on the release itself, so the checks come after
+    /// the release's tick, once that step has run.
+    /// </summary>
     [TestCase]
     public async Task PhaseKeepsTheCenterOfMassAndThrowsTheTargetBack()
     {
@@ -67,10 +79,8 @@ public class PhaseTest
             "#..................#",
             "#..PR..............#",
             "####################");
-        // The player and the robot have the same mass.
         float center = (player.Position.X + robot.Position.X) / 2;
 
-        // The teleport and the impulses take effect in the step after the release.
         await _run!.Tick(AimRight);
         await _run.Tick(RoomRun.Right);
         float separation = player.HalfSize.X + robot.HalfSize.X + Features.Current.PlayerPhaseGap;
@@ -80,11 +90,15 @@ public class PhaseTest
         AssertFloat(player.LinearVelocity.Y).IsEqualApprox(0, 0.5f);
         AssertFloat(robot.LinearVelocity.X).IsLess(-1);
 
-        // Running on, the player keeps its speed.
+        // Driving right cannot slow the player, since the phase speed is above top speed.
         await _run.Tick(RoomRun.Right, 5);
         AssertFloat(player.LinearVelocity.X).IsGreater(Features.Current.PlayerPhaseSpeed - 1);
     }
 
+    /// <summary>
+    /// Aiming down swaps the player with a robot on the floor below it. The player ends on the floor, since there is no
+    /// room below the robot, and the robot rises above it.
+    /// </summary>
     [TestCase]
     public async Task PhaseDownThroughARobotOnTheFloorSwapsThem()
     {
@@ -100,13 +114,16 @@ public class PhaseTest
 
         await _run!.Tick(AimDown);
         await _run.Tick(Down, 10);
-        // There is no room below the robot, so the player ends up on the floor.
         AssertFloat(player.Bottom()).IsEqualApprox(floor, 0.5f);
-        // The robot is thrown above the player.
         AssertFloat(robot.Bottom()).IsGreater(player.Top());
         AssertFloat(robot.LinearVelocity.Y).IsGreater(1);
     }
 
+    /// <summary>
+    /// The robot is against a wall, which limits where the bodies can move. The phase must still succeed, so the robot
+    /// ends on the player's left. Where they land in the two-tile pocket depends on how the robot was moving, so the
+    /// test checks only that they swapped.
+    /// </summary>
     [TestCase]
     public async Task PhaseWithTargetNextToAWallSucceeds()
     {
@@ -118,10 +135,15 @@ public class PhaseTest
             "##########");
         await _run!.Tick(AimRight);
         await _run.Tick(RoomRun.Right);
-        // Where each ends up in the 2-tile pocket depends on how the robot was moving, so only check that they swapped.
         AssertThat(robot.Position.X).IsLess(player.Position.X);
     }
 
+    /// <summary>
+    /// The robot starts out of reach. The player runs at it while holding phase, and the aim begins once it is in
+    /// reach. From the second step after the grab, the two move together at the velocity of their center of mass. On
+    /// the first step the player's friction still comes from its weight, and the next grab takes back the drift that
+    /// leaves, so the test ticks twice before it checks.
+    /// </summary>
     [TestCase]
     public async Task HoldingPhaseGrabsATargetThatComesInReach()
     {
@@ -133,25 +155,26 @@ public class PhaseTest
             "####################");
         PlayerController controller = _run!.Node.PlayerController;
 
-        // Run at the robot holding phase, until the aim begins.
         for (int i = 0; i < 120 && controller.Phase is null; i++)
         {
             await _run.Tick(AimRight);
         }
         AssertObject(controller.Phase?.Target).IsSame(robot);
 
-        // They move together, at the velocity of their center of mass, from the second step after the grab. On the
-        // first, the player's friction is still from its weight, and the next grab takes back the drift it leaves.
         await _run.Tick(AimRight, 2);
         AssertFloat(player.LinearVelocity.X).IsGreater(1);
         AssertFloat(player.LinearVelocity.X - robot.LinearVelocity.X).IsEqualApprox(0, 0.5f);
     }
 
+    /// <summary>
+    /// Two robots are stacked ahead of the player. The aim must pick the lower one, which is on the player's row. The
+    /// top robot is moved 0.1 tiles left. It trails the bottom one and falls further behind as they patrol, so its
+    /// corner reaches the player's head early. Reach is a sphere around the player's center, which the bottom robot
+    /// enters first, so the test checks that the bottom robot is chosen anyway.
+    /// </summary>
     [TestCase]
     public async Task RunningAtStackedRobotsGrabsTheBottomOne()
     {
-        // The top robot is behind the bottom one, and lags further as they patrol, so its corner reaches the
-        // player's head early. Reach is a sphere around the player's center, which the bottom robot enters first.
         _run = new RoomRun(RoomRun.RoomOf(
             "############",
             "#..........#",
@@ -172,10 +195,14 @@ public class PhaseTest
         AssertObject(controller.Phase?.Target).IsSame(bottom);
     }
 
+    /// <summary>
+    /// A block can be phased like a robot. The player throws through it to the right and ends up right of it. The case
+    /// is tested because a block is shorter than the player, so the two can't both stand on the floor with their
+    /// centers level.
+    /// </summary>
     [TestCase]
     public async Task PhaseThroughABlockOnTheFloor()
     {
-        // A block is shorter than the player, so the two can't both stand on the floor with their centers level.
         _run = new RoomRun(RoomRun.RoomOf(
             "############",
             "#..........#",
@@ -191,10 +218,13 @@ public class PhaseTest
         AssertFloat(player.Position.X).IsGreater(block.Position.X);
     }
 
+    /// <summary>
+    /// The robot is two tiles away, past a one-tile bump. Reach extends 0.75 tiles past the player's side, which does
+    /// not reach the robot beyond the bump, so aiming at it must not start a phase.
+    /// </summary>
     [TestCase]
     public async Task ARobotPastABumpIsOutOfReach()
     {
-        // Reach is 0.75 tiles past the player's side, and a tile is 1 wide.
         _run = new RoomRun(RoomRun.RoomOf(
             "############",
             "#..........#",
@@ -208,10 +238,10 @@ public class PhaseTest
         AssertObject(_run.Node.PlayerController.Phase).IsNull();
     }
 
+    /// <summary>The player starts in the air beside a hovering platform and aims at once.</summary>
     [TestCase]
     public async Task WhileAimingThePlayerDoesntFallAwayFromAHoveringPlatform()
     {
-        // The player starts in the air beside the platform, and aims at once.
         _run = new RoomRun(RoomRun.RoomOf(
             "############",
             "#..........#",
@@ -229,6 +259,10 @@ public class PhaseTest
         AssertFloat(player.Position.Y - platform.Position.Y).IsEqualApprox(height, 0.05f);
     }
 
+    /// <summary>
+    /// The phase raises one cue when aiming begins and another when the phase is thrown. Sound and effects use these
+    /// cues.
+    /// </summary>
     [TestCase]
     public async Task PhaseRaisesCues()
     {
@@ -246,6 +280,9 @@ public class PhaseTest
         AssertThat(cues).IsEqual(new List<EntityCue> { EntityCue.PhaseBegan, EntityCue.PhaseThrown });
     }
 
+    /// <summary>
+    /// Releasing the phase button with no direction cancels the aim. Nothing moves, and no phase is left running.
+    /// </summary>
     [TestCase]
     public async Task ReleasingWithNoDirectionHeldCancels()
     {
@@ -264,8 +301,10 @@ public class PhaseTest
     }
 
     /// <summary>
-    /// Letting go of the direction the given number of ticks before releasing phase, while the game runs or while it is
-    /// paused: within <see cref="Features.PlayerPhaseDirectionBufferTicks"/>, the phase is made in that direction.
+    /// Checks that a direction let go <paramref name="ticksBefore"/> ticks before the phase button is released still
+    /// phases. The direction is buffered for <see cref="Features.PlayerPhaseDirectionBufferTicks"/> ticks, so
+    /// <paramref name="ticksBefore"/> must be less than that. The paused cases run the aim while the game is paused, as
+    /// the game does during a phase.
     /// </summary>
     [TestCase(0, false)]
     [TestCase(0, true)]
@@ -279,6 +318,7 @@ public class PhaseTest
             "#..................#",
             "#..PR..............#",
             "####################");
+        // The direction must still be buffered when the phase button is released.
         AssertInt(ticksBefore).IsLess(Features.Current.PlayerPhaseDirectionBufferTicks);
 
         await _run!.Tick(AimRight);
@@ -292,6 +332,10 @@ public class PhaseTest
         AssertFloat(player.Position.X).IsGreater(robot.Position.X);
     }
 
+    /// <summary>
+    /// The direction is buffered for <see cref="Features.PlayerPhaseDirectionBufferTicks"/> ticks after it is let go.
+    /// Releasing the phase button after that cancels the aim.
+    /// </summary>
     [TestCase]
     public async Task LettingGoOfTheDirectionLongerBeforeReleasingCancels()
     {
@@ -310,6 +354,11 @@ public class PhaseTest
         AssertObject(_run.Node.PlayerController.Phase).IsNull();
     }
 
+    /// <summary>
+    /// The test pauses as the game does, while the world asks for it. Only the controllers step while paused, so the
+    /// aim responds to input and the bodies stay still. The bodies move on the tick of the release, once every
+    /// controller has run, though the game is still paused.
+    /// </summary>
     [TestCase]
     public async Task AimingWhilePausedPhasesOnRelease()
     {
@@ -321,7 +370,6 @@ public class PhaseTest
             "####################");
         WorldNode world = _run!.Node;
 
-        // As the game does: paused while the world asks for it, stepping only the controllers.
         await _run.Tick(AimRight);
         AssertBool(world.PauseRequested).IsTrue();
         Tree.Paused = true;
@@ -331,7 +379,6 @@ public class PhaseTest
         AssertThat(world.PlayerController.Phase?.Direction).IsEqual(Vector3.Right);
         AssertFloat(player.Position.DistanceTo(start)).IsEqual(0);
 
-        // The bodies move once every controller has run, on the tick of the release, though the game is paused.
         await _run.PausedTick(RoomRun.Right);
         AssertBool(world.PauseRequested).IsFalse();
         AssertFloat(player.Position.X).IsGreater(robot.Position.X);
@@ -341,6 +388,10 @@ public class PhaseTest
         AssertFloat(player.LinearVelocity.X).IsGreater(1);
     }
 
+    /// <summary>
+    /// Losing the ability to phase while aiming cancels the aim, even while the game is paused. The player then runs on
+    /// without phasing.
+    /// </summary>
     [TestCase]
     public async Task LosingPhaseWhileAimingCancels()
     {
@@ -366,6 +417,11 @@ public class PhaseTest
         AssertObject(world.PlayerController.Phase).IsNull();
     }
 
+    /// <summary>
+    /// The aim turns gravity off for both bodies from the tick after it begins, so the check comes after one paused
+    /// tick. The release happens while paused, as the game does it, so no engine step comes between the release and the
+    /// next tick. Gravity must still come back once play resumes.
+    /// </summary>
     [TestCase]
     public async Task ReleasedWhilePausedRestoresGravity()
     {
@@ -376,15 +432,12 @@ public class PhaseTest
             "#..PR..............#",
             "####################");
 
-        // A phase turns off both bodies' gravity while it is aimed, from the tick after it begins.
         await _run!.Tick(AimRight);
         Tree.Paused = true;
         await _run.PausedTick(AimRight);
         AssertFloat(player.GravityScale).IsEqual(0);
         AssertFloat(robot.GravityScale).IsEqual(0);
 
-        // Released while paused, as the game does it, it turns gravity back on once play resumes, where no engine step
-        // came between the release and the next tick.
         await _run.PausedTick(RoomRun.Right);
         Tree.Paused = false;
         await _run.Tick(RoomRun.Idle);
@@ -392,11 +445,14 @@ public class PhaseTest
         AssertFloat(robot.GravityScale).IsEqual(1);
     }
 
+    /// <summary>
+    /// A long pause during an aim must not change the throw. The player aims up for 120 paused ticks, and the throw
+    /// still goes straight up at the phase speed. The player starts in the air beside a hovering platform, where the
+    /// grab has drift to take back, and high enough that the phase up doesn't reach the ceiling by the tick checked.
+    /// </summary>
     [TestCase]
     public async Task ALongPauseDoesntChangeThePhase()
     {
-        // In the air beside a hovering platform, where the grab has drift to take back. High enough that the phase up
-        // doesn't reach the ceiling on the tick checked.
         _run = new RoomRun(RoomRun.RoomOf(
             "############",
             "#..........#",
@@ -420,10 +476,15 @@ public class PhaseTest
         AssertFloat(player.LinearVelocity.Y).IsEqualApprox(Features.Current.PlayerPhaseSpeed, 0.5f);
     }
 
+    /// <summary>
+    /// The <see cref="GameModeManager"/> pauses the game for this phase, rather than the test. The platform is directly
+    /// above the player, so the player jumps first. The throw moves the player above the platform before the engine's
+    /// step, rather than throwing it into the platform from below. The <see cref="GameModeManager"/> is added after the
+    /// world, as the game adds it, because the order matters.
+    /// </summary>
     [TestCase]
     public async Task ReleasedWhilePausedByTheGamePhasesUpThroughAPlatform()
     {
-        // Jumping into a platform from below, as the game pauses for it.
         _run = new RoomRun(RoomRun.RoomOf(
             "############",
             "#..........#",
@@ -434,7 +495,6 @@ public class PhaseTest
             "#..........#",
             "#....P.....#",
             "############"));
-        // Added after the world, as the game adds it.
         _manager = new GameModeManager { World = _run.Node };
         Tree.Root.AddChild(_manager);
         Entity player = _run.Player;
@@ -450,11 +510,16 @@ public class PhaseTest
         AssertThat(_manager.GameMode).IsEqual(GameMode.Phasing);
         await _run.Tick(RoomRun.Idle);
 
-        // Moved above the platform before the engine's step, not thrown into it from below.
         AssertFloat(player.Bottom()).IsGreater(platform.Top());
         AssertFloat(player.LinearVelocity.Y).IsEqualApprox(Features.Current.PlayerPhaseSpeed, 1);
     }
 
+    /// <summary>
+    /// The time scale is the gameplay speed times the phase slowdown. While aiming, the slowdown eases the time scale
+    /// down from the gameplay speed toward <see cref="GameModeState.SlowestSlowdownFactor"/> times it. The time scale
+    /// never rises above the gameplay speed, and returns to it after the phase. The <see cref="GameModeManager"/> is
+    /// added after the world, as the game adds it.
+    /// </summary>
     [TestCase]
     public async Task TheTimeScaleIsTheGameplaySpeedAndTheSlowdownFallsFromIt()
     {
@@ -464,7 +529,6 @@ public class PhaseTest
             "#........#",
             "#...PR...#",
             "##########");
-        // Added after the world, as the game adds it.
         _manager = new GameModeManager { World = _run!.Node };
         Tree.Root.AddChild(_manager);
         await _run.Tick(RoomRun.Idle, 2);
@@ -479,8 +543,9 @@ public class PhaseTest
             fastest = Math.Max(fastest, Engine.TimeScale);
         }
         AssertThat(_manager.GameMode).IsEqual(GameMode.Phasing);
-        // It falls from the gameplay speed to the slowest factor times it, never above it.
         AssertThat(fastest).IsEqual(0.5);
+        // The lower bound is the full slowdown. The upper bound is half the gameplay speed, so it checks that the time
+        // scale fell well below it.
         AssertThat(slowest).IsBetween(0.5 * GameModeState.SlowestSlowdownFactor, 0.25);
         await _run.Tick(AimRight);
         AssertThat(Engine.TimeScale).IsEqual(0.5 * GameModeState.SlowestSlowdownFactor);

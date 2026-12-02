@@ -18,11 +18,17 @@ using static GdUnit4.Assertions;
 
 namespace BodyCheck.Tests;
 
-/// <summary>The game's own worlds, built as they are played.</summary>
+/// <summary>The suite builds the game's own worlds as they are played.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class GameWorldsTest
 {
+    /// <summary>
+    /// Builds each world of the game's main project, and sets off each of its triggers. So a route that fails when it
+    /// runs fails here, not in play. Building each world checks that its dialogues name titles that their files
+    /// contain, and that its scripts name scripts that exist. The node is added to the tree, and a physics frame
+    /// awaited, because what a route runs may query the engine, as a door does.
+    /// </summary>
     [TestCase]
     public async Task Builds_each_world_with_its_dialogues_scripts_and_routes_that_its_triggers_can_run()
     {
@@ -33,18 +39,18 @@ public class GameWorldsTest
         {
             foreach (World world in LdtkReader.ReadWorlds(path, File.ReadAllText))
             {
-                // Building it checks that its dialogues name titles that their files hold, and its scripts scripts.
                 var state = new GameState(world);
                 dialogue.GameState = state;
                 var node = WorldNode.Build(world, state, new AssetLibrary(), dialogue: dialogue, scripts: new ScriptLibrary());
                 dialogue.World = node;
                 try
                 {
+                    // Each trigger in the world is built, and keyed by its Id.
                     AssertArray(node.Triggers.Keys).ContainsExactlyInAnyOrder(
                         world.Controls.OfType<EntityConfig.Trigger>().Select(trigger => trigger.Id));
 
-                    // In the tree and in a physics tick, since what a route runs may query the engine, as a door does.
                     tree.Root.AddChild(node);
+                    // Wait a physics frame, so the world is running before its triggers are set off.
                     await tree.ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
                     foreach (var trigger in node.Triggers.Values)
                     {
