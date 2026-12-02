@@ -7,11 +7,16 @@ using Godot;
 namespace BodyCheck.Overlays;
 
 /// <summary>
-/// A placeholder for the menu: a panel that says the game is paused. It belongs in the game's viewport, on a layer
-/// above the colour pass, and is centred in the viewport at whatever size it is.
+/// The pause menu, shown while the game is in the menu mode. It is a placeholder that shows only a label, centred in
+/// the game's viewport whatever its size. It draws on a layer above the colour pass. The scene that adds it sets its
+/// visibility.
 /// </summary>
 public partial class PauseMenuOverlay : CanvasLayer
 {
+    /// <summary>
+    /// Builds the menu's layout: a panel, centred in the game's viewport, with a label. The menu starts visible, so the
+    /// scene hides it until it is needed.
+    /// </summary>
     public PauseMenuOverlay()
     {
         Layer = 2; // Above the colour pass, so the dither leaves it alone.
@@ -44,9 +49,9 @@ public partial class PauseMenuOverlay : CanvasLayer
         panel.AddChild(label);
     }
 
+    /// <summary>Keeps the menu processing while the game is paused.</summary>
     public override void _Ready()
     {
-        // The pause menu needs to stay active when the game is paused.
         ProcessMode = ProcessModeEnum.Always;
     }
 }

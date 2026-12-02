@@ -8,7 +8,9 @@ using Godot;
 
 namespace BodyCheck.Decoration;
 
-/// <summary>The directions in which a <see cref="BackWallGrowth"/> grows, as bits: 0101 is up and down.</summary>
+/// <summary>
+/// The directions in which a <see cref="BackWallGrowth"/> can spread. Combine them with the <c>|</c> operator.
+/// </summary>
 [Flags]
 public enum GrowDirections
 {
@@ -19,35 +21,47 @@ public enum GrowDirections
 }
 
 /// <summary>
-/// One part of a <see cref="BackWall"/>: it starts as one kind of tile, then grows a few times, each tile of it into
-/// each of its empty neighbours in the given directions by chance, so that it is densest near those tiles. It grows only
-/// into empty tiles, so that it doesn't spread behind other kinds, such as grass, and stays inside the room.
+/// Spreads a <see cref="BackWall"/>'s tiles outward from the room's tiles of one kind. In each step, each tile spreads
+/// by chance into its empty neighbours in the allowed directions, so the growth is densest near the tiles it spreads
+/// from. It spreads only into empty tiles, so it doesn't spread behind tiles of other kinds, such as grass, and it
+/// stays inside the room.
 /// </summary>
 [GlobalClass]
 public partial class BackWallGrowth : Resource
 {
-    /// <summary>The kind of tile it spreads from.</summary>
+    /// <summary>The kind of tile that the growth spreads from. Only tiles of this kind seed a growth.</summary>
     [Export] public TileIndex SpreadsFrom { get; set; } = TileIndex.Ground;
 
-    /// <summary>The directions in which it grows.</summary>
+    /// <summary>The directions in which the growth can spread.</summary>
     [Export] public GrowDirections Directions { get; set; } = GrowDirections.Up | GrowDirections.Left | GrowDirections.Down | GrowDirections.Right;
 
-    /// <summary>How many times it grows.</summary>
+    /// <summary>
+    /// The number of steps in the growth, from 0 to 10. Each step spreads into the empty tiles next to the growth's
+    /// tiles, in the allowed directions.
+    /// </summary>
     [Export(PropertyHint.Range, "0,10")] public int Times { get; set; } = 3;
 
     /// <summary>
-    /// The chance that each tile grows into each neighbour, each time. At 1, it has no holes within <see cref="Times"/>
-    /// tiles of the tiles it spreads from.
+    /// The chance, from 0 to 1, that a tile spreads into the empty tile next to it in one direction. At 1, the growth
+    /// has no holes within <see cref="Times"/> steps, through empty tiles, of the tiles it spreads from.
     /// </summary>
     [Export(PropertyHint.Range, "0,1")] public float Chance { get; set; } = 0.4f;
 
     /// <summary>
-    /// The tiles of <paramref name="room"/> it covers, in the room's coordinates. <paramref name="salt"/> tells the
-    /// growths of one wall apart, so that each has random numbers of its own.
+    /// Returns the coordinates of the tiles in this growth: the room's tiles of kind <see cref="SpreadsFrom"/>, and the
+    /// empty tiles that they spread into.
     /// </summary>
+    /// <param name="room">The room to grow in. Its tiles are read but not changed.</param>
+    /// <param name="salt">
+    /// A name for this growth that is unique within the room. Supply a different one for each growth, or the growths
+    /// will make the same random choices.
+    /// </param>
+    /// <returns>
+    /// The tiles in the growth, including the tiles that it spreads from, in coordinates relative to the room, not the
+    /// world.
+    /// </returns>
     public HashSet<Vector2I> Grow(Room room, string salt)
     {
-        // The room's y is up.
         (GrowDirections Direction, Vector2I Step)[] steps =
             [(GrowDirections.Up, new(0, 1)), (GrowDirections.Left, new(-1, 0)), (GrowDirections.Down, new(0, -1)), (GrowDirections.Right, new(1, 0))];
         var directions = steps.Where(s => Directions.HasFlag(s.Direction)).ToArray();
@@ -66,11 +80,14 @@ public partial class BackWallGrowth : Resource
 
         for (int i = 0; i < Times; i++)
         {
+            // Iterates over a copy, so that the tiles added in this step spread only in the next step.
             foreach (var coord in tiles.ToArray())
             {
                 foreach (var (direction, step) in directions)
                 {
                     var next = coord + step;
+                    // Each tile and direction makes one random choice, the same in every step. So a direction that
+                    // fails once fails in every later step, and Times doesn't give it another chance.
                     if (next.X >= 0 && next.Y >= 0 && next.X < room.Size.X && next.Y < room.Size.Y &&
                         room.GetTileIndex(next.X, next.Y) == TileIndex.Empty &&
                         RoomDecorator.RandomForTile(room, coord, $"{salt}_grow_{direction}") < Chance)

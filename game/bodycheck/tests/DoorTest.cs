@@ -14,16 +14,23 @@ using static GdUnit4.Assertions;
 
 namespace BodyCheck.Tests;
 
-/// <summary>Vertical doors, which move between their stops when asked to open or close.</summary>
+/// <summary>The suite tests vertical doors, which move between their stops when asked to open or close.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class DoorTest
 {
-    // Long enough for a door to open or close, which gives up after a time of its own.
+    /// <summary>
+    /// The ticks given to a door's move. A move takes at most
+    /// <see cref="BodyCheck.Core.Features.DoorMaxOpenOrCloseTime"/> at 60 ticks a second, so 180 ticks is enough for
+    /// one to finish.
+    /// </summary>
     private const int Ticks = 180;
 
     private RoomRun? _run;
 
+    /// <summary>
+    /// Frees the run after each test, so one test's world does not stay in the scene tree for the next.
+    /// </summary>
     [AfterTest]
     public void TearDown()
     {
@@ -31,7 +38,12 @@ public class DoorTest
         _run = null;
     }
 
-    /// <summary>A text room with a door, whose stops are in its leftmost column.</summary>
+    /// <summary>
+    /// Adds a vertical door of <paramref name="size"/> at <paramref name="origin"/> to the room made from
+    /// <paramref name="rows"/>. Both stops are in the door's leftmost column, the column of <paramref name="origin"/>.
+    /// The door's top comes to rest against the open stop's row, from below. Its bottom comes to rest on the close
+    /// stop's row, from above.
+    /// </summary>
     private static Room RoomWithDoor(string[] rows, Vector2I origin, Vector2I size, int openStopY, int closeStopY)
     {
         Room room = RoomRun.RoomOf(rows);
@@ -47,10 +59,17 @@ public class DoorTest
         return new Room(room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Append(door));
     }
 
+    /// <summary>The room's only door.</summary>
     private Entity Door => _run!.Node.EntitiesOf(EntityKind.VerticalDoor).Single();
 
+    /// <summary>The door's controller, which runs its moves.</summary>
     private IActionTarget DoorController => Door.Controller!;
 
+    /// <summary>
+    /// The door is 3 tiles high and starts against its open stop. Its close stop is the floor's tile, so it closes onto
+    /// the floor. Each move ends with the door within 0.05 tiles of its stop, which is the tolerance for stops in this
+    /// file. The door is frozen at rest once a move ends.
+    /// </summary>
     [TestCase]
     public async Task A_door_closes_onto_its_close_stop_and_opens_back_to_its_open_stop()
     {
@@ -66,7 +85,6 @@ public class DoorTest
             "#P.......#",
             "##########",
         ];
-        // A door 3 tiles high, against its open stop, which closes into the floor's tile.
         _run = new RoomRun(RoomWithDoor(rows, new Vector2I(6, 4), new Vector2I(1, 3), openStopY: 7, closeStopY: 0));
 
         TickTask close = DoorController.Close(_run.Node.Tick);
@@ -82,6 +100,10 @@ public class DoorTest
         AssertFloat(Door.Top()).IsEqualApprox(7, 0.05f);
     }
 
+    /// <summary>
+    /// The door is 3 tiles high and starts against its open stop. Built again with the same state, the door is put on
+    /// its close stop in the first tick, before anything steps. So the test ticks only once before checking.
+    /// </summary>
     [TestCase]
     public async Task A_door_closed_before_its_world_is_built_again_is_closed_in_the_new_world()
     {
@@ -97,22 +119,26 @@ public class DoorTest
             "#P.......#",
             "##########",
         ];
-        // A door 3 tiles high, which starts against its open stop.
         Room room = RoomWithDoor(rows, new Vector2I(6, 4), new Vector2I(1, 3), openStopY: 7, closeStopY: 0);
         _run = new RoomRun(room);
         TickTask close = DoorController.Close(_run.Node.Tick);
         await _run.Tick(RoomRun.Idle, Ticks);
         AssertThat(close.IsFinished).IsTrue();
+        // The state outlives the run, as it does when the world is built again.
         GameState state = _run.State;
         _run.Free();
 
-        // Built again with the same state, it is put on its close stop in the first tick, before anything steps.
         _run = new RoomRun(room, state: state);
         await _run.Tick(RoomRun.Idle);
         AssertThat(Door.Freeze).IsTrue();
         AssertFloat(Door.Bottom()).IsEqualApprox(1, 0.05f);
     }
 
+    /// <summary>
+    /// The block stops the door above its close stop, so the door rests on the block at 2 tiles, not at its close stop
+    /// at 1. The door's thrust presses the block a little into the floor, so the door's bottom ends a little below 2.
+    /// That is why the tolerance is looser than for a stop: 0.15 tiles.
+    /// </summary>
     [TestCase]
     public async Task A_door_that_meets_something_stops_there_and_counts_as_closed()
     {
@@ -134,15 +160,19 @@ public class DoorTest
         await _run.Tick(RoomRun.Idle, Ticks);
         AssertThat(close.IsFinished).IsTrue();
         AssertThat(Door.Freeze).IsTrue();
-        // On the block, which the door's thrust presses a little into the floor, not on its stop a tile lower.
         AssertFloat(Door.Bottom()).IsEqualApprox(2, 0.15f);
 
-        // Closed, so asked again, it finishes within a handful of ticks.
         close = DoorController.Close(_run.Node.Tick);
+        // A second close starts a move as always, but it finishes within the 5 ticks allowed here, because the door
+        // rests on the block and doesn't move. The move waits a tick to start, and one more to see the door's speed is
+        // zero.
         await _run.Tick(RoomRun.Idle, 5);
         AssertThat(close.IsFinished).IsTrue();
     }
 
+    /// <summary>
+    /// A toggle asked for during a close waits for the close to finish. Then it sees the door closed, and opens it.
+    /// </summary>
     [TestCase]
     public async Task A_toggle_queued_behind_a_run_in_progress_runs_after_it()
     {
@@ -162,14 +192,18 @@ public class DoorTest
 
         _ = DoorController.Close(_run.Node.Tick);
         await _run.Tick(RoomRun.Idle, 2);
-        // Asked while it closes, so it opens once it has closed.
         TickTask toggle = DoorController.ToggleOpenClose(_run.Node.Tick);
+        // Time for the close to finish, and then the open.
         await _run.Tick(RoomRun.Idle, 2 * Ticks);
 
         AssertThat(toggle.IsFinished).IsTrue();
         AssertFloat(Door.Top()).IsEqualApprox(7, 0.05f);
     }
 
+    /// <summary>
+    /// Closing a door that is already closed leaves it closed. A toggle then opens it, because a toggle goes by the
+    /// door's last action, not by a count of actions: two closes don't make it close again.
+    /// </summary>
     [TestCase]
     public async Task A_door_closed_twice_stays_closed_and_a_toggle_then_opens_it()
     {
@@ -195,17 +229,20 @@ public class DoorTest
             AssertFloat(Door.Bottom()).IsEqualApprox(1, 0.05f);
         }
 
-        // A toggle follows the last action, not a count of them.
         _ = DoorController.ToggleOpenClose(_run.Node.Tick);
         await _run.Tick(RoomRun.Idle, Ticks);
         AssertThat(_run.State.GetEntity<DoorState>("door").LastAction).IsEqual("Open");
         AssertFloat(Door.Top()).IsEqualApprox(7, 0.05f);
     }
 
+    /// <summary>
+    /// The door is 3 tiles wide and 1 high, and the player stands on it as it closes into the floor's tile, so the
+    /// player rides it down. Once the door is frozen at its close stop again, the player's grip still works on it, so
+    /// the player runs off the door onto the floor.
+    /// </summary>
     [TestCase]
     public async Task The_player_runs_on_after_riding_a_door_that_unfreezes_and_freezes_again()
     {
-        // A door 3 tiles wide and 1 high, with the player standing on it, which closes into the floor's tile.
         string[] rows =
         [
             "##########",
@@ -220,7 +257,7 @@ public class DoorTest
             "##########",
         ];
         _run = new RoomRun(RoomWithDoor(rows, new Vector2I(5, 4), new Vector2I(3, 1), openStopY: 5, closeStopY: 0));
-        // Standing on the door while it is frozen open, so that the player's grip is anchored to it.
+        // Let the player settle onto the open door. It is frozen open, so the player's grip is anchored to it.
         await _run.Tick(RoomRun.Idle, 30);
         AssertFloat(_run.Player.Bottom()).IsEqualApprox(5, 0.05f);
 
@@ -230,8 +267,8 @@ public class DoorTest
         AssertThat(Door.Freeze).IsTrue();
         AssertFloat(_run.Player.Bottom()).IsEqualApprox(2, 0.05f);
 
-        // Its grip works on the door frozen again: it runs off it, onto the floor.
         float start = _run.Player.Position.X;
+        // Half a second of running.
         await _run.Tick(RoomRun.Right, 30);
         AssertFloat(_run.Player.Position.X - start).IsGreater(1.5f);
     }

@@ -7,8 +7,20 @@ Relevant decision records:
 
 ## What it is
 
-How the image is made from what the camera sees, and the tools for judging it: `WorldViewportContainer`, the low-resolution view; `ColorPass` and its shader, `mode_x.gdshader`, with the `Palette` it reads; `AnimationStepper`, which steps animations; `nearest_textures_import.gd`, the post-import script that gives models nearest filtering; and `LookSwitches` and `LookProps`, for judging the look by eye. See [rendering.md](../../../docs/designs/rendering.md) for the pipeline, the palette and the tools.
+This directory is for the rendering aspects of the game's unique look. It also contains the tools for manually evaluating the look.
+
+- `WorldViewportContainer` is the low-resolution view.
+- `ColorPass` quantizes color output to a small palette.
+- `mode_x.gdshader` is the shader of `ColorPass`.
+- `Palette` is the palette, which `ColorPass` reads.
+- `AnimationStepper` steps animations.
+- `nearest_textures_import.gd` is a post-import script that gives models nearest filtering.
+- `LookSwitches` and `LookProps` are for judging the look by eye.
+
+The pipeline, the palette and the tools are covered in [rendering.md](../../../docs/designs/rendering.md).
 
 ## What it is not for
 
-Where the camera is, or what is drawn over the image for the player or for debugging.
+- Where the camera is.
+- What is drawn over the image for the player.
+- What is drawn over the image for debugging.

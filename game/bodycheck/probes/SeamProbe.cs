@@ -5,9 +5,17 @@ using Godot;
 namespace BodyCheck.Probes;
 
 /// <summary>
-/// Slides a resting body along a flat floor and reports whether tile seams disturb it. With no friction,
-/// drag is the only thing that should slow it, and nothing should move it vertically.
+/// Measures how much speed a body loses to the seams between floor tiles, beyond the loss that drag accounts for. Run
+/// it with <c>--probe=seams</c>, which loads <c>TestRoomLibrary.Seams</c>.
 /// </summary>
+/// <remarks>
+/// <see cref="Probe.Start"/> removes ground friction and turns off the controllers, so only drag and the seams slow the
+/// body. The probe waits 30 ticks for the body to settle, then gives it the player's top speed with an impulse, and
+/// watches it slide for 180 ticks. It prints the distance slid and the final speed, the largest speed loss beyond drag
+/// in one tick, the largest vertical displacement and speed, and how many ticks the body spent without a floor contact.
+/// With no friction, drag should be the only loss, and nothing should move the body vertically. So the ideal output has
+/// a loss beyond drag near zero, no vertical displacement or speed, and no ticks without a floor contact.
+/// </remarks>
 public sealed class SeamProbe : IProbe
 {
     private const int SettleTicks = 30;
@@ -25,13 +33,15 @@ public sealed class SeamProbe : IProbe
     private float _maxSpeedLoss;
     private int _ticksOffGround;
 
+    /// <summary>
+    /// Supply a body resting on the Seams room's floor, and its starting speed. Drag slows the body after that.
+    /// </summary>
     public SeamProbe(Entity body, float speed)
     {
         _body = body;
         _speed = speed;
     }
 
-    /// <summary>Call once per physics tick. Returns true when the probe has finished and printed its result.</summary>
     public bool Done { get; private set; }
 
     public void Tick(float gameDt) => Done = Advance(gameDt);
@@ -44,20 +54,23 @@ public sealed class SeamProbe : IProbe
             return false;
         }
 
+        // Read the rest height, then push the body along the floor.
         if (_tick == SettleTicks)
         {
             _restY = _body.Position.Y;
             _startX = _body.Position.X;
             _expectedSpeed = _speed;
+            // The impulse is the mass times the speed, so the body starts at that speed.
             _body.ApplyCentralImpulse(new Vector3(_body.Mass * _speed, 0, 0));
             GD.Print($"  at rest: y = {_restY:F4} (box bottom {_restY - _body.HalfSize.Y:F4}), contacts {_body.Contacts}");
             return false;
         }
 
-        // What drag alone leaves of last tick's speed.
+        // Drag takes its share of the speed each tick. Any loss beyond that share comes from the seams.
         _expectedSpeed *= 1 - _body.Tuning.Drag / _body.Mass * gameDt;
         Vector3 velocity = _body.LinearVelocity;
         _maxSpeedLoss = Mathf.Max(_maxSpeedLoss, _expectedSpeed - velocity.X);
+        // Each tick's expectation starts from the actual speed, so the loss is measured for one tick alone.
         _expectedSpeed = velocity.X;
         _maxRise = Mathf.Max(_maxRise, Mathf.Abs(_body.Position.Y - _restY));
         _maxVerticalSpeed = Mathf.Max(_maxVerticalSpeed, Mathf.Abs(velocity.Y));

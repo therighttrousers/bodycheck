@@ -17,7 +17,8 @@ using static GdUnit4.Assertions;
 namespace BodyCheck.Tests;
 
 /// <summary>
-/// The player riding a patrolling robot.
+/// Tests a player standing on a patrolling robot. The robot carries the player, and jumps from the robot must behave as
+/// jumps from the tiles do.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
@@ -34,7 +35,10 @@ public class RidingTest
 
     private static SceneTree Tree => (SceneTree)Engine.GetMainLoop();
 
-    /// <summary>Loads the room and waits for the player to land on the robot.</summary>
+    /// <summary>
+    /// Starts a world with the player a tile above a patrolling robot, and lets the player land on it over 120 ticks.
+    /// The controllers are on from the start.
+    /// </summary>
     private async Task Start()
     {
         _input = Idle;
@@ -57,6 +61,12 @@ public class RidingTest
         }
     }
 
+    /// <summary>
+    /// An idle player stays in the same place on the robot while the robot patrols for 30 seconds. The robot must cover
+    /// a long distance, so that the player is carried a long way. A robot drives against its friction with the floor,
+    /// which the player's weight adds to, so a loaded robot walks at about two-thirds of its unloaded speed. The
+    /// 50-tile threshold allows for that.
+    /// </summary>
     [TestCase]
     public async Task An_idle_player_stays_where_it_stands_on_a_patrolling_robot()
     {
@@ -66,13 +76,15 @@ public class RidingTest
 
         await Tick(Idle, 30 * 60);
 
-        // A robot drives against its friction with the floor, which the player's weight adds to, so it walks slower
-        // loaded: about two-thirds of its unloaded speed.
         AssertThat(Robot.Position.X - start).IsGreater(50f);
         AssertThat(Player.Support).IsSame(Robot);
         AssertThat(Player.Position.X - Robot.Position.X).IsEqualApprox(offset, 0.05f);
     }
 
+    /// <summary>
+    /// Measures the rise of a tap from the robot. It should match a tap from the tiles, which is between two and three
+    /// tiles.
+    /// </summary>
     [TestCase]
     public async Task A_jump_from_a_robot_is_as_high_as_a_jump_from_tiles()
     {
@@ -82,10 +94,13 @@ public class RidingTest
         await Tick(Jump);
         await Tick(Idle, 120);
 
-        // The shortest jump from tiles clears 2 tiles but not 3.
         AssertThat(Telemetry.Get<float>(Metric.AirRise)).IsBetween(2f, 3f);
     }
 
+    /// <summary>
+    /// The player keeps the robot's horizontal speed as it leaves the robot. The robot must be moving when the player
+    /// jumps, or the check means nothing.
+    /// </summary>
     [TestCase]
     public async Task A_jump_from_a_robot_keeps_the_robots_speed()
     {

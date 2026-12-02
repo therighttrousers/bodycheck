@@ -6,28 +6,41 @@ using Godot;
 namespace BodyCheck.Overlays;
 
 /// <summary>
-/// Shows that the player can interact: a speech bubble centred over the top of the trigger that the player would set
-/// off by pressing up, where it is now, while there is one. It belongs in the game's viewport, where it is drawn as part of the game's
-/// image: over the world, under the colour pass and the menu. <c>Play</c> shows it while playing only. Its sizes are in
-/// pixels at 320x240.
+/// The interact prompt, a speech bubble that shows the player can interact. It sits above the top of the
+/// <see cref="WorldNode.InteractTrigger"/> and follows that trigger as it moves. It is drawn in the game's viewport,
+/// over the world and under the colour pass and the menu. The scene that adds it sets its visibility, so it shows only
+/// while playing.
 /// </summary>
 public partial class InteractPrompt : Node2D
 {
+    /// <summary>The path to the prompt's image.</summary>
     private const string TexturePath = "res://assets/prompts/interact.png";
 
-    // The gap between the top of the trigger and the bottom of the bubble.
+    /// <summary>
+    /// The space, in pixels of the game's 320x240 viewport, between the bottom of the prompt and the top of the
+    /// trigger.
+    /// </summary>
     private const float Gap = 2;
 
+    /// <summary>The prompt's image. It loads when the prompt is created, so the file must exist then.</summary>
     private readonly Texture2D _texture = GD.Load<Texture2D>(TexturePath);
 
-    /// <summary>The world whose interact trigger is shown.</summary>
+    /// <summary>
+    /// The world whose interact trigger the prompt points at. The prompt draws nothing while this is null or the world
+    /// has no live interact trigger.
+    /// </summary>
     public WorldNode? World { get; set; }
 
+    /// <summary>Uses nearest-neighbour filtering, so the pixel art stays sharp when the view is scaled.</summary>
     public override void _Ready() => TextureFilter = TextureFilterEnum.Nearest;
 
-    // The camera moves every frame, and the trigger can change on any tick.
+    /// <summary>Redraws the prompt every frame, because the camera and the trigger can change on any tick.</summary>
     public override void _Process(double delta) => QueueRedraw();
 
+    /// <summary>
+    /// Draws the prompt's image centred on the trigger's top, with its bottom edge just above the trigger. Draws
+    /// nothing if there is no camera or no live interact trigger.
+    /// </summary>
     public override void _Draw()
     {
         Camera3D? camera = GetViewport().GetCamera3D();
@@ -38,7 +51,7 @@ public partial class InteractPrompt : Node2D
 
         Vector2 bottomCentre = camera.UnprojectPosition(top.ToVector3()) - new Vector2(0, Gap);
         Vector2 size = _texture.GetSize();
-        // Whole pixels, so that the bubble stays crisp as the camera moves.
+        // Round to whole pixels, so the nearest-neighbour texture does not shimmer as the camera moves.
         DrawTexture(_texture, (bottomCentre - new Vector2(size.X / 2, size.Y)).Round());
     }
 }

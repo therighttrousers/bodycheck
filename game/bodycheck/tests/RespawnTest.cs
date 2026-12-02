@@ -9,12 +9,16 @@ using static GdUnit4.Assertions;
 
 namespace BodyCheck.Tests;
 
-/// <summary>Respawns: where the player starts when the world restarts, set by coming near one.</summary>
+/// <summary>A respawn is where the player starts when the world restarts, and coming near one sets it.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class RespawnTest
 {
-    // Respawns 4 and 12 tiles to the right of the player start, identified by their places in the room.
+    /// <summary>
+    /// A room with two respawns on the floor, 4 and 12 tiles to the right of the player start at the left. A respawn's
+    /// id is the room's name, then its column and row in the text, as <see cref="Room.FromText"/> makes them. So "Test
+    /// 5,3" is the first respawn.
+    /// </summary>
     private static readonly string[] Rows =
     [
         "################",
@@ -33,6 +37,11 @@ public class RespawnTest
         _run = null;
     }
 
+    /// <summary>
+    /// The player must come within reach of a respawn to make it the current one, so none is current at first: the
+    /// nearer respawn starts 3.1 tiles from the player's box, out of reach. The player runs right past both respawns,
+    /// then back past the nearer one, so that one is reached twice.
+    /// </summary>
     [TestCase]
     public async Task Coming_within_reach_of_a_respawn_makes_it_the_current_one()
     {
@@ -40,11 +49,9 @@ public class RespawnTest
         var reached = new List<string>();
         _run.Node.CurrentRespawnChanged += respawn => reached.Add(respawn.Id);
 
-        // The nearer respawn is 3.1 tiles from the player's box, out of reach.
         await _run.Tick(RoomRun.Idle, 10);
         AssertObject(_run.Node.CurrentRespawn).IsNull();
 
-        // Running right past both, then back past the nearer one.
         await _run.Tick(RoomRun.Right, 60);
         await _run.Tick(RoomRun.Left, 40);
         AssertArray(reached).ContainsExactly("Test 5,3", "Test 13,3", "Test 5,3");

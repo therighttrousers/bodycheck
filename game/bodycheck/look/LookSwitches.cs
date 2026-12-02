@@ -6,19 +6,23 @@ using Godot;
 namespace BodyCheck.Look;
 
 /// <summary>
-/// Switches for each part of the rendering pipeline, on the number keys, so that the look can be judged by eye:
-/// <list type="bullet">
-/// <item>1: low resolution on or off</item>
-/// <item>3: animations in steps or not</item>
-/// <item>4: colour pass on or off</item>
-/// <item>5: dither on or off</item>
-/// <item>6: the palette, in place of the game, on or off</item>
-/// <item>7 and 8: the dither's lightness spread, down and up</item>
-/// <item>9 and 0: the dither's chroma spread, down and up</item>
-/// </list>
+/// Switches parts of the look on and off, and tunes them, from the number keys, so that the look can be judged by eye.
+/// Each key change is applied at once, even while the game is paused.
 /// </summary>
+/// <remarks>
+/// <list type="bullet">
+/// <item>1: low resolution (320x240) or the window's resolution.</item>
+/// <item>3: stepped animation on or off.</item>
+/// <item>4: the colour pass on or off.</item>
+/// <item>5: dither on or off.</item>
+/// <item>6: the palette shown in place of the game, or not.</item>
+/// <item>7 and 8: lower and raise the lightness spread.</item>
+/// <item>9 and 0: lower and raise the chroma spread.</item>
+/// </list>
+/// </remarks>
 public partial class LookSwitches : Node
 {
+    /// <summary>The resolution of the world when it is set to low resolution.</summary>
     private static readonly Vector2I LowResolution = new(320, 240);
 
     private readonly WorldViewportContainer _worldView;
@@ -29,6 +33,9 @@ public partial class LookSwitches : Node
     private bool _dither = true;
     private bool _stepAnimations = true;
 
+    /// <summary>
+    /// Creates the switches for the given parts of the look. Their settings are applied when the node is ready.
+    /// </summary>
     public LookSwitches(
         WorldViewportContainer view,
         ColorPass colorPass,
@@ -39,10 +46,13 @@ public partial class LookSwitches : Node
         _animationStepper = animationStepper;
     }
 
-    /// <summary>Raised after any switch changes. The size of the viewport may have changed with it.</summary>
+    /// <summary>
+    /// Raised whenever the look is applied, including once when the node is ready. The world's viewport size may have
+    /// changed, as key 1 switches the resolution, so a handler that needs that size must reread it.
+    /// </summary>
     public event Action? Changed;
 
-    /// <summary>The state of every switch, for showing to the user.</summary>
+    /// <summary>A short description of the current look, such as its resolution and animation settings.</summary>
     public string Summary
     {
         get
@@ -51,6 +61,7 @@ public partial class LookSwitches : Node
             {
                 _lowRes ? $"{LowResolution.X}x{LowResolution.Y}" : "native",
                 _stepAnimations ? "stepped animation" : "smooth animation",
+                // The colour settings only apply while the colour pass is shown.
                 _colorPass.Visible
                     ? (_dither ? $"dither {_colorPass.LightnessSpread:0.00}/{_colorPass.ChromaSpread:0.000}" : "no dither")
                     : "full colour",
@@ -61,12 +72,12 @@ public partial class LookSwitches : Node
 
     public override void _Ready()
     {
-        // Stay active when the game is paused.
         ProcessMode = ProcessModeEnum.Always;
 
         Apply();
     }
 
+    // Receives only the key presses that the UI and other nodes have not handled.
     public override void _UnhandledKeyInput(InputEvent @event)
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false } key)
@@ -74,6 +85,7 @@ public partial class LookSwitches : Node
             return;
         }
 
+        // There is no binding for key 2.
         switch (key.PhysicalKeycode)
         {
             case Key.Key1: _lowRes = !_lowRes; break;
@@ -90,8 +102,13 @@ public partial class LookSwitches : Node
         Apply();
     }
 
+    /// <summary>
+    /// Applies the current settings to the world, the colour pass and the animation stepper, then logs the look and
+    /// raises <see cref="Changed"/>.
+    /// </summary>
     private void Apply()
     {
+        // A null resolution draws the world at the window's size.
         _worldView.Resolution = _lowRes ? LowResolution : null;
 
         _colorPass.Dither = _dither;

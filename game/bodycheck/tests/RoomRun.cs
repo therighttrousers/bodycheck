@@ -14,21 +14,43 @@ using Godot;
 namespace BodyCheck.Tests;
 
 /// <summary>
-/// One room, as a world of one room, loaded into the running engine for a test, with the player's input under the test's control.
-/// Free it when the test ends.
+/// A test's world. It builds a <see cref="WorldNode"/> for a room and steps it one physics tick at a time, with the
+/// input that the test gives. <see cref="Tick"/> steps the game, and <see cref="PausedTick"/> steps it while the game
+/// is paused. Free the run when the test ends.
 /// </summary>
 public sealed class RoomRun
 {
+    /// <summary>Input that presses nothing.</summary>
     public static readonly PlayerInput Idle = new(0, 0, false);
+
+    /// <summary>Input that presses right.</summary>
     public static readonly PlayerInput Right = new(1, 0, false);
+
+    /// <summary>Input that presses left.</summary>
     public static readonly PlayerInput Left = new(-1, 0, false);
+
+    /// <summary>Input that presses jump.</summary>
     public static readonly PlayerInput Jump = new(0, 0, true);
 
+    /// <summary>
+    /// The input that the player controller reads on each tick. <see cref="Tick"/> and <see cref="PausedTick"/> set it.
+    /// </summary>
     private PlayerInput _input = Idle;
 
-    /// <param name="respawnId">The respawn the player starts at, as <see cref="WorldNode.Build"/> takes it.</param>
-    /// <param name="scripts">The scripts the room's <c>Script</c> entities run, as <see cref="WorldNode.Build"/> takes them.</param>
-    /// <param name="state">The game's state, filled in for the room, as a world built again is given it; a new game's if null.</param>
+    /// <summary>
+    /// Builds a world for <paramref name="room"/> and adds it to the scene tree. The controllers run unless
+    /// <paramref name="controllersEnabled"/> is false.
+    /// </summary>
+    /// <param name="respawnId">
+    /// The respawn that the player starts at, as <see cref="WorldNode.Build"/> receives it.
+    /// </param>
+    /// <param name="scripts">
+    /// The scripts that the room's Script entities run, as <see cref="WorldNode.Build"/> receives them.
+    /// </param>
+    /// <param name="state">
+    /// The game state, which is filled in for the room as a world built again receives its state, so entities it
+    /// already contains keep their state. If null, a new game's state is used.
+    /// </param>
     public RoomRun(
         Room room,
         bool controllersEnabled = true,
@@ -45,25 +67,30 @@ public sealed class RoomRun
         Tree.Root.AddChild(Node);
     }
 
+    /// <summary>The world node that the run steps.</summary>
     public WorldNode Node { get; }
 
-    /// <summary>The game's state, as the game holds it.</summary>
+    /// <summary>The game state that the world uses.</summary>
     public GameState State { get; }
 
+    /// <summary>The room's player.</summary>
     public Entity Player => Node.Player;
 
     private static SceneTree Tree => (SceneTree)Engine.GetMainLoop();
 
-    /// <summary>A room from text rows, top row first, with the name "Test".</summary>
+    /// <summary>
+    /// Makes a room named "Test" from rows of text, one row of tiles and entities per line, with the top row first.
+    /// </summary>
     public static Room RoomOf(params string[] rows) => Room.FromText("Test", string.Join('\n', rows));
 
-    /// <summary>Frees the room, with <see cref="FreeAndFinalize"/>.</summary>
+    /// <summary>Frees the run's world node. See <see cref="FreeAndFinalize"/>.</summary>
     public void Free() => FreeAndFinalize(Node);
 
     /// <summary>
-    /// Frees a node, and runs the finalizers of the C# objects it leaves behind, such as the wrappers of its meshes and
-    /// shapes. Godot crashes if a finalizer runs while it shuts down, so none may be left when the last test ends: every
-    /// test that frees a world frees it with this. A world the test has dropped may already be freed.
+    /// Frees <paramref name="node"/>, then collects garbage and waits for finalizers. Godot crashes if a finalizer runs
+    /// while it shuts down, so no finalizer may be left when the last test ends. Every test that frees a world must
+    /// free it with this. The finalizers are those of the C# objects that the node leaves behind, such as the wrappers
+    /// of its meshes and shapes. The node is checked first, since a world the test has dropped may already be freed.
     /// </summary>
     public static void FreeAndFinalize(Node node)
     {
@@ -75,8 +102,10 @@ public sealed class RoomRun
         GC.WaitForPendingFinalizers();
     }
 
-    /// <summary>Runs the room for a number of physics ticks with the given input.</summary>
-    /// <param name="eachTick">Called after each tick.</param>
+    /// <summary>
+    /// Steps the game by <paramref name="ticks"/> physics ticks with <paramref name="input"/> applied.
+    /// <paramref name="eachTick"/>, when given, runs after each tick, for tests that change something between ticks.
+    /// </summary>
     public async Task Tick(PlayerInput input, int ticks = 1, Action? eachTick = null)
     {
         _input = input;
@@ -88,8 +117,9 @@ public sealed class RoomRun
     }
 
     /// <summary>
-    /// Runs the room's controllers for a number of physics ticks with the given input, as the game does while it is
-    /// paused because a controller asked. Pause the tree first.
+    /// Runs the room's controllers for <paramref name="ticks"/> ticks with <paramref name="input"/> applied, as the
+    /// game does while it is paused because a controller asked for the pause (<see cref="WorldNode.PauseRequested"/>).
+    /// The bodies get no physics step. Pause the tree before calling this.
     /// </summary>
     public async Task PausedTick(PlayerInput input, int ticks = 1)
     {
@@ -102,6 +132,7 @@ public sealed class RoomRun
     }
 }
 
+/// <summary>Edges of an entity's box, and its momentum along x, for measuring entities in tests.</summary>
 public static class EntityExtensions
 {
     public static float Left(this Entity node) => node.Position.X - node.HalfSize.X;

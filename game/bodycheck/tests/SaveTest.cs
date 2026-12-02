@@ -22,14 +22,19 @@ using static GdUnit4.Assertions;
 
 namespace BodyCheck.Tests;
 
-/// <summary>Saves, written and read through a store, and the game's state made from them.</summary>
+/// <summary>The suite tests saves, written and read through a store, and the game's state made from them.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class SaveTest
 {
+    /// <summary>The directory for this test's saves, which is unique to the test.</summary>
     private string _directory = null!;
+    /// <summary>The store under test, which saves to the test's directory.</summary>
     private SaveStore _store = null!;
 
+    /// <summary>
+    /// Gives each test a new save directory, named with a GUID, so one test cannot read another's saves.
+    /// </summary>
     [BeforeTest]
     public void Setup()
     {
@@ -37,6 +42,7 @@ public class SaveTest
         _store = new SaveStore(_directory);
     }
 
+    /// <summary>Deletes the test's save directory, with any saves and kept-aside files in it.</summary>
     [AfterTest]
     public void Teardown()
     {
@@ -46,7 +52,10 @@ public class SaveTest
         }
     }
 
-    /// <summary>A world of one room, with a door, <c>door</c>, and a trigger, <c>trigger</c>, that opens it.</summary>
+    /// <summary>
+    /// A world of one room, with the player at its left, a door, and a trigger that opens the door when set off. The
+    /// door's id is door, and the trigger's id is trigger. The tests look them up by those ids.
+    /// </summary>
     private static World WorldWithDoor()
     {
         string[] rows =
@@ -84,11 +93,18 @@ public class SaveTest
         return new World(new Room(room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Concat(configs)));
     }
 
+    /// <summary>
+    /// The test saves a game and loads it back, checking that what it set survives, and that an entity from a world not
+    /// entered yet is kept. One check reads the story's JSON, so the file's layout for the story is fixed as well as
+    /// the values loaded from it.
+    /// </summary>
     [TestCase]
     public void A_saved_game_comes_back_and_keeps_what_belongs_to_worlds_not_entered_yet()
     {
         World world = WorldWithDoor();
         var state = new GameState(world) { WorldName = world.Name };
+        // Set what the save must carry: a door opened, a trigger switched off, a respawn, a player who cannot phase,
+        // and the story's beat, `InnerDoorWontCloseReason`.
         IGameState core = state;
         core.GetEntity<IGameState.IDoorState>("door").LastAction = OpenableAction.Open;
         core.GetEntity<IGameState.ISwitchState>("trigger").IsOn = false;
@@ -96,7 +112,7 @@ public class SaveTest
         state.Player.CanPhase = false;
         state.Story.TheCall.InnerDoorWontCloseReason = 2;
         SaveData saved = state.ToSave(DateTimeOffset.Now);
-        // As if from a world not filled in yet.
+        // A door from a world not entered yet, which the save must keep.
         saved = saved with
         {
             Entities = new Dictionary<string, EntityData>(saved.Entities)
@@ -122,6 +138,10 @@ public class SaveTest
         AssertThat(loaded.ToSave(DateTimeOffset.Now).Entities["elsewhere"]).IsEqual(new DoorData { LastAction = OpenableAction.Close });
     }
 
+    /// <summary>
+    /// Walks every type that a save contains. Each enum must be read by name only, each object property must be the
+    /// game's own, and each init-only property must be required. So a save can be read from a file, without the engine.
+    /// </summary>
     [TestCase]
     public void Everything_a_save_holds_is_the_games_own_and_reads_from_a_file_without_it()
     {
@@ -183,11 +203,16 @@ public class SaveTest
 
         SaveData save = _store.Load(SaveStore.DefaultSlot)!;
 
+        // The file predates CanSpawn and the story, so they take their defaults.
         AssertThat(save.Entities["player"]).IsEqual(new PlayerData { CanPhase = false, CanSpawn = true });
         AssertThat(save.Entities["door"]).IsEqual(new DoorData { LastAction = OpenableAction.None });
         AssertThat(new GameState(save).Story.TheCall.InnerDoorWontCloseReason).IsEqual(0);
     }
 
+    /// <summary>
+    /// A save with a property that no longer exists still loads, and the unknown property is skipped. So removing a
+    /// property does not break saves that were written before it was removed.
+    /// </summary>
     [TestCase]
     public void A_property_removed_since_a_save_was_written_is_skipped()
     {
@@ -203,6 +228,11 @@ public class SaveTest
         AssertThat(save.Entities["door"]).IsEqual(new DoorData { LastAction = OpenableAction.Open });
     }
 
+    /// <summary>
+    /// Each case is a save that the game cannot read: unfinished JSON, a switch with no IsOn, null, a save with missing
+    /// fields, or an enum given as a number. The file is kept aside as .bad.json, with its text unchanged, so the next
+    /// game starts new.
+    /// </summary>
     [TestCase("{")]
     [TestCase("""{ "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00", "RespawnIds": {}, "Entities": { "t": { "Kind": "Switch" } } }""")]
     [TestCase("null")]
@@ -223,6 +253,7 @@ public class SaveTest
     [TestCase]
     public void A_save_of_another_version_is_kept_aside()
     {
+        // A save from another version, which the game does not read.
         _store.Save(SaveStore.DefaultSlot, new GameState().ToSave(DateTimeOffset.Now) with { Version = 2 });
 
         Thrown<InvalidDataException>(() => _store.Load(SaveStore.DefaultSlot));

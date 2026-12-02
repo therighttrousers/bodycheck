@@ -8,9 +8,14 @@ using Godot;
 namespace BodyCheck.Probes;
 
 /// <summary>
-/// Runs to speed in the "Seams" room and jumps twice: once holding the run
-/// through the landing, once letting go at take-off. Prints the horizontal speed around each landing.
+/// Measures the horizontal speed the player keeps when it lands from a jump, first while it holds the run, and then
+/// after it has been idle since take-off. Run it with <c>--probe=landing</c>, which loads <c>TestRoomLibrary.Seams</c>.
 /// </summary>
+/// <remarks>
+/// Each round runs right for 70 ticks and then jumps. The first round holds right during the jump. The second round
+/// holds no direction, and it starts 60 ticks after the first round ends. Each round prints the speed on the last tick
+/// in the air, and then the speeds on the first five ticks on the ground.
+/// </remarks>
 public sealed class LandingProbe : IProbe
 {
     private const int RunTicks = 70;
@@ -61,7 +66,6 @@ public sealed class LandingProbe : IProbe
                 Done = _second;
                 _second = true;
 
-                // Stand still for a second before the next run.
                 _phaseStart = _tick + 60;
             }
         }
@@ -69,9 +73,15 @@ public sealed class LandingProbe : IProbe
 }
 
 /// <summary>
-/// A robot patrols into an idle player. Prints how far the player is moved
-/// and how deep the two overlap.
+/// Measures how far a robot pushes a standing player, and how far the two bodies overlap. Run it with
+/// <c>--probe=push</c>, which loads <c>TestRoomLibrary.RobotPush</c>.
 /// </summary>
+/// <remarks>
+/// The player receives no input for 600 ticks, while the robot moves under its own controller. The overlap is how far
+/// the robot's right edge lies past the player's left edge, in tiles, so a positive overlap means the bodies overlap.
+/// The probe prints the tick on which the robot first touches the player, then four ticks of speeds and overlap. At the
+/// end it prints how far the player moved from its start, at most, and the largest overlap.
+/// </remarks>
 public sealed class PushProbe : IProbe
 {
     private const int Ticks = 600;
@@ -99,6 +109,7 @@ public sealed class PushProbe : IProbe
         float overlap = _robot.Position.X + _robot.HalfSize.X - (_player.Position.X - _player.HalfSize.X);
         _largestOverlap = Mathf.Max(_largestOverlap, overlap);
         _largestMove = Mathf.Max(_largestMove, Mathf.Abs(_player.Position.X - _playerStartX));
+        // The robot has touched the player when the bodies are within a thousandth of a tile of overlapping.
         if (_firstTouch < 0 && overlap > -0.001f)
         {
             _firstTouch = t;
@@ -118,9 +129,15 @@ public sealed class PushProbe : IProbe
 }
 
 /// <summary>
-/// The player lands on a patrolling robot, sprints along it, runs off its front and lands on tiles, so
-/// that its grip changes from the robot to nothing to the tiles. Prints a trace of every tick.
+/// Traces the player's speed, and what it stands on, as it runs right off a robot. Run it with <c>--probe=run-off</c>,
+/// which loads <c>TestRoomLibrary.RobotRiding</c>.
 /// </summary>
+/// <remarks>
+/// The player lands on a patrolling robot during the 120-tick stand, then runs right for 50 ticks, off the robot's
+/// front and onto tiles. So what the player stands on changes from the robot, to air, to tiles. The probe prints one
+/// line per tick. Each line gives the player's velocity, what the player stands on (<c>air</c>, <c>tiles</c> or
+/// <c>robot</c>), and the robot's horizontal velocity.
+/// </remarks>
 public sealed class RunOffProbe : IProbe
 {
     private const int SettleTicks = 120;
@@ -148,6 +165,7 @@ public sealed class RunOffProbe : IProbe
             return;
         }
 
+        // Run right for the whole trace, so the player runs off the robot.
         Input = new PlayerInput(1, 0, false);
         string ground = !_player.OnGround ? "air" : _player.Support is null ? "tiles" : "robot";
         GD.Print($"  tick {t,2}: player vx {_player.LinearVelocity.X,7:F3} vy {_player.LinearVelocity.Y,7:F3} on {ground,-5} "
@@ -156,10 +174,16 @@ public sealed class RunOffProbe : IProbe
 }
 
 /// <summary>
-/// Runs to speed in the "Seams" room and jumps, then, falling, presses jump on every other tick, so that a press is
-/// buffered when the player lands and it jumps again at once. Once holding the run throughout, once letting go of it
-/// at take-off. Prints the horizontal speed around the landing and the jump that follows.
+/// Measures the player's speed around a landing, when jump is pressed while it falls. The buffered press makes the
+/// player jump again at once on landing. Run it with <c>--probe=buffered-landing</c>, which loads
+/// <c>TestRoomLibrary.Seams</c>.
 /// </summary>
+/// <remarks>
+/// Like <see cref="LandingProbe"/>, it runs two rounds 60 ticks apart. The first round holds right during the jump, and
+/// the second holds no direction. Each round runs right for 70 ticks and then jumps. While the player falls, the probe
+/// presses jump on every other tick. The probe prints the speed on the last tick in the air, and then the velocity and
+/// ground state on each of the first four ticks after the landing.
+/// </remarks>
 public sealed class BufferedLandingProbe : IProbe
 {
     private const int RunTicks = 70;
@@ -169,6 +193,7 @@ public sealed class BufferedLandingProbe : IProbe
     private int _phaseStart;
     private bool _second;
     private bool _wasInAir;
+    // Ticks since the landing, or -1 before the landing.
     private int _afterLanding = -1;
     private float _lastAirSpeed;
 
@@ -191,6 +216,7 @@ public sealed class BufferedLandingProbe : IProbe
         }
 
         float held = _second ? 0 : 1;
+        // Press jump on every other tick while falling, so that a press is buffered for the landing.
         bool falling = !_body.OnGround && _body.LinearVelocity.Y < 0;
         Input = new PlayerInput(held, 0, t == RunTicks || (falling && t % 2 == 0));
         if (_afterLanding < 0)

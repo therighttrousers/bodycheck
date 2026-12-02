@@ -5,12 +5,15 @@ using GdUnit4.Core.Execution.Exceptions;
 
 namespace BodyCheck.Tests;
 
+/// <summary>Helpers for checking that code throws, and for passing exceptions on, in tests.</summary>
 public static class Exceptions
 {
     /// <summary>
-    /// The exception of type <typeparamref name="T"/> that <paramref name="action"/> throws, failing the test if it
-    /// throws none. gdUnit4's <c>AssertThrown</c> checks the innermost exception instead of the one thrown, so it
-    /// can't check one that wraps another, as the readers do to put a file's path in a parser's message.
+    /// Runs the action it receives, and returns the exception it throws, which must be of type
+    /// <typeparamref name="T"/>. Fails the test if the action throws nothing. An exception of another type is not
+    /// caught. This exists because gdUnit4's <see cref="GdUnit4.Assertions.AssertThrown(Action)"/> checks the innermost
+    /// exception, not the one thrown, so it can't check an exception that wraps another. The readers wrap exceptions to
+    /// put a file's path in a parser's message.
     /// </summary>
     public static T Thrown<T>(Action action)
         where T : Exception
@@ -27,8 +30,10 @@ public static class Exceptions
     }
 
     /// <summary>
-    /// A sink for the unhandled failures of a scheduler whose tasks aren't expected to fail: it throws the failure,
-    /// with its stack trace, out of the scheduler's run, failing the test.
+    /// Rethrows the exception it receives, with its original stack trace. Pass this as the unhandled handler of a
+    /// <see cref="BodyCheck.Core.Tasks.TickScheduler"/> whose tasks aren't expected to fail. It is not a general error
+    /// handler. It throws the failure out of the scheduler's run, which fails the test, but not at the point in the
+    /// task where the exception was thrown.
     /// </summary>
     public static void Rethrow(Exception e) => ExceptionDispatchInfo.Throw(e);
 }

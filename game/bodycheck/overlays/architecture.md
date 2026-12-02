@@ -7,15 +7,34 @@ Relevant decision records:
 
 ## What it is
 
-What is drawn over the world, in the game's viewport, and shown or hidden by the game's mode: the letterbox, the pause menu, the interact prompt and the marker for a phase being aimed. See [rendering.md](../../../docs/designs/rendering.md) for how they are drawn.
+This directory contains the things that are drawn over the world, in the game's viewport. It contains four overlays: `Letterbox`, `PauseMenuOverlay`, `InteractPrompt` and `PhaseAimMarker`. How they are drawn is described in [rendering.md](../../../docs/designs/rendering.md).
 
 ## What it is not for
 
-The dialogue's text box, which is the dialogue's, or what is drawn at the window's resolution for debugging. Nor deciding when each is shown, which the top-level scene does from the mode.
+The dialogue's text box doesn't belong here. It belongs to the dialogue.
 
-## The overlays
+Debugging tools that draw at the window's resolution don't belong here.
 
-- `Letterbox` draws black bars across the top and bottom of the game's viewport, sliding in while its `Shown` is set and out when not, which is set while a cutscene's request asks for black bars. They stay as they are under the menu, since the tree is paused, and are hidden in the map.
-- `PauseMenuOverlay`, the menu, is a placeholder: a panel that says the game is paused, shown in the menu mode only.
-- `InteractPrompt` shows that the player can interact: while the world's `InteractTrigger` isn't null, it draws `assets/prompts/interact.png`, a placeholder speech bubble, centred over the top of that trigger's area, where it is now, so that it follows a trigger that moves, at whole pixels, under the colour pass and the menu. It is shown while playing only (`052 §3`).
-- `PhaseAimMarker` is a placeholder, under the colour pass and the menu, for showing a phase being aimed: a box around the target, and arrows from the center of mass of the player and the target for the velocity each would leave with (`015 §5.7`, `039 §2.3`).
+Deciding when most overlays are shown doesn't happen here. The top-level scene decides for the letterbox, the pause menu and the interact prompt, by the game's mode.
+
+## Letterbox
+
+`Letterbox` draws black bars across the top and bottom of the game's viewport. The bars slide in while its `Shown` is set, and slide out while it isn't. `Shown` is set while a cutscene's request asks for black bars.
+
+Under the menu, the bars stay as they are, because the tree is paused. The bars are hidden in the map.
+
+## Pause menu
+
+`PauseMenuOverlay` is the menu. It is a placeholder: a panel that says the game is paused. It is shown only in the menu mode.
+
+## Interact prompt
+
+`InteractPrompt` shows that the player can interact. It draws while the world's `InteractTriggerTop` isn't null, which requires that the world's `InteractTrigger` isn't null and that the trigger is live.
+
+It draws `assets/prompts/interact.png`, a placeholder speech bubble, centred over the top of that trigger's area. It is placed from where the area is now, so it follows a trigger that moves. It is drawn at whole pixels, under the colour pass and under the menu. It is shown only while playing (`052 §3`).
+
+## Phase aim marker
+
+`PhaseAimMarker` shows a phase that is being aimed. It is a placeholder (`015 §5.7`). It draws only while the player controller's `Phase` is a `PhaseAction.PhaseAim`, and it is drawn under the colour pass and under the menu (`039 §2.3`).
+
+It draws a box around the target (`015 §5.7`). It draws arrows only while a direction is held; without one, it draws just the box. There is an arrow for the player and one for the target, each showing the velocity that body would leave with. The arrows start from the centre of mass of the player and the target (`015 §5.7`).

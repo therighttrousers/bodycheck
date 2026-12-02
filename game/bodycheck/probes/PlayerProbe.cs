@@ -6,10 +6,16 @@ using Godot;
 namespace BodyCheck.Probes;
 
 /// <summary>
-/// Drives the player controller with scripted input in the "Seams" room and prints what the body does:
-/// jumps beside a wall with and without pushing into it, running to top speed, a jump at top speed, and
-/// a reversal.
+/// Measures the player's ordinary movement in the Seams room: jump height and air time, running speed, and how speed
+/// changes at the start of a jump and on a reversal. Run it with <c>--probe=player</c>.
 /// </summary>
+/// <remarks>
+/// The probe prints a line for each of two jumps: one while pushing into a wall, and one beside a wall with no push.
+/// Each line gives the apex above the starting height, the
+/// ticks in the air, and the final height above the floor, in tiles. The probe then prints the speed after 90 ticks of
+/// running, and one line per tick for six ticks of a jump at top speed and six ticks of a reversal. It is done after
+/// about 520 ticks.
+/// </remarks>
 public sealed class PlayerProbe : IProbe
 {
     private static readonly PlayerInput Idle = new(0, 0, false);
@@ -34,14 +40,15 @@ public sealed class PlayerProbe : IProbe
 
     public void Tick(float gameDt) => Input = NextInput();
 
-    /// <summary>Called once per physics tick, before the controller. Returns the input for this tick.</summary>
     private PlayerInput NextInput()
     {
+        // The script, by tick: stand for 30, walk left until 60, jump into the wall until 180, jump with no direction
+        // held until 300, run right until 390, jump at top speed until 396, stand until 450, run right until 510, and
+        // reverse until 516.
         int t = _tick++;
         Vector3 v = _body.LinearVelocity;
         Vector3 p = _body.Position;
 
-        // Walk into the left wall, then jump while still pushing into it.
         if (t < 60)
         {
             return t < 30 ? Idle : Left;
@@ -52,14 +59,12 @@ public sealed class PlayerProbe : IProbe
             return new PlayerInput(-1, 0, t == 60);
         }
 
-        // The same jump beside the wall, without pushing.
         if (t < 300)
         {
             TrackJump(t, 180, "jump beside a wall, no push");
             return new PlayerInput(0, 0, t == 180);
         }
 
-        // Run right to top speed, then tap jump while running.
         if (t < 390)
         {
             if (t == 389)
@@ -78,7 +83,6 @@ public sealed class PlayerProbe : IProbe
             return Idle;
         }
 
-        // Run right again, then reverse.
         if (t < 510)
         {
             return Right;
@@ -91,6 +95,9 @@ public sealed class PlayerProbe : IProbe
         return Idle;
     }
 
+    /// <summary>
+    /// Tracks a jump that starts at tick <paramref name="start"/>, and prints its results 119 ticks later.
+    /// </summary>
     private void TrackJump(int t, int start, string name)
     {
         if (t == start)

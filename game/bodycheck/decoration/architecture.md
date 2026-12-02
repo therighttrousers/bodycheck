@@ -5,12 +5,22 @@ Relevant decision records:
 
 ## What it is
 
-The decorators, which add things to each room of an environment, such as a back wall, made procedurally from the room: `RoomDecorator`, their base, a `Resource` whose exported properties are a decorator's settings; `RoomDecorations`, the node named `Decorations` in an environment's scene that lists its decorators; and `BackWall`, with its `BackWallGrowth`s. See [rendering.md](../../../docs/designs/rendering.md#environments).
+This directory contains the decorators. A decorator adds things to every room of an environment, and the things it adds are generated procedurally from the room. `RoomDecorator` is the base of all decorators. It is a `Resource`, and a decorator's settings are its exported properties.
+
+`BackWall` is one example: a decorator that derives from `RoomDecorator` and adds a back wall. Its growths are `BackWallGrowth` resources, which it lists in its `Growths` property, so `BackWallGrowth` belongs with `BackWall` in this directory.
+
+`RoomDecorations` is a node in an environment's scene, named `Decorations`. It lists the environment's decorators.
+
+For environments, including decorations, `BackWall` and `BackWallGrowth`, see [rendering.md](../../../docs/designs/rendering.md#environments).
 
 ## What it is not for
 
-Anything that depends on the scene tree or the game's state, or that changes as the game runs.
+Things that depend on the scene tree don't belong here. Nor do things that depend on the game's state, or things that change while the game is running.
 
-## Decorators
+## Decorator rules
 
-A decorator is pure and deterministic, depending only on the room, its settings and Core's `IAssetLibrary`'s meshes, never on the scene tree or the game's state, and makes engine nodes in the room's coordinates, so that it could run in the editor to preview a room (`062 §3.6`, `§3.7`).
+A decorator must be pure and deterministic, with the limits below, so that it could run in the editor to preview a room later (`062 §3.6`, `§3.7`).
+
+- Its only inputs are the room, its settings, and the meshes of Core's `IAssetLibrary`.
+- It never depends on the scene tree or on the game's state.
+- It produces engine nodes, in the room's coordinates.
