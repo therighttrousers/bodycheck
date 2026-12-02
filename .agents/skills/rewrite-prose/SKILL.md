@@ -17,7 +17,13 @@ So a writer works in an isolated workspace, and a reviewer checks its work in th
 - **Opus** reviews comments, where the errors are subtle, such as in timing, failure and cancellation.
 - **Sonnet** extracts a doc's facts and reviews docs, which is more mechanical.
 
-In every writer's and fixer's prompt, say that the subagent must never call any session or hand-off tool, such as one that starts or proposes a session. Writers on a cheap model have tried to, even when told not to "start or hand off to another session". If your harness offers an agent type without those tools, use it for writers and fixers.
+## Keeping writers and fixers to files
+
+Writers and fixers on a cheap model have called tools that start or hand off sessions, even when told not to, and one called a tool that ends the turn with a summary. Telling them doesn't stop it reliably, so take the tools away:
+
+- If your harness offers an agent type with only file tools, use it for fixers. They change files that already exist, so reading and editing are enough: name each file in the prompt, since such a type may not be able to search. In Claude Code, `statusline-setup` has only Read and Edit, and has worked well for fixers.
+- A writer also searches the code, and a doc's writer creates a file. Use an agent type that can do that without session or turn tools, if there is one.
+- Whatever the type, say in the prompt that the subagent must only read and change files and then reply: it must never call a tool that starts, proposes or hands off a session, or one that wraps up a turn. Don't allow such a call if you are asked to.
 
 ## Saving tokens
 
@@ -38,9 +44,9 @@ A rewrite of five subsystems used most of a five-hour limit, mostly in the coord
 
 ## Comments
 
-1. Prepare the workspace: `.\.agents\skills\rewrite-prose\New-Rewrite.ps1 -Path <directory> -OutDir <scratch directory>`. It contains the C# code of Core and the game, with every whole-line comment removed, and an `AGENTS.md` that contains only [the guideline](guideline.md).
+1. Prepare the workspace: `.\.agents\skills\rewrite-prose\New-Rewrite.ps1 -Path <directory> -OutDir <scratch directory>`. It contains the code of Core and the game (C#, shaders and GDScript), with every whole-line comment removed, and an `AGENTS.md` that contains only [the guideline](guideline.md). Lines inside string literals stay, even if they start like comments. Comments at the end of a line of code stay too, and so do `/* */` comments, so check any by hand.
 2. **Write.** Give a Haiku subagent the prompt in `prompt.txt`, and tell it the workspace is its project root: it must not read or change anything outside it. Tell it to prefer "receives" to "takes" for arguments, and "contains" to "holds" for containment, as Neil does.
-3. Apply the draft: `New-Rewrite.ps1 -OutDir <scratch directory> -Apply`. It warns if anything other than comments changed.
+3. Apply the draft: `New-Rewrite.ps1 -OutDir <scratch directory> -Apply`. It warns if anything other than comments changed. Expect warnings: writers change spacing in code, such as `= new()` to `=new()`. For each file it names, compare the workspace's copy with the one in `<scratch directory>\original`, restore the code in the workspace's copy, keeping the new comments, and apply again until there are no warnings. Do this after every apply, since fixers change code too.
 4. **Review.** Give an Opus subagent the review prompt below. It writes `review.md` beside the workspace.
 5. Read `review.md`, then copy it into the workspace.
 6. **Fix.** Tell the Haiku subagent, or a new one, to fix each problem that `review.md` lists, in its own words, changing only comments, and keeping each comment as short as it can be while saying what the reader needs. Where the old comment was `<inheritdoc/>`, tell it to keep exactly that. Reviews tend to miss formulas and derivations that the old comments gave, so search the old comments for them and check that they survive.
@@ -67,7 +73,7 @@ A doc states design decisions that the code can't show, so its writer works from
 
 1. Prepare the workspace: `New-Rewrite.ps1 -Doc <doc> -OutDir <scratch directory>`. It is as for comments, except that it keeps the comments of the code under the doc's directory, which are already rewritten, copies the docs of its subdirectories, and adds `format.md`, the rules for the doc's format.
 2. **Extract.** Give a Sonnet subagent the extraction prompt below. It writes `facts.md` into the workspace.
-3. **Write.** Give a Haiku subagent the prompt in `prompt.txt`, isolated as for comments. The prompt tells it not to copy `facts.md`'s bullets one to a line: without that, the doc it writes is a list of facts, not an explanation.
+3. **Write.** Give a Haiku subagent the prompt in `prompt.txt`, isolated as for comments. The prompt tells it not to copy `facts.md`'s bullets one to a line: without that, the doc it writes is a list of facts, not an explanation. It also tells it to say only what `facts.md` says, in about as many words or fewer, under the same headings: without that, writers copy detail from the code's comments, and one doc came out nine times as long as the old one. Compare the draft's length and headings with `facts.md`'s before the review.
 4. Apply the draft, as for comments.
 5. **Review.** Give a Sonnet subagent the doc review prompt below. Search the draft, and add notes to `review.md` on anything the guideline asks for that the draft doesn't do, such as a phrase repeated throughout. Then copy `review.md` into the workspace.
 6. **Fix**, as for comments, then apply again, and finish.
@@ -78,7 +84,7 @@ The extraction prompt:
 >
 > Write `<workspace>\facts.md`, containing:
 > 1. The doc's title, and its "Relevant decision records" list, copied exactly, links included.
-> 2. For each section of the doc, in order, its heading and the facts it states, as a bulleted list: one fact per bullet, in short, plain sentences of your own, not the doc's; the code's names for things, in backticks; every citation, such as `043 §1.7`, exactly as written, beside the fact it supports; the reasons the doc gives, as facts. If the code contradicts a fact, give the fact as the code has it, and mark it "Changed:".
+> 2. For each section and subsection of the doc, in order, its heading and the facts it states, as a bulleted list: one fact per bullet, in short, plain sentences of your own, not the doc's; the code's names for things, in backticks; every citation, such as `043 §1.7`, exactly as written, beside the fact it supports; the reasons the doc gives, as facts. If the code contradicts a fact, give the fact as the code has it, and mark it "Changed:".
 > 3. The doc's open questions, as facts in the same way.
 >
 > Don't leave out any fact, and don't add any that the doc doesn't state. Reply with only the number of facts.
@@ -98,7 +104,7 @@ The doc review prompt:
 
 ## Finishing
 
-- Rewrap comments to 120 characters: `.\.agents\skills\rewrite-prose\Format-CommentWidth.ps1 <files>`.
+- Rewrap comments to 120 characters: `.\.agents\skills\rewrite-prose\Format-CommentWidth.ps1 <files>`, shaders and GDScript included.
 - Build as CI does: `dotnet build -p:CI=true`.
 - Check doc references: `dotnet build src\BodyCheck.Core -p:CI=true -p:GenerateDocumentationFile=true -p:NoWarn=CS1591`. Fix any error in the rewritten files, other than a missing `<param>` tag.
 - Run `dotnet format --verify-no-changes`.
