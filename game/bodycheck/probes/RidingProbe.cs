@@ -6,10 +6,18 @@ using Godot;
 namespace BodyCheck.Probes;
 
 /// <summary>
-/// Measures how well a carrier carries, and how far it gives under its rider: the player
-/// is dropped onto a carrier (a patrolling robot, or a hovering platform), stands idle on it for 30
-/// seconds, then taps jump.
+/// Measures how steadily a rider stands on a carrier, and whether the rider can tap-jump from it. Run it with
+/// <c>--probe=ride-robot</c> to ride a robot, or <c>--probe=ride-platform</c> to ride a platform.
 /// </summary>
+/// <remarks>
+/// The rider starts above the carrier and drops onto it. The carrier is a patrolling robot or a hovering platform. The
+/// rider stands still for 600 ticks while the carrier settles under it, and then for 1800 more ticks. The probe prints
+/// how far the carrier sinks under the rider, how far it dips on landing, and how far it came back above where it
+/// settles. It then prints the largest change in the rider's offset from the carrier's centre, and how far the carrier
+/// moved. The overlap is how far the rider's bottom sinks below the carrier's top, in tiles, so a positive overlap
+/// means the two bodies interpenetrate. The probe counts the ticks on which the rider is not supported by the carrier.
+/// Last, it taps jump, and prints both bodies' speeds before and two ticks after the jump, and the apex of the jump.
+/// </remarks>
 public sealed class RidingProbe : IProbe
 {
     private const int SettleTicks = 600;
@@ -31,6 +39,10 @@ public sealed class RidingProbe : IProbe
     private float _jumpStartY;
     private float _apex;
 
+    /// <summary>
+    /// Supply the rider and the carrier from the loaded world. The carrier's starting height is recorded here, before
+    /// it settles.
+    /// </summary>
     public RidingProbe(Entity rider, Entity carrier)
     {
         _rider = rider;
@@ -44,16 +56,15 @@ public sealed class RidingProbe : IProbe
 
     public void Tick(float gameDt) => Input = NextInput();
 
-    /// <summary>Called once per physics tick, before the controllers. Returns the input for this tick.</summary>
     private PlayerInput NextInput()
     {
         int t = _tick++;
         float offset = _rider.Position.X - _carrier.Position.X;
         float overlap = _carrier.Position.Y + _carrier.HalfSize.Y - (_rider.Position.Y - _rider.HalfSize.Y);
 
+        // Settle: track the carrier's lowest point, and its highest point since that low.
         if (t < SettleTicks)
         {
-            // Landing and settling: how far the carrier dips, and how far it comes back up past where it settles.
             if (_carrier.Position.Y < _lowestCarrierY)
             {
                 _lowestCarrierY = _carrier.Position.Y;
@@ -73,6 +84,7 @@ public sealed class RidingProbe : IProbe
             _carrierXAtStart = _carrier.Position.X;
         }
 
+        // Track the overlap and the offset while the rider stands still.
         if (t <= SettleTicks + RideTicks)
         {
             _largestOverlap = Mathf.Max(_largestOverlap, overlap);
@@ -92,6 +104,7 @@ public sealed class RidingProbe : IProbe
             _jumpStartY = _rider.Position.Y;
             _apex = _jumpStartY;
             GD.Print($"  before the jump: carrier vx {_carrier.LinearVelocity.X:F3}, rider vx {_rider.LinearVelocity.X:F3}");
+            // Tap jump: jump is held for this one tick.
             return new PlayerInput(0, 0, true);
         }
 

@@ -9,10 +9,19 @@ using Godot;
 namespace BodyCheck.Probes;
 
 /// <summary>
-/// In the "Carrying" room: a block falls onto the idle player's head, and the player then runs right. Prints, per
-/// tick, the normal force that the engine's contact impulses imply on the block's floor contacts, against its
-/// weight, and how fast it slides on what it stands on. A second block rests on the floor, for comparison.
+/// Measures how a block that the player carries on its head loads the player and the blocks beneath it. Run it with
+/// <c>--probe=carry</c>, which loads <c>TestRoomLibrary.Carrying</c>.
 /// </summary>
+/// <remarks>
+/// The carried block is the highest of the room's blocks, the resting block the lowest, and the stacked block the one
+/// between them. The player stands still for 120 ticks, then runs right for 60 ticks. The probe prints when the carried
+/// block first touches a floor, with its impact as a raw force and in weights. For ten ticks after the landing, and
+/// every five ticks while the player runs, it prints the carried block's floor force and the force on the player's
+/// head. At the end of the stand it prints the floor forces on the resting block and on the stacked block. Floor forces
+/// are printed as raw forces and in weights, where one weight equals the block's own weight. The force on the player's
+/// head is printed only as a raw force. The slip is the carried block's horizontal speed relative to the surface
+/// beneath it, so a steady carry keeps it near zero.
+/// </remarks>
 public sealed class CarryProbe : IProbe
 {
     private const int SettleTicks = 120;
@@ -42,6 +51,7 @@ public sealed class CarryProbe : IProbe
     public void Tick(float gameDt)
     {
         int t = _tick++;
+        // Stand still while the block settles, then run right.
         Input = new PlayerInput(t < SettleTicks ? 0 : 1, 0, false);
 
         (int count, float normalForce) = FloorContacts(_carried, gameDt);
@@ -49,8 +59,7 @@ public sealed class CarryProbe : IProbe
         {
             _landed = true;
             _landedTick = t;
-            // What the contact must have pushed with in the landing step, from the change in vertical velocity, net
-            // of gravity.
+            // The floor force is the momentum change over the step, plus the block's weight.
             float impact = _carried.Mass * (_carried.LinearVelocity.Y - _lastVy) / gameDt + _carried.Weight;
             GD.Print($"  block lands at tick {t}, on {Describe(_carried.Support)}; weight {_carried.Weight:F3}; "
                 + $"vy {_lastVy:F3} before, so the contact pushed {impact:F3} ({impact / _carried.Weight:F3} weights)");
@@ -62,6 +71,7 @@ public sealed class CarryProbe : IProbe
         if (landing || running || t == SettleTicks - 1)
         {
             float slip = _carried.LinearVelocity.X - _carried.GroundVelocity.X;
+            // A block on the player's head makes a ceiling contact on the player.
             (int headCount, float headForce) = Contacts(_player, gameDt, normal => normal.Y < -0.7f);
             GD.Print($"    tick {t,3}{(t >= SettleTicks ? " running" : "")}: on {Describe(_carried.Support),-6} "
                 + $"contacts {count}, normal force {normalForce,8:F3} ({normalForce / _carried.Weight,6:F3} weights), "
@@ -72,6 +82,7 @@ public sealed class CarryProbe : IProbe
 
         if (t == SettleTicks - 1)
         {
+            // At the end of the stand, check the blocks below the carried block.
             (int restingCount, float restingForce) = FloorContacts(_resting, gameDt);
             GD.Print($"  block resting on tiles: contacts {restingCount}, normal force {restingForce:F3} "
                 + $"({restingForce / _resting.Weight:F3} weights)");
@@ -84,12 +95,17 @@ public sealed class CarryProbe : IProbe
     private static string Describe(Entity? support) => support is null ? "tiles" : support is PlayerEntity ? "player" : "entity";
 
     /// <summary>
-    /// The number of the entity's floor contacts in the engine's last step, and the normal force they imply: the sum
-    /// of their impulses along the normal, over the tick's length.
+    /// Counts the floor contacts of an entity, and totals their normal force. The contacts are those of the previous
+    /// physics step, because the probe ticks before the world. Each force is the contact impulse along the normal,
+    /// divided by the step length.
     /// </summary>
     private static (int Count, float NormalForce) FloorContacts(Entity entity, float dt) =>
         Contacts(entity, dt, normal => normal.Y > 0.7f);
 
+    /// <summary>
+    /// Counts the contacts of an entity whose normal passes <paramref name="side"/>, and totals their normal force.
+    /// Each contact's normal force is its impulse along its normal, divided by the step length.
+    /// </summary>
     private static (int Count, float NormalForce) Contacts(Entity entity, float dt, System.Func<Vector3, bool> side)
     {
         PhysicsDirectBodyState3D state = PhysicsServer3D.BodyGetDirectState(entity.GetRid());
@@ -109,10 +125,16 @@ public sealed class CarryProbe : IProbe
 }
 
 /// <summary>
-/// In the "Floating block" room: a joint motor pushes a weightless block along X, and the block's spin shows where
-/// the push acts. At its center it doesn't spin; below it, it spins counterclockwise, positive about Z. Checks
-/// whether moving the joint, and then changing its node A, changes where it pushes.
+/// Measures how a block moves under a joint's motor when the joint is moved, or its node A is changed. Run it with
+/// <c>--probe=joint-placement</c>, which loads <c>TestRoomLibrary.FloatingBlock</c>.
 /// </summary>
+/// <remarks>
+/// The probe runs eight cases, each for 30 ticks, and resets the block at the start of each one. Each case prints the
+/// block's horizontal velocity and spin after four ticks. Each line starts with its case's description. The block has
+/// no weight, and the joint's motor pushes it along X. A push through the block's centre gives no spin, and a push
+/// below the centre gives counterclockwise spin, positive about Z. So the spin shows where the push acts. The probe
+/// checks whether moving the joint and then changing its node A changes where the push acts.
+/// </remarks>
 public sealed class JointPlacementProbe : IProbe
 {
     private const int TicksPerCase = 30;
@@ -138,6 +160,10 @@ public sealed class JointPlacementProbe : IProbe
     private readonly Generic6DofJoint3D _joint;
     private int _tick;
 
+    /// <summary>
+    /// Attaches a joint to the block, with the block as node B, and turns off the block's gravity for the rest of the
+    /// run.
+    /// </summary>
     public JointPlacementProbe(Entity block, WalkerEntity player)
     {
         _block = block;
@@ -191,9 +217,11 @@ public sealed class JointPlacementProbe : IProbe
                     _joint.NodeA = _playerPath;
                     break;
                 case 5:
+                    // Sets node A to the value it already has, which should change nothing.
                     _joint.NodeA = _joint.NodeA;
                     break;
                 case 6:
+                    // Clears node A and sets it again in the same tick.
                     _joint.NodeA = new NodePath();
                     _joint.NodeA = _joint.GetPathTo(_player);
                     break;
@@ -205,6 +233,7 @@ public sealed class JointPlacementProbe : IProbe
             return;
         }
 
+        // Measures after the joint has had four ticks to act.
         if (phase == MeasureTicks)
         {
             GD.Print($"  {Cases[@case]}: after {MeasureTicks - 1} ticks, vx {_block.LinearVelocity.X:F4}, "
@@ -214,17 +243,35 @@ public sealed class JointPlacementProbe : IProbe
 }
 
 /// <summary>
-/// In the "Carrying" room: a block falls onto the idle player's head and settles. Then the player runs right for a
-/// short way and stops ("wobble"); or the block is dropped again, offset to one side of the head ("offset-landing");
-/// or the block is put just above the head, tilted, and the player waits for a second, then runs and stops ("tilted").
-/// Prints a trace of the block on the player's head, tick by tick.
+/// Measures whether a block on the player's head wobbles, spins or slides while the player runs, lands offset, or lands
+/// tilted. Run it with <c>--probe=wobble</c>, <c>--probe=offset-landing</c> or <c>--probe=tilted</c>, each of which
+/// loads <c>TestRoomLibrary.Carrying</c>.
 /// </summary>
+/// <remarks>
+/// The room places the block about 2 tiles above the idle player's head, and the block falls onto the head during the
+/// first 120 ticks. The probe then sets up the case and prints one line per tick for 120 ticks. Each line gives the
+/// player's horizontal velocity; the block's offset from the player's centre, its velocities, tilt, spin and friction;
+/// what the block stands on; its floor contacts; and whether it has landed. The wobble case runs the player 2.5 tiles
+/// right and then stops, and the tilted case does the same after 60 ticks. The probe traces each stop. The
+/// offset-landing case does not run.
+/// </remarks>
 public sealed class WobbleProbe : IProbe
 {
+    /// <summary>The cases that the wobble probes run, one for each probe name.</summary>
     public enum Case
     {
+        /// <summary>
+        /// The block is left where it falls on the player's head, and the player runs 2.5 tiles and stops.
+        /// </summary>
         Wobble,
+        /// <summary>
+        /// The block is dropped 0.5 tiles right of the player, with its bottom 1.2 tiles above the player's head.
+        /// </summary>
         OffsetLanding,
+        /// <summary>
+        /// The block is placed tilted by 0.1 radians, with its lowest corner 0.02 tiles above the player's head, so it
+        /// falls a little before it lands. The player runs 2.5 tiles and stops, starting 60 ticks after the setup.
+        /// </summary>
         Tilted,
     }
 
@@ -261,13 +308,13 @@ public sealed class WobbleProbe : IProbe
             return;
         }
 
+        // The first tick after the settle sets up the case.
         if (t == 0)
         {
             _runStart = _player.Position.X;
             _running = _case == Case.Wobble;
             if (_case == Case.OffsetLanding)
             {
-                // From 1.2 tiles above the head.
                 _block.Position = _player.Position + new Vector3(Offset, _player.HalfSize.Y + 1.2f + _block.HalfSize.Y, 0);
                 _block.Rotation = Vector3.Zero;
                 _block.LinearVelocity = Vector3.Zero;
@@ -275,7 +322,7 @@ public sealed class WobbleProbe : IProbe
             }
             else if (_case == Case.Tilted)
             {
-                // Just clear of the head, at its lowest corner.
+                // Raises the block so that its lowest corner sits 0.02 tiles above the player's head.
                 float lift = _block.HalfSize.X * MathF.Sin(Tilt) + _block.HalfSize.Y * (MathF.Cos(Tilt) - 1) + 0.02f;
                 _block.Position = _player.Position + new Vector3(0, _player.HalfSize.Y + _block.HalfSize.Y + lift, 0);
                 _block.Rotation = new Vector3(0, 0, Tilt);
@@ -313,12 +360,17 @@ public sealed class WobbleProbe : IProbe
 }
 
 /// <summary>
-/// In the "Carrying" room, a series of checks, one after another. The player runs with the block on its head, stops,
-/// and stands still for 10 seconds: how far the two drift. The player is moved 3
-/// tiles through entities, as a phase moves it, with the block anchored to it: how the block follows. The block stacked
-/// on the floor is put onto a spare walker, which is then freed under it. And how long Godot takes to build a joint
-/// again when its node A changes.
+/// Checks that a carried block stays over the player's head while the player stands, and after the player moves through
+/// entities, which stands in for how a phase moves the player. It also times how long Godot takes to rebuild a joint
+/// when its node A changes. Run it with <c>--probe=carry-checks</c>, which loads <c>TestRoomLibrary.Carrying</c>.
 /// </summary>
+/// <remarks>
+/// The probe runs the player 2.5 tiles right, then stands it still for 600 ticks, and prints the block's movement
+/// relative to the player. It then moves the player 3 tiles through entities and prints the result. Next it places the
+/// stacked block on a spare walker, frees the walker after 120 ticks, and watches the stacked block for 60 ticks. Last,
+/// it times 1000 node A changes, each of which rebuilds a joint. The probe is done after the timing. The carried block
+/// is the highest block in the room, and the stacked block is the middle one.
+/// </remarks>
 public sealed class CarryChecksProbe : IProbe
 {
     private const int SettleTicks = 120;
@@ -341,6 +393,7 @@ public sealed class CarryChecksProbe : IProbe
     private float _stillBlockOffset;
     private float _fastestStill;
 
+    /// <summary>Supply the player, the carried block and the stacked block from the Carrying room.</summary>
     public CarryChecksProbe(WalkerEntity player, Entity carried, Entity stacked)
     {
         _player = player;
@@ -355,10 +408,12 @@ public sealed class CarryChecksProbe : IProbe
     public void Tick(float gameDt)
     {
         int t = _tick++ - _phaseStart;
+        // The phases run in order: settle; run until the player stops; stand still for 600 ticks, then move the player
+        // through entities; watch the block for 60 ticks, then put the stacked block on a spare walker; wait 120 ticks,
+        // then free the walker; watch the block for 60 ticks, then time the joint.
         switch (_phase)
         {
             case 0:
-                // Settle, then run.
                 if (t == SettleTicks)
                 {
                     _runStart = _player.Position.X;
@@ -387,6 +442,8 @@ public sealed class CarryChecksProbe : IProbe
                     GD.Print($"  standing still for {StillTicks} ticks after a stop: player moved {_player.Position.X - _stillPlayerX:F5} tiles, "
                         + $"block moved {_carried.Position.X - _player.Position.X - _stillBlockOffset:F5} over the head, "
                         + $"fastest {_fastestStill:F5} tiles per second");
+                    // A sudden move of the player 3 tiles through entities, as a phase does, to check that the block
+                    // stays over the head.
                     _player.MoveThroughEntities(_player.Position + new Vector3(3, 0, 0));
                     GD.Print($"  moved the player 3 tiles through entities, block {_carried.Position.X - _player.Position.X:F3} over it");
                     Next();
@@ -400,7 +457,8 @@ public sealed class CarryChecksProbe : IProbe
                 }
                 if (t == MoveTicks)
                 {
-                    // A walker without a controller, which the room doesn't step, at the far end of the room.
+                    // A spare walker, placed away from the player, to hold the stacked block. It has no controller, and
+                    // the room doesn't step it, so it stays put under the block.
                     _spare = new WalkerEntity("robot", BodyTuning.Robot) { Position = new Vector3(30, 1 + BodyTuning.Robot.HalfSize.Y, 0) };
                     _player.GetParent().AddChild(_spare);
                     _stacked.Position = _spare.Position + new Vector3(0, _spare.HalfSize.Y + _stacked.HalfSize.Y + 0.05f, 0);
@@ -438,6 +496,10 @@ public sealed class CarryChecksProbe : IProbe
         _phaseStart = _tick;
     }
 
+    /// <summary>
+    /// Times how long Godot takes to rebuild a joint when its node A changes. It makes 1000 changes on a temporary
+    /// joint that it adds to the stacked block, and prints the average time for each.
+    /// </summary>
     private void TimeRebuilds()
     {
         var joint = new Generic6DofJoint3D { ExcludeNodesFromCollision = false };
@@ -447,6 +509,8 @@ public sealed class CarryChecksProbe : IProbe
         var watch = System.Diagnostics.Stopwatch.StartNew();
         for (int i = 0; i < Rebuilds; i++)
         {
+            // Alternates node A between the path to the player and an empty path, so that each assignment changes the
+            // value.
             joint.NodeA = i % 2 == 0 ? toPlayer : new NodePath();
         }
         watch.Stop();

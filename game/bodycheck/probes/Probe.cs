@@ -11,27 +11,47 @@ using Godot;
 namespace BodyCheck.Probes;
 
 /// <summary>
-/// A scripted measurement of one world, which prints what it finds. <c>Play</c> runs one when given
-/// "--probe=" and its name on the command line, and quits when it is done.
+/// A measurement program that prints what it measures. Most probes drive the player with a fixed sequence of inputs,
+/// but some move bodies directly, or leave them to a robot or joint. Its class documents the question it answers and
+/// how to read its output. Start one with <see cref="Probe.Start"/>.
 /// </summary>
+/// <remarks>
+/// Run a probe by passing <c>--probe=</c> and its name after <c>--</c>, which makes it a user argument. Only builds
+/// that define <c>TOOLS</c>, such as editor builds, accept the argument.
+/// </remarks>
 public interface IProbe
 {
+    /// <summary>Whether the probe has printed its last line. The game quits once this is true.</summary>
     public bool Done { get; }
 
-    /// <summary>Called once per physics tick, before the world's own tick.</summary>
+    /// <summary>
+    /// Advances the probe by one physics tick. Call it once per physics tick, before the world's own tick, because the
+    /// player's controller reads <see cref="Input"/> during that tick. Probes that drive the player set it each tick.
+    /// </summary>
     public void Tick(float gameDt);
 
-    /// <summary>The player's input for this tick, for probes that drive the player.</summary>
+    /// <summary>The input that the player receives in place of the keyboard. Defaults to no input.</summary>
     public PlayerInput Input => default;
 }
 
+/// <summary>
+/// Creates the probe that the game runs for a name given after <c>--probe=</c>. The doc of each probe class
+/// lists the names it answers to.
+/// </summary>
 public static class Probe
 {
     /// <summary>
-    /// Loads the world that the named probe needs, a world of one test room, and returns the probe, attached to that
-    /// world.
+    /// Loads the test room for the probe named <paramref name="name"/>, and creates that probe. The probe's input is
+    /// set as the player controller's <c>UserInputSource</c>, in place of the keyboard. The caller only needs to tick
+    /// the probe once per physics tick, before the world's own tick (see <see cref="IProbe.Tick"/>).
     /// </summary>
-    /// <param name="load">Loads a world into the scene.</param>
+    /// <remarks>
+    /// Starting the seams probe sets the player's ground friction to zero for the rest of the run.
+    /// </remarks>
+    /// <param name="name">The probe's name, as given after <c>--probe=</c>.</param>
+    /// <param name="load">Supply a function that loads a world into the scene and returns its node.</param>
+    /// <returns>The probe, ready to tick.</returns>
+    /// <exception cref="ArgumentException">No probe has the name.</exception>
     public static IProbe Start(string name, Func<World, WorldNode> load)
     {
         WorldNode Load(Room room) => load(new World(room));
@@ -42,8 +62,9 @@ public static class Probe
         {
             case "seams":
                 world = Load(TestRoomLibrary.Seams);
-                // Nothing may brake the sliding body, so the controllers and ground friction are off.
+                // Nothing may brake the sliding body, so the controllers stay off. Drag still applies.
                 world.ControllersEnabled = false;
+                // Friction would slow the body too, so only the seams and drag remain.
                 Features.Set(Features.Current with { PlayerGroundFriction = 0 });
                 GD.Print("Seam probe:");
                 probe = new SeamProbe(world.Player, speed: Features.Current.PlayerTopSpeed);
