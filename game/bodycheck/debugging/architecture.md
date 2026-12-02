@@ -6,19 +6,52 @@ Relevant decision records:
 
 ## What it is
 
-The tools for debugging, tuning and playtesting that draw over the game: `DebugOverlay`, `CollisionDebug`, `CameraDebug` and `ErrorOverlay`.
+The directory contains tools that draw over the game. The tools are for debugging, tuning and playtesting. They are `DebugOverlay`, `CollisionDebug`, `CameraDebug` and `ErrorOverlay`.
 
 ## What it is not for
 
-The tools for judging the rendering, which are the look's, or anything shown to a player in a release build.
+Tools for judging the rendering don't belong here. Nothing that a player sees in a release build belongs here.
 
 ## The tools
 
-Paused, the debug tools still work: they process while the tree is paused, as do the rendering switches. The top-level scene has the keys that show them, and keeps whether each shows as it loads worlds.
+### Keys and pausing
 
-- `CameraDebug`, on F1, shows how the player's camera is framed, for debugging and tuning the framing and the painting: the world's `CameraMap`, on a quad behind the tiles' front layer, and the wanted framing and the view's centre as framed, which the camera rig reports to telemetry each frame, drawn through the tiles. One is added to each world, with the map of the rig's framing. It makes the map's texture the first time it shows (`058 §2.3`).
-- F2 shows the world's map markers.
-- 2 presents the debug dialogue, `assets/dialogue/debug.dialogue`, from its title `start`, through Core's `DialogueRunner`, as a level's `Dialogue` entity does, so that it plays in a cutscene and queues after any dialogue already presented, and prints when what waits for it has resumed. Its lines have a wait, a speed change, two garble tags, and responses whose branches meet again.
-- `DebugOverlay`, on F3, shows the frame rate and times and every telemetry value, at the window's resolution (`008 §2.3`).
-- `CollisionDebug`, on F4, shows the collisions in the game as Godot does with visible collision shapes on: every enabled collision shape as Godot's own debug wireframe, a mesh added to the shape, for comparing bodies with their models, and every contact point as a small diamond, in Godot's colour for contacts, drawn through the bodies. The contacts are those of every body that reports them, which every entity does, so a contact between two entities shows as a point on each. Godot's own contact points can't be used, since the engine's API for them isn't exposed to scripts. It reads the shapes and contacts from the engine each frame while showing, and doesn't process while not.
-- `ErrorOverlay` shows an error in a file the playtester edits, such as a map or a configuration, at the bottom of the window, at its resolution.
+`CameraDebug`, `DebugOverlay` and `CollisionDebug` set themselves to process while the tree is paused. `ErrorOverlay` sets no process mode and has no per-frame processing. The rendering switches also process while the tree is paused.
+
+The top-level scene handles F1, F2 and the 2 key, and these keys do nothing while the tree is paused. `CollisionDebug` handles F4 itself and `DebugOverlay` handles F3 itself, so those two keys work while paused.
+
+The top-level scene keeps whether `CameraDebug` and the map markers show as it loads worlds. `DebugOverlay` and `CollisionDebug` are children of that scene rather than of a world, so each keeps its own visibility.
+
+### `CameraDebug`
+
+F1 shows `CameraDebug`, which shows how the player's camera is framed. It is used to debug and tune the framing, and the painting. It draws the world's `CameraMap` on a quad behind the front layer of the tiles.
+
+It draws three points: the wanted point, the view's centre as framed (the target), and the goal that the framing moves that centre toward. The camera rig reports these points to telemetry every frame. The points are drawn through the tiles.
+
+Each world gets its own `CameraDebug`, and each one is given the map of the camera rig's framing. The map's texture is made the first time the view shows (`058 §2.3`).
+
+### Map markers
+
+F2 shows the world's map markers.
+
+### The debug dialogue
+
+The 2 key presents the debug dialogue, `assets/dialogue/debug.dialogue`, starting from the title `start`. It is presented through Core's `DialogueRunner`, the same way a level's `Dialogue` entity presents dialogue. Because of this, it plays in a cutscene and queues behind any dialogue already presented.
+
+A message is printed once the code awaiting the dialogue has resumed. The dialogue's lines include a wait, a change of speed, two garble tags, and responses whose branches join again.
+
+### `DebugOverlay`
+
+F3 shows `DebugOverlay`, which shows the frame rate, the frame times and the telemetry values. It explicitly excludes frequently changing values that are hard for humans to interpret (such as `PredictedVelocity`), and values that are visualized in other overlays (such as `CornerCorrection*` and `Camera*` values). It is drawn at the window's resolution (`008 §2.3`).
+
+### `CollisionDebug`
+
+F4 shows `CollisionDebug`, which shows the game's collisions the way Godot does when visible collision shapes are turned on. Every enabled collision shape is shown as Godot's own debug wireframe, a mesh added to the shape, so that bodies can be compared with their models.
+
+Every contact point is shown as a small diamond, in Godot's colour for contacts, drawn through the bodies. The contacts shown are those of all bodies that report contacts. Every entity reports its contacts, so a contact between two entities appears as one point on each. Godot's own drawing of contact points can't be used, because the engine doesn't expose its API for those points to scripts.
+
+While showing, it reads the shapes and contacts from the engine every frame. While not showing, it doesn't process.
+
+### `ErrorOverlay`
+
+`ErrorOverlay` shows errors in files that the playtester edits, such as maps and configurations. The error appears at the bottom of the window. It too is drawn at the window's resolution.
