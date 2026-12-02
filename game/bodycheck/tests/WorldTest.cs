@@ -20,6 +20,7 @@ public class WorldTest
     public void Refuses_rooms_that_overlap_but_not_rooms_that_touch()
     {
         Room first = Room.FromText("First", "P..\n...");
+        // Touching starts at x = 3, against first's right edge. Overlapping starts at x = 2, sharing a tile with first.
         Room touching = Room.FromText("Touching", "...", new Vector2I(3, 1));
         Room overlapping = Room.FromText("Overlapping", "...", new Vector2I(2, 1));
 
@@ -44,10 +45,13 @@ public class WorldTest
         }
     }
 
+    /// <summary>
+    /// The left room is 3 by 2, and the right room is also 3 by 2. The second is one tile to the right of the first,
+    /// with an empty column between them, and one tile up.
+    /// </summary>
     [TestCase]
     public void Puts_tiles_and_starts_at_their_rooms_origins_with_empty_tiles_between()
     {
-        // Two 3x2 rooms, the second a tile to the right of the first and a tile up.
         Room left = Room.FromText("Left", "#..\n.P.");
         Room right = Room.FromText("Right", "...\nB.#", new Vector2I(4, 1));
         var world = new World("Test", [left, right]);
@@ -65,10 +69,14 @@ public class WorldTest
         AssertThat(world.PlayerStart.MapOrigin).IsEqual(new Vector2I(1, 0));
     }
 
+    /// <summary>
+    /// A platform's range ends are the centres at which it touches each wall. Each end is two tiles in from its wall,
+    /// since the platform is three tiles wide. The range moves with the room. In its room, the platform's middle can
+    /// move from 2.5 to 6.5, which is tiles 2 to 6. The room's origin at (3, 1) puts the range at 5 and 9 in the world.
+    /// </summary>
     [TestCase]
     public void Puts_a_platforms_range_at_its_rooms_origin()
     {
-        // The platform moves between the walls, with its middle from 2.5 to 6.5 in its room.
         Room platformRoom = Room.FromText("Platform", "#...H...#", new Vector2I(3, 1));
         var world = new World("Test", [Room.FromText("Player", "P.."), platformRoom]);
 
@@ -76,6 +84,7 @@ public class WorldTest
         AssertThat((platform.RangeA, platform.RangeB)).IsEqual((new Vector2I(5, 1), new Vector2I(9, 1)));
     }
 
+    /// <summary>A player start at the origin, one tile wide and two high.</summary>
     private static EntityConfig.PlayerStart Player => new()
     {
         Id = "player-start",
@@ -84,6 +93,10 @@ public class WorldTest
         MapColor = Colors.White,
     };
 
+    /// <summary>
+    /// A vertical door in column 2, with an open stop above it and a close stop below it, as <see cref="Room"/>
+    /// requires.
+    /// </summary>
     private static EntityConfig.VerticalDoor Door => new()
     {
         Id = "door",
@@ -94,6 +107,7 @@ public class WorldTest
         CloseStop = new Vector2I(2, -1),
     };
 
+    /// <summary>A dialogue in column 1, which presents the file File under the title Title.</summary>
     private static EntityConfig.Dialogue Dialogue => new()
     {
         Id = "dialogue",
@@ -104,6 +118,7 @@ public class WorldTest
         Title = "Title",
     };
 
+    /// <summary>A trigger that starts on and is set off by touch, with a step to the target.</summary>
     private static EntityConfig.Trigger Trigger(string target, TriggerAction action = TriggerAction.Present) => new()
     {
         Id = "trigger",
@@ -115,6 +130,7 @@ public class WorldTest
         SetOffBy = TriggerSetOffBy.Touch,
     };
 
+    /// <summary>A once with a step to the target.</summary>
     private static EntityConfig.Once Once(string target, TriggerAction action = TriggerAction.Present) => new()
     {
         Id = "once",
@@ -124,6 +140,7 @@ public class WorldTest
         Step = new Step(target, action),
     };
 
+    /// <summary>A sequence of the given steps.</summary>
     private static EntityConfig.Sequence Sequence(params Step[] steps) => new()
     {
         Id = "sequence",
@@ -133,6 +150,7 @@ public class WorldTest
         Steps = steps,
     };
 
+    /// <summary>A world of one 3 by 3 room that contains the given configs.</summary>
     private static World WorldOf(params EntityConfig[] configs) =>
         new("Test", [new Room("Test", default, new TileGrid(3, 3), configs)]);
 
@@ -152,6 +170,10 @@ public class WorldTest
         AssertThat(world.ConfigsById["door"].Kind).IsEqual(EntityKind.VerticalDoor);
     }
 
+    /// <summary>
+    /// A route is refused when its target is missing, when its target does not respond to the action, or when it leads
+    /// back to itself, as the last case does: from the once, through the sequence, and back to the once.
+    /// </summary>
     [TestCase("missing", TriggerAction.Present)] // Not in the world
     [TestCase("door", TriggerAction.Present)] // Responds to Close only
     [TestCase("dialogue", TriggerAction.Run)] // Responds to Present only

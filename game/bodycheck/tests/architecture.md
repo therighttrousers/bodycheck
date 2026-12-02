@@ -5,20 +5,28 @@ Relevant decision records:
 
 ## What it is
 
-All the tests, in gdUnit4Net, which plain `dotnet test` runs. They are part of the game's project, compiled into its assembly, since gdUnit4Net runs them inside Godot, which loads only the project's assembly. The test packages and the tests are only in the editor's build, `Debug`; exports leave them out (`031 §2.3`).
+This directory contains all the tests. They use gdUnit4Net, and a plain `dotnet test` runs them. The tests belong to the game's project and are compiled into the game's assembly, because gdUnit4Net runs tests inside Godot and Godot loads only the project's assembly. Only the editor's build, `Debug`, contains the test packages and the tests, and exports leave out the test packages and the tests (`031 §2.3`).
 
 ## What it is not for
 
-Measurements that print what they find, for tuning: those are probes.
+Measurements that print their findings for use in tuning don't belong here. Those are probes.
 
 ## How tests run
 
-- A suite marked `[RequireGodotRuntime]` runs inside Godot; the others run without it. gdUnit4Net's analyzer requires the mark on any suite that uses Godot's types, even its vectors, which work without the engine.
-- For the suites that run inside it, Godot runs headless at a fixed frame rate, so physics ticks faster than real time. It runs under the game's settings, and can load anything in the game by `res://` path. The main scene is loaded but not run, and the autoloads are in the tree (`031 §1.1`).
-- A test reads the game's levels by `res://` path, to check that the world reads.
-- `RoomRun` runs a world of one room, with the game's asset library, and steps it with the player's input. Every suite that frees a world frees it with `RoomRun.FreeAndFinalize`, which then runs the garbage collector and waits for its finalizers: Godot can crash at exit if a C# finalizer runs while its .NET shutdown releases the same objects, a race in Godot (godotengine/godot#89188, #92076, #123521).
-- gdUnit4's `AssertThrown` checks the innermost exception rather than the one thrown, so a test of a reader, which wraps a parser's exception in its own to name the file, gets the exception with `Exceptions.Thrown` and checks it with ordinary assertions.
+A suite marked `[RequireGodotRuntime]` runs inside Godot, and a suite without that mark runs without Godot. Any suite that uses Godot's types must have the mark, because gdUnit4Net's analyzer requires it. This applies even to a suite that only uses Godot's vectors, although vectors work without the engine.
+
+For marked suites, Godot runs headless at a fixed frame rate, so physics ticks faster than real time. Godot runs them under the game's settings, and they can load anything in the game by its `res://` path. Godot loads the main scene but doesn't run it, and the autoloads are in the scene tree (`031 §1.1`).
+
+## Levels and worlds
+
+A test reads the game's levels by `res://` path to check that its worlds read.
+
+`RoomRun` builds a world from a single room, with the game's asset library, and steps that world with the player's input. Every suite that frees a world calls `RoomRun.FreeAndFinalize`, which frees the world, then runs the garbage collector and waits for the collector's finalizers. This is because Godot can crash on exit if a C# finalizer runs while Godot's .NET shutdown is releasing the same objects, a race inside Godot (godotengine/godot#89188, #92076, #123521).
+
+## Exceptions
+
+gdUnit4's `AssertThrown` checks the innermost exception, not the exception that was actually thrown. A reader wraps a parser's exception in an exception of its own, so that the file is named. So a test of a reader gets the thrown exception with `Exceptions.Thrown` and checks it with ordinary assertions.
 
 ## Open questions
 
-- gdUnit4Net is used outside its stated support (.NET 8 and 9, Godot 4.4 to 4.5), and `gdUnit4.api` is a prerelease. To be revisited when it releases.
+gdUnit4Net's stated support covers .NET 8 and 9 and Godot 4.4 to 4.5, and the project uses it outside that range. `gdUnit4.api` is a prerelease version. Revisit this when it is released.

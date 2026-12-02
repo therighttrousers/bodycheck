@@ -15,8 +15,12 @@ namespace BodyCheck.Tests;
 [TestSuite]
 public class TickTaskTest
 {
+    /// <summary>The length of one tick in seconds, at 60 ticks a second.</summary>
     private const float Dt = 1f / 60;
 
+    /// <summary>
+    /// An await on a finished task continues at once, but an await on a tick waits for the scheduler's next run.
+    /// </summary>
     [TestCase]
     public void Resumes_only_when_the_scheduler_runs()
     {
@@ -40,6 +44,11 @@ public class TickTaskTest
         AssertThat(steps.IsFinished).IsTrue();
     }
 
+    /// <summary>
+    /// An awaited task that finishes during a run lets its awaiter resume in that same run. The outer method's wait is
+    /// made first, so it resumes first. It reaches the inner task before that task has finished, and the inner task
+    /// finishes later in the same run, so the outer method resumes in that run too.
+    /// </summary>
     [TestCase]
     public void Runs_a_chain_that_finishes_at_once_in_one_tick()
     {
@@ -51,7 +60,6 @@ public class TickTaskTest
         {
             await tick.NextTick();
             log.Add("outer");
-            // The inner task hasn't finished yet: it finishes later in the same run of the scheduler.
             await inner!;
             log.Add("after inner");
         }
@@ -62,7 +70,6 @@ public class TickTaskTest
             log.Add("inner");
         }
 
-        // The outer method's wait is made first, so it resumes first.
         TickTask outer = Outer(scheduler.Tick);
         inner = Inner(scheduler.Tick);
 
@@ -93,18 +100,25 @@ public class TickTaskTest
         AssertThat(ticks).IsEqual(3);
     }
 
+    /// <summary>
+    /// A wait made between two runs of the scheduler finishes in the second run. This stands in for a controller that
+    /// waits in its `Apply`, before the world runs the scheduler in the same tick.
+    /// </summary>
     [TestCase]
     public void A_wait_made_before_the_scheduler_runs_finishes_in_that_run()
     {
         var scheduler = new TickScheduler(Rethrow);
         scheduler.Run(Dt);
 
-        // As in a controller's Apply, before the world runs the scheduler in the same tick.
         TickTask wait = scheduler.Tick.NextTick();
         scheduler.Run(Dt);
         AssertThat(wait.IsFinished).IsTrue();
     }
 
+    /// <summary>
+    /// A wait lasts for its time in game seconds, so a run with less game time per tick takes more runs. A wait
+    /// finishes on the run whose game time, plus half a tick, reaches its time.
+    /// </summary>
     [TestCase(1f, 1f / 60, 60)]
     [TestCase(1f, 0.5f / 60, 120)]
     [TestCase(0.1f, 1f / 60, 6)]
@@ -117,11 +131,17 @@ public class TickTaskTest
         {
             scheduler.Run(gameDt);
         }
+        // The wait is due after the given number of ticks, so one run short it is still pending.
         AssertThat(wait.IsFinished).IsFalse();
         scheduler.Run(gameDt);
         AssertThat(wait.IsFinished).IsTrue();
     }
 
+    /// <summary>
+    /// A failure goes to what awaits the failing task. Only the task that nothing awaits reaches the `unhandled` sink
+    /// of <see cref="TickScheduler"/>, once. The awaiter and the unrelated task both resume in the same run, because
+    /// the failure doesn't stop the unrelated task.
+    /// </summary>
     [TestCase]
     public void A_failure_goes_to_what_awaits_it_then_once_to_the_sink_while_the_rest_carries_on()
     {
@@ -153,7 +173,6 @@ public class TickTaskTest
             log.Add("unrelated resumed");
         }
 
-        // Both resume in the same run: the failure doesn't stop the unrelated task.
         TickTask awaits = Awaits(scheduler.Tick);
         _ = Unrelated(scheduler.Tick);
 
@@ -161,11 +180,15 @@ public class TickTaskTest
         AssertThat(log).ContainsExactlyInAnyOrder("awaiter cleaned up", "unrelated resumed");
         AssertThat(awaits.IsFinished).IsTrue();
         AssertThat(awaits.IsCancelled).IsFalse();
-        // Reported once, at the top of its chain, which nothing awaits.
         AssertThat(failures).HasSize(1);
         AssertThat(failures[0].Message).IsEqual("broken");
     }
 
+    /// <summary>
+    /// A body that finishes without time passing still waits a tick, so the loop runs it exactly once a tick. A body
+    /// that waits for the next tick itself gets no extra wait, so the loop still runs it every tick, not every other
+    /// tick.
+    /// </summary>
     [TestCase]
     public void While_with_an_async_body_runs_it_once_a_tick_whether_or_not_it_lets_time_pass()
     {
@@ -173,8 +196,6 @@ public class TickTaskTest
         int instant = 0;
         int waiting = 0;
 
-        // One body lets no time pass, so the loop waits for the next tick; the other waits for it itself, so the loop
-        // doesn't wait again.
         _ = scheduler.Tick.While(() => true, async () =>
         {
             instant++;
@@ -195,6 +216,9 @@ public class TickTaskTest
         AssertThat(waiting).IsEqual(4);
     }
 
+    /// <summary>
+    /// All starts every task of the sequence before awaiting any, because it reads the whole sequence first.
+    /// </summary>
     [TestCase]
     public void All_starts_every_task_of_a_lazy_sequence_before_awaiting_any()
     {
@@ -232,12 +256,16 @@ public class TickTaskTest
 
         scheduler.Run(Dt);
         AssertThat(result).IsEqual(0);
+        // Completing the task off the tick doesn't resume the waiter. Only the next run does.
         source.SetResult(1);
         AssertThat(result).IsEqual(0);
         scheduler.Run(Dt);
         AssertThat(result).IsEqual(1);
     }
 
+    /// <summary>
+    /// Stopping cancels what waits. Each finally block still runs, and nothing is reported as failing.
+    /// </summary>
     [TestCase]
     public void Stopping_unwinds_what_waits_through_its_finally_blocks_without_failing()
     {
@@ -248,6 +276,7 @@ public class TickTaskTest
         {
             try
             {
+                // Ten seconds, so the wait is still pending when the scheduler stops.
                 await tick.Wait(10);
                 log.Add("inner resumed");
             }
@@ -270,9 +299,13 @@ public class TickTaskTest
         scheduler.Stop();
         AssertThat(log).ContainsExactly("inner cleaned up", "outer cleaned up");
         AssertThat(outer.IsCancelled).IsTrue();
+        // After stopping, a new wait is cancelled at once.
         AssertThat(scheduler.Tick.NextTick().IsCancelled).IsTrue();
     }
 
+    /// <summary>
+    /// A finally block that throws while the scheduler stops goes to the sink, and the other waits still unwind.
+    /// </summary>
     [TestCase]
     public void Stopping_unwinds_everything_and_reports_a_cleanup_that_fails()
     {
@@ -313,6 +346,10 @@ public class TickTaskTest
         AssertThat(failures[0].Message).IsEqual("broken");
     }
 
+    /// <summary>
+    /// When a scope ends, its waits are cancelled without failing. Their finally blocks still run, and nothing reaches
+    /// the sink.
+    /// </summary>
     [TestCase]
     public void A_scope_that_ends_unwinds_what_waits_on_it_without_failing()
     {
@@ -332,19 +369,24 @@ public class TickTaskTest
             }
         }
 
-        // A timeout: the scope lasts until the deadline, two ticks from now.
+        // The scope is a timeout: it lasts until a deadline two ticks from now. The unscoped loop never ends.
         double deadline = world.Time + 2 * Dt;
         TickTask scoped = Loops(world.Scoped(() => world.Time < deadline), "scoped");
         _ = Loops(world, "unscoped");
 
+        // Each loop runs its body once when it is called, before any run, and once more in the first run. The scope
+        // ends on the second run, so the scoped loop unwinds after the unscoped loop logs for that run.
         scheduler.Run(Dt);
         scheduler.Run(Dt);
-        // Each loop runs its body once at once, and once in the first tick; in the second, the scoped one ends.
         AssertThat(log).ContainsExactly(
             "scoped", "unscoped", "scoped", "unscoped", "unscoped", "scoped cleaned up");
         AssertThat(scoped.IsCancelled).IsTrue();
     }
 
+    /// <summary>
+    /// A scope checks its outer scope first, so a wait in an ended outer scope is cancelled without checking the inner
+    /// condition.
+    /// </summary>
     [TestCase]
     public void A_wait_in_an_ended_scope_is_cancelled_at_once_and_the_outer_scope_guards_the_inner()
     {
@@ -360,6 +402,9 @@ public class TickTaskTest
         AssertThat(innerChecked).IsFalse();
     }
 
+    /// <summary>
+    /// A scope whose condition throws ends, and the sink hears of the throw once, however many waits the scope had.
+    /// </summary>
     [TestCase]
     public void A_condition_that_throws_ends_its_scope_and_goes_to_the_sink_once()
     {
@@ -368,9 +413,10 @@ public class TickTaskTest
         bool broken = false;
         ITick tick = scheduler.Tick.Scoped(() => broken ? throw new InvalidOperationException("broken") : true);
 
-        // Two waits on one scope, so that its condition is checked, and throws, twice in the run.
         TickTask first = tick.Wait(1);
         TickTask second = tick.Wait(1);
+        // Both waits are made while the condition holds, so both see it break on the run. That makes the condition
+        // throw twice, and the sink hears of it once.
         broken = true;
 
         scheduler.Run(Dt);
@@ -380,6 +426,11 @@ public class TickTaskTest
         AssertThat(failures[0].Message).IsEqual("broken");
     }
 
+    /// <summary>
+    /// A scope that ends cuts short what awaits it. The `cutShort` sink of <see cref="TickScheduler"/> hears of a
+    /// cut-short task only when nothing awaits it. Cancellations from <see cref="TickScheduler.Stop"/> never reach that
+    /// sink.
+    /// </summary>
     [TestCase]
     public void What_a_scope_cuts_short_with_nothing_awaiting_it_goes_to_the_warning_sink()
     {
@@ -396,7 +447,8 @@ public class TickTaskTest
         TickTask stopped = Waits(scheduler.Tick);
         holds = false;
         scheduler.Run(Dt);
-        // Only the top of the first chain, and not the second, whose scope holds.
+        // Only the top of the first chain is reported: the Awaits call, which nothing awaits. The second wait isn't
+        // reported, because its tick isn't scoped.
         AssertThat(cutShort).HasSize(1);
 
         scheduler.Stop();
@@ -404,6 +456,10 @@ public class TickTaskTest
         AssertThat(cutShort).HasSize(1);
     }
 
+    /// <summary>
+    /// <see cref="TickScheduler.EndScopes"/> cancels the waits whose scopes have ended, and finishes none, because it
+    /// passes no time.
+    /// </summary>
     [TestCase]
     public void Ending_scopes_cancels_what_ended_at_once_and_finishes_no_wait()
     {
@@ -432,11 +488,16 @@ public class TickTaskTest
         AssertThat(unscoped.IsFinished).IsFalse();
     }
 
+    /// <summary>Runs an action when disposed, so a test can record cleanup in a using block.</summary>
     private sealed class Cleanup(Action action) : IDisposable
     {
         public void Dispose() => action();
     }
 
+    /// <summary>
+    /// A method that returns a <see cref="TickTask"/> can await only TickTasks, because awaiting anything else would
+    /// resume it off the tick.
+    /// </summary>
     [TestCase]
     public void Awaiting_anything_else_fails()
     {
@@ -446,6 +507,9 @@ public class TickTaskTest
         AssertThat(e.Message).StartsWith("An async method that returns a TickTask can await only TickTasks");
     }
 
+    /// <summary>
+    /// A queued request starts once the last request has finished, and the task it returns finishes after its own work.
+    /// </summary>
     [TestCase]
     public void A_queued_request_runs_once_the_last_asked_for_has_finished()
     {
@@ -473,6 +537,9 @@ public class TickTaskTest
         AssertThat(c.IsFinished).IsTrue();
     }
 
+    /// <summary>
+    /// A request made while a run is starting throws under either policy, because neither can serve it.
+    /// </summary>
     [TestCase(Reentry.Join)]
     [TestCase(Reentry.Queue)]
     public void A_request_made_while_starting_a_run_throws_even_with_none_in_progress(Reentry reentry)
@@ -489,6 +556,10 @@ public class TickTaskTest
         AssertThat(e.Message).StartsWith("A ReentrantTask was asked for a run while starting one");
     }
 
+    /// <summary>
+    /// A request made while a queued run starts fails as an unhandled failure. The queued run starts later, so the
+    /// failure doesn't throw at the call.
+    /// </summary>
     [TestCase]
     public void A_queued_request_made_while_starting_its_run_fails()
     {
@@ -502,7 +573,6 @@ public class TickTaskTest
         }
 
         _ = queue.Run(Work);
-        // Queued behind the first, it asks for more of itself when it starts, in the scheduler's run.
         _ = queue.Run(() => queue.Run(Work));
 
         scheduler.Run(Dt);

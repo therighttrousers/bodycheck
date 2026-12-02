@@ -26,8 +26,8 @@ using static GdUnit4.Assertions;
 namespace BodyCheck.Tests;
 
 /// <summary>
-/// Dialogue through Dialogue Manager, the <see cref="DialogueBox"/> and the cutscene mode of the
-/// <see cref="GameModeManager"/>, with the game's debug dialogue.
+/// Tests dialogue through Dialogue Manager, the <see cref="DialogueBox"/>, and the cutscene mode of the
+/// <see cref="GameModeManager"/>, using the game's debug dialogue.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
@@ -46,19 +46,23 @@ public class DialogueTest
         _manager = null;
         _box?.Free();
         _box = null;
+        // The time scale and the pause are global, so restore them for the next test.
         Engine.TimeScale = 1;
         Tree.Paused = false;
         _run?.Free();
         _run = null;
     }
 
+    /// <summary>
+    /// Garbled letters are drawn as the tofu rune, a private-use code point. The dialogue theme must draw it from a
+    /// fallback font, and the base font must lack it, or the code point would never reach the fallback.
+    /// </summary>
     [TestCase]
     public void The_dialogue_font_draws_the_tofu_only_from_its_fallback()
     {
         var font = (FontVariation)GD.Load<Theme>("res://assets/fonts/dialogue_theme.tres").DefaultFont;
         int tofu = Garble.Tofu.Value;
 
-        // A codepoint the locale's font has a glyph for would never reach the fallback.
         AssertThat(((FontFile)font.BaseFont).HasChar(tofu)).IsFalse();
         AssertThat(font.Fallbacks.Any(fallback => fallback.HasChar(tofu))).IsTrue();
     }
@@ -72,9 +76,10 @@ public class DialogueTest
             "#####"));
         _box = new DialogueBox { World = _run.Node, GameState = _run.State };
         Tree.Root.AddChild(_box);
-        // Added after the world, as the game adds it.
+        // The game adds the GameModeManager after the world, so this test does too.
         _manager = new GameModeManager { World = _run.Node };
         Tree.Root.AddChild(_manager);
+        // Two ticks, so the room is running before the dialogue starts.
         await _run.Tick(RoomRun.Idle, 2);
 
         bool resumed = false;
@@ -83,13 +88,17 @@ public class DialogueTest
             await new DialogueRunner(_box, _run.Node, "debug", "start", []).Present(tick);
             resumed = true;
         }
+        // Present the dialogue as a trigger would: a DialogueRunner on the world's tick.
         _ = Waits(_run.Node.Tick);
 
         await _run.Tick(RoomRun.Idle);
         AssertThat(_manager.GameMode).IsEqual(GameMode.Cutscene);
+        // A dialogue is a cutscene, not a pause.
         AssertThat(Tree.Paused).IsFalse();
 
-        // Dialogue Manager fetches each line a frame or more after it is asked, so go on whenever one is shown.
+        // Each tick advances the box, as a jump press would. Dialogue Manager fetches each line a frame or more after
+        // it is asked for, so the loop moves on whenever a line is shown. The cap of 300 ticks (5 seconds) makes a
+        // stuck dialogue fail the test rather than hang it.
         for (int i = 0; i < 300 && _box.IsPresenting; i++)
         {
             _box.Advance();
@@ -97,7 +106,7 @@ public class DialogueTest
         }
         AssertThat(_box.IsPresenting).IsFalse();
 
-        // In the world's next tick, what waits for the dialogue resumes, and after the world's turn, the game goes back
+        // Code awaiting the dialogue resumes in the world's next tick. Then, after the world's tick, the game goes back
         // to playing.
         await _run.Tick(RoomRun.Idle);
         AssertThat(resumed).IsTrue();
@@ -105,8 +114,9 @@ public class DialogueTest
     }
 
     /// <summary>
-    /// A text room with a door with the id <c>door</c> and the name <paramref name="name"/>, if any, 3 tiles high,
-    /// closed on the floor, which opens up to its stop 3 tiles above it.
+    /// A room with a door at column 6, inside a room that runs from column 1 to column 8, named <paramref name="name"/>
+    /// if one is given. The door's id is `door`, and it is 3 tiles high. Closed, it rests on the floor, and it opens
+    /// upward to its stop, 3 tiles above where it starts. Callers rely on these facts.
     /// </summary>
     private static Room RoomWithDoor(string? name = null)
     {
@@ -123,6 +133,7 @@ public class DialogueTest
             "##########",
         ];
         Room room = RoomRun.RoomOf(rows);
+        // The door's stops: it closes at the floor and opens near the ceiling.
         var doorConfig = new EntityConfig.VerticalDoor
         {
             Id = "door",
@@ -136,6 +147,9 @@ public class DialogueTest
         return new Room(room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Append(doorConfig));
     }
 
+    /// <summary>
+    /// Entity names are translated when they are read. A lookup also accepts the name as it is written in the data.
+    /// </summary>
     [TestCase]
     public void A_name_is_translated_when_it_is_read_and_one_given_in_data_finds_its_entity()
     {
@@ -143,6 +157,8 @@ public class DialogueTest
         var translation = new Translation { Locale = "eo" };
         translation.AddMessage("Gate", "Pordego", "entity name");
         translation.AddMessage("B-CON", "B-KON", "kind");
+        // Add the translation for this test only. The locale is restored and the translation removed in finally, so
+        // other tests see the usual names.
         string locale = TranslationServer.GetLocale();
         TranslationServer.AddTranslation(translation);
         TranslationServer.SetLocale("eo");
@@ -154,7 +170,7 @@ public class DialogueTest
             AssertThat(_run.State.GetEntityNamed("Gate")).IsSame(door);
             AssertThat(_run.State.Player.Name).IsEqual("B-KON");
             AssertThat(_run.State.GetEntityNamed("B-CON")).IsSame(_run.State.Player);
-            // As a line gives its speaker, translated.
+            // GetSpeaker receives the translated name, since that is how a dialogue line names its speaker.
             AssertThat(_run.State.GetSpeaker("Pordego")).IsSame(door);
         }
         finally
@@ -171,15 +187,16 @@ public class DialogueTest
         _box = new DialogueBox { World = _run.Node, GameState = _run.State };
         Tree.Root.AddChild(_box);
         Entity door = _run.Node.EntitiesOf(EntityKind.VerticalDoor).Single();
+        // The door's bottom when closed, to measure how far it rises by each line.
         float closed = door.Bottom();
 
-        // Who says each line, and where the door is as it is said.
         var lines = new List<(string Character, float Bottom)>();
         void Got(DialogueLine line) => lines.Add((line.Character, door.Bottom()));
         DialogueManager.GotDialogue += Got;
         try
         {
             TickTask presented = _box.Present(_run.Node.Tick, "debug", "act", [door]);
+            // Ten seconds at most, so a dialogue that never ends fails the test rather than hanging it.
             for (int i = 0; i < 600 && _box.IsPresenting; i++)
             {
                 _box.Advance();
@@ -192,9 +209,11 @@ public class DialogueTest
             DialogueManager.GotDialogue -= Got;
         }
 
+        // Lines name their speaker by the door's translated name.
         string name = _run.State.GetEntity("door").Name;
         AssertThat(lines.Select(line => line.Character)).ContainsExactly(name, name);
-        // The second line waits until the door has opened.
+        // The door opens after the first line. The dialogue waits until the door has finished opening, so the second
+        // line finds it raised by about three tiles.
         AssertFloat(lines[0].Bottom).IsEqualApprox(closed, 0.05f);
         AssertFloat(lines[1].Bottom).IsEqualApprox(closed + 3, 0.05f);
         AssertThat(_run.State.GetEntity<DoorState>("door").LastAction).IsEqual("Open");
@@ -216,7 +235,8 @@ public class DialogueTest
         AssertThat(dropped.IsCancelled).IsTrue();
         AssertThat(_box.IsPresenting).IsFalse();
 
-        // As the next world's tick.
+        // The dropped dialogue no longer runs, so a new one presents at once instead of queuing behind it.
+        // This scheduler's tick stands in for the next world's tick.
         var next = new TickScheduler(Rethrow);
         _ = _box.Present(next.Tick, "debug", "start", []);
         AssertThat(_box.IsPresenting).IsTrue();
@@ -254,17 +274,23 @@ public class DialogueTest
         await _run.Tick(RoomRun.Idle, 10);
         float ground = _run.Node.Player.Position.Y;
 
-        // Jump is pressed in the cutscene, as to end a dialogue, and still held when play resumes.
+        // The cutscene ignores the player's input, so holding jump during it does nothing.
         await _run.Tick(RoomRun.Jump, 5);
+        // Jump is pressed during the cutscene, as it would be to end a dialogue, and is still held when play resumes.
         mode = GameMode.Playing;
         await _run.Tick(RoomRun.Jump, 10);
+        // Holding jump through the end of the cutscene isn't a new press, so the player doesn't jump.
         AssertThat(_run.Node.Player.Position.Y - ground).IsLess(0.01f);
 
+        // Release the button, then press it again to jump.
         await _run.Tick(RoomRun.Idle);
         await _run.Tick(RoomRun.Jump, 10);
         AssertThat(_run.Node.Player.Position.Y - ground).IsGreater(0.5f);
     }
 
+    /// <summary>
+    /// The three cases are a title that the file contains, a title it lacks, and a file that doesn't exist.
+    /// </summary>
     [TestCase("debug", "start", true)]
     [TestCase("debug", "missing", false)]
     [TestCase("missing", "start", false)]

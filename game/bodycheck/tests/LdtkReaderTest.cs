@@ -21,30 +21,39 @@ namespace BodyCheck.Tests;
 public class LdtkReaderTest
 {
     /// <summary>
-    /// A project file with multi-worlds on, as the only file there is to read, with a world named Test of these levels.
+    /// A project file with one world, named Test, that contains the given levels. The project has multi-worlds on, and
+    /// it is the only file there is to read.
     /// </summary>
     private static Func<string, string> Project(string levels) => Project([("Test", levels)]);
 
-    /// <summary>A project file with multi-worlds on, as the only file there is to read, with these worlds.</summary>
+    /// <summary>
+    /// A project file with one world for each name received, and each world contains its levels. The project has
+    /// multi-worlds on, and it is the only file there is to read.
+    /// </summary>
     private static Func<string, string> Project((string Name, string Levels)[] worlds) =>
         ProjectFile(string.Join(", ", worlds.Select(world =>
             $$"""{ "identifier": "{{world.Name}}", "levels": [ {{world.Levels}} ] }""")), levels: "");
 
+    /// <summary>A reader that serves test.ldtk, with the given worlds and levels, and no other file.</summary>
     private static Func<string, string> ProjectFile(string worlds, string levels) =>
         new Dictionary<string, string>
         {
             ["test.ldtk"] = $$"""{ "jsonVersion": "1.5.3", "worlds": [ {{worlds}} ], "levels": [ {{levels}} ] }""",
         }.GetValueOrDefault!;
 
+    /// <summary>Reads the project, and returns its only world.</summary>
     private static World ReadOne(Func<string, string> readFile) =>
         LdtkReader.ReadWorlds("test.ldtk", readFile).Single();
 
     /// <summary>
-    /// A level of <paramref name="width"/> by <paramref name="height"/> tiles, with its layers in the project file. Its
-    /// tiles are empty except for <paramref name="solid"/>, indexes into its IntGrid, top row first, and so is its
-    /// camera boundary except for <paramref name="boundary"/>.
+    /// The JSON for a level of <paramref name="width"/> by <paramref name="height"/> tiles, at
+    /// <paramref name="worldX"/> and <paramref name="worldY"/> pixels. Its layers are in the project file, not in a
+    /// separate level file. Its pixel width is width times 16, unless <paramref name="pxWid"/> is given, for a level
+    /// whose width in pixels differs from its layers' width. The indices in <paramref name="solid"/> and
+    /// <paramref name="boundary"/> are the tiles that are set, counted from the top left in reading order. The level
+    /// contains the entities and control entities it receives, and its Environment and EnvironmentBlend fields have the
+    /// values given, which default to Default and 6.
     /// </summary>
-    /// <param name="pxWid">The level's width in pixels, if it isn't its layers' width.</param>
     private static string Level(
         int worldX, int worldY, string entities = "", int[]? solid = null, int width = 20, int height = 15,
         int? pxWid = null, int worldDepth = 0, string identifier = "Test", string control = "", int[]? boundary = null,
@@ -81,10 +90,13 @@ public class LdtkReaderTest
             """;
     }
 
-    /// <summary>A player start in the second tile of a level's top row.</summary>
+    /// <summary>
+    /// A player start in the top row, one tile in from the left. A world needs exactly one, so most tests include it.
+    /// </summary>
     private const string PlayerStart =
         """{ "__identifier": "PlayerStart", "__pivot": [0, 0], "px": [16, 0], "width": 16, "height": 16, "__smartColor": "#2CE8F5", "iid": "p", "fieldInstances": [] }""";
 
+    /// <summary>Reads the game's own project file, so that a broken level in it fails here.</summary>
     [TestCase]
     public void Reads_the_game_worlds()
     {
@@ -93,6 +105,9 @@ public class LdtkReaderTest
         AssertArray(LdtkReader.ReadWorlds(path, File.ReadAllText)).IsNotEmpty();
     }
 
+    /// <summary>
+    /// Each world's rooms are placed from that world's own origin, so the second world's only room starts at 0, 0.
+    /// </summary>
     [TestCase]
     public void Reads_each_world_named_after_it()
     {
@@ -103,10 +118,16 @@ public class LdtkReaderTest
         AssertThat(worlds[1].Rooms.Single().Origin).IsEqual(Vector2I.Zero);
     }
 
+    /// <summary>
+    /// Checks where two levels are placed, and how their tiles, camera boundary and entities are read, in room
+    /// coordinates. The upper level is to the left of and above the lower one, so the world is 2 by 2 levels, two of
+    /// them missing. LDtk counts pixels down from the top, so each room's origin counts up from the bottom of the
+    /// world.
+    /// </summary>
     [TestCase]
     public void Reads_each_level_into_a_room_at_its_place_on_the_grid()
     {
-        // One level up and to the left of the other, so that the world is 2x2 levels, two of them missing.
+        // The robot's pivot is at the bottom middle of its box, so its foot is on the level's bottom edge.
         const string robot =
             """{ "__identifier": "RobotBasic", "__pivot": [0.5, 1], "px": [8, 240], "width": 16, "height": 16, "__smartColor": "#FEAE34", "iid": "r", "fieldInstances": [] }""";
         World world = ReadOne(Project(
@@ -131,10 +152,14 @@ public class LdtkReaderTest
         AssertThat((playerConfig.Kind, playerConfig.MapOrigin)).IsEqual((EntityKind.PlayerStart, new Vector2I(1, 14)));
     }
 
+    /// <summary>
+    /// Levels can be any size, and sit on any whole tiles. Each room keeps its own size and grid. The big level is 40
+    /// by 30 tiles. A small one, 7 by 5, sits beside it, one tile to the right of the big one and three tiles down from
+    /// its top.
+    /// </summary>
     [TestCase]
     public void Reads_levels_of_any_size_anywhere_on_whole_tiles()
     {
-        // A big level, and a small one beside it, a tile to the right and three tiles down from its top.
         World world = ReadOne(Project(
             Level(0, 0, width: 40, height: 30, solid: [40 * 29], identifier: "Big") + ", "
             + Level(656, 48, PlayerStart, width: 7, height: 5, identifier: "Small")));
@@ -143,6 +168,8 @@ public class LdtkReaderTest
         Room small = world.Rooms[1];
         AssertThat((big.Origin, big.Size)).IsEqual((Vector2I.Zero, new Vector2I(40, 30)));
         AssertThat(big.GetTileIndex(0, 0)).IsEqual(TileIndex.Ground); // Its bottom left tile
+        // Pixel 656 is tile 41. Pixel 480 is the world's bottom, 30 tiles down. The small level's bottom is at pixel
+        // 128 (48 plus 5 tiles), which is 22 tiles above the world's bottom.
         AssertThat((small.Origin, small.Size)).IsEqual((new Vector2I(41, 22), new Vector2I(7, 5)));
         AssertThat(small.EntityConfigs.Single().MapOrigin).IsEqual(new Vector2I(1, 4));
     }
@@ -153,6 +180,7 @@ public class LdtkReaderTest
         Room room = ReadOne(Project(Level(0, 0, PlayerStart, environment: "Outside", environmentBlend: "0"))).Rooms.Single();
 
         AssertThat((room.Environment, room.EnvironmentBlend)).IsEqual((RoomEnvironment.Outside, 0f));
+        // Each of these levels is invalid: an unknown environment, a negative blend, and a blend with no value.
         foreach (string level in (string[])[
             Level(0, 0, PlayerStart, environment: "Moon"),
             Level(0, 0, PlayerStart, environmentBlend: "-1"),
@@ -163,6 +191,10 @@ public class LdtkReaderTest
         }
     }
 
+    /// <summary>
+    /// A respawn is read with its iid as its Id, and its box as a tile position and size. Its pivot is at the bottom
+    /// middle.
+    /// </summary>
     [TestCase]
     public void Reads_a_respawn_in_the_control_layer_identified_by_its_iid()
     {
@@ -176,18 +208,28 @@ public class LdtkReaderTest
         AssertThat((read.Id, read.MapOrigin, read.MapSize)).IsEqual(("a1b2", new Vector2I(2, 0), new Vector2I(1, 2)));
     }
 
-    /// <summary>A platform 3 tiles wide in tiles 1 to 3 of a level's top row, with these fields.</summary>
+    /// <summary>
+    /// A platform with the given fields, in the top row at x pixels from the left. By default it is three tiles wide
+    /// and one tile high.
+    /// </summary>
     private static string Platform(string fields, int x = 16, int width = 48, int height = 16) => $$"""
         { "__identifier": "Platform", "__pivot": [0, 0], "px": [{{x}}, 0], "width": {{width}}, "height": {{height}},
           "__smartColor": "#63C74D", "iid": "h", "fieldInstances": [ {{fields}} ] }
         """;
 
-    /// <summary>A platform's RangeA, at the middle of its box.</summary>
+    /// <summary>
+    /// A platform range point at column 2 of the top row. The point is at the middle of the default platform's box,
+    /// which covers tiles 1 to 3.
+    /// </summary>
     private const string RangeA = """{ "__identifier": "RangeA", "__value": { "cx": 2, "cy": 0 } }""";
 
-    /// <summary>A platform's RangeB, under its RangeA.</summary>
+    /// <summary>A platform range point at column 2, ten rows down from the top.</summary>
     private const string RangeB = """{ "__identifier": "RangeB", "__value": { "cx": 2, "cy": 10 } }""";
 
+    /// <summary>
+    /// LDtk counts a range point's row from the top of the level, but the reader counts rows from the bottom. So row 0
+    /// of a 15-row level becomes row 14.
+    /// </summary>
     [TestCase]
     public void Reads_a_platforms_ranges_directly()
     {
@@ -197,6 +239,10 @@ public class LdtkReaderTest
         AssertThat((platform.RangeA, platform.RangeB)).IsEqual((new Vector2I(2, 14), new Vector2I(2, 4)));
     }
 
+    /// <summary>
+    /// Each platform is missing a point, has two points that are the same, or has a point with a null value or a
+    /// missing coordinate.
+    /// </summary>
     [TestCase("")]
     [TestCase(RangeA)]
     [TestCase(RangeA + """, { "__identifier": "RangeB", "__value": null }""")]
@@ -208,6 +254,7 @@ public class LdtkReaderTest
         AssertThat(e.Message).StartsWith("test.ldtk: ");
     }
 
+    /// <summary>Each platform has a box that is not on whole tiles, is not one tile high, or has no width.</summary>
     [TestCase(8, 48, 16)] // Not on a tile
     [TestCase(16, 40, 16)] // Not a whole number of tiles wide
     [TestCase(16, 48, 8)] // Not a whole number of tiles high
@@ -220,32 +267,47 @@ public class LdtkReaderTest
         AssertThat(e.Message).StartsWith("test.ldtk: ");
     }
 
-    /// <summary>A control entity in the level's top left tile, with this name, iid and fields.</summary>
+    /// <summary>A control entity with the given name, iid and fields, in the top left corner of its level.</summary>
     private static string Control(string name, string iid, string fields) => $$"""
         { "__identifier": "{{name}}", "__pivot": [0, 0], "px": [0, 0], "width": 16, "height": 16,
           "__smartColor": "#FFFFFF", "iid": "{{iid}}", "fieldInstances": [ {{fields}} ] }
         """;
 
-    /// <summary>An EntityRef field's value, referring to the entity with this iid.</summary>
+    /// <summary>
+    /// A reference to the entity with the given iid. The reader reads only the iid, so the layer, level and world are
+    /// placeholders.
+    /// </summary>
     private static string Ref(string iid) =>
         $$"""{ "entityIid": "{{iid}}", "layerIid": "l", "levelIid": "v", "worldIid": "w" }""";
 
+    /// <summary>A dialogue control that opens the file File with the title Title, and refers to the door.</summary>
     private static readonly string Dialogue = Control("Dialogue", "dialogue", $$"""
         { "__identifier": "DialogueFile", "__value": "File" }, { "__identifier": "DialogueTitle", "__value": "Title" },
         { "__identifier": "Entities", "__value": [ {{Ref("door")}} ] }
         """);
 
+    /// <summary>
+    /// A vertical door, 1 tile wide and 3 high, with the iid door. Its open stop is in the top row, and its close stop
+    /// is six rows down from the top.
+    /// </summary>
     private const string Door = """
         { "__identifier": "VerticalDoor", "__pivot": [0, 0], "px": [32, 16], "width": 16, "height": 48, "__smartColor": "#FFFFFF", "iid": "door", "fieldInstances": [
             { "__identifier": "OpenStop", "__value": { "cx": 2, "cy": 0 } }, { "__identifier": "CloseStop", "__value": { "cx": 2, "cy": 6 } }
         ] }
         """;
 
-    /// <summary>A sequence with these Targets and Actions, as the insides of their arrays.</summary>
+    /// <summary>
+    /// A sequence control with the targets and actions it receives. Each is the inside of an LDtk array, without
+    /// brackets.
+    /// </summary>
     private static string Sequence(string targets, string actions) => Control("Sequence", "sequence", $$"""
         { "__identifier": "Targets", "__value": [ {{targets}} ] }, { "__identifier": "Actions", "__value": [ {{actions}} ] }
         """);
 
+    /// <summary>
+    /// Each route step names its target by iid, and the reader keeps a sequence's steps in order by pairing each target
+    /// with the action in the same position.
+    /// </summary>
     [TestCase]
     public void Reads_routes_as_steps_that_name_their_targets_by_iid()
     {
@@ -285,10 +347,15 @@ public class LdtkReaderTest
         AssertThat(config.Entities).ContainsExactly("door");
     }
 
-    /// <summary>A respawn with this iid, and a Name field with this value, as JSON.</summary>
+    /// <summary>
+    /// A respawn control with the given iid and a Name field whose JSON value is name, which may be null.
+    /// </summary>
     private static string NamedRespawn(string iid, string name) =>
         Control("Respawn", iid, $$"""{ "__identifier": "Name", "__value": {{name}} }""");
 
+    /// <summary>
+    /// A Name field gives the entity its name. A null Name, or no Name field, leaves the entity unnamed.
+    /// </summary>
     [TestCase]
     public void Reads_an_entitys_name_if_it_has_one()
     {
@@ -300,6 +367,10 @@ public class LdtkReaderTest
         AssertThat(world.ConfigsById["p"].Name).IsNull(); // With no Name field
     }
 
+    /// <summary>
+    /// Names must be unique across the whole project, not only within a world, because dialogue finds entities by name,
+    /// and dialogue files belong to the game, not to one world.
+    /// </summary>
     [TestCase]
     public void Rejects_two_entities_with_the_same_name_even_in_different_worlds()
     {
@@ -322,6 +393,7 @@ public class LdtkReaderTest
         AssertThat(e.Message).StartsWith("test.ldtk: ");
     }
 
+    /// <summary>Control entities that the reader must reject, each one wrong in a different way.</summary>
     public static IEnumerable<string> BadControlEntities =>
     [
         Sequence(Ref("dialogue"), "\"Present\", \"Present\""), // More actions than targets
@@ -331,6 +403,9 @@ public class LdtkReaderTest
         Sequence(Ref("door"), "\"Run\""), // An action the door doesn't respond to
     ];
 
+    /// <summary>
+    /// Each entity is in a level with a valid door and dialogue, so the entity alone causes the rejection.
+    /// </summary>
     [TestCase]
     [DataPoint(nameof(BadControlEntities))]
     public void Rejects_control_entity(string entity)
@@ -340,6 +415,10 @@ public class LdtkReaderTest
         AssertThat(e.Message).StartsWith("test.ldtk: ");
     }
 
+    /// <summary>
+    /// Each entity is one that the reader cannot read: an unknown kind, a missing or null position or size, an
+    /// identifier that is not text, or a level with no player start.
+    /// </summary>
     [TestCase("""{ "__identifier": "Dragon","__pivot": [0, 0], "px": [16, 0], "width": 16, "height": 16 }""")]
     [TestCase("""{ "__identifier": "PlayerStart", "__pivot": [0, 0], "px": [16, 0], "width": 16 }""")]
     [TestCase("""{ "__identifier": "PlayerStart", "__pivot": [0, 0], "px": null, "width": 16, "height": 16 }""")]
@@ -351,14 +430,18 @@ public class LdtkReaderTest
         AssertThat(e.Message).StartsWith("test.ldtk: ");
     }
 
+    /// <summary>Layouts that the reader must reject, one mistake in each.</summary>
     public static IEnumerable<string> BadLayouts =>
     [
         Level(0, 0, PlayerStart, pxWid: 336), // Wider than its layers
         Level(0, 0, PlayerStart, pxWid: 328), // Not a whole number of tiles
         Level(8, 0, PlayerStart), // Not a whole number of tiles from the origin
+        // A level at depth 1, not 0.
         Level(0, 0, PlayerStart, worldDepth: 1),
+        // Two levels in the same place.
         Level(0, 0, PlayerStart) + ", " + Level(0, 0),
         Level(0, 0, PlayerStart) + ", " + Level(304, 224), // Overlapping by a tile
+        // Two player starts.
         Level(0, 0, PlayerStart) + ", " + Level(320, 0, PlayerStart),    ];
 
     [TestCase]
