@@ -1,6 +1,6 @@
 # 067: Comment and doc style
 
-Status: open. Everything but 4.3 is still to be settled, by experiments over several sessions.
+Status: open. Everything but 3.9 and 4.3 is still to be settled, by experiments over several sessions.
 
 ## Context
 
@@ -153,6 +153,22 @@ Tools for the experiments are in [`experiments/comment-style/`](../../experiment
   4. Haiku fixed every problem.
 
   The [`rewrite-prose`](../../.agents/skills/rewrite-prose/SKILL.md) skill now gives this process for docs, beside the one for comments.
+
+- [~] 3.8 Pilot 3 (2026-12-03), after the comments and docs were rewritten. It tested a short section for the root `AGENTS.md`, with the whole repository in context. Three conditions: **A**, `AGENTS.md` as it was; **B**, the section in [`guideline-3-verbs.md`](../../experiments/comment-style/guideline-3-verbs.md), which names overused verbs and lists alternatives; and **C**, the section in [`guideline-3.md`](../../experiments/comment-style/guideline-3.md), which only asks for precise verbs. Each ran once on Opus 5.5 and once on Sonnet 5, over pilot 2's three files, without the repository's skills. The outputs are in [`pilot-3/`](../../experiments/comment-style/pilot-3/). No trial changed any code.
+
+  | Condition | Uses of "hold", "keep", "go", "ask", "say" and "take": Opus, Sonnet | Comment words: Opus, Sonnet |
+  | --- | --- | --- |
+  | A | 20, 19 | 1,912, 1,766 |
+  | B | 9, 6 | 1,567, 1,563 |
+  | C | 16, 20 | 1,399, 1,284 |
+
+  Some of the uses of "hold" name the platform's hold thrust, which is the code's own term.
+
+  Neil's choices between pairs of comments: B beat C in 5 of 6, and beat A in 3 of 4. Nine of the ten pairs came from `GameState.cs`, and each comparison sets one run against one other, so this is weak evidence.
+
+- [x] 3.9 What goes in `AGENTS.md`? Options: the whole of the rewrite skill's guideline; a short section that links it; or a few rules in the "Comments" section. And whether it names the overused verbs, and has examples.
+
+  Decision (Neil, 2026-12-03): a short section that links the guideline, with no examples, which names the most overused verbs and lists more precise ones. The verbs are "hold", "keep", "go", "ask", "say" and "take", each fine in its literal sense. "live" was considered and left out. The section also takes the ideas from ASD-STE100 Simplified Technical English that fit the problem: one idea per sentence, the active voice, one name for each thing, and no words dropped to shorten a sentence. Asking for "80% of the way to ASD-STE100" was considered, and not tested. Pilot 3 (3.8) supported naming the verbs.
 
 ## 4. Rewriting what exists
 

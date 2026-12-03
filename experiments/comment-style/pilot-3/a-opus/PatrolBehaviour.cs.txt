@@ -1,0 +1,137 @@
+using BodyCheck.Core.Entities;
+
+namespace BodyCheck.Core.Controllers;
+
+/// <summary>
+/// How a <see cref="PatrolBehaviour"/> is tuned. Supply functions that read the current features. Each is called
+/// whenever its value is used, so a change takes effect at once.
+/// </summary>
+public sealed record PatrolTuning
+{
+    /// <summary>The speed in the walking direction below which the walker counts as too slow.</summary>
+    public required Func<float> StallSpeed { get; init; }
+    /// <summary>
+    /// How long, in game seconds, the walker must stay too slow to count as stalled. Should be positive.
+    /// </summary>
+    public required Func<float> StallTime { get; init; }
+    /// <summary>The heat that each stall adds. Should be positive.</summary>
+    public required Func<float> StallHeat { get; init; }
+    /// <summary>
+    /// The heat at which the walker overheats, and stands still until it has cooled. Divided by
+    /// <see cref="StallHeat"/>, it is how many quick stalls the walker tolerates. Should be positive.
+    /// </summary>
+    public required Func<float> StallMaxHeat { get; init; }
+    /// <summary>The heat that the walker sheds per game second. Should be positive.</summary>
+    public required Func<float> StallCooldownRate { get; init; }
+
+    /// <summary>The tuning of a robot's patrol.</summary>
+    public static PatrolTuning Robot { get; } = new()
+    {
+        StallSpeed = () => Features.Current.RobotStallSpeed,
+        StallTime = () => Features.Current.RobotStallTime,
+        StallHeat = () => Features.Current.RobotStallHeat,
+        StallMaxHeat = () => Features.Current.RobotStallMaxHeat,
+        StallCooldownRate = () => Features.Current.RobotStallCooldownRate,
+    };
+}
+
+/// <summary>What a patrol decides that its walker should do on a step.</summary>
+/// <param name="Move">Which way to walk: -1 for left, 1 for right, or 0 to stand still.</param>
+/// <param name="Facing">Which way to face: -1 for left, 1 for right, or 0 toward the camera.</param>
+public readonly record struct PatrolIntent(float Move, float Facing);
+
+/// <summary>
+/// Decides how a walker patrols. It walks one way until it stalls, and then turns round, so it pauses briefly before
+/// every turn. It never walks toward a side it touches. It patrols only while it stands on tiles. Each stall heats it
+/// up, and if it stalls too often it overheats and stands still until it has cooled, so that a walker that can't get
+/// anywhere doesn't turn round over and over. See <c>docs/designs/movement.md#npc-movement</c>. Call
+/// <see cref="Apply"/> once per step.
+/// </summary>
+/// <param name="entity">The walker that patrols, which this behaviour only reads.</param>
+/// <param name="tuning">How the stalls and overheating are tuned.</param>
+public sealed class PatrolBehaviour(WalkerEntity entity, PatrolTuning tuning)
+{
+    // The way to walk first, right, when nothing decides it: neither side is touched and the walker faces the camera.
+    private const float ArbitraryFirstMove = 1;
+
+    // Which way the walker is walking: -1, 1, or 0 while it stands still. Standing still means it picks a way afresh
+    // on its next step that patrols.
+    private float _move;
+    private readonly StallDetector _stall = new(new StallTuning { MinSpeed = tuning.StallSpeed, MaxTime = tuning.StallTime });
+    private readonly OverheatDetector _stallHeat = new(new OverheatTuning
+    {
+        HeatPerEvent = tuning.StallHeat,
+        MaxHeat = tuning.StallMaxHeat,
+        CooldownRate = tuning.StallCooldownRate,
+    });
+
+    /// <summary>
+    /// Decides which way the walker walks and faces on this step. Call this once per step, with the game delta time,
+    /// whether or not the walker patrols, so that it keeps cooling down.
+    /// </summary>
+    /// <param name="patrols">
+    /// Whether the walker should patrol on this step. If not, it stands still and keeps <paramref name="facing"/>, and
+    /// it picks a way afresh when it patrols again.
+    /// </param>
+    /// <param name="facing">
+    /// Which way the walker faces now: -1 for left, 1 for right, or 0 toward the camera. A walker that starts to
+    /// walk keeps walking this way if nothing stops it.
+    /// </param>
+    /// <param name="gameDt">The step's length in game time.</param>
+    public PatrolIntent Apply(bool patrols, float facing, float gameDt)
+    {
+        _stallHeat.CoolDown(gameDt);
+
+        if (!patrols)
+        {
+            _move = 0;
+            _stall.Reset();
+            return new PatrolIntent(0, facing);
+        }
+
+        // The walker patrols only on tiles. In the air, or on a body such as a block, a platform or another walker,
+        // it stands still and faces the camera.
+        if (!entity.OnGround || entity.Support is not null)
+        {
+            _move = 0;
+            _stall.Reset();
+            return new PatrolIntent(0, 0);
+        }
+
+        bool contactLeft = entity.Contacts.HasFlag(Contacts.Left);
+        bool contactRight = entity.Contacts.HasFlag(Contacts.Right);
+
+        // The speed in the walking direction, which is negative if something pushes the walker back.
+        bool stalled = _stall.Update(entity.LinearVelocity.X * _move, gameDt);
+
+        if (stalled)
+        {
+            _stallHeat.HeatUp();
+        }
+
+        // The walker faces the way it walks, and faces the camera while it stands still.
+        if (_stallHeat.Overheated)
+        {
+            facing = _move = 0;
+            _stall.Reset();
+        }
+        else if (_move == 0)
+        {
+            // Walk away from a side it touches, or stand still if it touches both. Otherwise walk the way it faces.
+            facing = _move = contactLeft ? (contactRight ? 0 : 1) : contactRight ? -1 : facing != 0 ? facing : ArbitraryFirstMove;
+            _stall.Reset();
+        }
+        else if (_move < 0 && stalled)
+        {
+            // Turn round after a stall, unless the walker touches the side it would turn toward.
+            facing = _move = contactRight ? 0 : 1;
+            _stall.Reset();
+        }
+        else if (_move > 0 && stalled)
+        {
+            facing = _move = contactLeft ? 0 : -1;
+            _stall.Reset();
+        }
+        return new PatrolIntent(_move, facing);
+    }
+}

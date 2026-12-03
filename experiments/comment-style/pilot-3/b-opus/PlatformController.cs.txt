@@ -1,0 +1,141 @@
+using BodyCheck.Core.Entities;
+using BodyCheck.Core.Maths;
+
+using Godot;
+
+namespace BodyCheck.Core.Controllers;
+
+/// <summary>
+/// Moves a platform back and forth along the line between two ends, and holds it on that line against gravity and
+/// whatever pushes it. The platform hovers: its weight is cancelled, so it carries loads with its own thrust. Its drive
+/// along the line and its thrust back onto the line are each capped, so a heavy enough load or an obstacle can
+/// overpower it. It turns around near the end it heads toward, or when it stalls between its ends. It reports how hard
+/// it is working as its entity's <see cref="PlatformEntity.Strain"/>. Call <see cref="Apply"/> once per step.
+/// </summary>
+public sealed class PlatformController : IController<PlatformEntity>
+{
+    private readonly PlatformEntity _entity;
+    private readonly Vector2 _rangeA;
+    private readonly Vector2 _rangeB;
+    private readonly float _length;
+    // Unit vectors along the line, from A toward B, and across it.
+    private readonly Vector2 _along;
+    private readonly Vector2 _across;
+    private bool _towardB = true;
+    private readonly StallDetector _stall = new(new StallTuning
+    {
+        MinSpeed = () => Features.Current.PlatformStallSpeed,
+        MaxTime = () => Features.Current.PlatformStallTime,
+    });
+    // The drive, heading, velocity and tick length of the last tick, which the strain compares this tick's velocity
+    // against.
+    private float _lastDrive;
+    private Vector2 _lastHeading;
+    private Vector2 _lastVelocity;
+    private float _lastDt;
+
+    /// <summary>Creates a controller that moves <paramref name="entity"/> between two ends.</summary>
+    /// <param name="entity">The platform, which the controller moves.</param>
+    /// <param name="rangeA">
+    /// One end of the line, as the position of the platform's center. The platform heads toward
+    /// <paramref name="rangeB"/> first.
+    /// </param>
+    /// <param name="rangeB">The other end of the line. Should differ from <paramref name="rangeA"/>.</param>
+    public PlatformController(PlatformEntity entity, Vector2 rangeA, Vector2 rangeB)
+    {
+        _entity = entity;
+        _rangeA = rangeA;
+        _rangeB = rangeB;
+        _length = rangeA.DistanceTo(rangeB);
+        _along = (rangeB - rangeA) / _length;
+        _across = _along.Orthogonal();
+    }
+
+    /// <summary>The platform that this controller moves.</summary>
+    public PlatformEntity Entity => _entity;
+
+    /// <summary>
+    /// Turns the platform around if it has reached the end it heads toward or has stalled, and then applies this tick's
+    /// thrust and updates its strain. Call this once per step, with the game delta time.
+    /// </summary>
+    public void Apply(float gameDt, float realDt, IDefer defer)
+    {
+        Features features = Features.Current;
+        var position = new Vector2(_entity.Position.X, _entity.Position.Y);
+        var velocity = new Vector2(_entity.LinearVelocity.X, _entity.LinearVelocity.Y);
+
+        // How far along the line the platform is, from 0 at A to 1 at B.
+        float fraction = (position - _rangeA).Dot(_along) / _length;
+        float turnFraction = features.PlatformTurnDistance / _length;
+        bool atEnd = _towardB ? fraction >= 1 - turnFraction : fraction <= turnFraction;
+
+        // A stall turns the platform around only away from its ends. Near the end it has just left, it is still
+        // speeding up, and near the end it heads toward, it turns around anyway.
+        bool between = fraction > turnFraction && fraction < 1 - turnFraction;
+        bool stalled = _stall.Update(velocity.Dot(_towardB ? _along : -_along), gameDt);
+
+        if (atEnd || (stalled && between))
+        {
+            _towardB = !_towardB;
+            _stall.Reset();
+        }
+
+        // Unscaled, so that the platform's capacity is the same whatever gravity it is in.
+        float unscaledWeight = _entity.Mass * Constants.Gravity;
+
+        // The platform's mass and its capacity are both per tile, so this fraction is the same for every size.
+        float maxThrustFrac = features.PlatformCapacityPerTile / features.PlatformMassPerTile;
+
+        // Drive toward the speed from which the planned braking stops the platform past the end, by the turn distance,
+        // so that it is still moving when it turns around.
+        Vector2 heading = _towardB ? _along : -_along;
+        float distanceLeft = ((_towardB ? _rangeB : _rangeA) - position).Dot(heading);
+        float braking = features.PlatformBrakeFrac * maxThrustFrac * Constants.Gravity;
+        float targetSpeed = MathF.Min(
+            features.PlatformTopSpeed,
+            MathF.Sqrt(2 * braking * MathF.Max(0, distanceLeft + features.PlatformTurnDistance)));
+        float maxThrust = maxThrustFrac * unscaledWeight;
+        float drive = Math.Clamp(
+            _entity.Mass * features.PlatformDriveGain * (targetSpeed - velocity.Dot(heading)), -maxThrust, maxThrust);
+
+        // Every point on the line is equally far across, so A's distance across is the goal.
+        float hold = Math.Clamp(
+            Spring.CriticallyDampedForce(
+                position.Dot(_across),
+                velocity.Dot(_across),
+                goal: _rangeA.Dot(_across),
+                features.PlatformSmoothTime,
+                _entity.Mass),
+            -maxThrust,
+            maxThrust);
+
+        // Cancelling the gravity that the platform feels makes it hover, and leaves the capped thrust for its load.
+        Vector2 thrust = drive * heading + hold * _across;
+        _entity.ApplyCentralForce(new Vector3(thrust.X, thrust.Y, 0) - _entity.Mass * _entity.GetGravity());
+
+        float strain = MathF.Min(1, MathF.Max(MathF.Abs(hold), DriveFought(velocity)) / maxThrust);
+        _entity.Strain = Smoothing.Exponential(_entity.Strain, strain, features.PlatformStrainTime, gameDt);
+        _lastDrive = drive;
+        _lastHeading = heading;
+        _lastVelocity = velocity;
+        _lastDt = gameDt;
+    }
+
+    /// <summary>
+    /// Returns how much of the last tick's drive something worked against, such as a load or an obstacle: the drive
+    /// less the force that the platform's acceleration along its heading accounts for. Returns 0 when something pushed
+    /// the platform the way it was going, and on the first tick, which has no last tick to compare with.
+    /// </summary>
+    /// <param name="velocity">
+    /// The platform's velocity after the last step, which is the step that the last tick's drive acted in.
+    /// </param>
+    private float DriveFought(Vector2 velocity)
+    {
+        if (_lastDt == 0)
+        {
+            return 0;
+        }
+        float acceleration = (velocity - _lastVelocity).Dot(_lastHeading) / _lastDt;
+        return MathF.Max(0, _lastDrive - _entity.Mass * acceleration);
+    }
+}
