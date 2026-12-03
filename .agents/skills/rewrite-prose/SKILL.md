@@ -1,6 +1,6 @@
 ---
 name: rewrite-prose
-description: Rewrite a subsystem's or part's comments, its architecture.md, or other docs, out of the hard-to-read prose style that has drifted into this repository, keeping every fact. Use for the rewrite issues that issue 215 lists, or when asked to rewrite prose.
+description: Rewrite a subsystem's or part's comments, its architecture.md, other docs or decision records, out of the hard-to-read prose style that has drifted into this repository, keeping every fact. Use for the rewrite issues that issue 215 lists, or when asked to rewrite prose.
 ---
 
 # Rewriting prose
@@ -16,6 +16,8 @@ So a writer works in an isolated workspace, and a reviewer checks its work in th
 - **Haiku** writes and fixes, both comments and docs.
 - **Opus** reviews comments, where the errors are subtle, such as in timing, failure and cancellation.
 - **Sonnet** extracts a doc's facts and reviews docs, which is more mechanical.
+
+Decision records use other models: see [their section](#a-decision-record).
 
 ## Keeping writers and fixers to files
 
@@ -102,7 +104,59 @@ The doc review prompt:
 >
 > Write your notes to `<scratch directory>\review.md`, by section. For each problem, give its number from the list above, and say what the fix must convey, as plain facts. Reply with only the number of problems.
 
+## A decision record
+
+Records are agents' memories of what was decided, so [their rules](../../../docs/decision-records/AGENTS.md) protect them. Rewording them is a one-time exception, for this drift only (`067 §4.3`). Don't use this process to reword a record for any other reason. Leave record 067 until issue 215 closes.
+
+The process is that of a doc, with these differences:
+
+- **Sonnet** writes and fixes, and **Opus** reviews. Haiku copied the facts nearly one to a line, which read worse than the original, and with a better prompt it still added a reason that no fact stated.
+- The writer sees no code, so that it can't bring history up to date.
+- A review looks for changes of meaning, not for errors against the code.
+
+1. Prepare one workspace for a batch of records: `New-Rewrite.ps1 -Record <record>,<record> -OutDir <scratch directory>`, from PowerShell. Give one extractor, writer, reviewer and fixer the whole batch: up to eight short records, or about 8,000 words of originals.
+2. **Extract.** Give a Sonnet subagent the extraction prompt below.
+3. **Write.** Give a Sonnet subagent the prompt in `prompt.txt`, isolated as for comments.
+4. Apply: `New-Rewrite.ps1 -OutDir <scratch directory> -Apply`. It adds the sentence that says the record was reworded, and warns where item numbers, checkboxes, headings, links, citations, code names, numbers, quotations or table rows differ from the committed record. Explain every warning before going on: an added quotation mark may be harmless, but a lost number isn't.
+5. **Review.** Give an Opus subagent the review prompt below.
+6. **Fix**: copy `review.md` into the workspace, have a Sonnet subagent fix each problem it lists, and apply again.
+
+The extraction prompt:
+
+> In the repository at `<repository>`, the decision records `<records>` have prose that is hard to read. A writer who can't see them will write new versions, from your lists of their facts alone, so they need all of each record's content, without its prose. Read only those records, and `docs/decision-records/AGENTS.md` for the format. Don't check it against the code: a record is history, and a fact that the code no longer matches must be listed as the record states it. Don't change any file except the one you write below.
+>
+> For each record, write `<workspace>\facts-NNN.md`, where NNN is the record's number, containing, in the record's order:
+> 1. The title, and the status line if there is one, copied exactly.
+> 2. For the context and for each section and subsection, its heading copied exactly, and the facts it states.
+> 3. For each numbered item, its checkbox and number copied exactly (such as `- [~] 3.2`), then its facts as a nested list. Keep any grouping that carries meaning, such as which options were on the table, which was chosen, and which were rejected and why.
+>
+> Each fact is a short, plain sentence of your own, not the record's: one fact per bullet. But keep these exactly: how sure the record is ("may", "probably", "leaning", "to be checked"), and its tense; who said, proposed, chose or measured something, and when; quotations, word for word, in quotation marks; tables, code blocks and formulas, whole; numbers and units, links, and citations such as `043 §1.7`, beside the fact each supports; the code's names for things, in backticks.
+>
+> Where the record ties facts together ("since", "such as", "for the reasons below"), say that they are tied, and how. Where it states two facts without a link, don't link them. Don't leave out any fact, don't add any that the record doesn't state, and don't note what the record lacks, such as a status line. Use quotation marks only where the record has them, never to mark the record's own words. Where a passage is ambiguous, say so after the fact, in a note that starts "Ambiguous:". Take the records one at a time: read one, write its facts file, then read the next. Reply with only the number of files written.
+
+The review prompt:
+
+> You are reviewing rewordings of the decision records `<records>` in the repository at `<repository>`. They are uncommitted, so `git diff` shows them, and `git show HEAD:<record>` shows an original. Each was written by someone who could see only a list of its original's facts. A rewording must keep every item's meaning, number and status: agents rely on records as their memory of what was decided. Don't compare it with the code: it is history, and must say what the original said, even if that is out of date or wrong. Don't judge or rewrite the prose style, and don't propose wording. The sentence that starts "Reworded on" is expected. Don't change any file except the one you write below.
+>
+> Take the records one at a time. Go through the original item by item, including the context, and compare each with the new version sentence by sentence, without skimming. Report:
+> 1. A statement whose meaning differs from the original's.
+> 2. A fact, reason, option, condition or qualification that the original states and the new one lacks.
+> 3. Something the new one states or implies that the original doesn't, including a new causal link ("because", "so").
+> 4. A change in how sure or how final something is, in tense, or in who said, chose or measured it.
+> 5. A changed or missing item number, checkbox, citation, link, quotation, number, table, formula or code name; or a fact moved to a different item.
+>
+> Write your notes to `<scratch directory>\review.md`, grouped by record, then by item. For each problem, give its number from the list above, and say what the fix must convey, as plain facts. Leave out records and items with no problems. Reply with only the number of problems.
+
+What the pilot found, on records 007, 033 and 043:
+
+- Reworded records came out about 5 to 10% longer than the originals.
+- A last review found 1 to 4 problems in a record, mostly a link, qualifier or attribution that was added or lost. A second draft from the same facts repeated two of them, so they came from the facts. The extraction prompt now asks about ties between facts; that change is untested.
+- Vague verbs became rarer in two records but didn't disappear.
+- A long record used about 200,000 subagent tokens: about 70,000 to extract, 35,000 to write, 70,000 to review and 25,000 to fix. A short record costs nearly as much to extract and review as a long one, so batch them. A batch of eight short records used about 220,000 tokens in all. One review of a batch can miss problems: a second review of a batch whose first found none found 2.
+
 ## Finishing
+
+For a decision record, only the last point applies, and the user reviews every reworded record.
 
 - Rewrap comments to 120 characters: `.\.agents\skills\rewrite-prose\Format-CommentWidth.ps1 <files>`, shaders and GDScript included.
 - Build as CI does: `dotnet build -p:CI=true`.

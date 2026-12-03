@@ -35,6 +35,8 @@ Name it `NNN-short-slug.md`, numbering sequentially from `000`.
 
 ## Decision record format
 
+If you haven't read a record this session, read [`NNN-record-template.md`](NNN-record-template.md) before you write one. It is a made-up example of the format, and of the plain prose to write in.
+
 Under the title, put a one-line status, so that a later session can tell whether to add to the record or start a new one:
 - `Status: open.` while deliberating, naming what is still to be settled here.
 - `Status: closed.` once deliberation ends (see below), naming where any unsettled items went, such as a design doc's open questions.

@@ -1,6 +1,6 @@
 # 067: Comment and doc style
 
-Status: open. Everything below is still to be settled, by experiments over several sessions.
+Status: open. Everything but 4.3 is still to be settled, by experiments over several sessions.
 
 ## Context
 
@@ -158,4 +158,6 @@ Tools for the experiments are in [`experiments/comment-style/`](../../experiment
 
 - [ ] 4.1 Code comments and architecture docs: rewrite them one subsystem or part at a time, each in its own PR, once a mitigation is chosen.
 - [ ] 4.2 Design docs: as 4.1.
-- [~] 4.3 Decision records. Their rules allow a correction that makes a record more precise, which might cover rewriting their prose, but a rewrite could change what a settled item says. Neil (2026-11-27): the pilots show that precedent carries this much weight, so the records must be reworded too, although they are agents' memories and should be protected more strongly than the code. Each reworded record says so in one sentence under its status line. Leaning (Claude): "Reworded on YYYY-MM-DD, keeping its meaning and numbering, to steer agents away from a prose style that had drifted into these records (067 §4.3)." Rewording keeps each item's number and decision, so the three protections in [the records' rules](AGENTS.md) still apply, but the rules need a line that allows it. A reviewer should check each reworded record against the original for any change of meaning.
+- [x] 4.3 Decision records. Their rules allow a correction that makes a record more precise, which might cover rewriting their prose, but a rewrite could change what a settled item says. Neil (2026-11-27): the pilots show that precedent carries this much weight, so the records must be reworded too, although they are agents' memories and should be protected more strongly than the code. Each reworded record says so in one sentence under its status line. Leaning (Claude): "Reworded on YYYY-MM-DD, keeping its meaning and numbering, to steer agents away from a prose style that had drifted into these records (067 §4.3)." Rewording keeps each item's number and decision, so the three protections in [the records' rules](AGENTS.md) still apply, but the rules need a line that allows it. A reviewer should check each reworded record against the original for any change of meaning.
+
+  Decision (Neil, 2026-12-02): reword them, as a one-time exception for this drift. The records' rules stay as they are: they say a record SHOULD NOT otherwise be changed, which allows an exception, and a line permitting rewording would invite later sessions to use it. So this replaces the leaning's "the rules need a line that allows it". Each reworded record says, under its status line, or under its title if it has none: "Reworded on YYYY-MM-DD, keeping its meaning and numbering, to steer agents away from a prose style that had drifted into these records (067 §4.3)." The pilot reworded records 007, 033 and 043, and Neil found that they read well.
