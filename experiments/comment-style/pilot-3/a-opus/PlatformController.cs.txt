@@ -1,0 +1,151 @@
+using BodyCheck.Core.Entities;
+using BodyCheck.Core.Maths;
+
+using Godot;
+
+namespace BodyCheck.Core.Controllers;
+
+/// <summary>
+/// Drives a hovering platform back and forth along a straight line between two points, in any direction. The platform
+/// turns around shortly before each end, and also when something stalls it between the ends. Its thrust has three
+/// parts: one that cancels its own weight, uncapped; a drive along the line; and a hold back onto the line. The drive
+/// and the hold are each capped, so enough load overpowers the platform. The controller also publishes the platform's
+/// <see cref="PlatformEntity.Strain"/>. See <c>docs/designs/progression.md#hovering-platforms</c>.
+/// </summary>
+public sealed class PlatformController : IController<PlatformEntity>
+{
+    private readonly PlatformEntity _entity;
+    private readonly Vector2 _rangeA;
+    private readonly Vector2 _rangeB;
+    private readonly float _length;
+    // Unit vectors along the line, from A toward B, and across it.
+    private readonly Vector2 _along;
+    private readonly Vector2 _across;
+    // Which end the platform is heading for. It heads for B first.
+    private bool _towardB = true;
+    private readonly StallDetector _stall = new(new StallTuning
+    {
+        MinSpeed = () => Features.Current.PlatformStallSpeed,
+        MaxTime = () => Features.Current.PlatformStallTime,
+    });
+    // The last step's drive and what it was measured against, so that the next step can tell how much of the drive
+    // went into the platform's own acceleration. A step's acceleration shows only in the next step's velocity.
+    private float _lastDrive;
+    private Vector2 _lastHeading;
+    private Vector2 _lastVelocity;
+    // 0 until the first step, when there is no last step.
+    private float _lastDt;
+
+    /// <summary>
+    /// Creates a controller that moves <paramref name="entity"/>'s center between <paramref name="rangeA"/> and
+    /// <paramref name="rangeB"/>, which are in the world's space, in tiles. The two points must differ.
+    /// </summary>
+    public PlatformController(PlatformEntity entity, Vector2 rangeA, Vector2 rangeB)
+    {
+        _entity = entity;
+        _rangeA = rangeA;
+        _rangeB = rangeB;
+        _length = rangeA.DistanceTo(rangeB);
+        _along = (rangeB - rangeA) / _length;
+        _across = _along.Orthogonal();
+    }
+
+    /// <summary>The platform that this controller drives.</summary>
+    public PlatformEntity Entity => _entity;
+
+    /// <summary>
+    /// Turns the platform around if it is at an end or stalled, thrusts it along and onto its line, and updates its
+    /// strain. Call this once per step, with the game delta time.
+    /// </summary>
+    public void Apply(float gameDt, float realDt, IDefer defer)
+    {
+        Features features = Features.Current;
+        var position = new Vector2(_entity.Position.X, _entity.Position.Y);
+        var velocity = new Vector2(_entity.LinearVelocity.X, _entity.LinearVelocity.Y);
+
+        // Where the platform is along its line, 0 at A and 1 at B. It turns the turn distance short of the end it is
+        // heading for, which keeps it off any wall there.
+        float fraction = (position - _rangeA).Dot(_along) / _length;
+        float turnFraction = features.PlatformTurnDistance / _length;
+        bool atEnd = _towardB ? fraction >= 1 - turnFraction : fraction <= turnFraction;
+
+        // A stall turns the platform only between its turning places. Beyond them, the end it is heading for is the way
+        // back to its line, so turning would take it further off.
+        bool between = fraction > turnFraction && fraction < 1 - turnFraction;
+        bool stalled = _stall.Update(velocity.Dot(_towardB ? _along : -_along), gameDt);
+
+        if (atEnd || (stalled && between))
+        {
+            _towardB = !_towardB;
+            _stall.Reset();
+        }
+
+        // The weight under the project's gravity, not the platform's own, so that the caps stay the same while a grab
+        // takes the platform's weight away.
+        float unscaledWeight = _entity.Mass * Constants.Gravity;
+
+        // The caps as a fraction of the platform's weight. Mass and capacity both scale with the width, so the
+        // fraction is the same for every width.
+        float maxThrustFrac = features.PlatformCapacityPerTile / features.PlatformMassPerTile;
+
+        // The drive is a speed controller. Its target is the top speed, or less near the end, on the curve along which
+        // braking at a steady rate would stop the platform. The curve aims past the end by the turn distance, so the
+        // platform still has speed where it turns. Braking uses only part of the drive's most acceleration, which
+        // leaves the rest to brake a load.
+        Vector2 heading = _towardB ? _along : -_along;
+        float distanceLeft = ((_towardB ? _rangeB : _rangeA) - position).Dot(heading);
+        float braking = features.PlatformBrakeFrac * maxThrustFrac * Constants.Gravity;
+        float targetSpeed = MathF.Min(
+            features.PlatformTopSpeed,
+            MathF.Sqrt(2 * braking * MathF.Max(0, distanceLeft + features.PlatformTurnDistance)));
+        float maxThrust = maxThrustFrac * unscaledWeight;
+        float drive = Math.Clamp(
+            _entity.Mass * features.PlatformDriveGain * (targetSpeed - velocity.Dot(heading)), -maxThrust, maxThrust);
+
+        // The hold pulls the platform back onto its line, toward the nearest point on it. It measures only the
+        // distance across the line, which is the same from every point on it, so A serves as the goal. The ends are
+        // left to the drive.
+        float hold = Math.Clamp(
+            Spring.CriticallyDampedForce(
+                position.Dot(_across),
+                velocity.Dot(_across),
+                goal: _rangeA.Dot(_across),
+                features.PlatformSmoothTime,
+                _entity.Mass),
+            -maxThrust,
+            maxThrust);
+
+        // Cancel the platform's own weight under the gravity it feels now, uncapped, so that gravity never uses up the
+        // capped thrusts, and the platform accelerates alike in every direction. A rider's weight is what the caps
+        // resist. While a grab holds the platform, it has no weight, so there is nothing to cancel.
+        Vector2 thrust = drive * heading + hold * _across;
+        _entity.ApplyCentralForce(new Vector3(thrust.X, thrust.Y, 0) - _entity.Mass * _entity.GetGravity());
+
+        // The strain is how hard the platform works against what pushes it around: the larger of the hold and the part
+        // of the drive that something fought, over the cap. It is smoothed, because the animation tree reads it only
+        // when animations step, and would usually miss a spike of one step.
+        float strain = MathF.Min(1, MathF.Max(MathF.Abs(hold), DriveFought(velocity)) / maxThrust);
+        _entity.Strain = Smoothing.Exponential(_entity.Strain, strain, features.PlatformStrainTime, gameDt);
+        _lastDrive = drive;
+        _lastHeading = heading;
+        _lastVelocity = velocity;
+        _lastDt = gameDt;
+    }
+
+    /// <summary>
+    /// Returns how much of the last step's drive something fought, such as a load or an obstacle: the drive less the
+    /// force that the platform's own acceleration along the last heading used, and 0 if the drive did no more than
+    /// accelerate the platform. So moving along its line doesn't count as strain, nor does a load that carries the
+    /// platform the way it is going. Returns 0 on the first step, which has no last step.
+    /// </summary>
+    /// <param name="velocity">The platform's velocity at the start of this step.</param>
+    private float DriveFought(Vector2 velocity)
+    {
+        if (_lastDt == 0)
+        {
+            return 0;
+        }
+        float acceleration = (velocity - _lastVelocity).Dot(_lastHeading) / _lastDt;
+        return MathF.Max(0, _lastDrive - _entity.Mass * acceleration);
+    }
+}

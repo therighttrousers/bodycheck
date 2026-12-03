@@ -1,0 +1,147 @@
+using BodyCheck.Core.Entities;
+using BodyCheck.Core.Maths;
+
+using Godot;
+
+namespace BodyCheck.Core.Controllers;
+
+/// <summary>
+/// Drives a platform back and forth along a straight line between two points, turning around at each end or when
+/// stalled. Call <see cref="Apply"/> once per step.
+/// </summary>
+public sealed class PlatformController : IController<PlatformEntity>
+{
+    private readonly PlatformEntity _entity;
+    // The two points the platform moves between.
+    private readonly Vector2 _rangeA;
+    private readonly Vector2 _rangeB;
+    // The distance from _rangeA to _rangeB.
+    private readonly float _length;
+    // The unit vector from _rangeA to _rangeB.
+    private readonly Vector2 _along;
+    // The unit vector across the line, perpendicular to _along.
+    private readonly Vector2 _across;
+    // Whether the platform is currently heading toward _rangeB rather than _rangeA.
+    private bool _towardB = true;
+    private readonly StallDetector _stall = new(new StallTuning
+    {
+        MinSpeed = () => Features.Current.PlatformStallSpeed,
+        MaxTime = () => Features.Current.PlatformStallTime,
+    });
+    // The previous step's drive, heading, velocity and length, so DriveFought can tell how much of that drive
+    // turned into acceleration.
+    private float _lastDrive;
+    private Vector2 _lastHeading;
+    private Vector2 _lastVelocity;
+    private float _lastDt;
+
+    /// <summary>
+    /// Creates a platform's controller, to drive <paramref name="entity"/> back and forth between
+    /// <paramref name="rangeA"/> and <paramref name="rangeB"/>.
+    /// </summary>
+    public PlatformController(PlatformEntity entity, Vector2 rangeA, Vector2 rangeB)
+    {
+        _entity = entity;
+        _rangeA = rangeA;
+        _rangeB = rangeB;
+        _length = rangeA.DistanceTo(rangeB);
+        _along = (rangeB - rangeA) / _length;
+        _across = _along.Orthogonal();
+    }
+
+    /// <summary>The platform that this controller drives.</summary>
+    public PlatformEntity Entity => _entity;
+
+    /// <summary>
+    /// Drives the platform one step along its line: turns around at an end or a stall, drives toward the end it is
+    /// heading for at a speed that lets it brake to a stop there, holds it onto its line, cancels its own weight, and
+    /// updates how strained it is. Call this once per step.
+    /// </summary>
+    public void Apply(float gameDt, float realDt, IDefer defer)
+    {
+        Features features = Features.Current;
+        var position = new Vector2(_entity.Position.X, _entity.Position.Y);
+        var velocity = new Vector2(_entity.LinearVelocity.X, _entity.LinearVelocity.Y);
+
+        // How far along the line the platform is, from 0 at _rangeA to 1 at _rangeB.
+        float fraction = (position - _rangeA).Dot(_along) / _length;
+        float turnFraction = features.PlatformTurnDistance / _length;
+        // Within the turn distance of the end the platform is heading for.
+        bool atEnd = _towardB ? fraction >= 1 - turnFraction : fraction <= turnFraction;
+
+        // Away from both ends, where a stall also turns the platform around: near an end, the platform is already
+        // heading back toward its line, so a stall there would only pull it further off.
+        bool between = fraction > turnFraction && fraction < 1 - turnFraction;
+        bool stalled = _stall.Update(velocity.Dot(_towardB ? _along : -_along), gameDt);
+
+        if (atEnd || (stalled && between))
+        {
+            _towardB = !_towardB;
+            _stall.Reset();
+        }
+
+        float unscaledWeight = _entity.Mass * Constants.Gravity;
+
+        // The force cap for the drive and the hold, as a fraction of the platform's own weight. Capacity and mass
+        // both scale with the platform's width, so this fraction doesn't depend on its size.
+        float maxThrustFrac = features.PlatformCapacityPerTile / features.PlatformMassPerTile;
+
+        Vector2 heading = _towardB ? _along : -_along;
+        float distanceLeft = ((_towardB ? _rangeB : _rangeA) - position).Dot(heading);
+        // The deceleration the drive reserves for braking.
+        float braking = features.PlatformBrakeFrac * maxThrustFrac * Constants.Gravity;
+        // The fastest speed the platform can still brake, at that rate, to a stop by the end it is heading for,
+        // aimed past the end by the turn distance so the platform keeps moving through the turn, capped at the top
+        // speed.
+        float targetSpeed = MathF.Min(
+            features.PlatformTopSpeed,
+            MathF.Sqrt(2 * braking * MathF.Max(0, distanceLeft + features.PlatformTurnDistance)));
+        float maxThrust = maxThrustFrac * unscaledWeight;
+        // Drives the speed toward the target, scaled by mass so that every platform accelerates alike regardless of
+        // its own mass.
+        float drive = Math.Clamp(
+            _entity.Mass * features.PlatformDriveGain * (targetSpeed - velocity.Dot(heading)), -maxThrust, maxThrust);
+
+        // Pulls the platform back onto its line, toward the nearest point on it. Every point on the line has the
+        // same position across it, so _rangeA's serves as well as any.
+        float hold = Math.Clamp(
+            Spring.CriticallyDampedForce(
+                position.Dot(_across),
+                velocity.Dot(_across),
+                goal: _rangeA.Dot(_across),
+                features.PlatformSmoothTime,
+                _entity.Mass),
+            -maxThrust,
+            maxThrust);
+
+        Vector2 thrust = drive * heading + hold * _across;
+        // Cancels the platform's own weight, uncapped, so the drive and hold's caps are left entirely for whatever a
+        // load or an obstacle adds.
+        _entity.ApplyCentralForce(new Vector3(thrust.X, thrust.Y, 0) - _entity.Mass * _entity.GetGravity());
+
+        // How hard the platform is working against what pushes back: being held off its line, or a load or an
+        // obstacle fighting the drive.
+        float strain = MathF.Min(1, MathF.Max(MathF.Abs(hold), DriveFought(velocity)) / maxThrust);
+        _entity.Strain = Smoothing.Exponential(_entity.Strain, strain, features.PlatformStrainTime, gameDt);
+        _lastDrive = drive;
+        _lastHeading = heading;
+        _lastVelocity = velocity;
+        _lastDt = gameDt;
+    }
+
+    /// <summary>
+    /// How much of the previous step's drive force failed to turn into acceleration, which is how much a load or an
+    /// obstacle fought back against it. Returns 0 before the first step, and 0 rather than a negative number when
+    /// whatever pushed the platform helped it along its heading instead, since that doesn't count as strain.
+    /// </summary>
+    private float DriveFought(Vector2 velocity)
+    {
+        if (_lastDt == 0)
+        {
+            return 0;
+        }
+        // The acceleration the platform actually achieved along its previous heading.
+        float acceleration = (velocity - _lastVelocity).Dot(_lastHeading) / _lastDt;
+        return MathF.Max(0, _lastDrive - _entity.Mass * acceleration);
+    }
+}

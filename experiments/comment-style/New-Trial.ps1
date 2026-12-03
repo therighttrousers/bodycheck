@@ -10,10 +10,12 @@ the condition gives it:
 - Isolated: only the test set's files.
 - Repo: the repository at HEAD, as a session working in it would see it.
 
-With -Guideline, the guideline is added to the workspace's AGENTS.md, which an Isolated workspace otherwise lacks, and
-the prompt asks the session to follow AGENTS.md.
+With -Guideline, the guideline becomes a "Writing comments and docs" section of the workspace's AGENTS.md, which an
+Isolated workspace otherwise lacks, and the prompt asks the session to follow AGENTS.md. The section replaces AGENTS.md's
+"Comments" section, if it has one.
 
-The workspace leaves out this directory and decision record 067, which describe the experiment. The prompt and the
+The workspace leaves out this directory and decision record 067, which describe the experiment, and the skills in
+.agents, which include a guideline of their own. The prompt and the
 test set are written to <OutDir>\<Name>, beside the workspace, for Measure-Trials.ps1.
 
 With -Run, a fresh Claude Code session runs the trial, which needs the claude CLI to be logged in. Otherwise, start
@@ -27,7 +29,7 @@ param(
     [Parameter(Mandatory)] [ValidateSet('Isolated', 'Repo')] [string] $Condition,
     # A file in this directory that lists the files to strip, one per line.
     [Parameter(Mandatory)] [string] $TestSet,
-    # A Markdown file in this directory whose body, after its title, is added to AGENTS.md.
+    # A Markdown file in this directory whose body, after its title, becomes a section of AGENTS.md.
     [string] $Guideline,
     [Parameter(Mandatory)] [string] $Name,
     [Parameter(Mandatory)] [string] $OutDir,
@@ -55,13 +57,17 @@ if ($Condition -eq 'Isolated') {
     git -C $repo archive --output $archive HEAD
     tar -xf $archive -C $workspace
     Remove-Item $archive
-    Remove-Item -Recurse -Force (Join-Path $workspace 'experiments') -ErrorAction SilentlyContinue
+    foreach ($left in 'experiments', '.agents') {
+        Remove-Item -Recurse -Force (Join-Path $workspace $left) -ErrorAction SilentlyContinue
+    }
     Get-ChildItem (Join-Path $workspace 'docs\decision-records') -Filter '067-*' | Remove-Item
 }
 
 if ($Guideline) {
     $body = (Get-Content (Join-Path $PSScriptRoot $Guideline) | Select-Object -Skip 1) -join "`n"
-    Add-Content (Join-Path $workspace 'AGENTS.md') "`n## Writing comments and docs`n$body"
+    $agents = Join-Path $workspace 'AGENTS.md'
+    $text = if (Test-Path $agents) { (Get-Content $agents -Raw) -replace '(?ms)^## Comments\r?\n.*?(?=^## )', '' } else { '' }
+    [IO.File]::WriteAllText($agents, "$($text.TrimEnd())`n`n## Writing comments and docs`n$body`n".TrimStart())
 }
 
 # Only whole-line comments: the test sets' files have no trailing or block comments.
