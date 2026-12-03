@@ -1,56 +1,65 @@
 # Characters
 
-All NPCs can be phased through.
+Every NPC can be phased through.
 
 ## Class: turret
 
-Larger and heavier than the player. If not benign, has red eyes.
+A turret is bigger than the player, and it weighs more than the player. Turrets cannot be moved. A turret needs line of sight to target. A turret that is not benign has red eyes.
 
-- Types: Benign, laser, rocket.
-- Movement: Immovable.
-- Limitations: Line-of-sight targeting.
-
-Benign turrets are useful for a traversal-with-turrets tutorial; the first turret type the player comes across.
+Turret types are benign, laser and rocket. Benign turrets are useful for a tutorial about getting around with turrets, and the benign turret is the first turret type the player meets.
 
 ## Class: robot
 
-About the size and weight of the player. (The player might be one; TBD, depends on story.) If not benign, has glowing red eyes.
+A robot has about the player's size and about the player's weight. The player might be a robot. This is TBD and depends on the story.
 
-- Types: Benign, laser, rocket.
-- Movement: Patrol slowly when on solid ground. Keep facing detected targets.
-- Limitations: Line-of-sight targeting. Can't target anything in a 90-degree arc above or below. Must be facing the player to target them.
+A robot that is not benign has glowing red eyes. Robot types are benign, laser and rocket.
+
+On solid ground, a robot patrols slowly. A robot keeps facing the targets it has detected.
+
+A robot needs line of sight to target, and it must be facing the player to target the player. It cannot target anything inside a 90-degree arc above it, or inside one below it.
 
 ## Class: rocket
 
-Travel in a straight line. Inflict splash damage to all characters.
+Rockets fly in a straight line. They do splash damage to all characters.
 
 ## Type: benign
 
-These NPCs can only damage the player incidentally; e.g. by falling on the player (if we decide that does damage).
+Benign NPCs can damage the player only by accident. An example is falling on the player, if we decide that falling on the player does damage.
 
 ## Type: laser
 
-These NPCs fire a powerful directed beam at the player, and possibly critters.
+Laser NPCs fire a powerful directed beam at the player, and possibly at critters.
 
-Firing timeline, as tuned by playing so far, with each duration a feature (`RobotLaser*`):
-- 0 ms: NPC stops moving (if applicable). A thin laser appears and follows the target. No damage yet.
-- 1000 ms: The laser thickens and stops following the target. No damage yet.
-- 1750 ms: The laser greatly thickens, and does per-tick damage to anything it passes through.
-- 2250 ms: The laser disappears. Firing cooldown starts.
-- 5250 ms: Cooldown done. NPC may fire again, resume regular patrol loop, etc.
+The timeline below is as tuned by playing so far. Each duration in it is a feature, named `RobotLaser*`.
 
-If the NPC loses sight of the target for 100 ms while the laser follows it, it enters firing cooldown. Once the laser stops following, it fires wherever the target has gone. An NPC that can move doesn't start aiming in the air, and if it is off the ground for 100 ms at any point in the timeline, such as by being phased through, thrown or falling, it enters firing cooldown. Being carried or pushed along the ground doesn't stop it, and moves its beam.
+- At 0 ms, the NPC stops moving, if it can move, and a thin laser appears. From here the thin laser follows the target, and it does no damage yet.
+- At 1000 ms, the laser gets thicker and stops following the target. It still does no damage.
+- At 1750 ms, the laser gets much thicker. From here it damages, on each tick, anything it passes through.
+- At 2500 ms, the laser disappears (`RobotLaserFireTime`). The firing cooldown starts.
+- At 5500 ms, the cooldown is done (`RobotLaserCooldownTime`).
 
-The timeline should allow the player to avoid taking damage by jumping, with a generous timing window.
+After the cooldown, the NPC may fire again, go back to its normal patrol loop, and so on. The timeline should let the player avoid damage by jumping, and the window for that jump should be generous.
 
-Built so far, for robots only, with no damage: every robot fires at the player. A robot sees the player's center from between its eyes, where its model's `LaserOrigin` node is in the rest pose, fixed to its body and ahead of it in the direction it faces, so that animation doesn't move it, when the player is within 45 degrees of level and 15 tiles, with nothing in between, and ahead of it, or on either side while it faces neither way: in the air, or overheated. Whenever it sees the player, cooling down or not, it stands still and turns to face it, except once the laser has stopped following it, so that it faces the way it fires; afterwards it patrols the way it faces. The beam stops at the first tile or entity it meets.
+If the NPC loses sight of the target for 100 ms while the laser is following it, the NPC goes into firing cooldown. Once the laser has stopped following, it still fires, wherever the target has moved to.
+
+An NPC that can move does not start aiming while in the air. If such an NPC is off the ground for 100 ms at any point in the timeline, it goes into firing cooldown. Being phased through, being thrown and falling are examples of leaving the ground. Being carried or pushed along the ground does not stop the laser, but it moves the NPC's beam.
+
+So far, lasers are built for robots only, and do no damage. Every robot fires at the player. The beam stops at the first tile or entity it hits.
+
+A robot sees the player's center from a point between the robot's eyes. That point is where the `LaserOrigin` node of the robot's model is in the rest pose. It is fixed to the robot's body and sits ahead of the body, in the direction the robot faces. Because it comes from the rest pose, animation does not move it.
+
+A robot sees the player only within 15 tiles. A robot faces neither way when it is in the air or overheated. Then it can see the player on either side.
+
+Whenever a robot sees the player, even during cooldown, it stands still. Once the laser has stopped following, it does not turn, so that it faces the way it fires. Afterwards the robot patrols in the direction it faces.
 
 ## Type: rocket
 
-These NPCs fire rockets at the player.
-
-Timeline and targeting rules TBD.
+Rocket NPCs fire rockets at the player. The timeline and targeting rules are TBD.
 
 ## Open questions
 
-- Should moving an NPC on the ground also stop its laser? Losing its footing does, but phasing through a robot on the ground leaves it there, so a locked beam still fires, which was weird the first couple of times in play. Option: measure where the NPC's eyes are relative to what it stands on, in that body's frame, and stop the laser if they move too far from where it began aiming, or if it comes to stand on something else. Riding a platform or being carried wouldn't stop it, and a phase would, since it moves the NPC at once. To be decided after playtesting.
+It is open whether moving an NPC along the ground should also stop its laser. Losing its footing already stops the laser. Phasing through a robot that is on the ground leaves the robot on the ground, so a locked beam still fires after such a phase. That felt weird the first couple of times it happened in play.
+
+One option is to measure the position of the NPC's eyes relative to whatever it stands on, in that body's frame of reference. Under this option, the laser stops if the eyes move too far from where they were when aiming began, or if the NPC comes to stand on something else. Riding a platform and being carried would not stop the laser. A phase would stop the laser, because a phase moves the NPC instantly.
+
+This is to be decided after playtesting.

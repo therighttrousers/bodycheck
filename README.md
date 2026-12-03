@@ -1,6 +1,6 @@
 # Unnamed 2.5D Metroidvania
 
-A metroidvania in low-resolution 3D, in the style of mid-1990s games, in which the player is a maintenance robot whose job is to switch on all of a facility's defenses, so the world grows more dangerous with each one. Gameplay emphasizes physics-based movement and physics puzzles.
+A metroidvania in low-resolution 3D, in the style of mid-1990s games. The player is a maintenance robot. Its job is to switch on all of a facility's defenses, and each defense switched on makes the world more dangerous. Gameplay emphasizes physics-based movement and physics puzzles.
 
 This README is written for game developers, not players.
 
@@ -71,7 +71,7 @@ Game controls:
   - Arrow keys (right hand)
   - Gamepad left stick
   - Gamepad D-pad
-- Jump/phase/boost:
+- Jump/phase/spawn:
   - J/K/L (right hand)
   - C/X/Z (left hand)
   - Gamepad A/X/RT (these are Xbox names; uses buttons in the same positions on other controllers)
@@ -80,7 +80,9 @@ Game controls:
 
 Hold the jump button to jump higher.
 
-Phase goes through the robot, block or platform nearest the player. Holding it with one in reach, or coming within reach of one while holding it, slows the game to a pause, with arrows to aim with; release it while holding a direction to phase that way, or with no direction to cancel.
+Phase goes through a robot, block or platform near the player. The target is the one in reach nearest the player or, when a direction is held, nearest a point offset from the player in that direction.
+
+Holding phase with a target in reach, or coming within reach of one while holding it, slows the game to a pause, with arrows to aim with. Release phase while holding a direction to phase that way, or with no direction to cancel.
 
 Debug controls:
 - F1: toggle the camera debug overlay.
@@ -105,14 +107,18 @@ The window's title shows the rendering switches' state.
 
 ## Worlds
 
-The game's worlds are the worlds of `game/levels/main.ldtk`, made in [LDtk](https://ldtk.io/) with its multi-worlds on, so that they all share its layers and entities. The first plays by default. To start in a particular one, pass its name after `--`:
+The game's worlds are the worlds of `game/levels/main.ldtk`, made in [LDtk](https://ldtk.io/) with its multi-worlds on, so that they all share its layers and entities. By default, the game plays the world named in the saved game, or the first world if there is no save. To start in a particular one, pass its name after `--`:
 `.\Godot\Godot.exe --path game -- Look`, or `play.cmd "My cool world"`. Put quotes around multi-word world names.
 
 To make a new world for a puzzle, add a world to `main.ldtk` in LDtk. Save in LDtk, then press F5 in the game to play the change.
 
 ## Configurations
 
-A configuration is a set of gameplay values to try, such as a stronger jump. Each is a JSONC file (JSON with comments) in `game/configurations/` that names only the values it changes; see `strong-jump.jsonc`. The values and their defaults are the properties of `src/BodyCheck.Core/Features.cs`. The game starts with the defaults, unless a configuration is named after `--` with `--configuration=`, for example `play.cmd --configuration=strong-jump`. '[' and ']' switch between configurations, and the window's title shows which is playing. Edit a file in any text editor, then press F5, or switch to it, to play the change. A mistake in a file is shown at the bottom of the window, and the game goes on without it.
+A configuration is a set of gameplay values to try, such as a stronger jump. Each is a JSONC file (JSON with comments) in `game/configurations/`, such as `slower-gameplay.jsonc`. A file names only the values it changes. The values and their defaults are the properties of `src/BodyCheck.Core/Features.cs`.
+
+The game starts with the defaults, unless a configuration is named after `--` with `--configuration=`, for example `play.cmd --configuration=slower-gameplay`. '[' and ']' switch between configurations, and the window's title shows which one is playing.
+
+To change a configuration, edit its file in any text editor, then press F5, or switch to it, to play the change. A mistake in a file is shown at the bottom of the window, and the game goes on without that file.
 
 ## Setting up LMMS
 
