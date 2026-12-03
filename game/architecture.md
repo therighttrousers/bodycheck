@@ -48,7 +48,7 @@ A model is a wrapper scene around an imported glTF file. A model's origin is at 
 
 `dialogue/` contains the dialogue files of Dialogue Manager. A dialogue refers to its file by name, leaving off the directory and the extension. Dialogue Manager's editor plugin lists each file in `project.godot` as a translation template, and that change to `project.godot` is committed along with the dialogue file.
 
-There is currently `debug.dialogue`, which the debug key 2 presents, `Testing.dialogue` meant to be used by the `Testing` world, and per-beat dialogue for the `Main` world. Dialogue is intended to be organized primarily by story beat, with dialogue file names the same as game state beat names, such as `TheCall`. But different or additional organization might make sense. For example, if some entity kinds have the same short dialogue everywhere in the game world and throughout the story, all of their dialogue could go in `grunts.dialogue`.
+There is currently `debug.dialogue`, which the debug key 2 presents, `Testing.dialogue` meant to be used by the `Testing` world, and per-beat dialogue for the `Main` world. For more on how dialogue is organized, see [dialogue.md](../docs/designs/dialogue.md).
 
 #### `fonts/`
 

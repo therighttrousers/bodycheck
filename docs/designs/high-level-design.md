@@ -1,6 +1,6 @@
 # Body Check: high-level design
 
-"Body Check" is a code name. The game is an unnamed 2.5D metroidvania.
+"Body Check" is only a code name. The game has no name yet. The game is a 2.5D metroidvania.
 
 Relevant decision records:
 - [000: Initial design](../decision-records/000-initial-design.md)
@@ -11,100 +11,87 @@ Relevant decision records:
 
 ## Detailed design docs
 
-- [architecture.md](architecture.md): the tools, the layout and the conventions, and the top of the architecture docs beside the code.
-- [movement.md](movement.md): how the player and other bodies move, collide and grip.
-- [progression.md](progression.md): abilities, world changes, water, in the order the player meets them.
-- [rendering.md](rendering.md): the low-resolution pipeline, the palette, and the tools for judging them.
-- [models.md](models.md): what a 3D model must be, how the game places it, and the animation interface between code and art.
-- [dialogue.md](dialogue.md): how dialogue is written, shown, garbled and translated.
-- [story.md](story.md): story introduction, themes, tensions, setting, story beats, climax, and dialogue guidance.
-- [characters.md](characters.md): characters that populate the game world.
+- [architecture.md](architecture.md) covers the tools, the layout and the conventions. It is also the top of the architecture docs that sit beside the code.
+- [movement.md](movement.md) covers how the player and other bodies move, collide and grip.
+- [progression.md](progression.md) covers abilities, world changes and water, in the order the player meets them.
+- [rendering.md](rendering.md) covers the low-resolution pipeline, the palette, and the tools for judging them.
+- [models.md](models.md) covers what a 3D model must be, how the game places it, and the animation interface between code and art.
+- [dialogue.md](dialogue.md) covers how dialogue is written, shown, garbled and translated.
+- [story.md](story.md) covers the story's introduction, themes, tensions, setting, story beats, climax and dialogue guidance.
+- [characters.md](characters.md) covers the characters that populate the game world.
 
 ## Vision
 
-The player is a maintenance robot who has been asked by a mysterious Voice to repair and reactivate a facility. The world gets more dangerous as the player progresses, because the facility and its inhabitants regard the player as an enemy.
+The player is a maintenance robot. A mysterious Voice has asked the robot to repair a facility, and to reactivate it. The world gets more dangerous as the player progresses, because the facility and its inhabitants see the player as an enemy.
 
 ## World
 
-- The whole game is one seamless, tile-based map, with no screen transitions.
-- The map is divided into sections, each with its own look and personality.
-- Everything that moves is intelligent.
-- There are no *enemies* per se - just characters, many of which are dangerous.
-- NPCs: robots, turrets, heavy projectiles, platforms.
-- NPCs don't always control their actions.
-- Some NPCs are willing to converse.
+The whole game is a single seamless map. The map is tile-based, and there are no screen transitions. The map is divided into sections, and each section has its own look and personality.
+
+Everything that moves is intelligent. There are no *enemies* as such, only characters, and many of them are dangerous. The NPCs are robots, turrets, heavy projectiles and platforms. NPCs do not always control their own actions, and some NPCs are willing to talk.
 
 ## Art direction
 
-- 3D models, 3D tiles and 3D rendering, drawn at low resolution so that it looks a lot like pixel art (and might contain some).
-- Solid geometry and interesting lighting matter more than texturing: physically based lighting, reflection, refraction.
-- Inspiration: Tron.
-- The target look is mid-1990s 3D games such as Star Fox, Quake and Descent, but with modern rendering features: anti-aliasing, shadows, transparency, ambient occlusion, refraction, reflection, subsurface scattering. It should look like something that would have astonished a teenager in the mid-1990s, while still passing as somewhat believable mid-1990s technology.
-- The image is Mode X: 320x240 and 256 colours, with dither. See [rendering.md](rendering.md).
-- Art is basic shapes until the mechanics are proven.
-- Everything that can move on its own has distinguishable eyes, because eyes are how people recognise intent and agency. They are simple, since there are few pixels to draw them with.
+The game uses 3D models, 3D tiles and 3D rendering, drawn at low resolution so that it looks much like pixel art. It might also contain some pixel art. The image is Mode X, which means 320x240 pixels and 256 colours, with dither. Details are in [rendering.md](rendering.md).
+
+Solid geometry matters more than texturing, and so does interesting lighting. Examples of that lighting are physically based lighting, reflection and refraction. Tron is an inspiration.
+
+The target look is that of mid-1990s 3D games, such as Star Fox, Quake and Descent. It adds modern rendering features: shadows, transparency, ambient occlusion, refraction, reflection and subsurface scattering.
+
+The look should astonish a mid-1990s teenager. At the same time, it should still pass as somewhat believable technology of the mid-1990s. Until the mechanics are proven, the art is basic shapes. Everything that can move by itself has distinguishable eyes, because people recognise intent and agency by eyes. The eyes are simple, because there are few pixels to draw them with.
 
 ## Principles
 
 ### Experimentation and failure have low cost
 
-- The player heals by standing still, after a delay.
-- Save points are frequent. Quitting saves at the last save point, with no loss of world state or inventory.
-- Death restores everything. There are no resource losses, and no ghosts to pick up or kill.
-- Runbacks to a challenge are always short, and need only light use of the abilities the challenge needs.
-- Multi-stage combat challenges have saves between stages.
-- Frequent failure is acceptable as long as it is cheap and not too frequent.
-  - This is to be watched in playtesting, because progression makes traversal harder.
-- Stretch goal: a few challenges in which failure has a benefit.
-  - Requires some change to persist through the restore after death.
+The player heals by standing still, and the healing starts after a delay. Save points are frequent. Quitting saves at the last save point, so it loses no world state and no inventory.
+
+Death restores everything and costs no resources. There are no ghosts to pick up or kill. Runbacks to a challenge are always short, and need only light use of the abilities that the challenge itself needs. Combat challenges with multiple stages have saves between the stages.
+
+Frequent failure is acceptable as long as it is cheap and not too frequent. This is to be watched in playtesting, because progression makes traversal harder. A stretch goal is a few challenges where failing brings a benefit. That requires some change to survive the restore that follows death.
 
 ### No contact damage by default
 
-- Objects and NPCs that do contact damage always show it, e.g. with red spikes.
-- Some do contact damage from one direction only, e.g. an NPC with spikes on its front only.
-- The player never does damage directly, and nothing is damaged by hitting something else, however hard. NPCs are damaged only by designated hazards, such as spikes, pits and lasers. See [progression.md](progression.md#damage).
+Objects and NPCs that do contact damage always show it, for example with red spikes. Some do contact damage from only one direction, for example an NPC with spikes only on its front.
+
+The player never does damage directly. Nothing is damaged by hitting something else, no matter how hard. NPCs are damaged only by designated hazards, such as spikes, pits and lasers. For this, see [progression.md](progression.md#damage).
 
 ### Characters can't occupy the same space
 
-- Passing through any NPC requires using a special ability.
-- Bodies collide without bouncing and share momentum, so each can push the other.
-- The player can stand on NPCs and be carried by them.
-- NPCs can stand on and be carried by the player.
+Going through any NPC requires a special ability. Bodies collide without bouncing. Colliding bodies share momentum, so each can push the other.
+
+The player can stand on NPCs, and NPCs carry a player who stands on them. NPCs can also stand on the player and be carried by the player.
 
 ### Simple Newtonian movement and combat
 
-- Movement comes from forces and impulses: gravity, drive, friction, drag. Top speed emerges from drive against drag.
-- Momentum is properly tracked. A feel cheat is always a force or an impulse, never a direct edit to velocity.
-  - Contact with immovable objects is an exception; e.g. ground tiles absorb momentum without moving.
-- A force between two bodies pushes both. Jumping off a robot pushes it down; running on one pushes it back.
-- Mass matters: phase throws lighter NPCs farther, and in water, dense bodies sink and light ones float.
-- Bodies are boxes. Characters are axis-aligned: their rotation and mass distribution are not modelled. Blocks can rotate in the plane of play, so they tip off ledges and spin when run on.
+Movement comes from forces and impulses: gravity, drive, friction and drag. Top speed emerges from drive working against drag. Momentum is properly tracked, except in contact with immovable objects. For example, ground tiles absorb momentum without moving. A feel cheat is always a force or an impulse, never a direct edit of velocity.
 
-See [movement.md](movement.md).
+A force between two bodies pushes both of them. Jumping off a robot pushes the robot down, and running on a robot pushes it backwards. Mass matters: phase throws lighter NPCs farther. In water, dense bodies sink and light bodies float.
+
+Bodies are boxes. Characters are axis-aligned, and a character's rotation and mass distribution are not modelled. Blocks can rotate in the plane of play, so they tip off ledges, and they also spin when run on. Details are in [movement.md](movement.md).
 
 ### Most progression happens by changing the world
 
-- World changes often use the player's abilities, and often make the world more dangerous.
-- Progression often opens new ways to traverse, as in almost all metroidvanias, and often makes traversal harder, unlike almost all of them.
-- Risk: low variety. It is too easy for a world change to be just "a new thing appears to phase through or stand on".
-- Risk: poor telegraphing of future routes. Something has to say "you can eventually get way up there".
+World changes often use the player's abilities, and often make the world more dangerous. Progression often opens new ways to get around, as in almost all metroidvanias. Unlike in almost all metroidvanias, it often makes getting around harder.
 
-See [progression.md](progression.md).
+There are two risks. The first is low variety. It is too easy for a world change to be only "a new thing appears to phase through or stand on". The second is that future routes are telegraphed poorly. Something has to tell the player "you can eventually get way up there". Details are in [progression.md](progression.md).
 
 ## Architecture
 
-- **Engine:** Godot 4.7.2 (.NET), with C# on .NET 10, for desktop.
-- **Physics:** Godot's 3D physics engine, Jolt, with gameplay locked to the XY plane. The engine moves bodies; our rules push them with forces, impulses and motors.
-- **Code:** the game's rules are a class library, `BodyCheck.Core`; the scenes and other nodes are the Godot project in `game/`.
-- **Content:** levels are authored in 2D in LDtk and turned into 3D at load; models are made in Blender.
+- **Engine:** Godot 4.7.2 (.NET). The language is C# on .NET 10. The target is desktop.
+- **Physics:** Godot's 3D physics engine, Jolt. Gameplay is locked to the XY plane. The engine moves the bodies, and the game's rules push them with forces, impulses and motors.
+- **Code:** the game's rules are in the class library `BodyCheck.Core`, which also defines nodes. The scenes are in the Godot project in `game/`, which also defines nodes.
+- **Content:** levels are authored in 2D in LDtk, and turned into 3D when loaded. Models are made in Blender.
 
-See [architecture.md](architecture.md).
+Details are in [architecture.md](architecture.md).
 
 ## Open questions
 
 Failure and saving:
-- How are saves between the stages of a multi-stage challenge done? Options: explicit save points spread out in space, so the player walks to the next stage; or restoring to the current stage after death.
+- How are saves between the stages of a multi-stage challenge done? Alternative options, not yet decided:
+  - Explicit save points spread out in space, so the player walks to the next stage.
+  - After death, restore to the current stage.
 
 World:
-- On one seamless map, when do world and NPC scripts run?
-- What is the respawn policy for NPCs and other entities; e.g. free-falling blocks?
+- With one seamless map, when do world scripts and NPC scripts run?
+- What is the respawn policy for NPCs and other entities, for example free-falling blocks?

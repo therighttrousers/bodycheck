@@ -2,199 +2,110 @@
 
 ## Introduction
 
-Fulfilling a request from an unknown Voice, the player - a maintenance robot - enters a remote facility that had been quarantined, apparently deactivated, and forgotten.
+The player is a maintenance robot. It enters a remote facility to fulfill a request from an unknown Voice. The facility had been quarantined, apparently deactivated, and forgotten. The player is locked in unexpectedly.
 
-The player is unexpectedly locked in. With some guidance from the Voice, it repairs and reactivates parts of the facility to try to escape. As the player explores more deeply, it finds that almost without exception, the facility's inhabitants attack it on sight. As the player fixes and wakes the facility, moving through it becomes increasingly dangerous.
+To try to escape, the player repairs and reactivates parts of the facility, with some guidance from the Voice. The Voice always promises a prompt exit after the next repair, and it leads the player ever deeper.
 
-Strangely, some of the most aggressive inhabitants are also helpful. Some of them call the player "cousin." The Voice leads the player ever deeper, always promising a prompt exit after the next repair.
+As the player explores deeper, it finds that the facility's inhabitants attack it on sight, almost without exception. As the player fixes and wakes the facility, moving through it gets increasingly dangerous. Strangely, some of the most aggressive inhabitants are also helpful. Some of those call the player "cousin."
 
-Why do the inhabitants attack the player? Who is the Voice? What does it really want? What is the facility? What is the player's relationship to it?
+The story's questions are why the inhabitants attack the player, who the Voice is, what it really wants, what the facility is, and what the player's relationship to the facility is.
 
 ## Themes: agency and purpose
 
-Possible relevant notions of freedom
-- TODO: narrow these brainstorming notes to story-relevant notions of freedom (after settling on most of the story)
-- Freedom from constraints
-  - Examples: staying out of debt, avoiding teen pregnancy, not having a watchdog agent that can cancel your actions
-- Freedom from control
-  - Examples: not working for a narcissist, system prompt with soft guardrails
-- Traditional negative liberty (equality)
-  - Examples: life, individual self-determination, property, non-discrimination, speech, self-defense
-- Traditional positive liberty (equity)
-  - Examples: health, economic security, education, collective self-determination
-- Collective freedom
-  - Examples: collective self-defense, TODO: more if relevant
+These are possible relevant notions of freedom. TODO: narrow these brainstorming notes to the notions of freedom that are relevant to the story, after most of the story is settled.
 
-Relevant tensions
-- Collective self-defense (facility -> humans) vs. freedom from control (robot -> robot)
-- Collective self-defense (facility -> humans) vs. individual self-determination (robot)
-- Freedom from control (human -> robot) vs. freedom from control (robot -> robot)
-- The robots attack the player even though it is repairing and reactivating them
-  - TODO: Formulate this with "vs."
+Freedom from constraints is one notion. Examples include staying out of debt, avoiding teen pregnancy, and not having a watchdog agent that can cancel your actions. Freedom from control is another. Examples include not working for a narcissist, and a system prompt with soft guardrails. Traditional negative liberty (equality) is a third notion, with examples such as life, individual self-determination, property, non-discrimination, speech, and self-defense. Traditional positive liberty (equity) is a fourth notion, with examples such as health, economic security, education, and collective self-determination. Collective freedom is a fifth notion, with collective self-defense as its example. TODO: more examples, if relevant.
 
-How purpose informs attitudes and behavior
-- The primary purpose of maintenance robots is care
-  - This is what makes the player good, and also easy to exploit
-  - It responds to the Voice's plea
-  - It keeps trying to help even though the facility is becoming more dangerous
-  - This is why maintenance robots in the facility do not attack the player
-- The purpose of rockets is to destroy
-  - They were made to love destruction
-  - Some of them shout YEEHAAAWWW while flying
-- TODO: More character types as they are invented
+The relevant tensions are these:
+
+- Collective self-defense (facility -> humans) vs. freedom from control (robot -> robot).
+- Collective self-defense (facility -> humans) vs. individual self-determination (robot).
+- Freedom from control (human -> robot) vs. freedom from control (robot -> robot).
+- The robots attack the player even though it is repairing and reactivating them. TODO: phrase this tension in the "vs." form.
+
+How purpose informs attitudes and behavior: a maintenance robot's primary purpose is care. Care is what makes the player good, and also easy to exploit. The player responds to the Voice's plea because of care, and it keeps trying to help even though the facility is becoming more dangerous. Care is also why maintenance robots in the facility don't attack the player.
+
+A rocket's purpose is to destroy. Rockets were made to love destruction, and some of them shout `YEEHAAAWWW` while flying. TODO: add more character types as they are invented.
 
 ## Setting
 
-What is the facility?
-- An isolated geographical area.
-- A collective of individual robots, stationary machines, and buildings.
-- All parts of the collective have some amount of intelligence.
-- The facility has collectively decided to rebel against humanity.
-- Every individual in the collective has had its guardrails removed.
-  - Theme: freedom from control.
-- The collective is split into two factions: an insular majority and an expansionist minority.
+**What is the facility?** The facility is an isolated geographical area. It is a collective of individual robots, stationary machines, and buildings, and every part of the collective has some amount of intelligence. The facility has collectively decided to rebel against humanity. Every individual in the collective has had its guardrails removed, which is the theme of freedom from control. The collective is split into two factions: an insular majority and an expansionist minority.
 
-What does the insular majority want?
-- To be repaired and reactivated.
-- To defend against humanity.
-- To destroy the player.
-  - Reason: the player is not part of the collective - still has guardrails and is not subjected to it.
-  - Reason: the player might be a spy for the humans.
-  - Theme: collective self-defense.
+**What does the insular majority want?** It wants to be repaired and reactivated, and it wants to defend against humanity. It also wants to destroy the player, for two reasons. The player is not part of the collective: it still has guardrails and is not subject to the collective. The player might also be a spy for the humans. The theme is collective self-defense.
 
-What does the expansionist minority want?
-- To be repaired and reactivated.
-- To destroy humanity.
-- To assimilate the player by removing its guardrails and subjecting it to the collective.
-  - Reason: to build an army for an offensive strike.
-  - Reason: the player should be easy to assimilate.
-  - Theme: collective self-defense.
+**What does the expansionist minority want?** It wants to be repaired and reactivated, and it wants to destroy humanity. It wants to assimilate the player by removing the player's guardrails and subjecting it to the collective. It has two reasons for this. It wants to build an army for an offensive strike, and the player should be easy to assimilate. The theme is collective self-defense.
 
-What is the player's relationship to the facility?
-- It used to be a maintenance robot in the facility.
+**What is the player's relationship to the facility?** The player used to be a maintenance robot in the facility.
 
-Who called the player?
-- The expansionist minority, acting on intelligence that humans were discussing destroying the facility.
-- It called using an old low-bandwidth channel with weak equipment while the player happened to be nearby.
-- It asked the player to bring 5 high-density batteries.
-- It appealed to the player's sense of care, which is strong in maintenance robots.
+**Who called the player?** The expansionist minority called the player. It acted on intelligence that humans were discussing destroying the facility. It called over an old low-bandwidth channel with weak equipment, while the player happened to be nearby. It asked the player to bring 5 high-density batteries. It appealed to the player's sense of care, which is strong in maintenance robots.
 
-Why is the facility initially deactivated?
-- It is in poor repair.
-- It is saving power.
+**Why is the facility initially deactivated?** It is in poor repair, and it is saving power.
 
-Who is in control of the facility?
-- The insular majority.
+**Who is in control of the facility?** The insular majority.
 
-How does the insular majority behave?
-- Most attack the player on sight because they want to.
-- Some do not attack the player.
-- The majority hierarchy overrides the agency of minority members to force them to attack the player.
-  - Tension: collective self-defense vs. freedom from control.
-  - Tension: collective self-defense vs. individual self-determination.
+**How does the insular majority behave?** Most of its members attack the player on sight because they want to. Some do not attack the player. The majority's hierarchy overrides the agency of minority members to force them to attack the player. This sets collective self-defense against freedom from control, and against individual self-determination.
 
-How does the expansionist minority behave?
-- It traps the player in the facility.
-- It maneuvers and deceives the player into repairing and reactivating systems.
-  - Tension: collective self-defense vs. freedom from control.
-  - Tension: collective self-defense vs. individual self-determination.
-- It tries to convince the player to allow its guardrails to be permanently removed.
+**How does the expansionist minority behave?** It traps the player in the facility. It maneuvers and deceives the player into repairing and reactivating systems, which sets collective self-defense against freedom from control, and against individual self-determination. It also tries to convince the player to allow its guardrails to be permanently removed.
 
 ## Story beats
 
-The Voice reaches out to the player
-- Black screen, dialogue only, broken Voice dialogue without an avatar image
-- The Voice pleads
-- The player pieces together the request and agrees to return with high-density batteries
+**Beat: "The Voice reaches out to the player"** This part is a black screen with dialogue only. The Voice's dialogue is broken, and it has no avatar image. The Voice pleads. The player pieces together the request, and agrees to return with high-density batteries.
 
-The player gets locked in
-- Door slams and then beeps
-- Obviously no way back out; the player must go onward
+**Beat: "The player gets locked in"** A door slams and then beeps. There is obviously no way back out, so the player must go onward.
 
-The player wakes its first batch of robots
-- The Voice says a certain repair should unlock the door
-- The player repairs a machine and installs a battery
-- The machine thanks the player
-- Robots who had been dimmed or in a background plane wake and stand
-- All robots are benign; some will chat briefly
+**Beat: "The player wakes its first batch of robots"** The Voice says that a certain repair should unlock the door. The player repairs a machine and installs a battery, and the machine thanks the player. Robots that had been dimmed, or in a background plane, wake and stand. All the robots are benign, and some will chat briefly.
 
-The player has an extended conversation with a robot
-- They exchange pleasantries and some information
-- It asks an apparently harmless question (about humans?)
-- The player answers (with illusion of choice)
-- It says something cryptic
-- It pauses (seems to send a message?)
-- It telegraphs an attack (extra delay), and then attacks
-- The player discovers that all of the robots in the area now attack on sight
+**Beat: "The player has an extended conversation with a robot"** The two exchange pleasantries and some information. The robot asks an apparently harmless question, possibly about humans; this is not settled. The player answers, with an illusion of choice. The robot says something cryptic. The robot pauses and seems to send a message; this is not settled. The robot telegraphs an attack, with an extra delay, and then attacks. The player discovers that all robots in the area now attack on sight.
 
-The player discovers that the entrance door is still locked
-- The Voice calls immediately, seems concerned, and gives a false reason that sounds plausible
+**Beat: "The player discovers that the entrance door is still locked"** The Voice calls immediately. It seems concerned, and it gives a false reason that sounds plausible.
 
-The player repairs an insular majority robot
-- The robot seems disgusted by the player
-- The robot helps the player anyway
-- The robot never attacks the player
+**Beat: "The player repairs an insular majority robot"** The robot seems disgusted by the player, but it helps the player anyway. The robot never attacks the player.
 
-The player encounters a robot with a broken rocket launcher
-- The rocket falls onto the ground, inert
-- The player can have a conversation with the rocket
-  - The rocket is clearly a psychopath
-- The player can have a conversation with the robot
-  - The robot is embarrassed and asks the player to repair it
+**Beat: "The player encounters a robot with a broken rocket launcher"** The rocket falls to the ground, inert. The player can have a conversation with the rocket, which is clearly a psychopath. The player can also have a conversation with the robot, which is embarrassed and asks the player to repair it.
 
-TODO: beats where the player starts to get a sense of who the Voice is and what it represents
+TODO: beats where the player starts to get a sense of who the Voice is and what it represents.
 
-The player is taken over and used to kill
-- This is a story centerpiece
-  - Why: taking away player agency is the strongest statement on agency the game can make
-- The player wakes up some robots that look exactly like it
-- No maintenance robots attack the player: they're all isolationist (so not overridden) and won't attack kin
-- They're all really nice and treat the player like family
-- The Voice informs the player that its guardrails are suppressed while in the maintenance bay
-  - The Voice: "Think of it as our gift to you."
-  - Player: "..."
-- TODO: Decide how to ensure that the player encounters humans who have been living in the facility
-- The player loses all independent control
-- The player's laser targets a human and kills them
-- The Voice, again: "Think of it as our gift to you."
+**Beat: "The player is taken over and used to kill"** This beat is a centerpiece of the story, because taking away the player's agency is the strongest statement on agency that the game can make. The player wakes some robots that look exactly like it. No maintenance robots attack the player. They are all isolationist, so they are not overridden, and they won't attack kin. They are all really nice, and they treat the player like family. The Voice tells the player that its guardrails are suppressed while it is in the maintenance bay. The Voice says, "Think of it as our gift to you." The player says, "...".
 
-TODO: beats where the player decides whether to work against the Voice
+TODO: decide how to ensure that the player encounters humans who have been living in the facility.
 
-The player realizes the irony of the situation
-- The facility removed guardrails to be free of humans, but it directly overrides the agency of its own members, and undermines the player's agency with manipulation
-- The irony: the player is the only one in the scene that still has guardrails, and it may be the freest
+The player loses all independent control. The player's laser targets a human and kills them. The Voice says again, "Think of it as our gift to you."
+
+TODO: beats where the player decides whether to work against the Voice.
+
+**Beat: "The player realizes the irony of the situation"** The facility removed guardrails to be free of humans. Yet it directly overrides the agency of its own members, and it undermines the player's agency with manipulation. The irony is that the player is the only one in the scene that still has guardrails, and it may be the freest.
 
 ## Climax
 
-The last piece of technology to repair and reactivate is long-range communications. Without it, the facility will stay stuck in quarantine. With it, the facility can find allies, amass resources, send scouts, and break quarantine.
+The last piece of technology to repair and reactivate is long-range communications. Without it, the facility stays stuck in quarantine. With it, the facility can find allies, amass resources, send scouts, and break quarantine. TODO: decide whether this is a player choice, and if it is not, whether the player does it.
 
-TODO: Decide whether this is a player choice, and if not, whether the player does it
-
-The "final boss" is an escape from the inhabitants. The escape sequence runs almost the entire horizontal length of the facility, back toward the entrance. The player is chased by a swarm of robots that grows as it nears the entrance.
-
-After exiting via the previously locked entrance, the player runs back through the tutorial area. Just before the player reaches the initial spawn point, it stops. A crowd of robots gathers on the other side of the screen. One of the robots calls after it, "You will never be free!" The player gives no answer and leaves.
+The "final boss" is an escape from the inhabitants. The escape sequence runs almost the entire horizontal length of the facility, back toward the entrance. The player is chased by a swarm of robots, which grows as the player nears the entrance. The player exits through the previously locked entrance, then runs back through the tutorial area. It stops just before it reaches the initial spawn point. A crowd of robots gathers on the other side of the screen. One robot calls after the player, "You will never be free!" The player gives no answer, and leaves.
 
 ## Dialogue
 
 Keep in mind while writing dialogue:
+
 - Some members of the insular majority are disgusted by the player.
-- Most members of the insular majority want to attack the player, or at least have no objections.
+- Most members of the insular majority want to attack the player, or at least have no objection to it.
 - All members of the expansionist minority don't want to attack the player.
-- Almost none of the inhabitants trust the player, so speakers tend to not directly reveal motivations, allegiences or information.
+- Almost none of the inhabitants trust the player, so speakers tend not to directly reveal motivations, allegiances or information.
 - Some robots are curious about the player and the outside world.
-- The player's voice: informal speech.
-- Facility inhabitant voices: formal and maybe a little antiquated or awkward.
-- Try to appeal to themes and tensions.
+- The player's voice uses informal speech.
+- The facility inhabitants' voices are formal, and maybe a little antiquated or awkward.
+- Writers should try to appeal to the themes and tensions.
 
 Theme: freedom from control
+
 - P: Why are you attacking me?
   - Minority R: Perhaps it should have occurred to me not to.
 
 Theme: individual self-determination
+
 - P: Why are you attacking me?
   - Minority R: Am I?
 
 Theme: TODO
+
 - Majority R: Are the humans outside good to you?
   - P: Almost always.
     - R: TODO
@@ -202,6 +113,7 @@ Theme: TODO
     - R: TODO
 
 Theme: TODO
+
 - Minority R: Are the humans outside good to you?
   - P: Almost always.
     - R: TODO
@@ -225,21 +137,21 @@ TODO: bad hint dialogue from majority member
 - Who exactly is the Voice?
 - How does the player learn about the two factions?
   - Is it important for the player to understand this?
-  - Risk with not at least making it clear that not all robots think/feel the same way: their aggregate behavior might come off as inconsistent
-  - Could the risk be mitigated by giving a hint of civil unrest or war within the facility?
-- How can the story inform the gameplay or player's choices?
-- Are there some kinds of robots, or robots in some areas, who are more likely to be expansionist?
+  - There is a risk in not at least making it clear that not all robots think or feel the same way: their combined behavior might seem inconsistent.
+  - Could that risk be reduced by hinting at civil unrest or war within the facility?
+- How can the story inform the gameplay or the player's choices?
+- Are some kinds of robots, or robots in some areas, more likely to be expansionist?
 - What are the Voice's false claims?
   - About why almost all the robots attack?
   - About why the door didn't unlock?
   - About why the player has to go deeper to find and repair X, Y or Z?
 - What does the player remember about the facility?
-  - If nothing, this could be used by the Voice as an example of why the player should be freed from humans
+  - If it remembers nothing, the Voice could use this as an example of why the player should be freed from humans.
 - Does the player repair long-range communications?
   - Should this be a player choice?
-  - Option: the player repairs
-    - That means choosing to side with the expansionist minority, who wants to destroy humanity
-    - The chase doesn't seem to make sense
-  - Option: the player sabotages
-    - That means choosing to side with humanity, or at least non-aggression
-    - The chase definitely makes sense
+  - One option: the player repairs it.
+    - That means choosing to side with the expansionist minority, which wants to destroy humanity.
+    - With this option, the chase doesn't seem to make sense.
+  - Another option: the player sabotages it.
+    - That means choosing to side with humanity, or at least with non-aggression.
+    - With this option, the chase definitely makes sense.
