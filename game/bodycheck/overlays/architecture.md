@@ -19,7 +19,7 @@ Deciding when most overlays are shown doesn't happen here. The top-level scene d
 
 ## Letterbox
 
-`Letterbox` draws black bars across the top and bottom of the game's viewport. The bars slide in while its `Shown` is set, and slide out while it isn't. `Shown` is set while a cutscene's request asks for black bars.
+`Letterbox` draws black bars across the top and bottom of the game's viewport. The bars slide in while its `Shown` is set, and slide out while it isn't. `Shown` is set while a cutscene's options ask for a letterbox.
 
 Under the menu, the bars stay as they are, because the tree is paused. The bars are hidden in the map.
 

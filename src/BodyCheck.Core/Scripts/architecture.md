@@ -32,7 +32,7 @@ A runner receives its steps already resolved, as `Call`s (`045 §3.3`, `047 §2.
 
 Each runner runs its steps on the `ITick` it is given, and returns a `TickTask` that finishes as its kind defines (`043 §2.3`).
 
-A runner implements only the actions it responds to: `IActionTarget.Run`, `IActionTarget.Present`, or the switching actions. A runner holds only what its kind needs to decide whether to run. What an action changes belongs to the controller that responds to the action, not to the runner (`043 §1.9`).
+A runner implements only the actions it responds to: `IActionTarget.Run`, `IActionTarget.Show`, or the switching actions. A runner holds only what its kind needs to decide whether to run. What an action changes belongs to the controller that responds to the action, not to the runner (`043 §1.9`).
 
 A `Sequence`, a `Fanout` and a `Script` start a new run on every `Run`, alongside any run already in progress (`043 §1.7`), because what they run ends up at controllers, and controllers decide for themselves what a second request does. A runner that behaves differently when asked again declares that with a `ReentrantTask`, in one line. A `Trigger` and a `Once` join the run in progress when asked again.
 
@@ -44,9 +44,9 @@ A `Sequence`, a `Fanout` and a `Script` start a new run on every `Run`, alongsid
 
 A `Trigger` and a `Once` run their step only while their switch is on. The switch is stored as its `ISwitchState` in the game's state, and it outlives the world. The runner is the only thing that writes that switch (`065 §1.6`).
 
-`TriggerRunner` runs its step when it is set off and the switch is on. It finishes when its step finishes. Setting it off while its step is running starts nothing new (`043 §1.7`). Turning the switch off doesn't stop a run that is in progress.
+`TriggerRunner` runs its step when it is fired and the switch is on. It finishes when its step finishes. Firing it while its step is running starts nothing new (`043 §1.7`). Turning the switch off doesn't stop a run that is in progress.
 
-`TriggerRunner` responds to `TurnOn`, `TurnOff` and `ToggleOnOff`, and those three finish immediately. It doesn't respond to `Run`, so a route can switch a trigger on or off, but can't set it off. Only the player sets a trigger off (`047 §1.1`, `052 §1.1`).
+`TriggerRunner` responds to `TurnOn`, `TurnOff` and `ToggleOnOff`, and those three finish immediately. It doesn't respond to `Run`, so a route can switch a trigger on or off, but can't fire it. Only the player fires a trigger (`047 §1.1`, `052 §1.1`).
 
 `OnceRunner` runs its step on `Run` when its switch is on, then turns the switch off at the end of its step, not at the start, so that a world rebuilt while the step runs runs it again from the start instead of leaving a beat half done. A `Run` that arrives while the step is running finishes when that run finishes. A `Run` that arrives after the switch has turned off finishes immediately (`047 §1.2`).
 
@@ -54,15 +54,15 @@ Like `TriggerRunner`, `OnceRunner` responds to `TurnOn`, `TurnOff` and `ToggleOn
 
 ## Dialogue
 
-`IDialoguePresenter` shows dialogue. The game implements it with its dialogue backend (`043 §3.3`), so that Core knows nothing about the dialogue backend or the game's presenter. To present, it receives a tick, a dialogue file's name, a title in that file, and the entities the dialogue is about. Presenting returns a task that finishes when the dialogue ends.
+`IDialoguePresenter` shows dialogue. The game implements it with its dialogue backend (`043 §3.3`), so that Core knows nothing about the dialogue backend or the game's presenter. To show a dialogue, it receives a tick, a dialogue file's name, a title in that file, and the entities the dialogue is about. Showing returns a task that finishes when the dialogue ends.
 
 The dialogue may ask its entities for actions through their controllers, and those actions run on the tick the presenter was given (`063 §3.3`).
 
-The presenter plays no cutscene of its own. Whatever presents a dialogue holds a cutscene itself, if it wants one, so that the game's modes know nothing about dialogue. Dialogue without a cutscene, such as a callout, can be presented the same way (`051 §3.5`).
+The presenter plays no cutscene of its own. Whatever shows a dialogue requests a cutscene itself, if it wants one, so that the game's modes know nothing about dialogue. Dialogue without a cutscene, such as a callout, can be presented the same way (`051 §3.5`).
 
 `IDialoguePresenter` also says whether a file contains a given title (`044 §5.2`). A world calls this when it is built, so a wrong file or title fails then, not when the dialogue is presented.
 
-`DialogueRunner` handles a `Dialogue` control entity. On `Present`, it presents its title from its dialogue file, about the entities it is given. It holds a cutscene while the dialogue is presented, as a script would, and it finishes when the dialogue ends (`043 §2.3`, `050 §1.4`, `051 §3.5`). Each `Present` presents the dialogue again, queued after any dialogue already presented or waiting. Calls are not joined.
+`DialogueRunner` handles a `Dialogue` control entity. On `Show`, it shows its title from its dialogue file, about the entities it is given. It requests a cutscene while the dialogue is shown, as a script would, and it finishes when the dialogue ends (`043 §2.3`, `050 §1.4`, `051 §3.5`). Each `Show` shows the dialogue again, queued after any dialogue already presented or waiting. Calls are not joined.
 
 ## Scripts
 
@@ -84,7 +84,7 @@ For now, constructor parameters are a script's only arguments. Other kinds of ar
 
 ### What a script sees
 
-The simulation implements `IScriptWorld`. It extends `IWorldView`, which is what controllers see. `IScriptWorld` adds the player's controller, the ability to hold a cutscene, the world's `Tick`, and every entity by id (`046 §1.3`, `063 §3.2`).
+The simulation implements `IScriptWorld`. It extends `IWorldView`, which is what controllers see. `IScriptWorld` adds the player's controller, the ability to request a cutscene, the world's `Tick`, and every entity by id (`046 §1.3`, `063 §3.2`).
 
 The script waits on the `Tick` to pass time. An action gets the tick as an argument instead (`046 §1.3`). Entities by id are for code that knows an entity only by its id, such as a dialogue's actions (`063 §3.2`).
 
@@ -100,9 +100,9 @@ A script sets the scope of its own runs. It makes a scope from its world's `Tick
 
 A script with no end of its own, which goes on as long as its entities last, loops with `While` instead. Such a script finishes when its entities go away, and it is usually doing a controller's job (`054`, `056 §3.6, §3.8`).
 
-A script drives a body that has a controller through that controller whenever it can. It may push a body that has no controller. When it must push a body that has a controller, such as lifting the player for a powerup, it holds a cutscene first, so that the script doesn't fight the controller (`056 §2.4, §4.2`).
+A script drives a body that has a controller through that controller whenever it can. It may push a body that has no controller. When it must push a body that has a controller, such as lifting the player for a powerup, it requests a cutscene first, so that the script doesn't fight the controller (`056 §2.4, §4.2`).
 
-Holding a cutscene first is guidance, not a rule. A script may push a controlled body outside a cutscene when that is the better trade-off. An example is wind in only one place, which is nicer as a script than as support in Core. Once something like that is needed twice, it belongs in Core (`056 §2.4, §4.2`).
+Requesting a cutscene first is guidance, not a rule. A script may push a controlled body outside a cutscene when that is the better trade-off. An example is wind in only one place, which could be nicer as a script than as support in Core. Once something like that is needed twice, it belongs in Core (`056 §2.4, §4.2`).
 
 ### Driving the player
 
@@ -112,9 +112,9 @@ Helpers that wait for what the player does can be written on top of this as plai
 
 ### Cutscenes
 
-A script holds a cutscene with `IScriptWorld.HoldCutscene`. The hold is a handle that the script disposes with `using`, so that the cutscene ends when the script ends, even if the script fails. A script that doesn't drive the player, such as one for a robot, needn't hold a cutscene (`051 §3.1`, `§3.2`).
+A script requests a cutscene with `IScriptWorld.RequestCutscene`. The request is a handle that the script disposes with `using`, so that the cutscene ends when the script ends, even if the script fails. A script that doesn't drive the player, such as one for a robot, needn't request a cutscene (`051 §3.1`, `§3.2`).
 
-A hold carries a `CutsceneRequest`, which says how the game should present the cutscene, such as with black bars. Black bars tell the player that their control has been taken away. Holds can overlap, as a dialogue's hold does inside a script's hold, so the requests of overlapping holds are joined. `CutsceneRequest.Join` joins each field by that field's own rule. The rule for black bars is "or". The default request asks for nothing beyond the cutscene, and it is the join of no requests. Adding a new kind of presentation means adding a new field and its rule (`051 §3.6`).
+A cutscene request carries a `CutsceneOptions`, which says how the game should show the cutscene, such as with a letterbox. The letterbox, black bars at the top and bottom, tells the player that their control has been taken away. Requests can overlap, as a dialogue's request does inside a script's request, so the options of overlapping requests are joined. `CutsceneOptions.Join` joins each field by that field's own rule. The rule for `Letterbox` is "or". The default options ask for nothing beyond the cutscene, and they are the join of no options. Adding a new kind of presentation means adding a new field and its rule (`051 §3.6`).
 
 ### Running scripts
 
@@ -124,8 +124,8 @@ A hold carries a `CutsceneRequest`, which says how the game should present the c
 
 Helpers for writing scripts are undecided (`051 §1.5`). One option is a fluent interface like `Promise`. Another is a small async library over what scripts and async actions see. The goal is that a wait such as "until the player is on the ground" takes one line. The helpers are to be shaped by writing scripts.
 
-It is undecided whether anything besides a script's own timeout should stop a cutscene from being held forever (`064 §1.2`, `§3.1`). For now, each script that waits for something it can't tell won't happen guards itself with a timeout. `RunRightOffLedge` is an example. The options are:
+It is undecided whether anything besides a script's own timeout should stop a cutscene from lasting forever (`064 §1.2`, `§3.1`). For now, each script that waits for something it can't tell won't happen guards itself with a timeout. `RunRightOffLedge` is an example. The options are:
   - nothing more;
-  - a timeout on every hold, given when the hold is taken, such as in `CutsceneRequest`;
+  - a timeout on every cutscene request, given when the request is made, such as in `CutsceneOptions`;
   - a debug key that cancels every script;
-  - a warning in debug builds when a hold lasts too long.
+  - a warning in debug builds when a cutscene request lasts too long.

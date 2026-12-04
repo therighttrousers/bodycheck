@@ -136,7 +136,7 @@ public sealed class TickTask
     /// Gives this task the scheduler of the task it awaits, so that the tasks of one async method share a scheduler.
     /// </summary>
     /// <exception cref="InvalidOperationException">The task already has a different scheduler.</exception>
-    internal void TakeScheduler(TickScheduler scheduler)
+    internal void AdoptScheduler(TickScheduler scheduler)
     {
         _scheduler ??= scheduler;
         if (_scheduler != scheduler)

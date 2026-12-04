@@ -85,10 +85,10 @@ public class DialogueTest
         bool resumed = false;
         async TickTask Waits(ITick tick)
         {
-            await new DialogueRunner(_box, _run.Node, "debug", "start", []).Present(tick);
+            await new DialogueRunner(_box, _run.Node, "debug", "start", []).Show(tick);
             resumed = true;
         }
-        // Present the dialogue as a trigger would: a DialogueRunner on the world's tick.
+        // Show the dialogue as a trigger would: a DialogueRunner on the world's tick.
         _ = Waits(_run.Node.Tick);
 
         await _run.Tick(RoomRun.Idle);
@@ -195,7 +195,7 @@ public class DialogueTest
         DialogueManager.GotDialogue += Got;
         try
         {
-            TickTask presented = _box.Present(_run.Node.Tick, "debug", "act", [door]);
+            TickTask presented = _box.Show(_run.Node.Tick, "debug", "act", [door]);
             // Ten seconds at most, so a dialogue that never ends fails the test rather than hanging it.
             for (int i = 0; i < 600 && _box.IsPresenting; i++)
             {
@@ -229,7 +229,7 @@ public class DialogueTest
         _box = new DialogueBox { World = _run.Node, GameState = _run.State };
         Tree.Root.AddChild(_box);
 
-        TickTask dropped = _box.Present(_run.Node.Tick, "debug", "start", []);
+        TickTask dropped = _box.Show(_run.Node.Tick, "debug", "start", []);
         AssertThat(_box.IsPresenting).IsTrue();
         _run.Node.StopAndQueueFree();
         AssertThat(dropped.IsCancelled).IsTrue();
@@ -238,7 +238,7 @@ public class DialogueTest
         // The dropped dialogue no longer runs, so a new one presents at once instead of queuing behind it.
         // This scheduler's tick stands in for the next world's tick.
         var next = new TickScheduler(Rethrow);
-        _ = _box.Present(next.Tick, "debug", "start", []);
+        _ = _box.Show(next.Tick, "debug", "start", []);
         AssertThat(_box.IsPresenting).IsTrue();
         next.Stop();
     }

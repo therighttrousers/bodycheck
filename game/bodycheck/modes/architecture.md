@@ -22,7 +22,7 @@ The tree is paused in every mode except playing, slowing for a phase and cutscen
 
 Anything that shows a mode, such as the pause menu, the letterbox or the dialogue box, is presentation, and it belongs with the code that presents it.
 
-Keeping what holds a cutscene open doesn't belong here. Core keeps those holds, since it reads them (`051 §3.2`).
+Tracking what keeps a cutscene open doesn't belong here. Core stores those requests, since it reads them (`051 §3.2`).
 
 ## The modes
 
@@ -58,11 +58,11 @@ Dialogue plays inside cutscenes. A cutscene doesn't pause the game. The world, i
 
 The player's controller acts only on the script's input, and still samples the user's. So unless a script drives the player, the player comes to rest in the normal way. All cutscenes follow these same rules, both those where the player talks and those where the player is scripted, and sound is not muffled in them (`050 §1.2`, `§2.1`, `§3.3`).
 
-The world asks for a cutscene through its `CutsceneRequest`. Core's `DialogueRunner` holds a cutscene while it presents a dialogue, and a script takes its own hold if it wants one. Core's `ScriptRunner` takes no hold.
+The world requests a cutscene through `RequestCutscene`, with `CutsceneOptions`. Core's `DialogueRunner` requests a cutscene while it shows a dialogue, and a script makes its own request if it wants one. Core's `ScriptRunner` makes no request.
 
 `GameModeManager` can enter the cutscene mode from playing or from slowing for a phase, when the world asks. It makes this switch at its own point in the tick. The switch is immediate, and the game goes to full speed. Once the world stops asking, the mode returns to playing.
 
-The state for this mode is a `GameModeState.Cutscene`, which carries the request. A new state is created each time the request changes, as holds are added and removed, so that the presentation of the cutscene keeps up (`051 §3.6`). `GameModeManager` has no knowledge of dialogue (`051 §3.1`, `§3.5`).
+The state for this mode is a `GameModeState.Cutscene`, which carries the request. A new state is created each time the request changes, as options are added and removed, so that the presentation of the cutscene keeps up (`051 §3.6`). `GameModeManager` has no knowledge of dialogue (`051 §3.1`, `§3.5`).
 
 A phase being aimed when a cutscene starts is released, unless the script's input is still pressing phase. When it is released, the aim is cancelled if the script's input contains no direction, and thrown if it contains one. The menu and map can be opened from a cutscene, and closing them returns to it.
 

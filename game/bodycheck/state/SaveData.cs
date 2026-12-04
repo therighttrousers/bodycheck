@@ -77,10 +77,10 @@ internal static class SaveJson
     /// <summary>
     /// The JSON type info for <see cref="SaveData"/>. <see cref="SaveStore"/> reads and writes saves with it.
     /// </summary>
-    public static JsonTypeInfo<SaveData> Info { get; } = Make();
+    public static JsonTypeInfo<SaveData> Info { get; } = Create();
 
     /// <summary>Configures the options for saves, and returns the type info they give.</summary>
-    private static JsonTypeInfo<SaveData> Make()
+    private static JsonTypeInfo<SaveData> Create()
     {
         JsonSerializerOptions options = JsonFiles.Options();
         // Skip unknown members, so that removing a property from the game doesn't lose existing saves. This is safe

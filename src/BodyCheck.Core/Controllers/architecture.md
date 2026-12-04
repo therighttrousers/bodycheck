@@ -54,7 +54,7 @@ The player's controller acts on its `Input`. While playing, `Input` is the user'
 
 The controller tracks newly pressed buttons separately for the user's input and the script's input. It samples both sources on every tick it applies, in any game mode. Each source's presses are judged against its own input. So a button the user keeps held through a cutscene doesn't count as a new press when the cutscene ends. For example, the jump press that ends a dialogue doesn't make the player jump. A script's first press does count. Nothing has to be done at the start or end of a cutscene to get this (`050 §4.3`).
 
-The controller also reports whether interact was just pressed on this tick, as `InteractJustPressed`. The world reads `InteractJustPressed` to set off triggers, so presses of interact obey the same rules as presses of other buttons.
+The controller also reports whether interact was just pressed on this tick, as `InteractJustPressed`. The world reads `InteractJustPressed` to fire triggers, so presses of interact obey the same rules as presses of other buttons.
 
 During a cutscene, the player's controller acts on its `ScriptedInput`. A script sets `ScriptedInput`. It is empty unless a script sets it, so the player comes to rest in a cutscene if no script moves it (`050 §1.2`, `051 §3.3`).
 

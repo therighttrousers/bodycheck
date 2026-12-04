@@ -13,11 +13,11 @@ namespace BodyCheck.State;
 /// <summary>
 /// The state of a game in progress: its entities, its story and its player. A new game creates one, and every world is
 /// built with it, so restarting a world, or leaving it and coming back, keeps what has happened. Call
-/// <see cref="Fill"/> with a world before the world is built from this state, and before its entities are read, since
-/// the world's configuration creates them. It may be called again, and entities that already exist keep their state.
-/// Core sees part of this state through <see cref="IGameState"/>. Core's rules write the pieces they own, such as a
-/// door's last action. For those pieces, the game's own view is read-only, and the game changes them only by asking for
-/// an action.
+/// <see cref="Populate"/> with a world before the world is built from this state, and before its entities are read,
+/// since the world's configuration creates them. It may be called again, and entities that already exist keep their
+/// state. Core sees part of this state through <see cref="IGameState"/>. Core's rules write the pieces they own, such
+/// as a door's last action. For those pieces, the game's own view is read-only, and the game changes them only by
+/// asking for an action.
 /// </summary>
 public sealed partial class GameState : RefCounted, IGameState
 {
@@ -33,24 +33,24 @@ public sealed partial class GameState : RefCounted, IGameState
     private readonly Dictionary<string, string> _respawnIds = [];
 
     /// <summary>
-    /// The saved data of entities that have not been created yet. <see cref="Fill"/> reads each entity's data from here
-    /// when it creates the entity.
+    /// The saved data of entities that have not been created yet. <see cref="Populate"/> reads each entity's data from
+    /// here when it creates the entity.
     /// </summary>
     private readonly Dictionary<string, EntityData> _saved = [];
 
     /// <summary>
-    /// Creates a new game with a new story and player. Call <see cref="Fill"/> to add the world's entities.
+    /// Creates a new game with a new story and player. Call <see cref="Populate"/> to add the world's entities.
     /// </summary>
     public GameState() : this(DateTimeOffset.Now, story: null, player: null) { }
 
-    /// <summary>Creates a new game and fills it with the entities of <paramref name="world"/>.</summary>
+    /// <summary>Creates a new game and populates it with the entities of <paramref name="world"/>.</summary>
     /// <exception cref="ArgumentException">
     /// Thrown if an entity of <paramref name="world"/> has the player's name.
     /// </exception>
-    public GameState(World world) : this() => Fill(world);
+    public GameState(World world) : this() => Populate(world);
 
     /// <summary>
-    /// Restores a game from <paramref name="save"/>. Call <see cref="Fill"/> with the world afterwards, so that the
+    /// Restores a game from <paramref name="save"/>. Call <see cref="Populate"/> with the world afterwards, so that the
     /// world's entities are created from their saved data.
     /// </summary>
     public GameState(SaveData save)
@@ -61,7 +61,8 @@ public sealed partial class GameState : RefCounted, IGameState
         {
             _respawnIds[worldName] = respawnId;
         }
-        // Keep the data of the other entities until Fill creates them. The player was passed to the constructor above.
+        // Keep the data of the other entities until Populate creates them. The player was passed to the constructor
+        // above.
         foreach ((string id, EntityData data) in save.Entities)
         {
             if (id != Constants.PlayerId)
@@ -87,7 +88,7 @@ public sealed partial class GameState : RefCounted, IGameState
     /// <summary>
     /// Creates a save of this game, stamped with <paramref name="saved"/> as the time it was saved. The save shares its
     /// entity records and its story with this game, so write it before the game changes. It also includes the saved
-    /// data of entities in worlds that haven't been filled in yet.
+    /// data of entities in worlds that haven't been populated yet.
     /// </summary>
     public SaveData ToSave(DateTimeOffset saved)
     {
@@ -115,12 +116,12 @@ public sealed partial class GameState : RefCounted, IGameState
     /// <summary>
     /// Creates the entities of <paramref name="world"/> that this game doesn't have yet, and sets the given name of
     /// each entity in the world. Entities that already exist keep their state, but their names are set again, since a
-    /// level may have been edited since the world was last filled in. A new entity's state comes from the saved
+    /// level may have been edited since the world was last populated. A new entity's state comes from the saved
     /// data for its ID if there is any, and otherwise from the world's configuration. Saved data of the wrong kind is
     /// ignored.
     /// </summary>
     /// <exception cref="ArgumentException">Thrown if an entity's given name is the player's name.</exception>
-    public void Fill(World world)
+    public void Populate(World world)
     {
         foreach (EntityConfig config in world.Bodies.Concat(world.Controls))
         {
@@ -168,7 +169,7 @@ public sealed partial class GameState : RefCounted, IGameState
 
     /// <summary>
     /// The name of the world that the game is in, or null if none has been set. It is saved so that a continued game
-    /// starts in that world. The game sets it when it builds a world, and <see cref="Fill"/> doesn't set it.
+    /// starts in that world. The game sets it when it builds a world, and <see cref="Populate"/> doesn't set it.
     /// </summary>
     public string? WorldName { get; set; }
 
@@ -241,14 +242,14 @@ public sealed partial class GameState : RefCounted, IGameState
 
     /// <summary>
     /// Gets the entity with the untranslated name <paramref name="name"/>: a given name from the level data, or the
-    /// player's name. An entity with no given name can't be found this way. The search covers every world filled in so
+    /// player's name. An entity with no given name can't be found this way. The search covers every world populated so
     /// far. Throws <see cref="KeyNotFoundException"/> if no entity matches.
     /// </summary>
     public EntityState GetEntityNamed(string name) => _entitiesByName[name];
 
     /// <summary>
     /// Gets the speaker whose translated name is <paramref name="name"/>, as a dialogue line gives it: the
-    /// <see cref="Voice"/>, or else an entity from any world filled in so far. Entities with no name of their own share
+    /// <see cref="Voice"/>, or else an entity from any world populated so far. Entities with no name of their own share
     /// their kind's name, and so its avatar, so any one of them will do. Returns null if neither matches.
     /// </summary>
     public CharacterState? GetSpeaker(string name) =>

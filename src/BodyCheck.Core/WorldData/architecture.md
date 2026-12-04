@@ -57,26 +57,26 @@ The control entities are a small language for wiring story beats (`043 §1`). Th
 
 Each control kind does one thing:
 
-- `Trigger` runs its step when the player sets it off. Its `SetOffBy` says what sets it off: the player touching it, the player interacting with it, or the world's start (`052 §2.2`). A trigger runs its step only while it is on, and its `StartsOn` says whether it starts on. It responds to being turned on and off (`066`, `047 §1.1`, `052 §1.1`). Its `MovesWith` names the body it moves with, if it names one.
+- `Trigger` runs its step when the player fires it. Its `FiredBy` says what fires it: the player touching it, the player interacting with it, or the world's start (`052 §2.2`). A trigger runs its step only while it is on, and its `StartsOn` says whether it starts on. It responds to being turned on and off (`066`, `047 §1.1`, `052 §1.1`). Its `MovesWith` names the body it moves with, if it names one.
 - `Sequence` runs its steps in turn, and `Fanout` runs all its steps at once (`066`).
 - `Once` runs its step while it is on. When its step finishes, it turns itself off (`047 §1.2`). It responds to being turned on and off, and turning it on, off or toggling it doesn't run the step (`066`).
 - `Dialogue` presents the dialogue titled `Title` from the file `File`. The dialogue is about the entities in its `Entities` (`066`).
 - `Script` runs a script, given the entities in its `Entities` (`066`).
 - `PlayerStart` is where the player starts a new game (`013 §2.3`, `§3.2`). `Respawn` becomes the player's respawn when the player comes near it, and it responds to no action (`066`).
 
-A beat that should happen once in a game is a trigger where the beat happens, through a `Once`. No `SetOffBy` value sets a trigger off once per game, only once per build of a world, because a trigger whose work runs far from the player would be left half done if the world were built again while it ran. A `Once` turns itself off only when its step finishes, so a rebuild replays the whole beat instead. A trigger set off at the world's start is set off every time the world is built, a new game's included (`064 §2.8`).
+A beat that should happen once in a game is a trigger where the beat happens, through a `Once`. No `FiredBy` value fires a trigger once per game, only once per build of a world, because a trigger whose work runs far from the player would be left half done if the world were built again while it ran. A `Once` turns itself off only when its step finishes, so a rebuild replays the whole beat instead. A trigger fired at the world's start is fired every time the world is built, a new game's included (`064 §2.8`).
 
 ## What each kind responds to
 
 `EntityKinds` is a table, written as switches over every kind. For each kind, it says whether the kind has a body and which actions it responds to. Every action names what it does, so that a route says what it asks for (`066`).
 
-`Script`, `Sequence`, `Fanout` and `Once` respond to `Run`. `Once` also responds to the switches (`ToggleOnOff`, `TurnOn` and `TurnOff`). `Trigger` responds to the switches. `Dialogue` responds to `Present`. `VerticalDoor` responds to opening and closing. The other kinds respond to no action (`066`).
+`Script`, `Sequence`, `Fanout` and `Once` respond to `Run`. `Once` also responds to the switches (`ToggleOnOff`, `TurnOn` and `TurnOff`). `Trigger` responds to the switches. `Dialogue` responds to `Show`. `VerticalDoor` responds to opening and closing. The other kinds respond to no action (`066`).
 
 ## Checks
 
 `Room` checks what is true of one room, and `World` checks what spans rooms. Both throw an `ArgumentException` when a check fails, so that the checks hold whatever the source of the room or world.
 
-`Room` checks that every box has a positive size. A platform is one tile high, and its two ends are different cells. A door's stops are in its columns, its open stop is above it, its close stop is below it, and it doesn't touch both stops (`049 §1.4`). A `Sequence` and a `Fanout` each have at least one step (`045 §4.2`). A trigger set off at the world's start starts on, because one that starts off is never set off (`056 §1.4`).
+`Room` checks that every box has a positive size. A platform is one tile high, and its two ends are different cells. A door's stops are in its columns, its open stop is above it, its close stop is below it, and it doesn't touch both stops (`049 §1.4`). A `Sequence` and a `Fanout` each have at least one step (`045 §4.2`). A trigger fired at the world's start starts on, because one that starts off is never fired (`056 §1.4`).
 
 `World` checks that ids are unique, that every step's target is in the world and responds to the step's action, that no route leads back to where it started, and that every entity a script or dialogue is given is in the world and has a body (`043 §1.3`, `§1.6`, `045 §4.1`, `056 §2.2`, `063 §3.1`). It also checks that every entity a trigger moves with is in the world and has a body (`063 §2.2`). So a trigger can't move with the player, because the player is in no world's data. A route may lead into any of the world's rooms.
 

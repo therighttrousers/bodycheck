@@ -49,7 +49,7 @@ public partial class GameModeManager : Node
 
     /// <summary>
     /// The world whose requests this manager reads on every physics tick. <see cref="WorldNode.PauseRequested"/> starts
-    /// and ends phases, and <see cref="WorldNode.CutsceneRequest"/> starts and ends cutscenes. Can be set at any time.
+    /// and ends phases, and <see cref="WorldNode.CutsceneOptions"/> starts and ends cutscenes. Can be set at any time.
     /// While it is null, the manager starts no phases or cutscenes, and it ends a cutscene in progress. It neither
     /// steps nor ends a phase in progress.
     /// </summary>
@@ -124,20 +124,20 @@ public partial class GameModeManager : Node
         // Checked before the phase, so that a cutscene requested while slowing for a phase stops the slowdown. The
         // phase check then sees GameMode.Cutscene and does nothing. A new request replaces the current cutscene, and
         // clearing the request ends it.
-        CutsceneRequest? cutsceneRequest = World?.CutsceneRequest;
-        if (GameMode is GameMode.Playing or GameMode.SlowingForPhase && cutsceneRequest is not null)
+        CutsceneOptions? cutsceneOptions = World?.CutsceneOptions;
+        if (GameMode is GameMode.Playing or GameMode.SlowingForPhase && cutsceneOptions is not null)
         {
-            SetGameModeState(new GameModeState.Cutscene(cutsceneRequest));
+            SetGameModeState(new GameModeState.Cutscene(cutsceneOptions));
         }
         else if (_modeState is GameModeState.Cutscene cutscene)
         {
-            if (cutsceneRequest is null)
+            if (cutsceneOptions is null)
             {
                 SetGameModeState(GameModeState.Playing);
             }
-            else if (cutsceneRequest != cutscene.Request)
+            else if (cutsceneOptions != cutscene.Options)
             {
-                SetGameModeState(new GameModeState.Cutscene(cutsceneRequest));
+                SetGameModeState(new GameModeState.Cutscene(cutsceneOptions));
             }
         }
 

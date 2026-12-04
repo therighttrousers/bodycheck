@@ -82,7 +82,7 @@ The reader reads these fields by kind:
 
 - `Platform` reads `RangeA` and `RangeB`, its range (`025 §1.1`).
 - `VerticalDoor` reads `OpenStop` and `CloseStop` (`049 §1.1`).
-- `Trigger` reads `Target` and `Action`; `StartsOn` and `SetOffBy` (`052 §1.2`, `§2.2`); and `MovesWith`, which may have no value (`063 §2.1`).
+- `Trigger` reads `Target` and `Action`; `StartsOn` and `FiredBy` (`052 §1.2`, `§2.2`); and `MovesWith`, which may have no value (`063 §2.1`).
 - `Once` reads `Target` and `Action`.
 - `Sequence` and `Fanout` read `Targets` and `Actions`.
 - `Dialogue` reads `DialogueFile`, `DialogueTitle` and `Entities` (`043 §1.1`, `063 §3.1`).
@@ -90,13 +90,13 @@ The reader reads these fields by kind:
 
 A `Trigger` and a `Once` each contain one step, made from their `Target` and `Action`. A `Sequence` or `Fanout` pairs its `Targets` with its `Actions` as steps, and the pair at each index is one step. So the reader rejects lists of different lengths (`043 §1.5`, `045 §3.1`).
 
-A reference reads as the `iid` of the entity it names. Routes name their targets by iid. The reader reads a `TriggerAction` and a `TriggerSetOffBy` by name. How garbled a dialogue line is comes from its dialogue file, not from an LDtk field (`044 §3.7`).
+A reference reads as the `iid` of the entity it names. Routes name their targets by iid. The reader reads a `TriggerAction` and a `TriggerFiredBy` by name. How garbled a dialogue line is comes from its dialogue file, not from an LDtk field (`044 §3.7`).
 
 ## Names
 
 Any entity may have a `Name`, and it is the only field an entity may leave out. A name can't be blank, and it can't start or end with white space (`065 §1.5`).
 
-No two entities in the project may share a name, across all worlds and not only within one (`065 §1.5`). Dialogue files find entities by name, and they belong to the game, not to any one world, so each name must find one entity across all worlds. The reader checks uniqueness after it has read every world.
+No two entities in the project may share a name, across all worlds and not only within one (`065 §1.5`). Dialogue files find entities by name, and they belong to the game, not to any one world, so each name must find one entity across all worlds. The reader validates uniqueness after it has read every world.
 
 ## Checks left to the world's data
 

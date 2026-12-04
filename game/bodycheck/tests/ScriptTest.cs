@@ -49,7 +49,7 @@ public class ScriptTest
     {
         public async TickTask Run(IScriptWorld world)
         {
-            using IDisposable cutscene = world.HoldCutscene();
+            using IDisposable cutscene = world.RequestCutscene();
             world.PlayerController.ScriptedInput = RoomRun.Right;
             for (int i = 0; i < RunTicks; i++)
             {
@@ -76,7 +76,7 @@ public class ScriptTest
     {
         public List<IScript> Made { get; } = [];
 
-        public bool Holds(string className, IReadOnlyList<Type> entityTypes) => className switch
+        public bool Contains(string className, IReadOnlyList<Type> entityTypes) => className switch
         {
             nameof(RunRight) => entityTypes.Count == 0,
             nameof(TakesABlock) => entityTypes is [Type type] && type == typeof(Entity),
@@ -93,12 +93,12 @@ public class ScriptTest
 
     /// <summary>
     /// A room with a trigger over the player's start that runs a script of class <paramref name="className"/>, which
-    /// receives the entities named by <paramref name="entities"/>. The other parameters set how the trigger is set off
+    /// receives the entities named by <paramref name="entities"/>. The other parameters set how the trigger is fired
     /// and whether it starts on.
     /// </summary>
     private static Room RoomWithScript(
         string className,
-        TriggerSetOffBy setOffBy = TriggerSetOffBy.Touch,
+        TriggerFiredBy setOffBy = TriggerFiredBy.Touch,
         IReadOnlyList<string>? entities = null,
         bool startsOn = true)
     {
@@ -130,7 +130,7 @@ public class ScriptTest
             MapColor = Colors.White,
             Step = new Step(script.Id, TriggerAction.Run),
             StartsOn = startsOn,
-            SetOffBy = setOffBy,
+            FiredBy = setOffBy,
         };
         return new Room(room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Append(trigger).Append(script));
     }
@@ -139,24 +139,24 @@ public class ScriptTest
     /// The script's input moves the player during its cutscene, and the input is cleared when the script ends.
     /// </summary>
     [TestCase]
-    public async Task The_player_runs_on_a_scripts_input_while_the_script_holds_a_cutscene()
+    public async Task The_player_runs_on_a_scripts_input_while_the_script_requests_a_cutscene()
     {
         _run = new RoomRun(RoomWithScript(nameof(RunRight)), scripts: new Library());
         WorldNode world = _run.Node;
-        world.GameModeSource = () => world.CutsceneRequest is null ? GameMode.Playing : GameMode.Cutscene;
+        world.GameModeSource = () => world.CutsceneOptions is null ? GameMode.Playing : GameMode.Cutscene;
         float start = world.Player.Position.X;
 
         // Half of the script's run: the player must already be moving.
         await _run.Tick(RoomRun.Idle, RunTicks / 2);
         AssertThat(world.RunningScripts.Count).IsEqual(1);
-        AssertThat(world.CutsceneRequest).IsNotNull();
+        AssertThat(world.CutsceneOptions).IsNotNull();
         // The scripted run moves the player more than half a tile in that time.
         AssertThat(world.Player.Position.X - start).IsGreater(0.5f);
 
         // The script ends after RunTicks, so its cutscene and its input are gone.
         await _run.Tick(RoomRun.Idle, RunTicks);
         AssertThat(world.RunningScripts.Count).IsEqual(0);
-        AssertThat(world.CutsceneRequest).IsNull();
+        AssertThat(world.CutsceneOptions).IsNull();
         AssertThat(world.PlayerController.ScriptedInput).IsEqual(default(PlayerInput));
     }
 
@@ -166,9 +166,9 @@ public class ScriptTest
         var library = new Library();
         // A text room names each entity by its room's name and its cell, so the block's B, at column 28 and row 3, is
         // "Test 28,3".
-        _run = new RoomRun(RoomWithScript(nameof(TakesABlock), TriggerSetOffBy.WorldStart, ["Test 28,3"]), scripts: library);
+        _run = new RoomRun(RoomWithScript(nameof(TakesABlock), TriggerFiredBy.WorldStart, ["Test 28,3"]), scripts: library);
 
-        // A world-start trigger sets off on the world's first step. Three ticks show that it runs only once.
+        // A world-start trigger fires on the world's first step. Three ticks show that it runs only once.
         await _run.Tick(RoomRun.Idle, 3);
         AssertThat(library.Made).HasSize(1);
         AssertThat(((TakesABlock)library.Made[0]).Block).IsSame(_run.Node.Entities["Test 28,3"]);
@@ -242,10 +242,10 @@ public class ScriptTest
         AssertThrown(() => world.Remove(world.PlayerBlock)).IsInstanceOf<ArgumentException>();
     }
 
-    /// <summary>A world-start trigger that starts off would never set off, so the room refuses it.</summary>
+    /// <summary>A world-start trigger that starts off would never fire, so the room refuses it.</summary>
     [TestCase]
     public void A_room_rejects_a_world_start_trigger_that_starts_off() =>
-        AssertThrown(() => RoomWithScript(nameof(RunRight), TriggerSetOffBy.WorldStart, startsOn: false))
+        AssertThrown(() => RoomWithScript(nameof(RunRight), TriggerFiredBy.WorldStart, startsOn: false))
             .IsInstanceOf<ArgumentException>();
 
     /// <summary>A script's constructor receives entities in order, and a trailing list receives the rest.</summary>
@@ -282,11 +282,11 @@ public class ScriptTest
     }
 
     /// <summary>
-    /// A cutscene hold keeps the game in a cutscene until it is disposed. Black bars show while any undisposed hold
-    /// asks for them.
+    /// A cutscene request keeps the game in a cutscene until it is disposed. The letterbox shows while any undisposed
+    /// request asks for it.
     /// </summary>
     [TestCase]
-    public async Task The_game_presents_a_cutscene_as_the_holds_held_ask_as_they_come_and_go()
+    public async Task A_cutscene_has_a_letterbox_while_any_open_request_has_one()
     {
         _run = new RoomRun(RoomRun.RoomOf(
             "#####",
@@ -298,26 +298,26 @@ public class ScriptTest
         ((SceneTree)Engine.GetMainLoop()).Root.AddChild(_manager);
         GameModeState? state = null;
         _manager.GameModeChanged += changed => state = changed;
-        bool BlackBars() => ((GameModeState.Cutscene)state!).Request.BlackBars;
+        bool Letterbox() => ((GameModeState.Cutscene)state!).Options.Letterbox;
         await _run.Tick(RoomRun.Idle, 2);
 
-        IDisposable plain = world.HoldCutscene();
+        IDisposable plain = world.RequestCutscene();
         await _run.Tick(RoomRun.Idle);
-        AssertThat(BlackBars()).IsFalse();
+        AssertThat(Letterbox()).IsFalse();
 
-        // The two holds share one request, but each one counts on its own.
-        var bars = new CutsceneRequest(BlackBars: true);
-        IDisposable first = world.HoldCutscene(bars);
-        IDisposable second = world.HoldCutscene(bars);
+        // The two requests share one set of options, but each one counts on its own.
+        var letterbox = new CutsceneOptions(Letterbox: true);
+        IDisposable first = world.RequestCutscene(letterbox);
+        IDisposable second = world.RequestCutscene(letterbox);
         await _run.Tick(RoomRun.Idle);
-        AssertThat(BlackBars()).IsTrue();
-        // The second hold still asks for black bars, so they stay up.
+        AssertThat(Letterbox()).IsTrue();
+        // The second request still asks for a letterbox, so it stays up.
         first.Dispose();
         await _run.Tick(RoomRun.Idle);
-        AssertThat(BlackBars()).IsTrue();
+        AssertThat(Letterbox()).IsTrue();
         second.Dispose();
         await _run.Tick(RoomRun.Idle);
-        AssertThat(BlackBars()).IsFalse();
+        AssertThat(Letterbox()).IsFalse();
 
         plain.Dispose();
         await _run.Tick(RoomRun.Idle);

@@ -24,8 +24,8 @@ namespace BodyCheck.Tests;
 public class GameWorldsTest
 {
     /// <summary>
-    /// Builds each world of the game's main project, and sets off each of its triggers. So a route that fails when it
-    /// runs fails here, not in play. Building each world checks that its dialogues name titles that their files
+    /// Builds each world of the game's main project, and fires each of its triggers. So a route that fails when it
+    /// runs fails here, not in play. Building each world validates that its dialogues name titles that their files
     /// contain, and that its scripts name scripts that exist. The node is added to the tree, and a physics frame
     /// awaited, because what a route runs may query the engine, as a door does.
     /// </summary>
@@ -50,11 +50,11 @@ public class GameWorldsTest
                         world.Controls.OfType<EntityConfig.Trigger>().Select(trigger => trigger.Id));
 
                     tree.Root.AddChild(node);
-                    // Wait a physics frame, so the world is running before its triggers are set off.
+                    // Wait a physics frame, so the world is running before its triggers are fired.
                     await tree.ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
                     foreach (var trigger in node.Triggers.Values)
                     {
-                        _ = trigger.SetOff(node.Tick);
+                        _ = trigger.Fire(node.Tick);
                     }
                 }
                 finally

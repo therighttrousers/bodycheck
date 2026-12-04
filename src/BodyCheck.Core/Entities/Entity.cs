@@ -227,7 +227,7 @@ public partial class Entity : RigidBody3D
     /// Drops this body's references to <paramref name="removed"/>, which the world has removed. Call this on every
     /// other body when one is removed. Subclasses that track more references override this and call the base.
     /// </summary>
-    internal virtual void Forget(Entity removed)
+    internal virtual void EntityRemoved(Entity removed)
     {
         bool remembered = _above.Remove(removed);
         if (Support == removed)

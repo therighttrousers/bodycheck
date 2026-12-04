@@ -783,7 +783,7 @@
 			"tags": ["Control"],
 			"exportToToc": false,
 			"allowOutOfBounds": true,
-			"doc": "Fires an action at a target, usually on touch (but see SetOffBy), then waits for it to finish. Cannot be set off while the action is running.",
+			"doc": "Fires an action at a target, usually on touch (but see FiredBy), then waits for it to finish. Cannot be fired while the action is running.",
 			"width": 16,
 			"height": 16,
 			"resizableX": true,
@@ -926,9 +926,9 @@
 					"tilesetUid": null
 				},
 				{
-					"identifier": "SetOffBy",
+					"identifier": "FiredBy",
 					"doc": null,
-					"__type": "LocalEnum.TriggerSetOffBy",
+					"__type": "LocalEnum.TriggerFiredBy",
 					"uid": 272,
 					"type": "F_Enum(271)",
 					"isArray": false,
@@ -1644,16 +1644,18 @@
 			{ "id": "Down", "tileRect": null, "color": 14984818 }
 		], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] },
 		{ "identifier": "TriggerAction", "uid": 238, "values": [
+			{ "id": "Run", "tileRect": null, "color": 12470831 },
 			{ "id": "ToggleOnOff", "tileRect": null, "color": 14120515 },
 			{ "id": "TurnOn", "tileRect": null, "color": 15389866 },
 			{ "id": "TurnOff", "tileRect": null, "color": 14984818 },
 			{ "id": "ToggleOpenClose", "tileRect": null, "color": 7552569 },
 			{ "id": "Open", "tileRect": null, "color": 4073265 },
 			{ "id": "Close", "tileRect": null, "color": 16690740 },
-			{ "id": "Run", "tileRect": null, "color": 12470831 },
-			{ "id": "Present", "tileRect": null, "color": 16705377 }
+			{ "id": "ToggleShowHide", "tileRect": null, "color": 4098376 },
+			{ "id": "Show", "tileRect": null, "color": 16705377 },
+			{ "id": "Hide", "tileRect": null, "color": 6539085 }
 		], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] },
-		{ "identifier": "TriggerSetOffBy", "uid": 271, "values": [
+		{ "identifier": "TriggerFiredBy", "uid": 271, "values": [
 			{ "id": "Touch", "tileRect": null, "color": 12470831 },
 			{ "id": "Interact", "tileRect": null, "color": 14120515 },
 			{ "id": "WorldStart", "tileRect": null, "color": 15389866 }

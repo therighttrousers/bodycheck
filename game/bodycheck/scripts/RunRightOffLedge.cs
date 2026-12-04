@@ -9,7 +9,7 @@ using BodyCheck.Core.Tasks;
 namespace BodyCheck.Scripts;
 
 /// <summary>
-/// Makes the player run right until they leave a ledge, then waits until they land. The script holds a cutscene
+/// Makes the player run right until they leave a ledge, then waits until they land. The script requests a cutscene
 /// while it runs. Its waits are cancelled once <see cref="Timeout"/> has passed, so it ends then even if the player
 /// never leaves the ledge.
 /// </summary>
@@ -18,14 +18,14 @@ public class RunRightOffLedge : IScript
     /// <summary>
     /// The game seconds the script may run before its waits are cancelled. A run and fall take about 1.5 game seconds,
     /// so the timeout ends the script early only when the player can't run off the ledge. That releases the cutscene
-    /// instead of holding it forever.
+    /// instead of leaving it open forever.
     /// </summary>
     private const double Timeout = 2;
 
-    /// <summary>Runs the script. The cutscene it holds ends when the script ends.</summary>
+    /// <summary>Runs the script. The cutscene it requests ends when the script ends.</summary>
     public async TickTask Run(IScriptWorld world)
     {
-        using IDisposable cutscene = world.HoldCutscene(new() { BlackBars = true });
+        using IDisposable cutscene = world.RequestCutscene(new() { Letterbox = true });
 
         // Each wait below is cancelled once the time reaches endTime, which cancels this task, so Run finishes
         // cancelled. The using block still releases the cutscene.

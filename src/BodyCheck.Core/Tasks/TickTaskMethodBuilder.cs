@@ -78,7 +78,7 @@ public struct TickTaskMethodBuilder
 
         // Creates the task before boxing copies this builder, so that both builders share it. The method's caller reads
         // Task from this builder only after the first await returns control, and would otherwise get a second task.
-        Task.TakeScheduler(tickAwaiter.Task.Scheduler);
+        Task.AdoptScheduler(tickAwaiter.Task.Scheduler);
 
         // A struct state machine is passed by reference, and lives on the stack of the method, which returns at its
         // first await. Box it once, on the first await, so that it outlives that frame and every resumption runs the

@@ -20,10 +20,10 @@ public enum OpenableAction
 }
 
 /// <summary>
-/// The game state that controllers, and the runners of triggers and onces, read and write. The game owns it and fills
-/// it in before it builds a world. It contains only what Core's rules read or change, such as the player's abilities.
-/// It outlives a world, and it is saved with the game. Each piece of it has one writer in Core. Read it when it is
-/// needed, not once and kept.
+/// The game state that controllers, and the runners of triggers and onces, read and write. The game owns it and
+/// populates it before it builds a world. It contains only what Core's rules read or change, such as the player's
+/// abilities. It outlives a world, and it is saved with the game. Each piece of it has one writer in Core. Read it when
+/// it is needed, not once and kept.
 /// </summary>
 public interface IGameState
 {
@@ -50,7 +50,7 @@ public interface IGameState
     }
 
     /// <summary>
-    /// The state of a switch, which is either on or off. Triggers and onces have one. A trigger is set off only while
+    /// The state of a switch, which is either on or off. Triggers and onces have one. A trigger is fired only while
     /// its switch is on. A once runs its step only while its switch is on, and turns the switch off when the step
     /// finishes. Whatever runs a trigger or once is the switch's only writer.
     /// </summary>

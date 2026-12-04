@@ -250,7 +250,7 @@ internal enum LdtkEntityName
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     RespectNullableAnnotations = true,
     // Converters for the enums defined outside this file.
-    Converters = [typeof(StrictEnumConverter<TriggerAction>), typeof(StrictEnumConverter<TriggerSetOffBy>),
+    Converters = [typeof(StrictEnumConverter<TriggerAction>), typeof(StrictEnumConverter<TriggerFiredBy>),
         typeof(StrictEnumConverter<RoomEnvironment>)])]
 [JsonSerializable(typeof(LdtkProject))]
 [JsonSerializable(typeof(LdtkLevel))]
@@ -259,7 +259,7 @@ internal enum LdtkEntityName
 [JsonSerializable(typeof(LdtkEntityRef[]))]
 [JsonSerializable(typeof(TriggerAction))]
 [JsonSerializable(typeof(TriggerAction[]))]
-[JsonSerializable(typeof(TriggerSetOffBy))]
+[JsonSerializable(typeof(TriggerFiredBy))]
 [JsonSerializable(typeof(RoomEnvironment))]
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(float))]

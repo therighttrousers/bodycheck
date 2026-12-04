@@ -23,6 +23,10 @@ public enum TriggerAction
     /// <summary>Runs the target: a script, or the steps of a sequence, a fanout or a once.</summary>
     Run,
 
-    /// <summary>Presents the target's dialogue to the player.</summary>
-    Present,
+    /// <summary>Shows the target if it's hidden, or hides it if it's shown.</summary>
+    ToggleShowHide,
+    /// <summary>Shows the target. This includes showing dialogue.</summary>
+    Show,
+    /// <summary>Hides the target.</summary>
+    Hide,
 }

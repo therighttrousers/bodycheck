@@ -113,14 +113,14 @@ public class RoutingTest
     {
         var trigger = new TriggerRunner(CallOf("a", 2), SwitchOf(true));
 
-        TickTask first = trigger.SetOff(_scheduler.Tick);
+        TickTask first = trigger.Fire(_scheduler.Tick);
         RunTicks(1);
-        // Setting it off again while its step runs returns the run already in progress.
-        AssertThat(trigger.SetOff(_scheduler.Tick)).IsSame(first);
+        // Firing it again while its step runs returns the run already in progress.
+        AssertThat(trigger.Fire(_scheduler.Tick)).IsSame(first);
         AssertThat(_log).ContainsExactly("a starts");
 
         RunTicks(1);
-        trigger.SetOff(_scheduler.Tick);
+        trigger.Fire(_scheduler.Tick);
         AssertThat(_log).ContainsExactly("a starts", "a ends", "a starts");
     }
 
@@ -129,11 +129,11 @@ public class RoutingTest
     {
         var trigger = new TriggerRunner(CallOf("a", 1), SwitchOf(false));
 
-        AssertThat(trigger.SetOff(_scheduler.Tick).IsFinished).IsTrue();
+        AssertThat(trigger.Fire(_scheduler.Tick).IsFinished).IsTrue();
         AssertThat(_log).IsEmpty();
 
         AssertThat(trigger.TurnOn(_scheduler.Tick).IsFinished).IsTrue();
-        trigger.SetOff(_scheduler.Tick);
+        trigger.Fire(_scheduler.Tick);
         AssertThat(_log).ContainsExactly("a starts");
     }
 

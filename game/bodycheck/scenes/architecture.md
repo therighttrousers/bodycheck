@@ -42,7 +42,7 @@ The worlds it uses are those of `levels/main.ldtk` (`065 §1.7`). At the start, 
 - the game's `ScriptLibrary`;
 - the dialogue box, as the world's dialogue presenter.
 
-Before it builds a world, `Play` fills in a `GameState` from that world's data. The world then reads the `GameState`, which can differ from that data, because filling keeps state that is already there (`063 §1.4`). `Play` also gives the dialogue box the world and the world's `GameState`.
+Before it builds a world, `Play` populates a `GameState` from that world's data. The world then reads the `GameState`, which can differ from that data, because populating keeps state that is already there (`063 §1.4`). `Play` also gives the dialogue box the world and the world's `GameState`.
 
 If the LDtk project (`levels/main.ldtk`) has an error, the error is shown. After such an error, the worlds read before are kept. If the error happens at the start, the only world is an empty room.
 
@@ -53,7 +53,7 @@ If the LDtk project (`levels/main.ldtk`) has an error, the error is shown. After
 - The pause menu shows only in the menu mode.
 - The dialogue box shows only in the cutscene mode.
 - The interact prompt shows only while playing.
-- `Play` sets the letterbox's `Shown` while the cutscene's request asks for black bars.
+- `Play` sets the letterbox's `Shown` while the cutscene's options ask for a letterbox.
 
 ### Replacing a world
 

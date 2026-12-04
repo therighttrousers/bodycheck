@@ -113,7 +113,7 @@ public sealed class PlatformController : IController<PlatformEntity>
 
         // Strain is the share of the thrust limit that goes to fighting something: the larger of the hold and the drive
         // that didn't accelerate the platform. It is smoothed over time.
-        float strain = MathF.Min(1, MathF.Max(MathF.Abs(hold), DriveFought(velocity)) / maxThrust);
+        float strain = MathF.Min(1, MathF.Max(MathF.Abs(hold), DriveStrain(velocity)) / maxThrust);
         _entity.Strain = Smoothing.Exponential(_entity.Strain, strain, features.PlatformStrainTime, gameDt);
         _lastDrive = drive;
         _lastHeading = heading;
@@ -125,7 +125,7 @@ public sealed class PlatformController : IController<PlatformEntity>
     /// Returns the part of the last drive that did not accelerate the platform. A load that resists the platform
     /// shows up here, as strain. It is zero when something helped the drive, such as a load on a platform going down.
     /// </summary>
-    private float DriveFought(Vector2 velocity)
+    private float DriveStrain(Vector2 velocity)
     {
         // No step has run yet, so there is no drive to compare with.
         if (_lastDt == 0)

@@ -76,7 +76,7 @@ public static class LdtkReader
         IReadOnlyList<World> worlds =
             [.. project.Worlds.Select(world => ReadWorld(projectPath, directory, world, readFile))];
         // Names must be unique across worlds, so they're checked once every world is read.
-        CheckNamesAreUnique(projectPath, worlds);
+        ValidateNamesAreUnique(projectPath, worlds);
         return worlds;
     }
 
@@ -331,7 +331,7 @@ public static class LdtkReader
                     fields.Read("Target", LdtkJsonContext.Default.LdtkEntityRef).EntityIid,
                     fields.Read("Action", LdtkJsonContext.Default.TriggerAction)),
                 StartsOn = fields.Read("StartsOn", LdtkJsonContext.Default.Boolean),
-                SetOffBy = fields.Read("SetOffBy", LdtkJsonContext.Default.TriggerSetOffBy),
+                FiredBy = fields.Read("FiredBy", LdtkJsonContext.Default.TriggerFiredBy),
                 MovesWith = fields.ReadOrNull("MovesWith", LdtkJsonContext.Default.LdtkEntityRef)?.EntityIid,
             },
             LdtkEntityName.Sequence => new EntityConfig.Sequence()
@@ -384,8 +384,8 @@ public static class LdtkReader
         return config with { Name = name };
     }
 
-    /// <summary>Checks that each name is used by one entity in the project, across all its worlds.</summary>
-    private static void CheckNamesAreUnique(string projectPath, IReadOnlyList<World> worlds)
+    /// <summary>Validates that each name is used by one entity in the project, across all its worlds.</summary>
+    private static void ValidateNamesAreUnique(string projectPath, IReadOnlyList<World> worlds)
     {
         var named = new Dictionary<string, (string World, EntityConfig Config)>();
         foreach (World world in worlds)

@@ -48,7 +48,7 @@ public sealed class RoomRun
     /// The scripts that the room's Script entities run, as <see cref="WorldNode.Build"/> receives them.
     /// </param>
     /// <param name="state">
-    /// The game state, which is filled in for the room as a world built again receives its state, so entities it
+    /// The game state, which is populated for the room as a world built again receives its state, so entities it
     /// already contains keep their state. If null, a new game's state is used.
     /// </param>
     public RoomRun(
@@ -60,7 +60,7 @@ public sealed class RoomRun
     {
         var world = new World(room);
         State = state ?? new GameState();
-        State.Fill(world);
+        State.Populate(world);
         Node = WorldNode.Build(world, State, new AssetLibrary(), respawnId: respawnId, scripts: scripts);
         Node.PlayerController.UserInputSource = () => _input;
         Node.ControllersEnabled = controllersEnabled;

@@ -53,7 +53,7 @@ public class SaveTest
     }
 
     /// <summary>
-    /// A world of one room, with the player at its left, a door, and a trigger that opens the door when set off. The
+    /// A world of one room, with the player at its left, a door, and a trigger that opens the door when fired. The
     /// door's id is door, and the trigger's id is trigger. The tests look them up by those ids.
     /// </summary>
     private static World WorldWithDoor()
@@ -87,7 +87,7 @@ public class SaveTest
                 MapColor = Colors.White,
                 Step = new Step("door", TriggerAction.Open),
                 StartsOn = true,
-                SetOffBy = TriggerSetOffBy.Touch,
+                FiredBy = TriggerFiredBy.Touch,
             },
         ];
         return new World(new Room(room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Concat(configs)));
@@ -126,7 +126,7 @@ public class SaveTest
             .IsEqual("""{"TheCall":{"InnerDoorWontCloseReason":2}}""");
 
         var loaded = new GameState(_store.Load(SaveStore.DefaultSlot)!);
-        loaded.Fill(world);
+        loaded.Populate(world);
 
         AssertThat(loaded.Started).IsEqual(state.Started);
         AssertThat(loaded.WorldName).IsEqual(world.Name);
