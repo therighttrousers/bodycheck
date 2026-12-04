@@ -1,6 +1,6 @@
 # 067: Comment and doc style
 
-Status: open. Everything but 3.9 and 4.3 is still to be settled, by experiments over several sessions.
+Status: closed. The open questions about causes (2.1), framing (1.3) and how the mitigation ages (3.2) are in the [architecture design doc](../designs/architecture.md#open-questions). The other items marked `[ ]` or `[~]` are findings, or later items overtook them.
 
 ## Context
 
@@ -16,7 +16,7 @@ Tensions:
 - Decision records shouldn't change after they land in `main` (see [the records' rules](AGENTS.md)), but they are among the text that sessions read most.
 - A mitigation that targets one model's habits may stop being needed, or start doing harm, when the model changes. Neil has mostly avoided trying to influence trained behaviour for that reason.
 
-Tools for the experiments are in [`experiments/comment-style/`](../../experiments/comment-style/README.md).
+Tools for the experiments were in [`experiments/comment-style/`](https://github.com/therighttrousers/bodycheck/tree/af88027ad98fb2294e839ff124b6327cf4f4b021/experiments/comment-style), which was deleted when this record closed (5.1).
 
 ## 1. The style
 
@@ -48,7 +48,7 @@ Tools for the experiments are in [`experiments/comment-style/`](../../experiment
 - [ ] 2.2 Pilot experiment (2026-11-27). Six files from Core and the game have their comments removed, and a fresh agent writes them again, under three conditions: **Isolated** (only the six files), **Repo** (the whole repository, following its `AGENTS.md`) and **RepoGuideline** (as Repo, with `guideline-1.md` added to `AGENTS.md`). Two Opus 5.5 runs each, and one Sonnet 5.5 and one Haiku 5.5 run under Isolated, to see whether the style is specific to one model. If Isolated scores far lower than Repo, (a) is a large part of the cause; if Isolated scores high too, (b) or (c) is. Neil rates the outputs blind as well, since the markers are rough.
 
   The pilot's agents are subagents of a session in this repository, so even under Isolated they had this repository's `AGENTS.md` and Claude's memory index in context. Later runs should use `New-Trial.ps1 -Run`, which starts a clean Claude Code session in the workspace, once the `claude` CLI is logged in.
-- [~] 2.3 Pilot results. The outputs are in [`pilot-1/`](../../experiments/comment-style/pilot-1/). No trial changed any code. Rates per 100 comment words:
+- [~] 2.3 Pilot results. The outputs are in [`pilot-1/`](https://github.com/therighttrousers/bodycheck/tree/af88027ad98fb2294e839ff124b6327cf4f4b021/experiments/comment-style/pilot-1). No trial changed any code. Rates per 100 comment words:
 
   | Trial | Words | Words per sentence | General-purpose verbs | Stranded auxiliaries | Starts with "What" |
   | --- | --- | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ Tools for the experiments are in [`experiments/comment-style/`](../../experiment
   - They support (b) too: without the repository, all three models still use the general-purpose verbs about 17 to 20 times as often as Godot's docs. Part of that gap may come from the subject matter, since game code says where things go more than an API reference does, so a fairer baseline would be human-written comments in a comparable game's code.
   - The draft guideline, added to `AGENTS.md`, didn't help: both runs scored at least as high as Repo. Instructions that a session reads among thousands of lines in the style seem to carry little weight, which bears on mitigation 3.1(a) and on rewriting what exists (section 4).
   - The sample is small: one or two runs per condition, over six files.
-- [~] 2.4 Neil's review. Neil couldn't rate whole files on a scale: each file's clarity was mixed, the differences between versions were moderate at most, and the grammar was hard to judge apart from deeper problems (1.3). Instead, he rewrote the three files' comments in [`rating-rewritten.md`](../../experiments/comment-style/pilot-1/rating-rewritten.md), mostly by taking the clearest version of each comment and changing it. With the key, what he took came almost entirely from the Isolated runs:
+- [~] 2.4 Neil's review. Neil couldn't rate whole files on a scale: each file's clarity was mixed, the differences between versions were moderate at most, and the grammar was hard to judge apart from deeper problems (1.3). Instead, he rewrote the three files' comments in [`rating-rewritten.md`](https://github.com/therighttrousers/bodycheck/blob/af88027ad98fb2294e839ff124b6327cf4f4b021/experiments/comment-style/pilot-1/rating-rewritten.md), mostly by taking the clearest version of each comment and changing it. With the key, what he took came almost entirely from the Isolated runs:
   - `StallDetector.cs`: he liked the Haiku and Opus runs best, and took most comments from them. He took one field's comment from a RepoGuideline run, and found the Repo run's `Reset` doc among the least clear.
   - `ScopedTick.cs`: he liked only the Haiku run, the only one that didn't inherit `ITick`'s docs, which he finds to be run-on lists of details. He took one framing ("a view of the tick scheduler") from the Sonnet run.
   - `Muffler.cs`: he liked the Sonnet run best, and took the class doc from the Opus run. He took one comment from the Repo run, and one fact from the original.
@@ -89,7 +89,7 @@ Tools for the experiments are in [`experiments/comment-style/`](../../experiment
   - Run the guideline under Isolated as well, to tell whether it doesn't work at all or is outweighed by the repository (2.3).
   - Rewrite the guideline around 1.3's framing, with Neil's rewrites as examples, and try it under Isolated and Repo.
   - Use Neil's rewritten files as references. For judging, ask Neil to choose between two versions of one comment at a time, rather than to rate whole files, which he found too demanding.
-- [~] 3.4 Pilot 2 (2026-11-27). [`guideline-2.md`](../../experiments/comment-style/guideline-2.md) frames doc comments as contracts (1.3), with Neil's rewrites of `StallDetector.cs`, `ScopedTick.cs` and `Muffler.cs` as examples. So the trials rewrote the other three files of pilot 1: `PlatformController.cs`, `PatrolBehaviour.cs` and `GameState.cs`. With a guideline, the Isolated workspace has an `AGENTS.md` that contains only the guideline. Pilot 1's trials, scored on the same three files, are the baselines. The outputs are in [`pilot-2/`](../../experiments/comment-style/pilot-2/). No trial changed any code, except one that deleted a space. Rates per 100 comment words:
+- [~] 3.4 Pilot 2 (2026-11-27). [`guideline-2.md`](https://github.com/therighttrousers/bodycheck/blob/af88027ad98fb2294e839ff124b6327cf4f4b021/experiments/comment-style/guideline-2.md) frames doc comments as contracts (1.3), with Neil's rewrites of `StallDetector.cs`, `ScopedTick.cs` and `Muffler.cs` as examples. So the trials rewrote the other three files of pilot 1: `PlatformController.cs`, `PatrolBehaviour.cs` and `GameState.cs`. With a guideline, the Isolated workspace has an `AGENTS.md` that contains only the guideline. Pilot 1's trials, scored on the same three files, are the baselines. The outputs are in [`pilot-2/`](https://github.com/therighttrousers/bodycheck/tree/af88027ad98fb2294e839ff124b6327cf4f4b021/experiments/comment-style/pilot-2). No trial changed any code, except one that deleted a space. Rates per 100 comment words:
 
   | Trial | Words | Words per sentence | General-purpose verbs | Stranded auxiliaries | Starts with "What" |
   | --- | --- | --- | --- | --- | --- |
@@ -104,7 +104,7 @@ Tools for the experiments are in [`experiments/comment-style/`](../../experiment
   | Isolated, guideline 2, Haiku | 1,422 | 11.0 | 0.91 | 0.14 | 0.07 |
   | Repo, guideline 2, Opus, runs 1 and 2 | 1,522, 1,597 | 16.5, 16.8 | 2.63, 2.32 | 0.53, 0.56 | 0.26, 0.25 |
 
-  Leaning (Claude), pending Neil's choices in [`pairs.md`](../../experiments/comment-style/pilot-2/pairs.md):
+  Leaning (Claude), pending Neil's choices in [`pairs.md`](https://github.com/therighttrousers/bodycheck/blob/af88027ad98fb2294e839ff124b6327cf4f4b021/experiments/comment-style/pilot-2/pairs.md):
   - Either guideline works for Opus without the repository: it halves the general-purpose verbs or better, and nearly removes the stranded auxiliaries and the free relatives. Guideline 2 scores lowest, and its comments are shortest.
   - Neither works with the repository: Repo with guideline 2 scores as Repo did without one. So the guideline isn't too weak; the repository's prose outweighs it. This answers 3.3's first question, and makes rewriting what exists (section 4), or rewriting in isolation (3.1(e)), more important than instructions alone.
   - Sonnet scored worse with guideline 2 than without. Many of its general-purpose verbs are in their literal, physical sense, such as a spring that "holds the platform on the path's line", which the marker can't tell apart. One Sonnet file also repeats five comment lines. One run each is too few to conclude anything about Sonnet or Haiku.
@@ -131,7 +131,7 @@ Tools for the experiments are in [`experiments/comment-style/`](../../experiment
   Neil (2026-11-27): guideline 2 may matter more than the pilots show. If training pulls a model slightly toward this style, and recursion magnifies the pull (2.5), then an instruction that pulls slightly the other way is what recursion should magnify instead. Leaning: adopt it, in some form, in `AGENTS.md`, alongside the rewrites, even though it can't outweigh the repository's prose while that prose is still in the style.
 - [~] 3.6 First real rewrite (2026-11-27): Core's `Scripts` subsystem, chosen for having the most markers per comment line of the subsystems and parts with more than a few comments. `New-Rewrite.ps1`, now in the [`rewrite-prose`](../../.agents/skills/rewrite-prose/SKILL.md) skill, prepares a workspace with the C# code of Core and the game, every whole-line comment removed, and an `AGENTS.md` that contains only guideline 2. Then:
   1. Haiku wrote the 14 files' comments in the workspace.
-  2. Opus, in the repository, checked them against the code and the old comments, and wrote [notes](../../experiments/comment-style/rewrite-scripts/review.md) on what was wrong or missing, without proposing wording. It found 50 problems. Most were facts that the old comments stated and callers need: requirements, ordering and timing, what happens on a second call, and why an interface exists. A few were wrong statements, such as calling a runner "a step", or saying that a dialogue's first entity is the speaker, which only the game's implementation assumes.
+  2. Opus, in the repository, checked them against the code and the old comments, and wrote [notes](https://github.com/therighttrousers/bodycheck/blob/af88027ad98fb2294e839ff124b6327cf4f4b021/experiments/comment-style/rewrite-scripts/review.md) on what was wrong or missing, without proposing wording. It found 50 problems. Most were facts that the old comments stated and callers need: requirements, ordering and timing, what happens on a second call, and why an interface exists. A few were wrong statements, such as calling a runner "a step", or saying that a dialogue's first entity is the speaker, which only the game's implementation assumes.
   3. Haiku fixed every problem in the workspace, in its own words.
   4. Claude fixed one `<see cref>` that didn't resolve, and rewrapped lines at 120 characters.
 
@@ -154,7 +154,7 @@ Tools for the experiments are in [`experiments/comment-style/`](../../experiment
 
   The [`rewrite-prose`](../../.agents/skills/rewrite-prose/SKILL.md) skill now gives this process for docs, beside the one for comments.
 
-- [~] 3.8 Pilot 3 (2026-12-03), after the comments and docs were rewritten. It tested a short section for the root `AGENTS.md`, with the whole repository in context. Three conditions: **A**, `AGENTS.md` as it was; **B**, the section in [`guideline-3-verbs.md`](../../experiments/comment-style/guideline-3-verbs.md), which names overused verbs and lists alternatives; and **C**, the section in [`guideline-3.md`](../../experiments/comment-style/guideline-3.md), which only asks for precise verbs. Each ran once on Opus 5.5 and once on Sonnet 5, over pilot 2's three files, without the repository's skills. The outputs are in [`pilot-3/`](../../experiments/comment-style/pilot-3/). No trial changed any code.
+- [~] 3.8 Pilot 3 (2026-12-03), after the comments and docs were rewritten. It tested a short section for the root `AGENTS.md`, with the whole repository in context. Three conditions: **A**, `AGENTS.md` as it was; **B**, the section in [`guideline-3-verbs.md`](https://github.com/therighttrousers/bodycheck/blob/af88027ad98fb2294e839ff124b6327cf4f4b021/experiments/comment-style/guideline-3-verbs.md), which names overused verbs and lists alternatives; and **C**, the section in [`guideline-3.md`](https://github.com/therighttrousers/bodycheck/blob/af88027ad98fb2294e839ff124b6327cf4f4b021/experiments/comment-style/guideline-3.md), which only asks for precise verbs. Each ran once on Opus 5.5 and once on Sonnet 5, over pilot 2's three files, without the repository's skills. The outputs are in [`pilot-3/`](https://github.com/therighttrousers/bodycheck/tree/af88027ad98fb2294e839ff124b6327cf4f4b021/experiments/comment-style/pilot-3). No trial changed any code.
 
   | Condition | Uses of "hold", "keep", "go", "ask", "say" and "take": Opus, Sonnet | Comment words: Opus, Sonnet |
   | --- | --- | --- |
@@ -170,6 +170,21 @@ Tools for the experiments are in [`experiments/comment-style/`](../../experiment
 
   Decision (Neil, 2026-12-03): a short section that links the guideline, with no examples, which names the most overused verbs and lists more precise ones. The verbs are "hold", "keep", "go", "ask", "say" and "take", each fine in its literal sense. "live" was considered and left out. The section also takes the ideas from ASD-STE100 Simplified Technical English that fit the problem: one idea per sentence, the active voice, one name for each thing, and no words dropped to shorten a sentence. Asking for "80% of the way to ASD-STE100" was considered, and not tested. Pilot 3 (3.8) supported naming the verbs.
 
+- [~] 3.10 The drift after the rewrites (2026-12-03, [issue #241](https://github.com/therighttrousers/bodycheck/issues/241)). Pilot 1's Repo condition ran twice more on Opus 5.5, over pilot 1's six files, at `af88027`. The Isolated condition ran twice too, because the code had changed since pilot 1. Each run was a fresh Claude Code session, started by `New-Trial.ps1 -Run`. No trial changed any code. Rates per 100 comment words, where the last column counts only the six verbs that `AGENTS.md` names:
+
+  | Version | Words | Words per sentence | General-purpose verbs | Stranded auxiliaries | Starts with "What" | The six verbs |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | The six files before the rewrites | 1,754 | 16.5 | 2.34 | 0.51 | 0.11 | 1.97 |
+  | The six files after the rewrites | 2,311 | 12.7 | 1.00 | 0.17 | 0 | 0.94 |
+  | Isolated, runs 1 and 2 | 1,433, 1,504 | 20.2, 19.8 | 1.19, 0.80 | 0.21, 0.27 | 0.07, 0.07 | 1.34, 1.01 |
+  | Repo, runs 1 and 2 | 2,014, 1,866 | 13.6, 12.7 | 0.94, 0.54 | 0.15, 0.11 | 0.05, 0.05 | 0.31, 0.44 |
+
+  Leaning (Claude): the drift has reversed. In pilot 1, Repo used the general-purpose verbs nearly twice as often as Isolated (2.3). Now Repo uses them no more often than Isolated does, and its sentences are shorter. The repository now includes both the rewritten text and the section of `AGENTS.md` from 3.9, so these runs can't separate the effect of one from the other. The workspaces left out `.agents/`, so no session could read the prose guideline that the section links.
+
+  The comments of all of `src/` and `game/`, without addons, changed in the same direction from `e7e0e4c` to `af88027`. In the source, the general-purpose verbs fell from 1.29 to 0.61 and the words per sentence from 16.8 to 13.2. In the tests, the general-purpose verbs fell from 0.91 to 0.70.
+
+- [~] 3.11 Neil's choices between pairs of comments from 3.10's Repo runs and other versions (2026-12-03). Neil chose the Repo run's comment in all 12 pairs: 6 of 6 against the comments from before the rewrites, and 6 of 6 against the comments after them. Some choices were hard, usually because Neil didn't much like either version. The pairs came from one reader and two runs, and two of them compared the same comment. Together with 3.10, this answers [issue #241](https://github.com/therighttrousers/bodycheck/issues/241)'s question: the drift has reversed.
+
 ## 4. Rewriting what exists
 
 - [ ] 4.1 Code comments and architecture docs: rewrite them one subsystem or part at a time, each in its own PR, once a mitigation is chosen.
@@ -177,3 +192,11 @@ Tools for the experiments are in [`experiments/comment-style/`](../../experiment
 - [x] 4.3 Decision records. Their rules allow a correction that makes a record more precise, which might cover rewriting their prose, but a rewrite could change what a settled item says. Neil (2026-11-27): the pilots show that precedent carries this much weight, so the records must be reworded too, although they are agents' memories and should be protected more strongly than the code. Each reworded record says so in one sentence under its status line. Leaning (Claude): "Reworded on YYYY-MM-DD, keeping its meaning and numbering, to steer agents away from a prose style that had drifted into these records (067 §4.3)." Rewording keeps each item's number and decision, so the three protections in [the records' rules](AGENTS.md) still apply, but the rules need a line that allows it. A reviewer should check each reworded record against the original for any change of meaning.
 
   Decision (Neil, 2026-12-02): reword them, as a one-time exception for this drift. The records' rules stay as they are: they say a record SHOULD NOT otherwise be changed, which allows an exception, and a line permitting rewording would invite later sessions to use it. So this replaces the leaning's "the rules need a line that allows it". Each reworded record says, under its status line, or under its title if it has none: "Reworded on YYYY-MM-DD, keeping its meaning and numbering, to steer agents away from a prose style that had drifted into these records (067 §4.3)." The pilot reworded records 007, 033 and 043, and Neil found that they read well.
+
+- [x] 4.4 Are 4.1 and 4.2 done? Yes (2026-12-03): the comments, architecture docs and design docs are rewritten, in the pull requests for issues 232 to 236.
+
+## 5. The experiments
+
+- [x] 5.1 What to keep of `experiments/comment-style/`? Its trials' outputs are in the old style, so a session that reads them may imitate them. Options: delete all of it; or keep the scripts and a test set, to run the experiment again on a new model (3.2).
+
+  Decision (Neil, 2026-12-03): delete all of it. It is all in commit [`af88027`](https://github.com/therighttrousers/bodycheck/tree/af88027ad98fb2294e839ff124b6327cf4f4b021/experiments/comment-style) of `main`, for anyone who needs to dig the experiments out again. The outputs of 3.10's runs and 3.11's pair sheet were never committed.

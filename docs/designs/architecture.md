@@ -19,6 +19,7 @@ Relevant decision records:
 - [052: The talking door](../decision-records/052-talking-door.md)
 - [053: Cancelling tasks](../decision-records/053-cancelling-tasks.md)
 - [055: Unhandled task failures](../decision-records/055-unhandled-task-failures.md)
+- [067: Comment and doc style](../decision-records/067-comment-style.md)
 
 This doc is the top level of the architecture docs. Every directory that has parts of its own contains an `architecture.md`, which describes that directory and how its parts relate. Such a file also links the parts' `architecture.md` files, so a reader can follow those links down to whatever level they want to work at.
 
@@ -98,6 +99,12 @@ For JSON, reading uses `System.Text.Json`'s source generator over records. Nulla
 
 A configuration names only the features that it changes, and every other feature keeps its default. A name in a configuration that isn't a feature is still an error (`017 §2.2`).
 
+### Comments and docs
+
+Comments, docs and decision records are written as the "Writing comments and docs" section of the root [`AGENTS.md`](../../AGENTS.md#writing-comments-and-docs) says, with the [prose guideline](../../.agents/skills/rewrite-prose/guideline.md) for detail.
+
+Agents imitate the prose they read, so a style spreads once it is common in the repository (`067 §2.5`). Instructions alone don't outweigh that prose (`067 §3.4`). Prose that has drifted is therefore rewritten, with the [`rewrite-prose`](../../.agents/skills/rewrite-prose/SKILL.md) skill, by a writer who can't read the old prose (`067 §3.6`).
+
 ## Exports
 
 `scripts/build-release.ps1` exports the game into `build/windows_release_x86_64/`, using the "Windows Desktop" preset. CI runs the script on every PR, so CI fails if the export fails, and also if the export changes a file in the repository. Exporting through the script is the only supported way. The preset has no export path, because the editor doesn't create the directories that a path needs. `scripts/dev-setup.ps1` installs the Windows export templates into Godot's user data (`031 §2.1`).
@@ -115,3 +122,6 @@ The playtester still plays from the repository, not from an export (`017 §1.1`)
 - It is undecided whether graphics settings get their own record, like `Features` (`016 §3.3`).
 - It is undecided how the playtester's maps and configurations get into the repository (`017 §1.2`).
 - One suggested way is Git through a GUI such as GitHub Desktop, on the playtester's own branch, with PRs as usual (`017 §1.2`).
+- It is not established why agents write in the style that drifted into the repository: imitation, a trained habit, watermarking, or some mix (`067 §2.1`).
+- It is untested whether framing doc comments as requirements and provisions removes most of the grammar problems (`067 §1.3`).
+- It is unknown how the mitigation ages as models change, and whether a new model still needs it (`067 §3.2`).
