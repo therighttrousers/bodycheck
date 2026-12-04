@@ -175,7 +175,7 @@ public partial class Play : Node
             _pauseMenuOverlay.Visible = modeState.Mode == GameMode.Menu;
             _interactPrompt.Visible = modeState.Mode == GameMode.Playing;
             _dialogueBox.Visible = modeState.Mode == GameMode.Cutscene;
-            _letterbox.Shown = modeState is GameModeState.Cutscene state && state.Request.Letterbox;
+            _letterbox.Shown = modeState is GameModeState.Cutscene state && state.Options.Letterbox;
             _letterbox.Visible = modeState.Mode is not (GameMode.Map or GameMode.EndingMap);
         };
 

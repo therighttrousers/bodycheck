@@ -633,23 +633,23 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// request is open. The game plays a cutscene while this isn't null, and shows it as the options say.
     /// </summary>
     public CutsceneOptions? CutsceneOptions =>
-        _cutsceneHolds.Count == 0 ? null : CutsceneOptions.JoinAll(_cutsceneHolds.Select(hold => hold.Request));
+        _cutsceneHolds.Count == 0 ? null : CutsceneOptions.JoinAll(_cutsceneHolds.Select(hold => hold.Options));
 
     /// <summary>A cutscene request. It counts until it is disposed.</summary>
     private sealed class CutsceneRequest : IDisposable
     {
         private readonly WorldNode _world;
 
-        /// <summary>Opens a request on <paramref name="world"/> for <paramref name="request"/>.</summary>
-        public CutsceneRequest(WorldNode world, CutsceneOptions request)
+        /// <summary>Opens a request on <paramref name="world"/> for <paramref name="options"/>.</summary>
+        public CutsceneRequest(WorldNode world, CutsceneOptions options)
         {
             _world = world;
-            Request = request;
+            Options = options;
             _world._cutsceneHolds.Add(this);
         }
 
         /// <summary>The options that this request asks of the game.</summary>
-        public CutsceneOptions Request { get; }
+        public CutsceneOptions Options { get; }
 
         /// <summary>Closes the request.</summary>
         public void Dispose() => _world._cutsceneHolds.Remove(this);

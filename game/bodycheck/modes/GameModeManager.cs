@@ -135,7 +135,7 @@ public partial class GameModeManager : Node
             {
                 SetGameModeState(GameModeState.Playing);
             }
-            else if (cutsceneOptions != cutscene.Request)
+            else if (cutsceneOptions != cutscene.Options)
             {
                 SetGameModeState(new GameModeState.Cutscene(cutsceneOptions));
             }

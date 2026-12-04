@@ -298,7 +298,7 @@ public class ScriptTest
         ((SceneTree)Engine.GetMainLoop()).Root.AddChild(_manager);
         GameModeState? state = null;
         _manager.GameModeChanged += changed => state = changed;
-        bool Letterbox() => ((GameModeState.Cutscene)state!).Request.Letterbox;
+        bool Letterbox() => ((GameModeState.Cutscene)state!).Options.Letterbox;
         await _run.Tick(RoomRun.Idle, 2);
 
         IDisposable plain = world.RequestCutscene();

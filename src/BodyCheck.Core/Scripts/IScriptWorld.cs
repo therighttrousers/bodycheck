@@ -23,11 +23,11 @@ public interface IScriptWorld : IWorldView
     /// is open. Controllers first see the cutscene on the next tick, since the game's mode changes after the world's
     /// tick. Request it in a <c>using</c> block, so the cutscene ends when the caller ends, even if it fails.
     /// </summary>
-    /// <param name="request">
-    /// What the cutscene asks for, joined with the other requests' options by <see cref="CutsceneOptions.Join"/>. The
-    /// default asks for no extra effects.
+    /// <param name="options">
+    /// What the cutscene asks for, to be joined with the other requests' options by <see cref="CutsceneOptions.Join"/>.
+    /// The default asks for no extra options.
     /// </param>
-    IDisposable RequestCutscene(CutsceneOptions? request = null);
+    IDisposable RequestCutscene(CutsceneOptions? options = null);
 
     /// <summary>The world's tick, which a script waits on to pass time.</summary>
     ITick Tick { get; }

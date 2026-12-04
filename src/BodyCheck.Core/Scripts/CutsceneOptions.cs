@@ -22,6 +22,6 @@ public sealed record CutsceneOptions(bool Letterbox = false)
     /// Combines the options into one, as <see cref="Join"/> does. Returns a request with no effects when there are
     /// none.
     /// </summary>
-    public static CutsceneOptions JoinAll(IEnumerable<CutsceneOptions> requests) =>
-        requests.Aggregate(new CutsceneOptions(), (joined, request) => joined.Join(request));
+    public static CutsceneOptions JoinAll(IEnumerable<CutsceneOptions> allOptions) =>
+        allOptions.Aggregate(new CutsceneOptions(), (joined, request) => joined.Join(request));
 }

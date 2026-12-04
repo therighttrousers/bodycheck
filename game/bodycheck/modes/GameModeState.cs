@@ -115,13 +115,13 @@ public abstract class GameModeState
     /// <see cref="CutsceneOptions.Letterbox"/> is set. The primary constructor receives the world's current options,
     /// the join of all open cutscene requests.
     /// </summary>
-    public sealed class Cutscene(CutsceneOptions request) : GameModeState
+    public sealed class Cutscene(CutsceneOptions options) : GameModeState
     {
         public override GameMode Mode => GameMode.Cutscene;
         public override bool UiPause => false;
         public override bool Pause => false;
         public override double SlowdownFactor => 1;
-        /// <summary>The join of the world's open cutscene requests when this state was made.</summary>
-        public CutsceneOptions Request { get; } = request;
+        /// <summary>The join of the world's open cutscene requests' options when this state was made.</summary>
+        public CutsceneOptions Options { get; } = options;
     }
 }
