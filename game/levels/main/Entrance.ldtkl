@@ -85,7 +85,7 @@
 							"params": ["Run"]
 						}] },
 						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
-						{ "__identifier": "SetOffBy", "__type": "LocalEnum.TriggerSetOffBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
 					],
 					"__worldX": 80,
@@ -159,9 +159,9 @@
 							"id": "V_String",
 							"params": ["6dd71b30-bde0-11f1-8bc9-1d7d6df2ad5c"]
 						} ] },
-						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "Present", "Close", "TurnOn" ], "__tile": null, "defUid": 253, "realEditorValues": [ {
+						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "Show", "Close", "TurnOn" ], "__tile": null, "defUid": 253, "realEditorValues": [ {
 							"id": "V_String",
-							"params": ["Present"]
+							"params": ["Show"]
 						}, {
 							"id": "V_String",
 							"params": ["Close"]
@@ -230,7 +230,7 @@
 							"params": ["Run"]
 						}] },
 						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
-						{ "__identifier": "SetOffBy", "__type": "LocalEnum.TriggerSetOffBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
 					],
 					"__worldX": -16,
@@ -288,15 +288,15 @@
 							"id": "V_String",
 							"params": ["7975cea0-bde0-11f1-8bc9-1b150d76c792"]
 						}] },
-						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Present", "__tile": null, "defUid": 242, "realEditorValues": [{
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Show", "__tile": null, "defUid": 242, "realEditorValues": [{
 							"id": "V_String",
-							"params": ["Present"]
+							"params": ["Show"]
 						}] },
 						{ "__identifier": "StartsOn", "__type": "Bool", "__value": false, "__tile": null, "defUid": 270, "realEditorValues": [{
 							"id": "V_Bool",
 							"params": [ false ]
 						}] },
-						{ "__identifier": "SetOffBy", "__type": "LocalEnum.TriggerSetOffBy", "__value": "Interact", "__tile": null, "defUid": 272, "realEditorValues": [{
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Interact", "__tile": null, "defUid": 272, "realEditorValues": [{
 							"id": "V_String",
 							"params": ["Interact"]
 						}] },
@@ -361,12 +361,12 @@
 							"id": "V_String",
 							"params": ["f6cfd15c-e246-11f1-9922-898e4641066f"]
 						}] },
-						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Present", "__tile": null, "defUid": 242, "realEditorValues": [{
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Show", "__tile": null, "defUid": 242, "realEditorValues": [{
 							"id": "V_String",
-							"params": ["Present"]
+							"params": ["Show"]
 						}] },
 						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
-						{ "__identifier": "SetOffBy", "__type": "LocalEnum.TriggerSetOffBy", "__value": "Interact", "__tile": null, "defUid": 272, "realEditorValues": [{
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Interact", "__tile": null, "defUid": 272, "realEditorValues": [{
 							"id": "V_String",
 							"params": ["Interact"]
 						}] },

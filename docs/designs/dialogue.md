@@ -43,13 +43,13 @@ Dialogue Manager runs mutations off the world's tick, so an action starts on the
 
 ## Talking to things
 
-The player talks to something by pressing up in a trigger that is set off by interacting. The player must be standing on the ground, while playing (`GameMode.Playing`). The trigger runs a `Dialogue`. Looking up requires holding up for a while, so a single press is free to use for this. (`052 §2.3`, `§2.4`) While the player could set off such a trigger, a speech bubble shows over the top of the trigger's box. (`052 §3.1`)
+The player talks to something by pressing up in a trigger that is fired by interacting. The player must be standing on the ground, while playing (`GameMode.Playing`). The trigger runs a `Dialogue`. Looking up requires holding up for a while, so a single press is free to use for this. (`052 §2.3`, `§2.4`) While the player could fired such a trigger, a speech bubble shows over the top of the trigger's box. (`052 §3.1`)
 
 A trigger can move with an entity, through the trigger's `MovesWith`. The trigger's box in LDtk is where the trigger is while the entity is at its starting place, so the box's size, and its position relative to the entity, are drawn in the editor. An entity can have several such triggers, such as one for talking to it and one for coming near it. (`063 §2.1`)
 
 A door that hides in the ceiling carries a trigger that moves with it out of reach, so such a door talks only while closed. A door that should talk once open has a trigger that stays in place. (`063 §2.6`)
 
-Where several triggers could be set off, the player sets off only one. The order of preference is: a trigger that moves with an entity before one that doesn't; then the nearest entity first, measured box to box; otherwise the first in the order of the world's controls. The speech bubble over the trigger shows which one is chosen. (`063 §2.3`)
+Where several triggers could be fired, the player fires only one. The order of preference is: a trigger that moves with an entity before one that doesn't; then the nearest entity first, measured box to box; otherwise the first in the order of the world's controls. The speech bubble over the trigger shows which one is chosen. (`063 §2.3`)
 
 Routes turn the trigger on and off, according to whether there is something to say. The door of `Entrance` starts off, so its talk trigger is off at the start. The `Sequence` that shuts that door ends by turning the trigger on, so the door says nothing while it is open. (`052 §1.3`)
 

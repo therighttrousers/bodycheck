@@ -70,7 +70,7 @@ A vertical door is frozen where it starts. It starts closed if it is against its
 
 `Remove`, which is part of `IWorldView`, marks an entity as removed. A controller or a script can call it at any point in a tick. From then on the entity isn't `IsLive`, so it isn't stepped, and the scopes about it end.
 
-At the end of each tick, played or paused, the world removes what has been marked. First its scheduler ends the scopes that ended, so that what ran in them unwinds while the entity is still whole and in the tree. Then the world removes each entity from its list and from the tree at once, so that the entity's body leaves the engine before the next step. It then has every other entity forget the removed entity, and queues the removed entity to be freed. What unwinds may remove more entities, and those are removed in turn. `EntitiesOf` doesn't return removed entities, because the world keeps each entity's configuration beside it and drops it with that entity. The player and the player's block can't be removed, because the world always has them (`056 §3.5`).
+At the end of each tick, played or paused, the world removes what has been marked. First its scheduler ends the scopes that ended, so that what ran in them unwinds while the entity is still whole and in the tree. Then the world removes each entity from its list and from the tree at once, so that the entity's body leaves the engine before the next step. It then has every other entity unlink (?) the removed entity, and queues the removed entity to be freed. What unwinds may remove more entities, and those are removed in turn. `EntitiesOf` doesn't return removed entities, because the world keeps each entity's configuration beside it and drops it with that entity. The player and the player's block can't be removed, because the world always has them (`056 §3.5`).
 
 ### The player
 
@@ -96,21 +96,21 @@ A failure that nothing in the world handles goes to `GD.PushError`, with its sta
 
 ### Trigger areas
 
-The world builds an `Area3D` for each trigger. The area is the trigger's box in LDtk. It is on the `Trigger` layer and masked to the player's layer. A trigger that moves with an entity has its area as the entity's child. The area is placed relative to the entity as the trigger's box is, from where the entity starts, so the area goes wherever the entity goes. The area goes with the entity when the entity is removed, and after that the trigger is never set off (`063 §2.1`, `§2.5`).
+The world builds an `Area3D` for each trigger. The area is the trigger's box in LDtk. It is on the `Trigger` layer and masked to the player's layer. A trigger that moves with an entity has its area as the entity's child. The area is placed relative to the entity as the trigger's box is, from where the entity starts, so the area goes wherever the entity goes. The area goes with the entity when the entity is removed, and after that the trigger is never fired (`063 §2.1`, `§2.5`).
 
 An area finds what it contains at the end of each step. So a body is missed if, in one tick, it moves more than its width and the trigger's width together (`048 §1.7`).
 
-### Setting triggers off
+### Firing triggers
 
-The world sets triggers off in each played tick that runs its scheduler, just before it runs the scheduler, so that what a trigger starts runs on in that tick's run. It asks each trigger, in the order of the world's controls, whether its area contains the player. The answer is as of the engine's last step (`048 §1.1`, `§1.2`, `§1.4`). Only the player sets a trigger off for now (`048 §1.3`), and only a trigger that is on is set off (`052 §1.1`). `TriggerSetOff` is raised each time a trigger is set off.
+The world fires triggers in each played tick that runs its scheduler, just before it runs the scheduler, so that what a trigger starts runs on in that tick's run. It asks each trigger, in the order of the world's controls, whether its area contains the player. The answer is as of the engine's last step (`048 §1.1`, `§1.2`, `§1.4`). Only the player fires a trigger for now (`048 §1.3`), and only a trigger that is on is fired (`052 §1.1`). `TriggerFired` is raised each time a trigger is fired.
 
-A touch trigger is set off when its area contains the player and didn't when last asked. A trigger has contained nothing before it is first asked, so a player that starts in a touch trigger sets it off (`048 §1.5`). A trigger tracks whether its area contained the player whether it is on or off. So a trigger turned on with the player already inside it waits for the player to enter again (`052 §1.4`).
+A touch trigger is fired when its area contains the player and didn't when last asked. A trigger has contained nothing before it is first asked, so a player that starts in a touch trigger fires it (`048 §1.5`). A trigger tracks whether its area contained the player whether it is on or off. So a trigger turned on with the player already inside it waits for the player to enter again (`052 §1.4`).
 
-A start trigger, `TriggerSetOffBy.WorldStart`, is set off in the first tick that sets triggers off, if it is on then. A start trigger that is off then is never set off, even if it is turned on later (`056 §1.2`).
+A start trigger, `TriggerFiredBy.WorldStart`, is fired in the first tick that fires triggers, if it is on then. A start trigger that is off then is never fired, even if it is turned on later (`056 §1.2`).
 
-An interact trigger is set off when its area contains the player, the player is on the ground, and the player's controller's `InteractJustPressed` reports that interact was just pressed in this tick. Interact is the up input. This happens only while the game is playing (`052 §2.3`, `§2.4`).
+An interact trigger is fired when its area contains the player, the player is on the ground, and the player's controller's `InteractJustPressed` reports that interact was just pressed in this tick. Interact is the up input. This happens only while the game is playing (`052 §2.3`, `§2.4`).
 
-Only one interact trigger is set off at a time: the world's `InteractTrigger`, as of the last tick of play. If several could be set off, the world prefers one that moves with an entity. Among those, it prefers the one whose entity's box is nearest the player's box. Otherwise it takes the first in the order of the world's controls (`052 §3.1`, `063 §2.3`). `InteractTriggerTop` is the top middle of the interact trigger's area, in global coordinates, for the game's prompt (`063 §2.4`).
+Only one interact trigger is fired at a time: the world's `InteractTrigger`, as of the last tick of play. If several could be fired, the world prefers one that moves with an entity. Among those, it prefers the one whose entity's box is nearest the player's box. Otherwise it takes the first in the order of the world's controls (`052 §3.1`, `063 §2.3`). `InteractTriggerTop` is the top middle of the interact trigger's area, in global coordinates, for the game's prompt (`063 §2.4`).
 
 ## Routes and runners
 
@@ -124,7 +124,7 @@ A `Respawn` responds to no action, because its `Responses` is empty. `World`, th
 
 ## What scripts and controllers see
 
-The world is the `IScriptWorld` that scripts receive. It keeps the cutscene holds that scripts and dialogue runners create with `HoldCutscene`, each hold once, even when two holds share a request. `CutsceneRequest` joins the requests of the open holds, and it is null when no hold is open. The game reads `CutsceneRequest` after the tick (`051 §3.1`, `§3.6`).
+The world is the `IScriptWorld` that scripts receive. It keeps the cutscene requests that scripts and dialogue runners make with `RequestCutscene`, each request once, even when two requests share options. `WorldNode.CutsceneOptions` joins the options of the open requests, and it is null when no request is open. The game reads `CutsceneOptions` after the tick (`051 §3.1`, `§3.6`).
 
 The world is the `IWorldView` that controllers receive. It gives the view through each controller's `Ready`, and it calls `Ready` at the end of its constructor, once everything is built.
 

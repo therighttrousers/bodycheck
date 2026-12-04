@@ -111,17 +111,17 @@ public abstract class GameModeState
 
     /// <summary>
     /// The state while a cutscene plays. Game time runs at normal speed, and the tree is not paused, so the world keeps
-    /// running. Presentation follows the request, such as the letterbox, which shows when
-    /// <see cref="CutsceneRequest.BlackBars"/> is set. The primary constructor receives the world's current request,
-    /// the join of all open cutscene holds.
+    /// running. Presentation follows the options, such as the letterbox, which shows when
+    /// <see cref="CutsceneOptions.Letterbox"/> is set. The primary constructor receives the world's current options,
+    /// the join of all open cutscene requests.
     /// </summary>
-    public sealed class Cutscene(CutsceneRequest request) : GameModeState
+    public sealed class Cutscene(CutsceneOptions request) : GameModeState
     {
         public override GameMode Mode => GameMode.Cutscene;
         public override bool UiPause => false;
         public override bool Pause => false;
         public override double SlowdownFactor => 1;
-        /// <summary>The join of the world's open cutscene holds when this state was made.</summary>
-        public CutsceneRequest Request { get; } = request;
+        /// <summary>The join of the world's open cutscene requests when this state was made.</summary>
+        public CutsceneOptions Request { get; } = request;
     }
 }

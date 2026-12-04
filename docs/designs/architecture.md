@@ -64,7 +64,7 @@ On a played tick, the world calls `Entity.Step` on each entity that is live and 
 
 After all entities have been stepped, the world runs the actions queued in this tick with `IDefer.RunAfterEntitySteps`. The name for that point is "after the entity steps".
 
-On a played tick with `ControllersEnabled`, and not on the world's first tick, the world sets off triggers and runs its `TickScheduler`, after the actions queued with `IDefer.RunAfterEntitySteps`. The triggers set off are those the player has set off since the last check, by entering them or by pressing up inside one, and also, on the first check, the `TriggerSetOffBy.WorldStart` triggers. Trigger checks use the state as of the last step (`048 §1.4`, `052 §2.3`). After the triggers, the `TickScheduler` resumes the tasks whose waits have ended, such as async actions (`046 §1.2`).
+On a played tick with `ControllersEnabled`, and not on the world's first tick, the world fires triggers and runs its `TickScheduler`, after the actions queued with `IDefer.RunAfterEntitySteps`. The triggers fired are those the player has fired since the last check, by entering them or by pressing up inside one, and also, on the first check, the `TriggerFiredBy.WorldStart` triggers. Trigger checks use the state as of the last step (`048 §1.4`, `052 §2.3`). After the triggers, the `TickScheduler` resumes the tasks whose waits have ended, such as async actions (`046 §1.2`).
 
 The engine then steps; this is "this tick's step". Forces, impulses, motors and friction set during the tick take effect in that step. The engine doesn't step on a paused tick.
 

@@ -130,7 +130,7 @@ Core's `Tasks` subsystem has its own task type, `TickTask`, instead of .NET's `T
 
 A task failure that no awaiter handles goes to the world's sink (`055`). The sink shows the failure in Godot's debugger, and the rest of the world keeps playing.
 
-Triggers are set off just before the tasks run, so that whatever a trigger starts continues in the same tick. A trigger is set off by touch (`048 §1.4`), by the player pressing up inside it (`052 §2.3`), or at the world's start, `TriggerSetOffBy.WorldStart` (`056 §1.1`–`§1.3`, `064 §2.8`).
+Triggers are fired just before the tasks run, so that whatever a trigger starts continues in the same tick. A trigger is fired by touch (`048 §1.4`), by the player pressing up inside it (`052 §2.3`), or at the world's start, `TriggerFiredBy.WorldStart` (`056 §1.1`–`§1.3`, `064 §2.8`).
 
 A controller may respond to an action with an `async` method that returns a `TickTask` and receives the world's `ITick` to wait on (`046 §1.1`, `§1.2`). A door's `Close` is an example. It thrusts the door down until the door stops or `DoorMaxOpenOrCloseTime` runs out, and then it freezes the door. Such a method runs at the point where the world resumes tasks, after the entity steps and their deferred actions. So it changes bodies immediately and needs no `IDefer`.
 
@@ -138,7 +138,7 @@ A controller whose `Apply` drives its entity records the action and runs it from
 
 A controller reports that something happened to its entity by raising a cue on the entity. The entity passes the cue on as an event (`021 §1.3`). Core's rules and controllers know nothing of sounds or effects, so whatever draws the entity reacts to its cues. A cue is named for what happened, not for the reaction to it. So particles, one-shot animations and similar things can react to the same cues later.
 
-Things in the world can request a cutscene, much as a controller requests a pause (`051 §3.1`, `§3.2`, `§3.6`). A script, or a dialogue's runner, holds a cutscene through `IScriptWorld.HoldCutscene`. Each hold carries a `CutsceneRequest` that says how the cutscene should be presented. `WorldNode.CutsceneRequest` is the join of the requests of all holds, and it is null when there is no hold. The game plays a cutscene while `WorldNode.CutsceneRequest` is not null, and presents it in the way the request asks. The cutscene starts after the tick, so controllers first see it on the next tick.
+Things in the world can request a cutscene, much as a controller requests a pause (`051 §3.1`, `§3.2`, `§3.6`). A script, or a dialogue's runner, requests a cutscene through `IScriptWorld.RequestCutscene`. Each request carries a `CutsceneOptions` that says how the cutscene should be shown. `WorldNode.CutsceneOptions` is the join of the options of all open requests, and it is null when there is no request. The game plays a cutscene while `WorldNode.CutsceneOptions` is not null, and shows it in the way the options ask. The cutscene starts after the tick, so controllers first see it on the next tick.
 
 ### The root
 

@@ -73,7 +73,7 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
             task.Cancel(Stopped());
         }
         // A wait made in a scope that has already ended is cancelled now, not queued, so its scope never runs it.
-        else if (!Holds(condition))
+        else if (!Evaluate(condition))
         {
             task.Cancel(new ScopeEndedException());
         }
@@ -247,10 +247,10 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
     }
 
     /// <summary>
-    /// Whether <paramref name="condition"/> holds. A null condition always holds. A condition that throws does not
-    /// hold, and its exception is recorded for reporting.
+    /// Returns whether <paramref name="condition"/> is null or returns <c>true</c>. If the condition throws, this 
+    /// records the exception for reporting and returns <c>false</c>.
     /// </summary>
-    private bool Holds(Func<bool>? condition)
+    private bool Evaluate(Func<bool>? condition)
     {
         if (condition is null)
         {
@@ -284,7 +284,7 @@ public sealed class TickScheduler(Action<Exception> unhandled, Action<OperationC
         for (int i = 0; i < _waits.Count; i++)
         {
             (TickTask task, double due, Func<bool>? condition) = _waits[i];
-            if (!Holds(condition))
+            if (!Evaluate(condition))
             {
                 task.Cancel(new ScopeEndedException());
             }

@@ -16,11 +16,11 @@ This directory contains the game's state: all that the story, the dialogue and t
 
 State that only presents something doesn't belong here, such as what a dialogue is showing at the moment. State of Core's rules that the game doesn't read doesn't belong here either.
 
-## Lifetime and filling
+## Lifetime and populating
 
 `GameState` lasts longer than any one world. A new game creates a `GameState`, and each world that is built receives it. A world is built from its data together with this state (`065 §1.1`). So what has happened survives a restart, and switching to another world and back.
 
-`GameState` is filled in lazily. Before a world is built, `Fill` adds the states that the world's entities don't have yet. A state that `Fill` adds starts from the saved data for the entity's ID, if there is data of the right kind. Otherwise it starts as the world's data says. `Fill` keeps the states that already exist. This one way of filling covers a new game, a world entered for the first time, a level that was edited and read again, and a loaded save (`065 §1.2`).
+`GameState` is populated lazily. Before a world is built, `Populate` adds the states that the world's entities don't have yet. A state that `Populate` adds starts from the saved data for the entity's ID, if there is data of the right kind. Otherwise it starts as the world's data says. `Populate` keeps the states that already exist. This one way of populating covers a new game, a world entered for the first time, a level that was edited and read again, and a loaded save (`065 §1.2`).
 
 ## Names
 
@@ -28,9 +28,9 @@ Each character is a `CharacterState` and has a name. The Voice is a character wi
 
 An entity's name is the name its data gives it, such as `Bridge trigger`. No other entity in the game has the same name from data. An entity with no name from its data is named by its kind's name, such as `Door`. The player's name is `B-CON`, the name of its kind. The player's ID is `player` in all worlds, so the player's state belongs to the game and not to one world (`065 §1.3`).
 
-An entity can be found by name only if its data names it, or if it is the player. The search covers all worlds filled in so far. Each time a world is filled in, names are read from its data again, because the level may have been edited (`065 §1.5`, `§1.8`).
+An entity can be found by name only if its data names it, or if it is the player. The search covers all worlds populated so far. Each time a world is populated, names are read from its data again, because the level may have been edited (`065 §1.5`, `§1.8`).
 
-A dialogue's speaker is looked for among the Voice and all entities filled in so far. The untranslated name of a kind is also the name used for the kind's avatar (`063 §1.5`, `§3.4`).
+A dialogue's speaker is looked for among the Voice and all entities populated so far. The untranslated name of a kind is also the name used for the kind's avatar (`063 §1.5`, `§3.4`).
 
 A name is translated at the time it is read, using `Translatable` ([dialogue.md](../../../docs/designs/dialogue.md#translation), `063 §3.6`). So the game's state contains no translated text, and it follows the locale.
 
@@ -46,7 +46,7 @@ The story is saved as it is. `StoryState` and its beats, such as `TheCallBeat`, 
 
 A saved property is `{ get; set; }` with an initializer that says how a new game starts, so that a save written before the property existed still reads without a new version. If the type doesn't know the start, the property is `required` instead, such as a switch's, whose start comes from the data of the levels. `init` is allowed only together with `required`, as on `SaveData`'s `Version`, `Started`, `Saved`, `RespawnIds` and `Entities`. Otherwise the source generator gives a missing property the default of its type, such as null, instead of its initializer, and the save then fails to write. `SaveTest` checks that every type a save contains is free of `init` without `required`, and that none of those types contains anything that belongs to the engine.
 
-Loading is lazy. A `GameState` made from a save creates only the player's state itself, from the player's saved data if there is any. Saved data that no world has filled in yet is kept. It is written to the next save unchanged, so a save keeps the worlds that weren't entered in this session. Saved data whose ID is in no level is never used, and it remains in the save (`065 §3.3`).
+Loading is lazy. A `GameState` made from a save creates only the player's state itself, from the player's saved data if there is any. Saved data that no world has populated yet is kept. It is written to the next save unchanged, so a save keeps the worlds that weren't entered in this session. Saved data whose ID is in no level is never used, and it remains in the save (`065 §3.3`).
 
 `SaveStore` reads and writes saves. Each slot has its own file, `{slot}.json`, in one directory that `SaveStore` receives as a parameter, so the tests can use a temporary one. The game's directory is `user://saves`, and for now it has one slot, `default` (`065 §3.4`, `§3.5`).
 

@@ -70,9 +70,9 @@ An entity's friction is the engine's friction, with the coefficient from its tun
 
 ## Removal
 
-When the world removes an entity, every other entity forgets it, so that no entity acts on a freed entity (`056 §3.5`). An entity forgets the removed one wherever it remembered it at the engine's last step: as its support, as a body above it, or as the anchor of a motor.
+When the world removes an entity, every other entity drops its references to it, through `EntityRemoved`, so that no entity acts on a freed entity (`056 §3.5`). An entity drops the removed one wherever it referred to it at the engine's last step: as its support, as a body above it, or as the anchor of a motor.
 
-An entity that remembered the removed one as its support, as a body above it, or as the anchor of a motor is woken (`056 §3.5`). Waking lets its next step find what it touches now. The one exception is a walker that remembered the removed one only as its grip's anchor, which it forgets without being woken.
+An entity that remembered the removed one as its support, as a body above it, or as the anchor of a motor is woken (`056 §3.5`). Waking lets its next step find what it touches now. The one exception is a walker that remembered the removed one only as its grip's anchor, which it drops without being woken.
 
 A controller can `Remove` an entity through `IWorldView`. `Entity.IsLive()` says whether an entity is still in its world. It returns false from the moment removal is requested, so check it before using a body the world may have removed (`056 §3.5`).
 
@@ -115,7 +115,7 @@ It is called for every change, including a phase's slowdown and pause, so a cont
 
 `IWorldView.GameState` is an `IGameState`, which is Core's view of the state that the game owns. It contains only what the rules read or change (`063 §1.1`, `§1.2`). Examples are the player's abilities, which the player's controller checks, and each door's `LastAction`. A door's controller sets `LastAction` when it starts opening or closing, and it toggles based on `LastAction`.
 
-The game fills in the state before the world is built, so Core only looks up an entity's state by id, with `GetEntity` as the state type for its kind, such as `IDoorState`, and never creates one (`063 §1.4`, `§1.9`). A controller reads the game state when it needs it, as it does with the world.
+The game populates the state before the world is built, so Core only looks up an entity's state by id, with `GetEntity` as the state type for its kind, such as `IDoorState`, and never creates one (`063 §1.4`, `§1.9`). A controller reads the game state when it needs it, as it does with the world.
 
 Each piece of state that Core writes has one writer: the controller or runner of its entity, which sets it through Core's view. A door's controller writes its `LastAction`, and the runner of a trigger or `Once` writes its switch. Core's view only reads the player's abilities. The game's view reads a door's and a switch's state only, but it can set the player's abilities (`063 §1.6`).
 

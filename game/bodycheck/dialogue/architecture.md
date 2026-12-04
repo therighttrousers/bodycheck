@@ -21,15 +21,15 @@ Dialogue files are content, not code, so they don't belong here. Running a dialo
 
 ## Presenting a dialogue
 
-Set `World` and `GameState` before any dialogue runs. Both must belong to the same world. `World` is needed because every wait starts asked actions in it, and a wait throws while it is null.
+Set `World` and `GameState` before any dialogue runs. Both must belong to the same world. `World` is needed because every wait starts requested actions in it, and a wait throws while it is null.
 
 The `GameState` supplies the entities and speakers. A dialogue file receives it as an extra game state, so that lines can branch on the state of the game. The file also receives a `DialogueState`, which contains the states of the entities that the dialogue is about, taken from the `GameState`. `GameState` and `DialogueState` are each a separate script, because Dialogue Manager only finds a C# method on an object whose script is a C# file (`063 §3.2`, `§3.3`).
 
-A dialogue refers to its file by name, with no directory and no extension. The box loads the file from `assets/dialogue`. The world checks, as it is built, that each dialogue's file contains its title, using `Holds`. A file contains a title if Dialogue Manager's resource for the file lists the title among its cues.
+A dialogue refers to its file by name, with no directory and no extension. The box loads the file from `assets/dialogue`. The world checks, as it is built, that each dialogue's file contains its title, using `Contains`. A file contains a title if Dialogue Manager's resource for the file lists the title among its cues.
 
-### Asked actions
+### Requested actions
 
-`DialogueState.Act` asks an entity to run an action, and it returns a .NET `Task` that completes when the action ends. `Act` is called off the tick, so it only queues the action. The presenting method starts queued actions on the tick, at its next check. Those checks happen in each of its waits. The `Task` from `Act` is what makes `do` wait for the action.
+`DialogueState.Act` requests that an entity run an action, and it returns a .NET `Task` that completes when the action ends. `Act` is called off the tick, so it only queues the action. The presenting method starts queued actions on the tick, at its next check. Those checks happen in each of its waits. The `Task` from `Act` is what makes `do` wait for the action.
 
 An action is a `TriggerAction` given by name. It runs on the controller of the entity in the world that has the state's ID. If no dialogue is presented, the task finishes at once and the action doesn't run. The task also finishes if the dialogue ends before the action starts. A started action's task finishes only when the action finishes, fails or is cancelled, so the dialogue can end while the action still runs.
 
@@ -39,11 +39,11 @@ An action that throws before its first unfinished wait fails the dialogue. That 
 
 The box presents one dialogue at a time. If no dialogue is presented, a new one starts at once. Otherwise it waits in a queue, and starts when the dialogue before it ends. If that dialogue fails or is cancelled, the new one fails or is cancelled with it, and never starts. The queue is a `ReentrantTask` with `Reentry.Queue`, so two dialogues requested in the same tick, for example by a `Fanout`, play in turn. Each dialogue runs as an async method on the tick of the world it is presented for, and that method ends when its dialogue ends (`044 §2.5`, `051 §3.5`, `053 §3.1`). The method's task finishes in the same tick, so anything awaiting it resumes in that tick. If that world is dropped, the method unwinds, and the box drops the dialogue.
 
-When a dialogue ends for any reason, the box clears its line, completes the tasks of any asked actions that never started, and hides its UI. Completing those tasks releases the mutations that called `Act`, since no wait will start those actions now.
+When a dialogue ends for any reason, the box clears its line, completes the tasks of any requested actions that never started, and hides its UI. Completing those tasks releases the mutations that called `Act`, since no wait will start those actions now.
 
 ### Errors
 
-A missing dialogue file or an unset `GameState` throws before the dialogue's first wait. With no dialogue ahead of it, the exception reaches the caller of `Present`. For a dialogue that a trigger starts, it comes out of the world's physics step.
+A missing dialogue file or an unset `GameState` throws before the dialogue's first wait. With no dialogue ahead of it, the exception reaches the caller of `Show`. For a dialogue that a trigger starts, it comes out of the world's physics step.
 
 An invalid garble tag fails the dialogue's task. The message for a bad tag names the file and the starting title, not the line with the tag.
 

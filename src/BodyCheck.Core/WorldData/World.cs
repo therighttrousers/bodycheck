@@ -173,7 +173,7 @@ public sealed class World
     };
 
     /// <summary>
-    /// The steps that an entity can make. A trigger makes its step when it is set off; the others make theirs when
+    /// The steps that an entity can make. A trigger makes its step when it is fired; the others make theirs when
     /// asked to run. None for other entities.
     /// </summary>
     private static IReadOnlyList<Step> StepsOf(EntityConfig config) => config switch

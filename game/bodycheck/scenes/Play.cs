@@ -52,7 +52,7 @@ namespace BodyCheck.Scenes;
 /// <item>F1 toggles the camera's debug drawing, and F2 the map markers, for the current world and each world loaded
 /// after.</item>
 /// <item>F3 and F4 toggle the debug overlay and the collisions. Their own classes handle these keys.</item>
-/// <item>2 presents the debug dialogue.</item>
+/// <item>2 shows the debug dialogue.</item>
 /// <item>Escape and Tab (gamepad Start and Back) open and close the menu and the map, which pause the game. The
 /// game's keys stop while paused, but the camera and the debug overlays keep running.</item>
 /// </list>
@@ -131,7 +131,7 @@ public partial class Play : Node
     /// <summary>
     /// Whether a save point was reached and the game should be saved. Only a change of the current respawn sets it, and
     /// only while saving is on. The save happens at the first physics tick with no cutscene held
-    /// (<c>WorldNode.CutsceneRequest</c> is null).
+    /// (<c>WorldNode.CutsceneOptions</c> is null).
     /// </summary>
     private bool _savePending;
     private readonly PhaseAimMarker _phaseAimMarker = new();
@@ -175,7 +175,7 @@ public partial class Play : Node
             _pauseMenuOverlay.Visible = modeState.Mode == GameMode.Menu;
             _interactPrompt.Visible = modeState.Mode == GameMode.Playing;
             _dialogueBox.Visible = modeState.Mode == GameMode.Cutscene;
-            _letterbox.Shown = modeState is GameModeState.Cutscene state && state.Request.BlackBars;
+            _letterbox.Shown = modeState is GameModeState.Cutscene state && state.Request.Letterbox;
             _letterbox.Visible = modeState.Mode is not (GameMode.Map or GameMode.EndingMap);
         };
 
@@ -271,7 +271,7 @@ public partial class Play : Node
 #endif
 
         // The save waits until no cutscene is held, so that it never catches a cutscene's beat halfway.
-        if (_savePending && _world.CutsceneRequest is null)
+        if (_savePending && _world.CutsceneOptions is null)
         {
             SaveGame();
         }
@@ -329,19 +329,19 @@ public partial class Play : Node
         }
         else if (Input.IsActionJustPressed("debug_dialogue", exactMatch: true))
         {
-            _ = PresentDebugDialogue();
+            _ = ShowDebugDialogue();
         }
     }
 
     /// <summary>
-    /// Presents the debug dialogue in the current world, as a level's <c>Dialogue</c> entity does: it holds a cutscene
+    /// Shows the debug dialogue in the current world, as a level's <c>Dialogue</c> entity does: it requests a cutscene
     /// while it runs, and is queued after any dialogue already presented or waiting (see
-    /// <c>DialogueRunner.Present</c>). The message is printed when the dialogue ends, unless the world is replaced
+    /// <c>DialogueRunner.Show</c>). The message is printed when the dialogue ends, unless the world is replaced
     /// first, which cancels it.
     /// </summary>
-    private async TickTask PresentDebugDialogue()
+    private async TickTask ShowDebugDialogue()
     {
-        await new DialogueRunner(_dialogueBox, _world, "debug", "start", []).Present(_world.Tick);
+        await new DialogueRunner(_dialogueBox, _world, "debug", "start", []).Show(_world.Tick);
         GD.Print("The debug dialogue has ended.");
     }
 
@@ -460,8 +460,8 @@ public partial class Play : Node
     /// <summary>
     /// Builds <paramref name="world"/> as the current world and replaces the previous one. The new world's player keeps
     /// the input source of the previous one, and the map markers and camera debug keep their visibility. The game's
-    /// state is filled from the world first, and the world is built at its current respawn from that state. The camera
-    /// follows the new player.
+    /// state is populated from the world first, and the world is built at its current respawn from that state. The
+    /// camera follows the new player.
     /// </summary>
     /// <param name="world">The world to build.</param>
     /// <returns>The built world node.</returns>
@@ -470,8 +470,8 @@ public partial class Play : Node
         // The old world is kept so that its input source can be copied after the new world is built.
         WorldNode? old = _world;
         Telemetry.Reset();
-        // The game state is filled from the world before the world is built, so the new world reads the state.
-        _gameState.Fill(world);
+        // The game state is populated from the world before the world is built, so the new world reads the state.
+        _gameState.Populate(world);
         _gameState.WorldName = world.Name;
         _world = WorldNode.Build(
             world,

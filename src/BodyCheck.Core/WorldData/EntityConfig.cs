@@ -29,7 +29,7 @@ public static class EntityKinds
     // Every kind that answers with a list shares that list, so the lists must not be changed.
     private static readonly TriggerAction[] None = [];
     private static readonly TriggerAction[] Run = [TriggerAction.Run];
-    private static readonly TriggerAction[] Present = [TriggerAction.Present];
+    private static readonly TriggerAction[] Show = [TriggerAction.Show];
     private static readonly TriggerAction[] OnOff = [
         TriggerAction.ToggleOnOff,
         TriggerAction.TurnOn,
@@ -69,22 +69,22 @@ public static class EntityKinds
             EntityKind.VerticalDoor => OpenClose,
             EntityKind.Sequence or EntityKind.Fanout or EntityKind.Script => Run,
             EntityKind.Once => RunOnOff,
-            EntityKind.Dialogue => Present,
+            EntityKind.Dialogue => Show,
         };
     }
 }
 
 /// <summary>
-/// What sets off a trigger: the player touching it, the player interacting with it, or the start of the world.
+/// What fires a trigger: the player touching it, the player interacting with it, or the start of the world.
 /// </summary>
-public enum TriggerSetOffBy
+public enum TriggerFiredBy
 {
     /// <summary>The player comes into the trigger's area.</summary>
     Touch,
     /// <summary>The player presses up in the trigger's area, while on the ground and while playing.</summary>
     Interact,
     /// <summary>
-    /// The world's start sets the trigger off once, in the world's first played tick, if the trigger is on then. Every
+    /// The world's start fires the trigger once, in the world's first played tick, if the trigger is on then. Every
     /// build of a world counts as its start: a new game, a switch between worlds, a restart, a death, or a load.
     /// </summary>
     WorldStart,
@@ -217,16 +217,16 @@ public abstract record EntityConfig
         public override EntityKind Kind => EntityKind.Respawn;
     }
 
-    /// <summary>A control that makes its <c>Step</c> when something sets it off while it is on.</summary>
+    /// <summary>A control that makes its <c>Step</c> when something fires it while it is on.</summary>
     public sealed record Trigger : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Trigger;
-        /// <summary>The request the trigger makes when it is set off.</summary>
+        /// <summary>The request the trigger makes when it is fired.</summary>
         public required Step Step { get; init; }
-        /// <summary>Whether the trigger starts on. A trigger set off at the world's start must start on.</summary>
+        /// <summary>Whether the trigger starts on. A trigger fired at the world's start must start on.</summary>
         public required bool StartsOn { get; init; }
-        /// <summary>What sets the trigger off.</summary>
-        public required TriggerSetOffBy SetOffBy { get; init; }
+        /// <summary>What fires the trigger.</summary>
+        public required TriggerFiredBy FiredBy { get; init; }
         /// <summary>
         /// The id of a body that the trigger moves with, or null if the trigger stays in place. The trigger's box
         /// places its area while the body is at its start, and the area moves with the body after that. The player

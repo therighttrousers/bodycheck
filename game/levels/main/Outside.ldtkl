@@ -85,7 +85,7 @@
 							"params": ["Run"]
 						}] },
 						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
-						{ "__identifier": "SetOffBy", "__type": "LocalEnum.TriggerSetOffBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
 					],
 					"__worldX": -944,
@@ -144,7 +144,7 @@
 							"params": ["Run"]
 						}] },
 						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
-						{ "__identifier": "SetOffBy", "__type": "LocalEnum.TriggerSetOffBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
 					],
 					"__worldX": -640,
@@ -203,7 +203,7 @@
 							"params": ["Run"]
 						}] },
 						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
-						{ "__identifier": "SetOffBy", "__type": "LocalEnum.TriggerSetOffBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
 					],
 					"__worldX": -480,
@@ -257,9 +257,9 @@
 							"id": "V_String",
 							"params": ["7ea88170-bde0-11f1-a170-59297a4cd950"]
 						}] },
-						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Present", "__tile": null, "defUid": 263, "realEditorValues": [{
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Show", "__tile": null, "defUid": 263, "realEditorValues": [{
 							"id": "V_String",
-							"params": ["Present"]
+							"params": ["Show"]
 						}] }
 					],
 					"__worldX": -976,
@@ -287,9 +287,9 @@
 							"id": "V_String",
 							"params": ["b4c09ea0-bde0-11f1-a170-a3d1ba01deb0"]
 						}] },
-						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Present", "__tile": null, "defUid": 263, "realEditorValues": [{
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Show", "__tile": null, "defUid": 263, "realEditorValues": [{
 							"id": "V_String",
-							"params": ["Present"]
+							"params": ["Show"]
 						}] }
 					],
 					"__worldX": -672,
@@ -317,9 +317,9 @@
 							"id": "V_String",
 							"params": ["cfb0d450-bde0-11f1-a170-2db973f0f1fe"]
 						}] },
-						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Present", "__tile": null, "defUid": 263, "realEditorValues": [{
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Show", "__tile": null, "defUid": 263, "realEditorValues": [{
 							"id": "V_String",
-							"params": ["Present"]
+							"params": ["Show"]
 						}] }
 					],
 					"__worldX": -512,
@@ -352,7 +352,7 @@
 							"params": ["Run"]
 						}] },
 						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
-						{ "__identifier": "SetOffBy", "__type": "LocalEnum.TriggerSetOffBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [{
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [{
 							"id": "V_String",
 							"params": ["Touch"]
 						}] },

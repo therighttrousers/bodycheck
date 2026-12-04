@@ -41,7 +41,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     private readonly OrderedDictionary<string, EntityConfig> _configs = [];
 
     /// <summary>
-    /// The entities that <see cref="Remove"/> has marked. <see cref="TakeOutRemoved"/> takes them out of the world.
+    /// The entities that <see cref="Remove"/> has marked. <see cref="FlushRemovals"/> takes them out of the world.
     /// </summary>
     private readonly List<Entity> _removed = [];
 
@@ -56,14 +56,14 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// <summary>Queues the actions that entities request during a step.</summary>
     private readonly Defer _defer = new();
 
-    /// <summary>Whether a physics tick has run. Triggers are set off and tasks run only after the first tick.</summary>
+    /// <summary>Whether a physics tick has run. Triggers are fired and tasks run only after the first tick.</summary>
     private bool _stepped;
 
     /// <summary>Whether the entities have restored their state from the game state.</summary>
     private bool _restored;
 
     /// <summary>
-    /// Whether the first trigger check has run. That check sets off the <see cref="TriggerSetOffBy.WorldStart"/>
+    /// Whether the first trigger check has run. That check fires the <see cref="TriggerFiredBy.WorldStart"/>
     /// triggers, and no other check does.
     /// </summary>
     private bool _started;
@@ -78,33 +78,33 @@ public partial class WorldNode : Node3D, IScriptWorld
 
     /// <summary>
     /// The game mode on the last tick on which the controllers stepped, or null before the first.
-    /// <see cref="NoteGameMode"/> compares it with the current mode.
+    /// <see cref="NotifyGameModeChanged"/> compares it with the current mode.
     /// </summary>
     private GameMode? _steppedGameMode;
 
     /// <summary>
     /// The areas of the world's triggers, in the order of the world's controls. That order decides the order in which
-    /// triggers touched in the same tick are set off, and it breaks ties in <see cref="ChooseInteractTrigger"/>.
+    /// triggers touched in the same tick are fired, and it breaks ties in <see cref="ChooseInteractTrigger"/>.
     /// </summary>
     private readonly List<TriggerArea> _triggerAreas = [];
 
     /// <summary>The scripts that the world's script runners have started.</summary>
     private readonly RunningScripts _runningScripts = new();
 
-    /// <summary>The cutscene holds that are open.</summary>
-    private readonly HashSet<CutsceneHold> _cutsceneHolds = [];
+    /// <summary>The cutscene requests that are open.</summary>
+    private readonly HashSet<CutsceneRequest> _cutsceneHolds = [];
 
     /// <summary>
     /// Builds a node for <paramref name="world"/>. The caller adds the node to the scene tree.
     /// </summary>
     /// <remarks>
-    /// It checks the dialogues and scripts before it builds anything, so that a world that fails the check builds no
-    /// nodes. Godot creates a node's engine object before its constructor's body runs, so a failed check would leave
-    /// that object unfreed.
+    /// It validates the dialogues and scripts before it builds anything, so that a world that fails validation builds
+    /// no nodes. Godot creates a node's engine object before its constructor's body runs, so a failed validation would
+    /// leave that object unfreed.
     /// </remarks>
     /// <param name="world">The world to build.</param>
     /// <param name="gameState">
-    /// The game's state, which the caller must have filled in from <paramref name="world"/>. The world's switches and
+    /// The game's state, which the caller must have populated from <paramref name="world"/>. The world's switches and
     /// doors read and write it, and the player's controller reads the player's abilities from it.
     /// </param>
     /// <param name="assets">Supplies the visuals for the world's player, tiles, rooms, and bodies.</param>
@@ -129,14 +129,14 @@ public partial class WorldNode : Node3D, IScriptWorld
         IDialoguePresenter? dialogue = null,
         IScriptLibrary? scripts = null)
     {
-        CheckDialogues(world, dialogue);
-        CheckScripts(world, scripts);
+        ValidateDialogues(world, dialogue);
+        ValidateScripts(world, scripts);
         return new WorldNode(world, gameState, assets, playerBody, respawnId, dialogue, scripts);
     }
 
     /// <summary>
     /// Builds the node's children and entities from the arguments of <see cref="Build"/>. Only <see cref="Build"/>
-    /// should call this, since <see cref="Build"/> checks the dialogues and scripts first.
+    /// should call this, since <see cref="Build"/> validates the dialogues and scripts first.
     /// </summary>
     private WorldNode(
         World world,
@@ -240,7 +240,7 @@ public partial class WorldNode : Node3D, IScriptWorld
 
         foreach (EntityConfig.Trigger trigger in world.Controls.OfType<EntityConfig.Trigger>())
         {
-            // Areas detect only the character layer, because for now only the player sets a trigger off.
+            // Areas detect only the character layer, because for now only the player fires a trigger.
             var area = new Area3D
             {
                 CollisionLayer = (uint)PhysicsLayer.Trigger,
@@ -273,7 +273,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// <remarks>
     /// The world's data has checked that each route's target responds to its action, and that no route leads back to
     /// where it started. So the recursion ends, and each runner is built after its targets. <see cref="Build"/> has
-    /// checked the dialogues and scripts, so this method can assume that <paramref name="dialogue"/> and
+    /// validated the dialogues and scripts, so this method can assume that <paramref name="dialogue"/> and
     /// <paramref name="scripts"/> are non-null where the world needs them.
     /// </remarks>
     private Dictionary<string, TriggerRunner> BuildRoutes(
@@ -330,7 +330,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// Throws if <paramref name="dialogue"/> is missing for a dialogue in <paramref name="world"/>, or doesn't contain
     /// the dialogue's file and title.
     /// </summary>
-    private static void CheckDialogues(World world, IDialoguePresenter? dialogue)
+    private static void ValidateDialogues(World world, IDialoguePresenter? dialogue)
     {
         foreach (EntityConfig.Dialogue config in world.Controls.OfType<EntityConfig.Dialogue>())
         {
@@ -340,7 +340,7 @@ public partial class WorldNode : Node3D, IScriptWorld
                     $"The world {world.Name} has a dialogue, {config.Id}, and nothing to present it.",
                     nameof(dialogue));
             }
-            if (!dialogue.Holds(config.File, config.Title))
+            if (!dialogue.Contains(config.File, config.Title))
             {
                 throw new ArgumentException(
                     $"The dialogue {config.Id} in the world {world.Name} presents the title {config.Title} of the "
@@ -354,7 +354,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// Throws if <paramref name="scripts"/> is missing for a script in <paramref name="world"/>, or doesn't contain the
     /// script's class for the types of its entities.
     /// </summary>
-    private static void CheckScripts(World world, IScriptLibrary? scripts)
+    private static void ValidateScripts(World world, IScriptLibrary? scripts)
     {
         foreach (EntityConfig.Script config in world.Controls.OfType<EntityConfig.Script>())
         {
@@ -365,7 +365,7 @@ public partial class WorldNode : Node3D, IScriptWorld
                     nameof(scripts));
             }
             Type[] entityTypes = [.. config.Entities.Select(id => EntityClassOf(world.ConfigsById[id].Kind))];
-            if (!scripts.Holds(config.ClassName, entityTypes))
+            if (!scripts.Contains(config.ClassName, entityTypes))
             {
                 throw new ArgumentException(
                     $"The script {config.Id} in the world {world.Name} runs {config.ClassName}, which isn't a script "
@@ -544,7 +544,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>Takes the removed entities out of the world and frees them. Runs at the end of each step.</summary>
-    private void TakeOutRemoved()
+    private void FlushRemovals()
     {
         // Ending scopes can remove more entities, so repeat until none are left.
         while (_removed.Count > 0)
@@ -561,10 +561,11 @@ public partial class WorldNode : Node3D, IScriptWorld
                 // in the engine's next step.
                 RemoveChild(entity);
                 entity.QueueFree();
-                // Each other entity forgets the removed one, so none keeps a reference to a freed entity.
+                // Each other entity drops its references to the removed one, so none keeps a reference to a freed
+                // entity.
                 foreach (Entity other in _entities.Values)
                 {
-                    other.Forget(entity);
+                    other.EntityRemoved(entity);
                 }
             }
         }
@@ -583,15 +584,15 @@ public partial class WorldNode : Node3D, IScriptWorld
     public event Action<EntityConfig.Respawn>? CurrentRespawnChanged;
 
     /// <summary>
-    /// The runners of the world's triggers, by id. Use a runner to check whether its trigger is on, or to set it off.
+    /// The runners of the world's triggers, by id. Use a runner to check whether its trigger is on, or to fire it.
     /// </summary>
     public IReadOnlyDictionary<string, TriggerRunner> Triggers { get; }
 
     /// <summary>
-    /// Raised with the trigger's config when the world sets the trigger off, by touch, by interact, or at the world's
+    /// Raised with the trigger's config when the world fires the trigger, by touch, by interact, or at the world's
     /// start.
     /// </summary>
-    public event Action<EntityConfig.Trigger>? TriggerSetOff;
+    public event Action<EntityConfig.Trigger>? TriggerFired;
 
     /// <summary>
     /// The trigger that the player can interact with now, or null. It is chosen only while controllers are enabled, and
@@ -599,9 +600,9 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// the ground.
     /// </summary>
     /// <remarks>
-    /// A trigger qualifies when it is set off by interacting, is on, and contains the player. When several qualify, one
+    /// A trigger qualifies when it is fired by interacting, is on, and contains the player. When several qualify, one
     /// that moves with an entity comes first, and among those, the one whose entity's box is nearest the player's box
-    /// wins. Otherwise, the first in the order of the world's controls wins. Only this trigger is set off by
+    /// wins. Otherwise, the first in the order of the world's controls wins. Only this trigger is fired by
     /// interacting.
     /// </remarks>
     public EntityConfig.Trigger? InteractTrigger => _interactTrigger?.Config;
@@ -622,35 +623,35 @@ public partial class WorldNode : Node3D, IScriptWorld
     public IReadOnlyList<IScript> RunningScripts => _runningScripts.All;
 
     /// <inheritdoc/>
-    public IDisposable HoldCutscene(CutsceneRequest? request = null)
+    public IDisposable RequestCutscene(CutsceneOptions? request = null)
     {
-        return new CutsceneHold(this, request ?? new CutsceneRequest());
+        return new CutsceneRequest(this, request ?? new CutsceneOptions());
     }
 
     /// <summary>
-    /// The requests of the open holds, joined so that the result asks for whatever any hold asks for. Null when no hold
-    /// is open. The game plays a cutscene while this isn't null, and presents it as the request says.
+    /// The options of the open requests, joined so that the result asks for whatever any request asks for. Null when no
+    /// request is open. The game plays a cutscene while this isn't null, and shows it as the options say.
     /// </summary>
-    public CutsceneRequest? CutsceneRequest =>
-        _cutsceneHolds.Count == 0 ? null : CutsceneRequest.JoinAll(_cutsceneHolds.Select(hold => hold.Request));
+    public CutsceneOptions? CutsceneOptions =>
+        _cutsceneHolds.Count == 0 ? null : CutsceneOptions.JoinAll(_cutsceneHolds.Select(hold => hold.Request));
 
-    /// <summary>A cutscene hold. It counts until it is disposed.</summary>
-    private sealed class CutsceneHold : IDisposable
+    /// <summary>A cutscene request. It counts until it is disposed.</summary>
+    private sealed class CutsceneRequest : IDisposable
     {
         private readonly WorldNode _world;
 
-        /// <summary>Opens a hold on <paramref name="world"/> for <paramref name="request"/>.</summary>
-        public CutsceneHold(WorldNode world, CutsceneRequest request)
+        /// <summary>Opens a request on <paramref name="world"/> for <paramref name="request"/>.</summary>
+        public CutsceneRequest(WorldNode world, CutsceneOptions request)
         {
             _world = world;
             Request = request;
             _world._cutsceneHolds.Add(this);
         }
 
-        /// <summary>The request that this hold asks of the game.</summary>
-        public CutsceneRequest Request { get; }
+        /// <summary>The options that this request asks of the game.</summary>
+        public CutsceneOptions Request { get; }
 
-        /// <summary>Closes the hold.</summary>
+        /// <summary>Closes the request.</summary>
         public void Dispose() => _world._cutsceneHolds.Remove(this);
     }
 
@@ -700,7 +701,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Whether the controllers run. Triggers are set off and tasks run only while this is true. Turn it off to hold the
+    /// Whether the controllers run. Triggers are fired and tasks run only while this is true. Turn it off to freeze the
     /// world's logic still while its bodies keep their physics. Defaults to true.
     /// </summary>
     public bool ControllersEnabled { get; set; } = true;
@@ -730,7 +731,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         _defer.Clear();
         try
         {
-            NoteGameMode();
+            NotifyGameModeChanged();
             foreach (Entity entity in _entities.Values)
             {
                 if (entity.IsLive())
@@ -747,11 +748,11 @@ public partial class WorldNode : Node3D, IScriptWorld
             throw;
         }
         _defer.DrainAfterEntityStepsActions();
-        TakeOutRemoved();
+        FlushRemovals();
     }
 
     /// <summary>
-    /// Runs the world's physics tick. The entities step, then, while controllers are enabled, triggers are set off and
+    /// Runs the world's physics tick. The entities step, then, while controllers are enabled, triggers are fired and
     /// tasks run.
     /// </summary>
     /// <param name="delta">The physics tick's length in seconds.</param>
@@ -767,7 +768,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         {
             if (ControllersEnabled)
             {
-                NoteGameMode();
+                NotifyGameModeChanged();
             }
             foreach (Entity entity in _entities.Values)
             {
@@ -784,7 +785,7 @@ public partial class WorldNode : Node3D, IScriptWorld
             _defer.Clear();
             throw;
         }
-        // Actions from the entity steps run before triggers are set off, so that triggers see their results.
+        // Actions from the entity steps run before triggers are fired, so that triggers see their results.
         _defer.DrainAfterEntityStepsActions();
 
         // Triggers and tasks start on the second tick, not the first. The engine steps the world after a tick, so the
@@ -792,11 +793,11 @@ public partial class WorldNode : Node3D, IScriptWorld
         // stepped, and one built before the first tick hasn't, so skipping the first tick makes both start alike.
         if (ControllersEnabled && _stepped)
         {
-            SetOffTriggers();
+            FireTriggers();
             _scheduler.Run((float)delta);
         }
         _stepped = true;
-        TakeOutRemoved();
+        FlushRemovals();
 
         UpdateCurrentRespawn();
     }
@@ -820,7 +821,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>Tells each controller when the game mode has changed since the last step.</summary>
-    private void NoteGameMode()
+    private void NotifyGameModeChanged()
     {
         GameMode mode = GameMode;
         if (_steppedGameMode is GameMode from && from != mode)
@@ -877,57 +878,57 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Sets off the triggers that the player or the world caused this tick: touch triggers that the player has just
-    /// reached, the interact trigger when the player interacts, and <see cref="TriggerSetOffBy.WorldStart"/> triggers
+    /// Fires the triggers that the player or the world caused this tick: touch triggers that the player has just
+    /// reached, the interact trigger when the player interacts, and <see cref="TriggerFiredBy.WorldStart"/> triggers
     /// on the first check. A trigger that is off stays unset.
     /// </summary>
     /// <remarks>
-    /// An interact trigger is set off only while the game is in <see cref="GameMode.Playing"/> and the player stands on
+    /// An interact trigger is fired only while the game is in <see cref="GameMode.Playing"/> and the player stands on
     /// the ground, because in a cutscene the player acts on no input of its own. A trigger has contained nothing before
-    /// it is first checked, so a player that starts inside a touch trigger sets it off. An area finds what overlaps it
+    /// it is first checked, so a player that starts inside a touch trigger fires it. An area finds what overlaps it
     /// only at the end of each engine step, with no continuous detection, so a body that crosses a trigger within one
     /// step is missed. A trigger and the body together must be at least as wide as the distance the body moves in a
     /// tick.
     /// </remarks>
-    private void SetOffTriggers()
+    private void FireTriggers()
     {
         bool canInteract = GameMode is GameMode.Playing && Player.OnGround;
         bool interacts = canInteract && PlayerController.InteractJustPressed;
 
         foreach (TriggerArea trigger in _triggerAreas)
         {
-            trigger.HoldsPlayer = trigger.IsLive && trigger.Area.OverlapsBody(Player);
+            trigger.ContainsPlayer = trigger.IsLive && trigger.Area.OverlapsBody(Player);
         }
         _interactTrigger = canInteract ? ChooseInteractTrigger() : null;
 
-        // HeldPlayer is the value from the last check, so a touch sets off a trigger once, when the player arrives.
+        // ContainedPlayer is the value from the last check, so a touch fires a trigger once, when the player arrives.
         foreach (TriggerArea trigger in _triggerAreas)
         {
-            bool setOff = trigger.Config.SetOffBy switch
+            bool fired = trigger.Config.FiredBy switch
             {
-                TriggerSetOffBy.Touch => trigger.HoldsPlayer && !trigger.HeldPlayer,
-                TriggerSetOffBy.Interact => interacts && trigger == _interactTrigger,
-                TriggerSetOffBy.WorldStart => !_started,
+                TriggerFiredBy.Touch => trigger.ContainsPlayer && !trigger.ContainedPlayer,
+                TriggerFiredBy.Interact => interacts && trigger == _interactTrigger,
+                TriggerFiredBy.WorldStart => !_started,
             };
-            if (setOff && trigger.Runner.IsOn)
+            if (fired && trigger.Runner.IsOn)
             {
-                trigger.Runner.SetOff(_scheduler.Tick);
-                TriggerSetOff?.Invoke(trigger.Config);
+                trigger.Runner.Fire(_scheduler.Tick);
+                TriggerFired?.Invoke(trigger.Config);
             }
-            trigger.HeldPlayer = trigger.HoldsPlayer;
+            trigger.ContainedPlayer = trigger.ContainsPlayer;
         }
         _started = true;
     }
 
     /// <summary>
-    /// Chooses the trigger that an interact sets off, from the interact triggers that are on and contain the player.
+    /// Chooses the trigger that an interact fires, from the interact triggers that are on and contain the player.
     /// Triggers that move with an entity come first, nearest first, by the gap between the player's box and the
     /// entity's box. The others follow, in the order of the world's controls. Returns null if none qualifies.
     /// </summary>
     private TriggerArea? ChooseInteractTrigger() =>
         _triggerAreas
             .Where(trigger =>
-                trigger.Config.SetOffBy is TriggerSetOffBy.Interact && trigger.Runner.IsOn && trigger.HoldsPlayer)
+                trigger.Config.FiredBy is TriggerFiredBy.Interact && trigger.Runner.IsOn && trigger.ContainsPlayer)
             .OrderBy(trigger => trigger.MovesWith is null)
             .ThenBy(trigger => trigger.MovesWith is Entity entity ? GapToPlayer(entity) : 0)
             .FirstOrDefault();
@@ -947,26 +948,27 @@ public partial class WorldNode : Node3D, IScriptWorld
         /// <summary>The area that detects the player.</summary>
         public Area3D Area { get; } = area;
 
-        /// <summary>The runner that sets the trigger off.</summary>
+        /// <summary>The runner that fires the trigger.</summary>
         public TriggerRunner Runner { get; } = runner;
 
         /// <summary>The body that the area moves with, or null if the area doesn't move with an entity.</summary>
         public Entity? MovesWith { get; } = movesWith;
 
         /// <summary>
-        /// Whether the area can set off its trigger. It can't while the body it moves with is not live.
+        /// Whether the area can fire its trigger. It can't while the body it moves with is not live.
         /// </summary>
         public bool IsLive => MovesWith?.IsLive() ?? true;
 
         /// <summary>
         /// Whether the player overlaps the area, as of the engine's last step. False while the area isn't live.
         /// </summary>
-        public bool HoldsPlayer { get; set; }
+        public bool ContainsPlayer { get; set; }
 
         /// <summary>
-        /// The value of <see cref="HoldsPlayer"/> at the last trigger check, which isn't necessarily the previous tick.
+        /// The value of <see cref="ContainsPlayer"/> at the last trigger check, which isn't necessarily the previous
+        /// tick.
         /// </summary>
-        public bool HeldPlayer { get; set; }
+        public bool ContainedPlayer { get; set; }
     }
 
     /// <summary>

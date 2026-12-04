@@ -17,7 +17,7 @@ using static GdUnit4.Assertions;
 namespace BodyCheck.Tests;
 
 /// <summary>
-/// Tests when the player sets triggers off: by touch, by pressing up on the ground, and when a trigger moves with an
+/// Tests when the player fires triggers: by touch, by pressing up on the ground, and when a trigger moves with an
 /// entity.
 /// </summary>
 [TestSuite]
@@ -34,14 +34,14 @@ public class TouchTest
     }
 
     /// <summary>
-    /// A script that does nothing, and a library that contains only it. The tests check whether a trigger is set off,
+    /// A script that does nothing, and a library that contains only it. The tests check whether a trigger is fired,
     /// not what it runs.
     /// </summary>
     private sealed class Nothing : IScript, IScriptLibrary
     {
         public TickTask Run(IScriptWorld world) => TickTask.Finished;
 
-        public bool Holds(string className, IReadOnlyList<System.Type> entityTypes) =>
+        public bool Contains(string className, IReadOnlyList<System.Type> entityTypes) =>
             className == nameof(Nothing) && entityTypes.Count == 0;
 
         public IScript Create(string className, IReadOnlyList<Entity> entities) => this;
@@ -67,11 +67,11 @@ public class TouchTest
     /// <summary>
     /// Adds a trigger to the room made from rows, and returns the room with it. The trigger covers the tiles from
     /// <paramref name="origin"/>, its lower-left tile, with a size of <paramref name="size"/> tiles. The trigger runs
-    /// <see cref="NothingScript"/>, which is added to the room too. The trigger starts on, so setting it off runs its
+    /// <see cref="NothingScript"/>, which is added to the room too. The trigger starts on, so firing it runs its
     /// step.
     /// </summary>
     private static Room RoomWithTrigger(
-        string[] rows, Vector2I origin, Vector2I size, TriggerSetOffBy setOffBy = TriggerSetOffBy.Touch)
+        string[] rows, Vector2I origin, Vector2I size, TriggerFiredBy setOffBy = TriggerFiredBy.Touch)
     {
         Room room = RoomRun.RoomOf(rows);
         var trigger = new EntityConfig.Trigger
@@ -82,7 +82,7 @@ public class TouchTest
             MapColor = Colors.White,
             Step = new Step(NothingScript.Id, TriggerAction.Run),
             StartsOn = true,
-            SetOffBy = setOffBy,
+            FiredBy = setOffBy,
         };
         return new Room(
             room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Append(trigger).Append(NothingScript));
@@ -106,7 +106,7 @@ public class TouchTest
         ];
         _run = RunOf(RoomWithTrigger(rows, new Vector2I(6, 1), new Vector2I(3, 2)));
         var touches = new List<string>();
-        _run.Node.TriggerSetOff += trigger => touches.Add(trigger.Id);
+        _run.Node.TriggerFired += trigger => touches.Add(trigger.Id);
 
         await _run.Tick(RoomRun.Right, 60);
         AssertArray(touches).ContainsExactly("Trigger");
@@ -115,10 +115,10 @@ public class TouchTest
     }
 
     /// <summary>
-    /// Pressing up sets off an interact trigger only when the player stands on the ground inside it. Coming into the
-    /// trigger and standing in it sets nothing off, and a press sets it off once, however long it is held. The jump
+    /// Pressing up fires an interact trigger only when the player stands on the ground inside it. Coming into the
+    /// trigger and standing in it fires nothing, and a press fires it once, however long it is held. The jump
     /// doesn't leave the trigger: it is 3 tiles high around the player, and the press comes 3 ticks into the jump,
-    /// still inside it. The press sets nothing off because the player is in the air, which is also why the interact
+    /// still inside it. The press fires nothing because the player is in the air, which is also why the interact
     /// trigger is null.
     /// </summary>
     [TestCase]
@@ -133,9 +133,9 @@ public class TouchTest
             "#...P...S#",
             "##########",
         ];
-        _run = RunOf(RoomWithTrigger(rows, new Vector2I(3, 1), new Vector2I(3, 3), TriggerSetOffBy.Interact));
+        _run = RunOf(RoomWithTrigger(rows, new Vector2I(3, 1), new Vector2I(3, 3), TriggerFiredBy.Interact));
         var setOffs = new List<string>();
-        _run.Node.TriggerSetOff += trigger => setOffs.Add(trigger.Id);
+        _run.Node.TriggerFired += trigger => setOffs.Add(trigger.Id);
         var up = new PlayerInput(0, 1, false);
 
         await _run.Tick(RoomRun.Idle, 10);
@@ -152,9 +152,9 @@ public class TouchTest
     }
 
     /// <summary>
-    /// Holding up through a cutscene must not set the trigger off again when play resumes. The test sets the game mode
+    /// Holding up through a cutscene must not fire the trigger again when play resumes. The test sets the game mode
     /// to a cutscene itself, as a cutscene that the trigger starts would. Only a new press, made after releasing up,
-    /// sets it off.
+    /// fires it.
     /// </summary>
     [TestCase]
     public async Task Interact_held_through_a_cutscene_is_no_new_press_when_it_ends()
@@ -168,12 +168,12 @@ public class TouchTest
             "#...P...S#",
             "##########",
         ];
-        _run = RunOf(RoomWithTrigger(rows, new Vector2I(3, 1), new Vector2I(3, 3), TriggerSetOffBy.Interact));
+        _run = RunOf(RoomWithTrigger(rows, new Vector2I(3, 1), new Vector2I(3, 3), TriggerFiredBy.Interact));
         GameMode mode = GameMode.Playing;
         // Lets the test set the game mode, so that it can start and end a cutscene.
         _run.Node.GameModeSource = () => mode;
         var setOffs = new List<string>();
-        _run.Node.TriggerSetOff += trigger => setOffs.Add(trigger.Id);
+        _run.Node.TriggerFired += trigger => setOffs.Add(trigger.Id);
         var up = new PlayerInput(0, 1, false);
         await _run.Tick(RoomRun.Idle, 10);
 
@@ -218,7 +218,7 @@ public class TouchTest
             MapColor = Colors.White,
             Step = new Step(NothingScript.Id, TriggerAction.Run),
             StartsOn = true,
-            SetOffBy = TriggerSetOffBy.Interact,
+            FiredBy = TriggerFiredBy.Interact,
             MovesWith = movesWith,
         };
         _run = RunOf(new Room(
@@ -228,7 +228,7 @@ public class TouchTest
             room.EntityConfigs.Append(Trigger("Stays", new Vector2I(2, 1), null)).Append(Trigger("Moves", new Vector2I(3, 1), block.Id))
                 .Append(NothingScript)));
         var setOffs = new List<string>();
-        _run.Node.TriggerSetOff += trigger => setOffs.Add(trigger.Id);
+        _run.Node.TriggerFired += trigger => setOffs.Add(trigger.Id);
         Entity blockEntity = _run.Node.EntitiesOf(EntityKind.Block).Single();
 
         await _run.Tick(RoomRun.Idle, 10);
@@ -249,7 +249,7 @@ public class TouchTest
     /// <summary>
     /// The player crosses a one-tile trigger between ticks. Each tick moves the player 1.5 tiles, which is more than
     /// the trigger is wide, so the player can cross it within a tick. That is less than the player and trigger widths
-    /// together, 1.8 tiles, so some tick ends with them overlapping, and the trigger must be set off. The eachTick
+    /// together, 1.8 tiles, so some tick ends with them overlapping, and the trigger must be fired. The eachTick
     /// callback sets the player's speed before each tick's step, holding it up against gravity, so the player crosses
     /// in mid-air.
     /// </summary>
@@ -270,7 +270,7 @@ public class TouchTest
         ];
         _run = RunOf(RoomWithTrigger(rows, new Vector2I(20, 1), new Vector2I(1, 7)));
         var touches = new List<string>();
-        _run.Node.TriggerSetOff += trigger => touches.Add(trigger.Id);
+        _run.Node.TriggerFired += trigger => touches.Add(trigger.Id);
 
         // The speed is 1.5 tiles per tick.
         float speed = 1.5f * Engine.PhysicsTicksPerSecond;

@@ -22,7 +22,7 @@ public sealed class ScriptLibrary : IScriptLibrary
     /// Reports whether the named script exists and can receive entities of these types. Check with this before calling
     /// <see cref="Create"/>.
     /// </summary>
-    public bool Holds(string className, IReadOnlyList<Type> entityTypes) =>
+    public bool Contains(string className, IReadOnlyList<Type> entityTypes) =>
         Find(className) is Type type && ScriptArguments.Constructor(type, entityTypes) is not null;
 
     /// <summary>

@@ -52,7 +52,7 @@ The lead's spring runs on game time, like the framing's spring. The lead's dista
 
 The rig keeps an anchor, which is the height that the view is lifted from. The anchor is worked out from the player's height and whether the player is on the ground (`060 §2`). The rig updates the anchor in every mode, because the anchor follows the world and not input.
 
-The wanted framing has three offsets: the look, the lead and the hold. Each offset is stepped by its own method, and `MoveTarget` only combines them (`060 §2.7`).
+The wanted framing has three offsets: the look, the lead and the anchor. Each offset is stepped by its own method, and `MoveTarget` only combines them (`060 §2.7`).
 
 The look eases the wanted height from the lifted height, which is the anchor plus `CameraLift`, toward the player's height plus the look's offset (`060 §2.7`).
 

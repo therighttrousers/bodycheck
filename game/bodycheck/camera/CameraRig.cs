@@ -173,7 +173,7 @@ public partial class CameraRig : Node3D
     /// loaded.
     /// </summary>
     /// <remarks>
-    /// It resets the look, the lead and the hold, so none of them carry over from the previous world.
+    /// It resets the look, the lead and the anchor, so none of them carry over from the previous world.
     /// </remarks>
     public void Follow(WorldNode world)
     {
@@ -292,7 +292,7 @@ public partial class CameraRig : Node3D
         StepLook(_world, delta);
         StepLead(_world, delta);
         // The height the camera wants when it is not looking, which is CameraLift above the held anchor.
-        float lifted = StepHold(_world, player.Y, delta) + Features.Current.CameraLift;
+        float lifted = StepAnchor(_world, player.Y, delta) + Features.Current.CameraLift;
         // The height the camera wants when it is looking, which is ahead of the player in the look direction.
         float looked = player.Y + LookOffset * _world.PlayerController.Input.YAxis;
 
@@ -408,7 +408,7 @@ public partial class CameraRig : Node3D
     /// player stands. The look blends the wanted height away, and the framing then moves and clamps the centre. See
     /// <c>docs/designs/rendering.md</c>.
     /// </remarks>
-    private float StepHold(WorldNode world, float player, float delta)
+    private float StepAnchor(WorldNode world, float player, float delta)
     {
         float anchor = Math.Clamp(_anchor ?? player, player - 2 * Features.Current.CameraLift, player);
         if (world.Player.OnGround && anchor < player)

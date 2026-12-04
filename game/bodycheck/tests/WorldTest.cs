@@ -118,8 +118,8 @@ public class WorldTest
         Title = "Title",
     };
 
-    /// <summary>A trigger that starts on and is set off by touch, with a step to the target.</summary>
-    private static EntityConfig.Trigger Trigger(string target, TriggerAction action = TriggerAction.Present) => new()
+    /// <summary>A trigger that starts on and is fired by touch, with a step to the target.</summary>
+    private static EntityConfig.Trigger Trigger(string target, TriggerAction action = TriggerAction.Show) => new()
     {
         Id = "trigger",
         MapOrigin = new Vector2I(1, 0),
@@ -127,11 +127,11 @@ public class WorldTest
         MapColor = Colors.White,
         Step = new Step(target, action),
         StartsOn = true,
-        SetOffBy = TriggerSetOffBy.Touch,
+        FiredBy = TriggerFiredBy.Touch,
     };
 
     /// <summary>A once with a step to the target.</summary>
-    private static EntityConfig.Once Once(string target, TriggerAction action = TriggerAction.Present) => new()
+    private static EntityConfig.Once Once(string target, TriggerAction action = TriggerAction.Show) => new()
     {
         Id = "once",
         MapOrigin = new Vector2I(1, 0),
@@ -160,7 +160,7 @@ public class WorldTest
         World world = WorldOf(
             Trigger("sequence", TriggerAction.Run),
             Player,
-            Sequence(new Step("dialogue", TriggerAction.Present), new Step("door", TriggerAction.Close)),
+            Sequence(new Step("dialogue", TriggerAction.Show), new Step("door", TriggerAction.Close)),
             Door,
             Dialogue);
 
@@ -174,9 +174,9 @@ public class WorldTest
     /// A route is refused when its target is missing, when its target does not respond to the action, or when it leads
     /// back to itself, as the last case does: from the once, through the sequence, and back to the once.
     /// </summary>
-    [TestCase("missing", TriggerAction.Present)] // Not in the world
-    [TestCase("door", TriggerAction.Present)] // Responds to Close only
-    [TestCase("dialogue", TriggerAction.Run)] // Responds to Present only
+    [TestCase("missing", TriggerAction.Show)] // Not in the world
+    [TestCase("door", TriggerAction.Show)] // Responds to Close only
+    [TestCase("dialogue", TriggerAction.Run)] // Responds to Show only
     [TestCase("trigger", TriggerAction.Run)] // Responds to being turned on and off only
     [TestCase("sequence", TriggerAction.Run)] // Back to the once, through the sequence
     public void Refuses_a_route_that_its_target_cant_run(string target, TriggerAction action) =>

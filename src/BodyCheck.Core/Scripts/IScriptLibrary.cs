@@ -14,11 +14,11 @@ public interface IScriptLibrary
     /// </summary>
     /// <param name="className">The class name that a <c>Script</c> entity gives.</param>
     /// <param name="entityTypes">The classes of the entities that the <c>Script</c> entity gives, in order.</param>
-    bool Holds(string className, IReadOnlyList<Type> entityTypes);
+    bool Contains(string className, IReadOnlyList<Type> entityTypes);
 
     /// <summary>Makes a new script of the class, for the entities. Returns a new script on each call.</summary>
     /// <remarks>
-    /// Check the class and the entities with <see cref="Holds"/> first.
+    /// Check the class and the entities with <see cref="Contains"/> first.
     /// </remarks>
     IScript Create(string className, IReadOnlyList<Entity> entities);
 }

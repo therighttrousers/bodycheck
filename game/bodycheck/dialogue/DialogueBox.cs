@@ -61,10 +61,10 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// </summary>
     private bool _typedOut;
     /// <summary>
-    /// The actions that dialogue asked entities to run. Dialogue Manager asks for them off the tick, and they start on
-    /// the tick at the next check made during one of <see cref="Run"/>'s waits.
+    /// The actions that dialogue requested entities to run. Dialogue Manager requests them off the tick, and they start
+    /// on the tick at the next check made during one of <see cref="Run"/>'s waits.
     /// </summary>
-    private readonly List<AskedAction> _asked = [];
+    private readonly List<RequestedAction> _asked = [];
 
     private readonly TextureRect _avatar = new();
     private readonly PanelContainer _avatarBackground = new()
@@ -145,8 +145,8 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
 
     /// <summary>
     /// The world whose entities run the actions that dialogue asks for. Set it before any dialogue is presented, since
-    /// every wait starts asked actions in it and throws while it is null. Play sets it and <see cref="GameState"/> for
-    /// each world, and both must belong to the same world.
+    /// every wait starts requested actions in it and throws while it is null. Play sets it and <see cref="GameState"/>
+    /// for each world, and both must belong to the same world.
     /// </summary>
     public IScriptWorld? World { get; set; }
 
@@ -157,7 +157,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     public GameState? GameState { get; set; }
 
     /// <inheritdoc/>
-    public TickTask Present(ITick tick, string file, string title, IReadOnlyList<Entity> entities) =>
+    public TickTask Show(ITick tick, string file, string title, IReadOnlyList<Entity> entities) =>
         _presenting.Run(() => Run(tick, file, title, entities));
 
     /// <summary>Runs the dialogue from its title, one line at a time, until a line leads nowhere.</summary>
@@ -188,9 +188,9 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
                 // Dialogue Manager fetches the line on Godot's frames, through a .NET Task. It runs mutations off the
                 // tick, and the player's input arrives off it too, so each wait below checks for these on every tick.
                 Task<DialogueLine?> fetching = DialogueManager.GetNextDialogueLine(resource, key, states);
-                // Every wait starts the asked actions. A mutation on a line of its own runs while the next line is
-                // fetched, and it may wait for an action that it asked for, so the fetch needs them started too.
-                await tick.While(() => !fetching.IsCompleted, () => StartAskedActions(tick));
+                // Every wait starts the requested actions. A mutation on a line of its own runs while the next line is
+                // fetched, and it may wait for an action that it requested, so the fetch needs them started too.
+                await tick.While(() => !fetching.IsCompleted, () => StartRequestedActions(tick));
                 await tick.UntilCompleted(fetching);
                 if (fetching.Result is not DialogueLine line)
                 {
@@ -209,8 +209,8 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
                 _response = 0;
                 _next = null;
                 ShowLine(gameState);
-                // Inline mutations run while the line types out, so this wait starts the asked actions too.
-                await tick.While(() => !_typedOut, () => StartAskedActions(tick));
+                // Inline mutations run while the line types out, so this wait starts the requested actions too.
+                await tick.While(() => !_typedOut, () => StartRequestedActions(tick));
                 if (_line.Responses.Count > 0)
                 {
                     ShowResponses();
@@ -218,16 +218,16 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
                     // stops a later press, such as one made to skip typing, from choosing a response as soon as they
                     // show.
                     var waitEndTime = tick.Time + ResponseAllowedWait;
-                    await tick.While(() => tick.Time < waitEndTime, () => StartAskedActions(tick));
+                    await tick.While(() => tick.Time < waitEndTime, () => StartRequestedActions(tick));
                     _responseAllowed = true;
                     ShowResponses();
                 }
-                await tick.While(() => _next is null, () => StartAskedActions(tick));
+                await tick.While(() => _next is null, () => StartRequestedActions(tick));
                 key = _next!;
             }
         }
-        // Ends the dialogue however it stops. Completing the asked actions' tasks releases the mutations that called
-        // Act, since no wait will start those actions now.
+        // Ends the dialogue however it stops. Completing the requested actions' tasks releases the mutations that
+        // called Act, since no wait will start those actions now.
         finally
         {
             IsPresenting = false;
@@ -237,7 +237,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             // a line that is gone. This may raise FinishedTyping, which is harmless at present.
             _text.IsTyping = false;
             _text.DialogueLine = null;
-            foreach (AskedAction asked in _asked)
+            foreach (RequestedAction asked in _asked)
             {
                 asked.Done.TrySetResult();
             }
@@ -250,22 +250,22 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// <summary>
     /// An action that dialogue asked an entity to run, and the source of the task that reports it finished.
     /// </summary>
-    private sealed record AskedAction(EntityState Entity, string Action, TaskCompletionSource Done);
+    private sealed record RequestedAction(EntityState Entity, string Action, TaskCompletionSource Done);
 
     /// <summary>
-    /// Asks an entity to run an action while the dialogue runs, and returns a task that finishes when the action does.
-    /// Call this through <see cref="DialogueState.Act"/>. Dialogue Manager calls that off the tick, so the action
+    /// Requests that an entity run an action while the dialogue runs, and returns a task that finishes when the action
+    /// does. Call this through <see cref="DialogueState.Act"/>. Dialogue Manager calls that off the tick, so the action
     /// starts on the tick at the box's next check. If no dialogue is running, the task finishes at once and the action
     /// doesn't run. The task also finishes if the dialogue ends before the action starts.
     /// </summary>
-    internal Task Ask(EntityState entity, string action)
+    internal Task RequestAction(EntityState entity, string action)
     {
         // The continuation belongs to Dialogue Manager. It should resume on Godot's frames, not inside the world's tick
         // where the action finishes.
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         if (IsPresenting)
         {
-            _asked.Add(new AskedAction(entity, action, done));
+            _asked.Add(new RequestedAction(entity, action, done));
         }
         else
         {
@@ -274,29 +274,29 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         return done.Task;
     }
 
-    /// <summary>Starts every asked action that is waiting, without waiting for any of them to finish.</summary>
-    private void StartAskedActions(ITick tick)
+    /// <summary>Starts every requested action that is waiting, without waiting for any of them to finish.</summary>
+    private void StartRequestedActions(ITick tick)
     {
         if (World is null)
         {
             throw new InvalidOperationException("World must be set before running actions in a dialogue.");
         }
-        // The list is copied and cleared first, so an action asked for during this loop starts on a later call.
-        List<AskedAction> asked = [.. _asked];
+        // The list is copied and cleared first, so an action requested during this loop starts on a later call.
+        List<RequestedAction> asked = [.. _asked];
         _asked.Clear();
-        foreach (AskedAction action in asked)
+        foreach (RequestedAction action in asked)
         {
-            _ = RunAskedAction(tick, action, World);
+            _ = RunRequestedAction(tick, action, World);
         }
     }
 
     /// <summary>
-    /// Runs an asked action, a <see cref="TriggerAction"/> named by its string, on the controller of the entity in the
-    /// world that has the state's id. A name that isn't an action, an entity that isn't in the world or has no
+    /// Runs a requested action, a <see cref="TriggerAction"/> named by its string, on the controller of the entity in
+    /// the world that has the state's id. A name that isn't an action, an entity that isn't in the world or has no
     /// controller, or an action that the controller doesn't respond to fails the dialogue. A later failure of the
     /// action itself goes to the world's unhandled sink, since nothing awaits it, and the dialogue goes on.
     /// </summary>
-    private static async TickTask RunAskedAction(ITick tick, AskedAction asked, IScriptWorld world)
+    private static async TickTask RunRequestedAction(ITick tick, RequestedAction asked, IScriptWorld world)
     {
         try
         {
@@ -322,7 +322,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     }
 
     /// <inheritdoc/>
-    public bool Holds(string file, string title) =>
+    public bool Contains(string file, string title) =>
         Load(file) is Resource resource && resource.Call("get_cues").AsStringArray().Contains(title);
 
     /// <summary>

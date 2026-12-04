@@ -36,7 +36,7 @@ F2 shows the world's map markers.
 
 ### The debug dialogue
 
-The 2 key presents the debug dialogue, `assets/dialogue/debug.dialogue`, starting from the title `start`. It is presented through Core's `DialogueRunner`, the same way a level's `Dialogue` entity presents dialogue. Because of this, it plays in a cutscene and queues behind any dialogue already presented.
+The 2 key shows the debug dialogue, `assets/dialogue/debug.dialogue`, starting from the title `start`. It is shown through Core's `DialogueRunner`, the same way a level's `Dialogue` entity shows dialogue. Because of this, it plays in a cutscene and queues behind any dialogue already presented.
 
 A message is printed once the code awaiting the dialogue has resumed. The dialogue's lines include a wait, a change of speed, two garble tags, and responses whose branches join again.
 

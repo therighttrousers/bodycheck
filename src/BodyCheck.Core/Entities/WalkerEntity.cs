@@ -80,10 +80,10 @@ public partial class WalkerEntity : Entity
         _grip.SetFlagX(Generic6DofJoint3D.Flag.EnableLinearMotor, true);
     }
 
-    /// <summary>Also forgets the grip's anchor when it is <paramref name="removed"/>.</summary>
-    internal override void Forget(Entity removed)
+    /// <summary>Also drops the grip's anchor when it is <paramref name="removed"/>.</summary>
+    internal override void EntityRemoved(Entity removed)
     {
-        base.Forget(removed);
+        base.EntityRemoved(removed);
         if (_gripAnchor == removed)
         {
             _gripAnchored = false;

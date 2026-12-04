@@ -23,7 +23,7 @@ public sealed class Room : IOffsetTileGrid
     /// <item>a door's stops are in its columns, its open stop is above it and its close stop is below it, and it
     /// doesn't touch both stops;</item>
     /// <item>a sequence and a fanout have at least one step;</item>
-    /// <item>a trigger that is set off at the world's start starts on.</item>
+    /// <item>a trigger that is fired at the world's start starts on.</item>
     /// </list>
     /// </remarks>
     /// <param name="name">The room's name, which error messages use.</param>
@@ -94,8 +94,8 @@ public sealed class Room : IOffsetTileGrid
         EntityConfig.Platform platform when platform.RangeA == platform.RangeB => "has its two ends in the same cell",
         EntityConfig.VerticalDoor door => DoorProblem(door),
         EntityConfig.Sequence { Steps.Count: 0 } or EntityConfig.Fanout { Steps.Count: 0 } => "has no steps",
-        // The world sets the trigger off only at its start, and only if it is on then, so it would never be set off.
-        EntityConfig.Trigger { SetOffBy: TriggerSetOffBy.WorldStart, StartsOn: false } =>
+        // The world fires the trigger only at its start, and only if it is on then, so it would never be fired.
+        EntityConfig.Trigger { FiredBy: TriggerFiredBy.WorldStart, StartsOn: false } =>
             "set off at the world's start starts off",
         _ => null,
     };

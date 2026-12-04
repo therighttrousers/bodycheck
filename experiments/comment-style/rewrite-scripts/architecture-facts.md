@@ -194,12 +194,12 @@ Relevant decision records:
 ### How a cutscene is presented
 
 - A hold carries a `CutsceneRequest`. (`051 §3.6`)
-- A `CutsceneRequest` says how the game should present the cutscene, such as with black bars. (`051 §3.6`)
-- Black bars tell the player that their control has been taken away. (`051 §3.6`)
+- A `CutsceneRequest` says how the game should present the cutscene, such as with letterbox's black bars. (`051 §3.6`)
+- Letterbox tells the player that their control has been taken away. (`051 §3.6`)
 - Holds can overlap, as a dialogue's hold does inside a script's hold. (`051 §3.6`)
 - So the requests of overlapping holds are joined. (`051 §3.6`)
 - `CutsceneRequest.Join` joins each field by that field's own rule. (`051 §3.6`)
-- The rule for the black bars is "or". (`051 §3.6`)
+- The rule for letterbox is "or". (`051 §3.6`)
 - The default request asks for nothing beyond the cutscene. (`051 §3.6`)
 - The default request is the join of no requests. (`051 §3.6`)
 - Adding a new kind of presentation means adding a new field and its rule. (`051 §3.6`)
