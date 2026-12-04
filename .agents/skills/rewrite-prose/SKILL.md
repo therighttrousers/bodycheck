@@ -106,7 +106,7 @@ The doc review prompt:
 
 ## A decision record
 
-Records are agents' memories of what was decided, so [their rules](../../../docs/decision-records/AGENTS.md) protect them. Rewording them is a one-time exception, for this drift only (`067 §4.3`). Don't use this process to reword a record for any other reason. Leave record 067 until issue 215 closes.
+Records are agents' memories of what was decided, so [their rules](../../../docs/decision-records/AGENTS.md) protect them. Rewording them is a one-time exception, for this drift only (`067 §4.3`). Don't use this process to reword a record for any other reason.
 
 The process is that of a doc, with these differences:
 
