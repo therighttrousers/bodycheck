@@ -60,7 +60,7 @@ To add a flag to the story, add a property to its beat, such as `TheCallBeat.Inn
 
 To add a new beat to the story, create a file named for the beat, such as `TheCallBeat.cs`. Define a subclass of `RefCounted` that has the beat's flags and other data. Add a property for it, such as `TheCall`, to `StoryState`, declared `{ get; set; } = new();`.
 
-To add a new kind with state, create a new file that contains the state and the record. The state should extend `EntityState` and override `Saved` to return its record. The record should extend `EntityData`. Add a `[JsonDerivedType]` line in `EntityData.cs` for the record to give the name by which a save identifies the kind. That name must never change after saves that use it exist. Add a case in `GameState.Fill` for the kind that makes the state from the saved record, or otherwise from the configuration.
+To add a new kind with state, create a new file that contains the state and the record. The state should extend `EntityState` and override `Saved` to return its record. The record should extend `EntityData`. Add a `[JsonDerivedType]` line in `EntityData.cs` for the record to give the name by which a save identifies the kind. That name must never change after saves that use it exist. Add a case in `GameState.Populate` for the kind that makes the state from the saved record, or otherwise from the configuration.
 
 ## Two views of one state
 
