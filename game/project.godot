@@ -41,7 +41,11 @@ project/solution_directory=".."
 
 [editor_overrides]
 
+text_editor/behavior/files/convert_indent_on_save=false
+text_editor/behavior/files/trim_final_newlines_on_save=false
+text_editor/behavior/files/trim_trailing_whitespace_on_save=false
 text_editor/behavior/indent/type=1
+dotnet/editor/external_editor=4
 
 [editor_plugins]
 
