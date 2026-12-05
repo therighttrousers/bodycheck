@@ -1,0 +1,21 @@
+using System;
+
+namespace BodyCheck;
+
+/// <summary>
+/// The render layers of what is drawn in 3D. The values are bit flags, matching Godot's
+/// <c>VisualInstance3D.Layers</c> and <c>Camera3D.CullMask</c>. This is currently used to reduce the drawing load when
+/// showing the map (which is just the game, zoomed out), but could have other uses in the future. Keep the layers in
+/// sync with the layer names in project.godot. A test checks them.
+/// </summary>
+[Flags]
+public enum RenderLayer : uint
+{
+    None = 0,
+
+    /// <summary>Godot's own default layer, for what only the play view draws.</summary>
+    Default = 1 << 0,
+
+    /// <summary>What the map draws. Put something on this layer only if the map should show it.</summary>
+    InMap = 1 << 1,
+}

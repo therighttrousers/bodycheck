@@ -55,6 +55,11 @@ public partial class CameraRig : Node3D
     /// </summary>
     private const float MapMoveTime = 0.25f;
 
+    /// <summary>
+    /// What the camera draws in <see cref="GameMode.Map"/>, and while it moves to or from the map.
+    /// </summary>
+    private const uint MapCullMask = (uint)RenderLayer.InMap;
+
     /// <summary>The game mode manager that the rig listens to for mode changes.</summary>
     private GameModeManager _gameModeManager = null!;
 
@@ -83,7 +88,7 @@ public partial class CameraRig : Node3D
 
     /// <summary>
     /// The cameras in the current tween, from the one tweened away from to the most recent. It is reset to one camera
-    /// when a tween completes.
+    /// when a tween completes. Telemetry reports it, and the map camera's presence in it limits the layers drawn.
     /// </summary>
     private List<PhantomCamera3D> _currentCameras = [];
 
@@ -97,6 +102,24 @@ public partial class CameraRig : Node3D
 
     /// <summary>The framing that places the camera's centre, or null before <see cref="Follow"/> is called.</summary>
     public CameraFraming? Framing => _framing;
+
+    /// <summary>The cull mask of the camera outside the map, which draws every layer.</summary>
+    private uint _playCullMask;
+
+    /// <summary>
+    /// The centre of the play view, in the world's 2D coordinates. It stays with the player's framing while the camera
+    /// shows the map.
+    /// </summary>
+    public Vector2 ViewCentre => new(_target.GlobalPosition.X, _target.GlobalPosition.Y);
+
+    /// <summary>
+    /// How far the view is into the map, from 0 in play to 1 in the map. It moves at a steady rate over the same
+    /// <see cref="MapMoveTime"/> as the camera's tween, so that whatever fades with it keeps pace with the zoom.
+    /// </summary>
+    public float MapAmount { get; private set; }
+
+    /// <summary>Whether the map camera has priority, so that <see cref="MapAmount"/> moves toward 1.</summary>
+    private bool _inMap;
 
     /// <summary>How long, in real seconds, the look input has been held during play.</summary>
     private float _lookHeldTime;
@@ -138,6 +161,7 @@ public partial class CameraRig : Node3D
         // Every mode but Playing, SlowingForPhase and Cutscene pauses the tree. Process while paused so the camera can
         // move to the map and back, and so the camera keeps damping in Phasing, where game time still runs slowly.
         ProcessMode = ProcessModeEnum.Always;
+        _playCullMask = Camera.CullMask;
 
         AddChild(_target);
         AddChild(Camera);
@@ -201,7 +225,8 @@ public partial class CameraRig : Node3D
         float duration = MapMoveTime * Features.Current.GameplaySpeed;
         _phantomCamera.TweenDuration = duration;
         _mapPhantomCamera.TweenDuration = duration;
-        _mapPhantomCamera.Priority = modeState.Mode == GameMode.Map ? MapCameraPriority : 0;
+        _inMap = modeState.Mode == GameMode.Map;
+        _mapPhantomCamera.Priority = _inMap ? MapCameraPriority : 0;
     }
 
     /// <summary>Adds <paramref name="camera"/> to the current tween, and reports the change.</summary>
@@ -244,6 +269,11 @@ public partial class CameraRig : Node3D
     {
         MoveMapCamera();
         MoveTarget((float)delta);
+        // Dividing by the time scale gives real seconds. The scale is never 0.
+        MapAmount = Mathf.MoveToward(MapAmount, _inMap ? 1 : 0, (float)(delta / Engine.TimeScale) / MapMoveTime);
+        // A layer can't fade, so the camera draws every layer only while the map camera has no part in the view.
+        // The map camera stays in the current tween until a tween completes, however often it is interrupted.
+        Camera.CullMask = _inMap || _currentCameras.Contains(_mapPhantomCamera) ? MapCullMask : _playCullMask;
     }
 
     /// <summary>

@@ -9,9 +9,9 @@ Relevant decision records:
 
 ## What it is
 
-This directory contains `AssetLibrary`, the game's asset library. `AssetLibrary` implements Core's `IAssetLibrary`. It makes the visual for each kind of entity that has one, and some kinds have none. It also supplies the mesh for each kind of tile, the scene of each room environment, and the decoration of each room.
+This directory contains `AssetLibrary`, the game's asset library. `AssetLibrary` implements Core's `IAssetLibrary`. It makes the visual for each kind of entity that has one, and some kinds have none. It also makes the visuals of rooms' tiles and the map markers, and supplies the mesh for each kind of tile, the scene of each room environment and of the map's, and the decoration of each room.
 
-Supplying entity visuals and tile meshes through `AssetLibrary` means Core has no knowledge of the game's assets (`012 §3.1`, `020 §2.2`).
+Supplying visuals and tile meshes through `AssetLibrary` means Core has no knowledge of the game's assets (`012 §3.1`, `020 §2.2`).
 
 ## What it is not for
 
@@ -31,9 +31,15 @@ The visual of a `Robot`, `Platform` or `Block` is that kind's wrapper scene in `
 
 `AssetLibrary` maps every kind of tile to a wrapper scene in `assets/tiles/` (`057 §3.1`). It builds the mesh for each combination of tile kind and darkening once, and reuses it.
 
+Each layer of a room's tiles of one kind is one multimesh. The back tiles use a darkened mesh, so that they look set back behind the front tiles. The front tiles are on the `InMap` render layer.
+
+### Map markers
+
+A map marker is a see-through box with the size and colour it is given. It is on the `InMap` render layer.
+
 ### Environments
 
-`AssetLibrary` makes the scene of each room environment from `assets/environments/`. It turns on `SsrEnabled`, `SsaoEnabled`, `SsilEnabled` and `GlowEnabled` for each environment in code, so that no environment has to remember to turn them on (`061 §1.2`).
+`AssetLibrary` makes the scene of each room environment from `assets/environments/`. It turns on `SsrEnabled`, `SsaoEnabled`, `SsilEnabled` and `GlowEnabled` for each environment in code, so that no environment has to remember to turn them on (`061 §1.2`). It makes the map's environment the same way.
 
 ### Decorations
 

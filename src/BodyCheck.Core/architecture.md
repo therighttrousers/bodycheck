@@ -30,6 +30,7 @@ Relevant decision records:
 - [057: Tile kinds](../../docs/decision-records/057-tile-kinds.md)
 - [061: Environments per room](../../docs/decision-records/061-room-environments.md)
 - [064: Starting again at a respawn](../../docs/decision-records/064-starting-again-at-a-respawn.md)
+- [068: What the map draws, and how it looks](../../docs/decision-records/068-map-rendering.md)
 
 ## What it is
 

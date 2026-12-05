@@ -11,6 +11,7 @@ Relevant decision records:
 - [058: A map of where the camera may be](../../../docs/decision-records/058-camera-map.md)
 - [059: The camera's lead](../../../docs/decision-records/059-camera-lead.md)
 - [060: The camera's height through a jump](../../../docs/decision-records/060-camera-height-through-a-jump.md)
+- [068: What the map draws, and how it looks](../../../docs/decision-records/068-map-rendering.md)
 
 ## What it is
 
@@ -62,11 +63,13 @@ The look eases the wanted height from the lifted height, which is the anchor plu
 
 The rig tells `GameModeManager` when the player's camera has taken over again. That notice ends the map's mode (`039 §1.1`).
 
-The map is the world itself. Nothing else is drawn to make the map.
+The map is the world itself, drawn as [rendering.md](../../../docs/designs/rendering.md#the-map) describes (`068`). While the map camera has priority or is part of an unfinished tween, the rig sets the `Camera3D`'s cull mask to the render layer that the map draws (`068 §2.1`).
+
+`ViewCentre` is the centre of the play view, which stays with the player's framing while the camera shows the map. `MapAmount` is how far the view is into the map, from 0 to 1. It moves at a steady rate in real time, over the same time as the tween. Whatever fades with the zoom reads it.
 
 ## Open questions
 
-The rest of the world as the map (Neil) is still open. The map currently pauses the tree and zooms out. It does not yet hide things that move or are expensive to draw, and it does not yet show only the rooms the player has explored.
+The rest of the world as the map (Neil) is still open. The map currently pauses the tree, zooms out and draws only the front tiles. It does not yet show only the rooms the player has explored.
 
 Rooms already draw their own tiles (`020 §2.1`). So the remaining work on explored rooms would be to reveal them, perhaps with a cheaper look for each room. Because the map would show explored rooms, a room's look must stay loaded, so caching could unload only its entities and colliders (`013`, Context).
 

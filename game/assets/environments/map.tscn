@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://bor51ft0pxcfu"]
+
+[ext_resource type="Script" uid="uid://blkix2xkgcg1j" path="res://bodycheck/environments/BackdropLayer.cs" id="1_layer"]
+
+[sub_resource type="Environment" id="Environment_map"]
+background_mode = 1
+background_color = Color(0.03, 0.04, 0.1, 1)
+ambient_light_color = Color(0.5019608, 0.5019608, 1, 1)
+ambient_light_energy = 0.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_map"]
+transparency = 1
+albedo_color = Color(0.1, 0.16000001, 0.4, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_map"]
+material = SubResource("StandardMaterial3D_map")
+size = Vector2(16, 16)
+
+[node name="Map" type="Node3D" unique_id=500790670]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2133230616]
+environment = SubResource("Environment_map")
+
+[node name="Lighting" type="Node3D" parent="." unique_id=513164200]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="Lighting" unique_id=947732701]
+transform = Transform3D(0.9848078, -0.0996005, 0.14224426, 0, 0.81915206, 0.5735765, -0.17364818, -0.56486255, 0.80670726, 0, 0, 0)
+light_color = Color(1, 1, 0.9019608, 1)
+
+[node name="Backdrop" type="Node3D" parent="." unique_id=1911566570]
+
+[node name="Wall" type="MeshInstance3D" parent="Backdrop" unique_id=1510255225]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -1, -0.55)
+mesh = SubResource("QuadMesh_map")
+script = ExtResource("1_layer")

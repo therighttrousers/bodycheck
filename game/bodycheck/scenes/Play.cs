@@ -496,7 +496,7 @@ public partial class Play : Node
         {
             _world.AddChild(new LookProps(_world.World.Size));
         }
-        _world.AddChild(new EnvironmentMixer(world, _cameraRig.Camera));
+        _world.AddChild(new EnvironmentMixer(world, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
         _worldView.World.AddChild(_world);
         _cameraRig.Follow(_world);
         _cameraDebug = new CameraDebug(_cameraRig.Framing!.Map) { Visible = _showCameraDebug };

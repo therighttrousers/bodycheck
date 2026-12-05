@@ -86,7 +86,10 @@ No part uses `scenes/`.
 
 The parts follow the same rules as Core's subsystems, which the root `AGENTS.md` writes down. One rule is that there are no cycles, and another is that references between parts are light. A new `using` directive for another part is a new dependency, so check it against the graph in this doc.
 
-The root is the namespace `BodyCheck` itself. It is meant for things that more than one part needs, and it is empty for now.
+The root is the namespace `BodyCheck` itself. It is for things that more than one part needs:
+
+- `RenderLayer` names the engine's 3D render layers, and its values are flags. What each layer is for, and which of them the map draws, is described in [rendering.md](../../docs/designs/rendering.md#the-map).
+- `TileMeshes` builds the multimesh that draws one tile mesh in many boxes. The asset library uses it for rooms' tiles, and decorators use it for what they build from tiles.
 
 A scene is kept in a different directory from its script, outside this one. Top-level scenes are in `game/scenes/`, and a top-level scene's file name is its script's name in snake case. All other scenes are in `game/assets/`, each next to the things it is made of.
 

@@ -14,8 +14,8 @@ namespace BodyCheck.Library;
 
 /// <summary>
 /// Supplies the visuals for the simulation. Most visuals are scenes under <c>res://assets/</c>, so moving an asset file
-/// means changing its path here. Doors and debug boxes are built in code, and room decorators are read from each
-/// environment's scene. Tile meshes and decorators are cached, so each is made once.
+/// means changing its path here. Doors, map markers and the multimeshes of rooms' tiles are built in code, and room
+/// decorators are read from each environment's scene. Tile meshes and decorators are cached, so each is made once.
 /// </summary>
 public class AssetLibrary : IAssetLibrary
 {
@@ -50,6 +50,9 @@ public class AssetLibrary : IAssetLibrary
 
     /// <summary>The opacity of the player's block, which makes it look ghostly.</summary>
     private const float PlayerBlockAlpha = 0.4f;
+
+    /// <summary>How much the back tiles are darkened, so that they look set back behind the front tiles.</summary>
+    private const float BackTileDarkening = 0.4f;
 
     /// <summary>The tile meshes already built, keyed by tile and darkening. Each is built once.</summary>
     private readonly Dictionary<(TileIndex index, float darkening), (Mesh Mesh, Transform3D Transform)> _tiles = [];
@@ -89,9 +92,18 @@ public class AssetLibrary : IAssetLibrary
     /// Creates the room environment of the given kind, with screen-space indirect lighting, ambient occlusion,
     /// reflections and glow switched on. The caller owns the returned node.
     /// </summary>
-    public static Node3D GetEnvironment(RoomEnvironment kind)
+    public static Node3D GetEnvironment(RoomEnvironment kind) => InstantiateEnvironment(EnvironmentPaths[kind]);
+
+    /// <summary>
+    /// Creates the environment that the map is drawn in, with the same effects switched on as a room's environment. Its
+    /// scene has the same parts as one. The caller owns the returned node.
+    /// </summary>
+    public static Node3D GetMapEnvironment() => InstantiateEnvironment("res://assets/environments/map.tscn");
+
+    /// <summary>Instantiates an environment scene and switches on its effects.</summary>
+    private static Node3D InstantiateEnvironment(string path)
     {
-        var node = InstantiateScene(EnvironmentPaths[kind]);
+        var node = InstantiateScene(path);
         var environment = node.GetNode<WorldEnvironment>("WorldEnvironment").Environment;
         environment.SsrEnabled = true;
         environment.SsaoEnabled = true;
@@ -114,6 +126,23 @@ public class AssetLibrary : IAssetLibrary
         }
         return tile;
     }
+
+    /// <summary>
+    /// Creates the visual of a room's front tiles: one multimesh, on <see cref="RenderLayer.InMap"/>. The caller owns
+    /// the returned node.
+    /// </summary>
+    public Node3D GetFrontTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes)
+    {
+        MultiMeshInstance3D tiles = TileMeshes.BuildTilesMesh(boxes, GetTileMesh(index));
+        tiles.Layers = (uint)RenderLayer.InMap;
+        return tiles;
+    }
+
+    /// <summary>
+    /// Creates the visual of a room's back tiles: one multimesh of darkened tiles. The caller owns the returned node.
+    /// </summary>
+    public Node3D GetBackTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes) =>
+        TileMeshes.BuildTilesMesh(boxes, GetTileMesh(index, BackTileDarkening));
 
     /// <summary>
     /// Creates the decoration for a room, or returns null when no decorator decorates it. The caller owns the returned
@@ -164,11 +193,20 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates a box for debug drawing, or as a placeholder visual such as a door's. The box is
-    /// <paramref name="size"/>, in tiles, in the plane, and 1 tile deep. An alpha below 1 makes it transparent. The
-    /// caller owns the returned node.
+    /// Creates a map marker: a see-through box, on <see cref="RenderLayer.InMap"/>. The caller owns the returned node.
     /// </summary>
-    public MeshInstance3D GetDebugBoxVisual(Vector2 size, Color color, float alpha = 0.5f)
+    public Node3D GetMapMarkerVisual(Vector2 size, Color color)
+    {
+        MeshInstance3D marker = Box(size, color, alpha: 0.5f);
+        marker.Layers = (uint)RenderLayer.InMap;
+        return marker;
+    }
+
+    /// <summary>
+    /// Creates a plain box, <paramref name="size"/> tiles in the plane and 1 tile deep, centred on its origin. An alpha
+    /// below 1 makes it see-through.
+    /// </summary>
+    private static MeshInstance3D Box(Vector2 size, Color color, float alpha)
     {
         return new MeshInstance3D
         {
@@ -185,13 +223,13 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a vertical door: a <see cref="GetDebugBoxVisual"/> the size of the door's body, its
+    /// Creates the visual for a vertical door: a <see cref="Box"/> the size of the door's body, its
     /// <c>MapSize</c>, drawn opaque. The sounds for its open and close cues are placeholders.
     /// </summary>
     private Node3D InstantiateDoor(EntityConfig config)
     {
         var door = new Node3D();
-        door.AddChild(GetDebugBoxVisual(config.MapSize, config.MapColor, alpha: 1));
+        door.AddChild(Box(config.MapSize, config.MapColor, alpha: 1));
         // CueSounds finds each sound by its name, so the sounds are named by their cues.
         var sounds = new CueSounds();
         sounds.AddChild(CueSound(EntityCue.DoorOpened, "res://assets/entities/door/sounds/door_open.wav"));
