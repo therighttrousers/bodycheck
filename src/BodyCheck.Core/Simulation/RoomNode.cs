@@ -7,9 +7,9 @@ namespace BodyCheck.Core.Simulation;
 
 /// <summary>
 /// The tiles of a <see cref="Room"/>, drawn as boxes that vary in depth along z, and the room's decoration. Every tile
-/// is one tile wide and one tall. Each kind of tile is drawn as two layers, the tiles and a darker layer behind them,
-/// each layer one multimesh. Each tile is turned by a random quarter-turn to hide repetition in the art. The front
-/// tiles are on <see cref="RenderLayer.InMap"/>.
+/// is one tile wide and one tall. Each kind of tile is drawn as two layers, the front tiles and the back tiles behind
+/// them. The node chooses each tile's box, and the asset library draws the boxes. Each tile is turned by a random
+/// quarter-turn to hide repetition in the art.
 /// </summary>
 /// <remarks>
 /// A <see cref="WorldNode"/> adds one for each room. This node has no colliders, because the <see cref="WorldNode"/>
@@ -22,7 +22,7 @@ public partial class RoomNode : Node3D
     /// tiles are placed relative to it.
     /// </summary>
     /// <param name="room">The room to draw.</param>
-    /// <param name="assets">Supplies the room's tile meshes and its decoration.</param>
+    /// <param name="assets">Supplies the visuals of the room's tiles and of its decoration.</param>
     public RoomNode(Room room, IAssetLibrary assets)
     {
         Position = new Vector3(room.Origin.X, room.Origin.Y, 0);
@@ -62,14 +62,11 @@ public partial class RoomNode : Node3D
 
             if (tileBoxes.Count > 0)
             {
-                MultiMeshInstance3D front = BuildTilesMesh(tileBoxes, assets.GetTileMesh(index));
-                front.Layers = (uint)RenderLayer.InMap;
-                AddChild(front);
+                AddChild(assets.GetFrontTilesVisual(index, tileBoxes));
             }
-            // The darker layer uses darkened tile meshes, so it looks set back behind the front tiles.
             if (backBoxes.Count > 0)
             {
-                AddChild(BuildTilesMesh(backBoxes, assets.GetTileMesh(index, darkening: 0.4f)));
+                AddChild(assets.GetBackTilesVisual(index, backBoxes));
             }
         }
 
@@ -86,36 +83,5 @@ public partial class RoomNode : Node3D
     private static float RandomishForXy(Vector2I worldCoord, string salt)
     {
         return new Rand($"{worldCoord.X},{worldCoord.Y},{salt}").NextFloat();
-    }
-
-    /// <summary>
-    /// Builds a node that draws <paramref name="tile"/> once in each of <paramref name="boxes"/>. Each box's rotation
-    /// turns the tile about the z axis.
-    /// </summary>
-    /// <param name="boxes">The bounds of each box, and its rotation in radians.</param>
-    /// <param name="tile">
-    /// The tile's mesh and transform, from <see cref="IAssetLibrary.GetTileMesh"/>.
-    /// </param>
-    /// <returns>The node. The caller adds it to the scene tree.</returns>
-    public static MultiMeshInstance3D BuildTilesMesh(
-        List<(Aabb Box, float Rot)> boxes, (Mesh Mesh, Transform3D Transform) tile)
-    {
-        var multimesh = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            InstanceCount = boxes.Count,
-            Mesh = tile.Mesh,
-        };
-        foreach (var (i, (box, rot)) in boxes.Index())
-        {
-            // Scale before rotating, so each box's size applies along the tile's own axes.
-            var transform =
-                new Transform3D(Basis.Identity, box.GetCenter())
-                    .RotatedLocal(Vector3.Back, rot)
-                    .ScaledLocal(box.Size);
-            // The tile's transform applies first, so the box's transform places and scales the whole tile.
-            multimesh.SetInstanceTransform(i, transform * tile.Transform);
-        }
-        return new MultiMeshInstance3D() { Multimesh = multimesh };
     }
 }

@@ -221,9 +221,8 @@ public partial class WorldNode : Node3D, IScriptWorld
 
         foreach (EntityConfig config in world.Bodies.Concat(world.Controls))
         {
-            var marker = assets.GetDebugBoxVisual(config.MapSize, config.MapColor);
+            Node3D marker = assets.GetMapMarkerVisual(config.MapSize, config.MapColor);
             marker.Position = config.MapCenter.ToVector3();
-            marker.Layers = (uint)RenderLayer.InMap;
             MapMarkers.AddChild(marker);
         }
         AddChild(MapMarkers);

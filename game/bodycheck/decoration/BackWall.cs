@@ -74,7 +74,7 @@ public partial class BackWall : RoomDecorator
             float rot = Mathf.Floor(RandomForTile(room, coord, "back_wall_rot") * 4) * Mathf.Pi / 2;
             boxes.Add((new Aabb(new Vector3(coord.X, coord.Y, front - thickness), new Vector3(1, 1, thickness)), rot));
         }
-        var node = RoomNode.BuildTilesMesh(boxes, assets.GetTileMesh(DrawnAs, Darkening));
+        var node = TileMeshes.BuildTilesMesh(boxes, assets.GetTileMesh(DrawnAs, Darkening));
         node.Name = "BackWall";
         return node;
     }

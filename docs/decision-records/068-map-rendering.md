@@ -65,6 +65,17 @@ The map lights don't exist yet.
 
   Rationale (Claude): with (a), code assigns the layer to a few kinds of thing, and artists never deal with layers. Forgetting to assign it leaves something out of the map instead of leaking something into it. With (b), every entity, light, effect and decoration has to be assigned.
 
+- [x] 2.3 Where does the code that names and assigns the layers belong?
+
+  Options:
+
+  - (a) In Core, which builds the front tiles and the map markers and assigns their layer.
+  - (b) In the game. Core's asset library interface supplies the visuals of the tiles and of the map markers, and the game's library assigns their layer.
+
+  Decision (Neil): (b).
+
+  Rationale (Claude): layers only choose what is drawn, and Core's part in drawing is to say where things are. It also leaves the game free to draw the tiles differently in each environment.
+
 ## 3. Blending
 
 - [x] 3.1 Where are the rooms' weights measured?

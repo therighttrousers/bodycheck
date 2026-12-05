@@ -1,4 +1,6 @@
-namespace BodyCheck.Core;
+using System;
+
+namespace BodyCheck;
 
 /// <summary>
 /// The render layers of what is drawn in 3D. The values are bit flags, matching Godot's

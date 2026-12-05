@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-using BodyCheck.Core;
 using BodyCheck.Core.WorldData;
 using BodyCheck.Library;
 
