@@ -114,6 +114,10 @@ Each arrow is used as follows:
 
 The project's settings belong to this level, in `project.godot`. `project.godot` names the main scene and the physics layers, and it contains the addons' settings. Its contents must stay in the order that the Godot editor writes them.
 
+`project.godot` also overrides some of the Godot editor's settings, for everyone who opens the project. When the editor saves a script, it must not change the script's whitespace, because the addons indent with tabs and our C# indents with spaces. The overrides therefore turn off indent conversion and trimming on save. They also set the indent type to spaces, for the lines that someone types in the editor.
+
+Another override makes the editor open C# files in VS Code, whose formatting settings are in this repository.
+
 ### Bus layout
 
 The audio bus layout, `default_bus_layout.tres`, belongs to this level. It has an `Sfx` bus and a `Music` bus, and both send to `Master`. `Master` has a low-pass filter, which the layout leaves turned off. The game's modes use that filter to muffle sound (`021 §2.2`).
