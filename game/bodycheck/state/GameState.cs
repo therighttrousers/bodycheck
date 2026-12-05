@@ -190,7 +190,7 @@ public sealed partial class GameState : RefCounted, IGameState
 
     // The player's kind name, which is also its name, kept untranslated here. It is marked for translation because
     // "B-CON" sounds like "beacon" in English, so translators may need to change it.
-    private static readonly string PlayerKindName = Translatable.Mark("B-CON", KindContext);
+    private static readonly string PlayerKindName = Translatable.Mark("B-CON", NameContext);
 
     /// <summary>
     /// Gets the kind name for <paramref name="kind"/>. A speaker's avatar is named for it, and it is an entity's name
