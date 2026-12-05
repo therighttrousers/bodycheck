@@ -63,7 +63,7 @@ The look eases the wanted height from the lifted height, which is the anchor plu
 
 The rig tells `GameModeManager` when the player's camera has taken over again. That notice ends the map's mode (`039 §1.1`).
 
-The map is the world itself, drawn as [rendering.md](../../../docs/designs/rendering.md#the-map) describes (`068`). In the map, and until the zoom back ends, the rig sets the `Camera3D`'s cull mask to the render layer that the map draws.
+The map is the world itself, drawn as [rendering.md](../../../docs/designs/rendering.md#the-map) describes (`068`). While the map camera has priority or is part of an unfinished tween, the rig sets the `Camera3D`'s cull mask to the render layer that the map draws (`068 §2.1`).
 
 `ViewCentre` is the centre of the play view, which stays with the player's framing while the camera shows the map. `MapAmount` is how far the view is into the map, from 0 to 1. It moves at a steady rate in real time, over the same time as the tween. Whatever fades with the zoom reads it.
 

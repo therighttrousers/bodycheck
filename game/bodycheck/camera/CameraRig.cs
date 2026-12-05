@@ -56,7 +56,7 @@ public partial class CameraRig : Node3D
     private const float MapMoveTime = 0.25f;
 
     /// <summary>
-    /// What the camera draws in <see cref="GameMode.Map"/> and <see cref="GameMode.EndingMap"/>.
+    /// What the camera draws in <see cref="GameMode.Map"/>, and while it moves to or from the map.
     /// </summary>
     private const uint MapCullMask = (uint)RenderLayer.InMap;
 
@@ -88,7 +88,7 @@ public partial class CameraRig : Node3D
 
     /// <summary>
     /// The cameras in the current tween, from the one tweened away from to the most recent. It is reset to one camera
-    /// when a tween completes.
+    /// when a tween completes. Telemetry reports it, and the map camera's presence in it limits the layers drawn.
     /// </summary>
     private List<PhantomCamera3D> _currentCameras = [];
 
@@ -218,8 +218,7 @@ public partial class CameraRig : Node3D
     /// The tween durations are scaled by <see cref="Features.GameplaySpeed"/>. The host tweens over a duration in game
     /// time. In the map, and on the way back from it, game time runs at the gameplay speed, whatever mode the map was
     /// opened from. Scaling keeps the move at <see cref="MapMoveTime"/> real seconds however slow the game is. The map
-    /// camera has priority only in <see cref="GameMode.Map"/>. The camera draws only the layers of
-    /// <see cref="MapCullMask"/> in that mode and until the zoom back ends.
+    /// camera has priority only in <see cref="GameMode.Map"/>.
     /// </remarks>
     private void OnGameModeChanged(GameModeState modeState)
     {
@@ -228,8 +227,6 @@ public partial class CameraRig : Node3D
         _mapPhantomCamera.TweenDuration = duration;
         _inMap = modeState.Mode == GameMode.Map;
         _mapPhantomCamera.Priority = _inMap ? MapCameraPriority : 0;
-        // A layer can't fade, so the layers switch at once: when the zoom out starts and when the zoom back ends.
-        Camera.CullMask = modeState.Mode is GameMode.Map or GameMode.EndingMap ? MapCullMask : _playCullMask;
     }
 
     /// <summary>Adds <paramref name="camera"/> to the current tween, and reports the change.</summary>
@@ -274,6 +271,9 @@ public partial class CameraRig : Node3D
         MoveTarget((float)delta);
         // Dividing by the time scale gives real seconds. The scale is never 0.
         MapAmount = Mathf.MoveToward(MapAmount, _inMap ? 1 : 0, (float)(delta / Engine.TimeScale) / MapMoveTime);
+        // A layer can't fade, so the camera draws every layer only while the map camera has no part in the view.
+        // The map camera stays in the current tween until a tween completes, however often it is interrupted.
+        Camera.CullMask = _inMap || _currentCameras.Contains(_mapPhantomCamera) ? MapCullMask : _playCullMask;
     }
 
     /// <summary>
