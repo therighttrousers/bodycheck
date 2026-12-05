@@ -1,7 +1,7 @@
 # Decision records
 
 The `docs/decision-records` directory contains a persistent log of decisions.
-After a decision record file lands in the `main` branch, it MAY be corrected to be more precise or to more accurately represent history, but SHOULD NOT otherwise be changed.
+After a decision record file lands in the `main` branch, it MAY be corrected to be more precise or to more accurately represent history, but SHOULD NOT otherwise be changed, except as [an open record](#open-records-on-main) grows.
 
 ## Why records are kept this way
 
@@ -14,13 +14,6 @@ So the rules protect what an agent relies on when it reads a record:
 - **What is open looks open.** `[ ]` and `[~]` say so, so an agent doesn't take a leaning for a decision.
 
 Anyone who wants to change these rules can, but ask them to weigh a change against these three, and advise them from that standpoint.
-
-### Trial: open records on `main`
-
-To allow small and stacked PRs (decided 2026-11-07, as a trial), a record that is still open MAY land in `main` when a PR needs it, such as one whose code cites it.
-Its status line says it is open (see below).
-After it lands, it may only grow: open items may be settled, and new items added, but settled items keep their content and their numbers, and nothing cited is renumbered. Its status line changes to closed when deliberation ends.
-Prefer splitting a record so that what lands is closed, when the split is natural: a record about one decision is easier for a later session to find.
 
 Formal ADRs are not necessary.
 We want the flexibility to include design aspects other than architecture.
@@ -60,6 +53,12 @@ When deliberation ends:
 - Set the status line to closed.
 - Write each outcome into the relevant design docs in [../designs/](../designs/AGENTS.md), and add this record to their "Relevant decision records" lists.
 - Move unresolved items (`[ ]`, `[~]`, or anything marked "to be checked") into those docs' "Open questions". Leave the items in the record as they are: the record shows where deliberation stopped. A later session that settles one writes a new record, citing the item.
+
+## Open records on `main`
+
+A record that is still open MAY land in `main` when a PR needs it, such as a PR whose docs cite it, so that PRs can be small and stacked.
+While it is open, it may only grow: open items may be settled, and new items added, but settled items keep their content and their numbers, and nothing cited is renumbered.
+Prefer splitting a record so that what lands is closed, when the split is natural: a record about one decision is easier for a later session to find.
 
 ## Citing records
 
