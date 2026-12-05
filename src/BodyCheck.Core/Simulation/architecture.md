@@ -52,7 +52,7 @@ The world builds the tile colliders from the grid's non-empty tiles. It merges t
 
 The doors' stops are another static body, on the `DoorStop` layer. Only doors collide with the `DoorStop` layer, because a door passes through tiles to hide in them (`049 §1.1`).
 
-The world builds a `RoomNode` for each room. A `RoomNode` draws each kind of tile in its room as two multimeshes: the tiles, and a darker layer behind them. Each tile is turned by a random quarter-turn, taken from `Rand`, to hide repetition in the art (`020 §2.1`, `057 §2.1`, `§2.3`). The room then adds what the asset library makes for its environment, such as a back wall (`062 §3.4`).
+The world builds a `RoomNode` for each room. A `RoomNode` draws each kind of tile in its room as two multimeshes: the tiles, and a darker layer behind them. Each tile is turned by a random quarter-turn, taken from `Rand`, to hide repetition in the art (`020 §2.1`, `057 §2.1`, `§2.3`). The front tiles are on the `InMap` render layer, which the map draws. The room then adds what the asset library makes for its environment, such as a back wall (`062 §3.4`).
 
 ## Entities
 
@@ -144,7 +144,7 @@ The world receives an `IAssetLibrary`. The library makes each kind of entity's v
 
 ## Map markers
 
-`WorldNode.MapMarkers` draws a box where each entity starts. Each box has the size and colour of the entity's box in LDtk. The markers are for comparing the world with its map. They also show entities with no body, such as respawns and the other control entities. A trigger's marker is its area (`048 §1.8`).
+`WorldNode.MapMarkers` draws a box where each entity starts. Each box has the size and colour of the entity's box in LDtk. The markers are for comparing the world with its map. They are on the `InMap` render layer, so they show in the map. They also show entities with no body, such as respawns and the other control entities. A trigger's marker is its area (`048 §1.8`).
 
 ## Open questions
 

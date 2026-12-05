@@ -69,6 +69,9 @@ public partial class BackdropLayer : MeshInstance3D
                 $"The backdrop layer {GetPath()}'s material isn't a {nameof(StandardMaterial3D)}.");
         }
 
+        // The layer is placed every frame, to match the camera as it is drawn in that frame. Physics interpolation would
+        // draw it between earlier placements instead.
+        PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
         // Keep the authored placement, since the layer moves itself every frame.
         _centre = GlobalPosition;
         _size = new Vector2(quad.Size.X * scale.X, quad.Size.Y * scale.Y);
@@ -101,7 +104,8 @@ public partial class BackdropLayer : MeshInstance3D
             return;
         }
 
-        Vector3 eye = camera.GlobalPosition;
+        // The camera moves on physics ticks and is drawn interpolated between them, so use where it is drawn.
+        Vector3 eye = camera.GetGlobalTransformInterpolated().Origin;
         // The distance from the camera to the layer's plane, along the view axis. The camera looks along negative z,
         // so this is positive when the layer lies ahead of the camera.
         float depth = eye.Z - _centre.Z;

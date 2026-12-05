@@ -88,6 +88,7 @@ public partial class CollisionDebug : Node
         _points = new MultiMeshInstance3D
         {
             Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh },
+            Layers = (uint)RenderLayer.InMap,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             // Each instance shows the contact at its index in this frame, so interpolating would blend from the old
             // contact there.
@@ -97,6 +98,7 @@ public partial class CollisionDebug : Node
         _correction = new MeshInstance3D
         {
             Mesh = _correctionMesh,
+            Layers = (uint)RenderLayer.InMap,
             MaterialOverride = new StandardMaterial3D
             {
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
@@ -190,7 +192,12 @@ public partial class CollisionDebug : Node
         var mesh = shape.GetNodeOrNull<MeshInstance3D>(MeshName);
         if (show && mesh is null && shape.Shape is not null)
         {
-            shape.AddChild(new MeshInstance3D { Name = MeshName, Mesh = shape.Shape.GetDebugMesh() });
+            shape.AddChild(new MeshInstance3D
+            {
+                Name = MeshName,
+                Mesh = shape.Shape.GetDebugMesh(),
+                Layers = (uint)RenderLayer.InMap,
+            });
         }
         else if (!show && mesh is not null)
         {

@@ -52,7 +52,11 @@ public partial class CameraDebug : Node3D
     /// <summary>The map to draw.</summary>
     private readonly CameraMap _map;
     /// <summary>The quad that shows the map. Its mesh is made the first time the view is shown.</summary>
-    private readonly MeshInstance3D _mapQuad = new() { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+    private readonly MeshInstance3D _mapQuad = new()
+    {
+        CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        Layers = (uint)RenderLayer.InMap,
+    };
     /// <summary>The mesh of the lines and markers. It is rebuilt each frame.</summary>
     private readonly ImmediateMesh _pointsMesh = new();
 
@@ -65,6 +69,7 @@ public partial class CameraDebug : Node3D
         AddChild(new MeshInstance3D
         {
             Mesh = _pointsMesh,
+            Layers = (uint)RenderLayer.InMap,
             MaterialOverride = new StandardMaterial3D
             {
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,

@@ -9,7 +9,7 @@ Relevant decision records:
 
 ## What it is
 
-This directory contains `AssetLibrary`, the game's asset library. `AssetLibrary` implements Core's `IAssetLibrary`. It makes the visual for each kind of entity that has one, and some kinds have none. It also supplies the mesh for each kind of tile, the scene of each room environment, and the decoration of each room.
+This directory contains `AssetLibrary`, the game's asset library. `AssetLibrary` implements Core's `IAssetLibrary`. It makes the visual for each kind of entity that has one, and some kinds have none. It also supplies the mesh for each kind of tile, the scene of each room environment and of the map's, and the decoration of each room.
 
 Supplying entity visuals and tile meshes through `AssetLibrary` means Core has no knowledge of the game's assets (`012 §3.1`, `020 §2.2`).
 
@@ -33,7 +33,7 @@ The visual of a `Robot`, `Platform` or `Block` is that kind's wrapper scene in `
 
 ### Environments
 
-`AssetLibrary` makes the scene of each room environment from `assets/environments/`. It turns on `SsrEnabled`, `SsaoEnabled`, `SsilEnabled` and `GlowEnabled` for each environment in code, so that no environment has to remember to turn them on (`061 §1.2`).
+`AssetLibrary` makes the scene of each room environment from `assets/environments/`. It turns on `SsrEnabled`, `SsaoEnabled`, `SsilEnabled` and `GlowEnabled` for each environment in code, so that no environment has to remember to turn them on (`061 §1.2`). It makes the map's environment the same way.
 
 ### Decorations
 

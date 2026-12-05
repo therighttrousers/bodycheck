@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using BodyCheck.Core;
 using BodyCheck.Core.WorldData;
 using BodyCheck.Library;
 
@@ -10,13 +11,14 @@ using Godot;
 namespace BodyCheck.Environments;
 
 /// <summary>
-/// Blends the environments of the rooms near the camera, so that crossing into a room of another environment changes
-/// the look smoothly. Going back undoes the change exactly, because nothing is kept from frame to frame.
-/// Each frame, it sets the environment, lights and backdrops to the mix for the camera's position, if the weights have
-/// changed.
+/// Blends the environments of the rooms near the centre of the play view, so that crossing into a room of another environment changes
+/// the look smoothly. It blends in the map's environment as the view goes into the map. Going back undoes a change
+/// exactly, because nothing is kept from frame to frame.
+/// Each frame, it sets the environment, lights and backdrops to the mix for the play view's centre and the map amount,
+/// if the weights have changed.
 /// </summary>
 /// <remarks>
-/// Each environment kind has a scene, which contains a <c>WorldEnvironment</c>, a <c>Lighting</c> node and, optionally,
+/// Each environment kind, and the map, has a scene, which contains a <c>WorldEnvironment</c>, a <c>Lighting</c> node and, optionally,
 /// a <c>Backdrop</c>. The mixer takes the environment and sky from each scene, and replaces them with one mixed
 /// environment. Each scene's background must be a colour, or a sky whose material is a <c>ProceduralSkyMaterial</c>.
 /// A colour is mixed as a sky of that colour. The mixed background is always a sky.
@@ -25,17 +27,22 @@ namespace BodyCheck.Environments;
 /// weight is zero, so its lights cost nothing.
 /// Only floats, colours and vectors blend by weight. Everything else, such as integers and resources, comes from the
 /// heaviest environment, so it changes where the weights cross.
-/// It keeps mixing while the tree is paused, so that the environment still follows the camera.
+/// It puts every light and piece of geometry of every scene on <see cref="RenderLayer.InMap"/>, so that the map draws
+/// them while it fades from one environment to another.
+/// It keeps mixing while the tree is paused, so that the environment still follows the view.
 /// </remarks>
 public partial class EnvironmentMixer : Node3D
 {
     // The world whose rooms set the mix.
     private readonly World _world;
-    // The camera whose position sets the mix.
-    private readonly Camera3D _camera;
-    // The distinct environment kinds of the world's rooms. Index i of every per-kind array is for _kinds[i].
+    // The centre of the play view, which sets the mix.
+    private readonly Func<Vector2> _viewCentre;
+    // How far the view is into the map, from 0 to 1, which is the map environment's weight.
+    private readonly Func<float> _mapAmount;
+    // The distinct environment kinds of the world's rooms. Index i of every per-environment array is for _kinds[i], and
+    // the one index past them, the last, is for the map's environment.
     private readonly RoomEnvironment[] _kinds;
-    // The scene of each kind, added as a child of this node.
+    // The scene of each environment, added as a child of this node.
     private readonly Node3D[] _scenes;
     // Each kind's lights with the energy they were authored with. Mix scales from this, so the scaling doesn't
     // compound.
@@ -58,31 +65,40 @@ public partial class EnvironmentMixer : Node3D
     /// </summary>
     /// <remarks>
     /// Frees each scene's <c>WorldEnvironment</c>, and moves each scene's <c>Backdrop</c> to the centre of its kind's
-    /// rooms. Throws <c>InvalidOperationException</c> if a scene's background is neither a colour nor a sky with a
+    /// rooms, or of all the rooms for the map's. Throws <c>InvalidOperationException</c> if a scene's background is neither a colour nor a sky with a
     /// <c>ProceduralSkyMaterial</c>.
     /// </remarks>
     /// <param name="world">The world whose rooms are mixed. It should have at least one room.</param>
-    /// <param name="camera">The camera whose position sets the mix.</param>
-    public EnvironmentMixer(World world, Camera3D camera)
+    /// <param name="viewCentre">
+    /// The centre of the play view, in the world's 2D coordinates, which sets the rooms' shares of the mix. Supply the
+    /// play view's centre even while the camera shows the map, so that zooming out and in doesn't change the shares.
+    /// </param>
+    /// <param name="mapAmount">
+    /// How far the view is into the map, from 0 to 1. The map's environment has this share of the mix, and the rooms'
+    /// environments share the rest.
+    /// </param>
+    public EnvironmentMixer(World world, Func<Vector2> viewCentre, Func<float> mapAmount)
     {
         _world = world;
-        _camera = camera;
+        _viewCentre = viewCentre;
+        _mapAmount = mapAmount;
         // Each kind is loaded once, however many rooms have it.
         _kinds = [.. world.Rooms.Select(room => room.Environment).Distinct()];
-        _scenes = [.. _kinds.Select(AssetLibrary.GetEnvironment)];
-        _weights = new float[_kinds.Length];
+        _scenes = [.. _kinds.Select(AssetLibrary.GetEnvironment), AssetLibrary.GetMapEnvironment()];
+        _weights = new float[_scenes.Length];
         _reach = world.Rooms.Max(room => room.EnvironmentBlend) / 2;
 
-        var environments = new Godot.Environment[_kinds.Length];
-        var skies = new ProceduralSkyMaterial[_kinds.Length];
-        _lights = new (Light3D, float)[_kinds.Length][];
-        _backdrops = new GeometryInstance3D[_kinds.Length][];
-        for (int i = 0; i < _kinds.Length; i++)
+        var environments = new Godot.Environment[_scenes.Length];
+        var skies = new ProceduralSkyMaterial[_scenes.Length];
+        _lights = new (Light3D, float)[_scenes.Length][];
+        _backdrops = new GeometryInstance3D[_scenes.Length][];
+        for (int i = 0; i < _scenes.Length; i++)
         {
+            RoomEnvironment? kind = i < _kinds.Length ? _kinds[i] : null;
             Node3D scene = _scenes[i];
             var worldEnvironment = scene.GetNode<WorldEnvironment>("WorldEnvironment");
             environments[i] = worldEnvironment.Environment;
-            skies[i] = SkyOf(_kinds[i], environments[i]);
+            skies[i] = SkyOf(kind?.ToString() ?? "Map", environments[i]);
             // The mixed environment replaces each scene's own, so the scene's environment is removed and freed here,
             // after its values were read above.
             scene.RemoveChild(worldEnvironment);
@@ -92,13 +108,17 @@ public partial class EnvironmentMixer : Node3D
             // their places when rooms of other environments are added or moved.
             if (scene.GetNodeOrNull("Backdrop") is Node3D backdrop)
             {
-                Vector2 anchor = Anchor(world, _kinds[i]);
+                Vector2 anchor = Anchor(world, kind);
                 backdrop.Position += new Vector3(anchor.X, anchor.Y, 0);
                 _backdrops[i] = [.. Descendants<GeometryInstance3D>(backdrop)];
             }
             else
             {
                 _backdrops[i] = [];
+            }
+            foreach (VisualInstance3D visual in Descendants<VisualInstance3D>(scene))
+            {
+                visual.Layers = (uint)RenderLayer.InMap;
             }
             // Added after the backdrop moves, because each BackdropLayer reads its global position in _Ready.
             AddChild(scene);
@@ -107,17 +127,19 @@ public partial class EnvironmentMixer : Node3D
         // The mixed environment and sky are copies of the first kind's, so the kinds' own resources are not changed.
         var sky = (ProceduralSkyMaterial)skies[0].Duplicate();
         var mixed = (Godot.Environment)environments[0].Duplicate();
-        // Every kind has a sky after SkyOf, so the background stays Sky. The sky is excluded from the environment's
+        // Every environment has a sky after SkyOf, so the background stays Sky. The sky is excluded from the environment's
         // properties, because _skyMix blends it.
         mixed.BackgroundMode = Godot.Environment.BGMode.Sky;
-        mixed.Sky = new Sky { SkyMaterial = sky };
+        // The sky changes during a blend. By default, the engine updates the light that a sky casts on surfaces over
+        // several frames, which shows as a flash or a late step in brightness. Realtime updates it every frame.
+        mixed.Sky = new Sky { SkyMaterial = sky, ProcessMode = Sky.ProcessModeEnum.Realtime };
         _environmentMix = new PropertyMix(mixed, environments, ["background_mode", "sky"]);
         _skyMix = new PropertyMix(sky, skies, []);
         // The kinds' own world environments were removed above, so this is the only one.
         AddChild(new WorldEnvironment { Environment = mixed });
     }
 
-    /// <summary>Keeps mixing while the tree is paused, so that the environment still follows the camera.</summary>
+    /// <summary>Keeps mixing while the tree is paused, so that the environment still follows the view.</summary>
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always;
@@ -127,13 +149,14 @@ public partial class EnvironmentMixer : Node3D
     public override void _Process(double delta) => Mix();
 
     /// <summary>
-    /// Applies the mix for the camera's position to the environment, the scenes, their lights and their backdrops. Does
+    /// Applies the mix for the play view's centre and the map amount to the environment, the scenes, their lights and their backdrops. Does
     /// nothing when the weights haven't changed.
     /// </summary>
     private void Mix()
     {
-        Vector3 position = _camera.GlobalPosition;
-        float[] weights = Weights(new Vector2(position.X, position.Y));
+        float map = _mapAmount();
+        // The rooms' environments share what the map's leaves.
+        float[] weights = [.. Weights(_viewCentre()).Select(weight => weight * (1 - map)), map];
         if (weights.SequenceEqual(_weights))
         {
             return;
@@ -142,7 +165,7 @@ public partial class EnvironmentMixer : Node3D
 
         _environmentMix.Apply(_weights);
         _skyMix.Apply(_weights);
-        for (int i = 0; i < _kinds.Length; i++)
+        for (int i = 0; i < _scenes.Length; i++)
         {
             // A scene with no weight is hidden, so that nothing in it is drawn.
             _scenes[i].Visible = _weights[i] > 0;
@@ -163,7 +186,7 @@ public partial class EnvironmentMixer : Node3D
     /// point contributes its <see cref="Weight(float, float)"/>, the rooms of one kind add up, and the totals are
     /// scaled to sum to one. A point that no room's blend reaches uses the environment of the nearest room.
     /// </summary>
-    /// <param name="point">The point, in the world's 2D coordinates, usually the camera's position.</param>
+    /// <param name="point">The point, in the world's 2D coordinates.</param>
     private float[] Weights(Vector2 point)
     {
         var weights = new float[_kinds.Length];
@@ -205,9 +228,9 @@ public partial class EnvironmentMixer : Node3D
     /// <exception cref="InvalidOperationException">
     /// Thrown for any other background, including a sky with no <c>ProceduralSkyMaterial</c>.
     /// </exception>
-    /// <param name="kind">The kind of the environment, used in the error message.</param>
+    /// <param name="name">The name of the environment, used in the error message.</param>
     /// <param name="environment">The environment whose background is read.</param>
-    private static ProceduralSkyMaterial SkyOf(RoomEnvironment kind, Godot.Environment environment)
+    private static ProceduralSkyMaterial SkyOf(string name, Godot.Environment environment)
     {
         switch (environment.BackgroundMode)
         {
@@ -226,18 +249,18 @@ public partial class EnvironmentMixer : Node3D
                 };
             default:
                 throw new InvalidOperationException(
-                    $"The {kind} environment's background is neither a colour nor a {nameof(ProceduralSkyMaterial)}.");
+                    $"The {name} environment's background is neither a colour nor a {nameof(ProceduralSkyMaterial)}.");
         }
     }
 
     /// <summary>
     /// Returns the centre of the box that contains all the rooms of <paramref name="kind"/>, which needs at least one
-    /// room of that kind. A kind's backdrop moves to this centre, so that its layers keep their places when rooms of
-    /// other environments are added or moved.
+    /// room of that kind, or all the rooms if <paramref name="kind"/> is null. A kind's backdrop moves to this centre,
+    /// so that its layers keep their places when rooms of other environments are added or moved.
     /// </summary>
-    private static Vector2 Anchor(World world, RoomEnvironment kind)
+    private static Vector2 Anchor(World world, RoomEnvironment? kind)
     {
-        Room[] rooms = [.. world.Rooms.Where(room => room.Environment == kind)];
+        Room[] rooms = [.. world.Rooms.Where(room => kind is null || room.Environment == kind)];
         Vector2 low = new(rooms.Min(room => room.Origin.X), rooms.Min(room => room.Origin.Y));
         Vector2 high = new(rooms.Max(room => room.Origin.X + room.Size.X), rooms.Max(room => room.Origin.Y + room.Size.Y));
         return (low + high) / 2;

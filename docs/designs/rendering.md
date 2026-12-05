@@ -24,6 +24,7 @@ Relevant decision records:
 - [060: The camera's height through a jump](../decision-records/060-camera-height-through-a-jump.md)
 - [061: Environments per room](../decision-records/061-room-environments.md)
 - [062: Background layers](../decision-records/062-background-layers.md)
+- [068: What the map draws, and how it looks](../decision-records/068-map-rendering.md)
 
 The image is Mode X with modern lighting. It is 320x240, like a VGA card of the mid-1990s. The image is drawn with shadows, ambient occlusion, reflections and bloom. Its references are Mode X for the image, and Star Fox, Quake and Descent for geometry. (`003`)
 
@@ -31,7 +32,7 @@ The image is Mode X with modern lighting. It is 320x240, like a VGA card of the 
 
 Every room has an environment, which means its lighting and its sky. The room's LDtk level names the environment. (`061 §2.2`) Each environment is a scene in `game/assets/environments/`, built and tuned in the editor. The scene has a `WorldEnvironment` node named `WorldEnvironment`, and a `Node3D` named `Lighting`, which contains the environment's lights. (`061 §1.1`) The scene's background is either a `ProceduralSkyMaterial` or a colour. Anything more elaborate belongs in the environment's backdrop. (`061 §1.3`) The game itself turns on the post effects of [the pipeline](#pipeline), so environments don't. (`061 §1.2`)
 
-Where rooms with different environments meet, the game blends the environments across a band on their shared edge, according to the position of the view's centre. In the blend, lights fade by energy, environment settings are mixed, and backdrops fade by transparency. ([`game/bodycheck/environments/`](../../game/bodycheck/environments/architecture.md), `062 §2.4`)
+Where rooms with different environments meet, the game blends the environments across a band on their shared edge, according to the position of the play view's centre, which stays put while the camera shows the map. In the blend, lights fade by energy, environment settings are mixed, and backdrops fade by transparency. ([`game/bodycheck/environments/`](../../game/bodycheck/environments/architecture.md), `062 §2.4`)
 
 An environment scene may contain a backdrop, a `Node3D` named `Backdrop`. Its layers are flat pictures placed at various depths behind the tiles, for example distant mountains and clouds. (`062 §1.1`, `§2.1`) The game moves `Backdrop` to the centre of the bounding box of the rooms that have the environment, so the scene's origin represents the middle of those rooms, so that layers stay put when rooms of other environments are added or moved. (`062 §2.13`)
 
@@ -50,6 +51,14 @@ Every environment has a `BackWall` with a single growth. By default, that growth
 A decorator's result depends only on the room and the decorator's settings. Its random numbers are seeded from the room's name and positions within the room, so a room is decorated the same way on every run, wherever the room is in the world. (`062 §3.6`)
 
 See [`game/`](../../game/architecture.md).
+
+## The map
+
+The map is the world itself, seen from far enough back to fit it all. It draws only the front tiles of each room, and the debug drawings. (`068 §1.1`)
+
+What the map draws is chosen by render layer, which Core's `RenderLayer` names. There are two layers: `Default`, which is Godot's own default, and `InMap`. The play camera draws both, and the map draws only `InMap`, so a new thing in the world stays out of the map unless it is put on that layer. On `InMap` are the front tiles, the lights and backdrops of every environment, and the debug drawings. Code assigns the layer, so artists don't have to. A light that the camera leaves out doesn't light what the camera draws, so the player's light doesn't show in the map. The camera switches to the map's layers as the zoom out starts, and back when the zoom in ends. (`068 §2`)
+
+The map has an environment of its own, `assets/environments/map.tscn`, with the same parts as a room's. It has an even light, and a backdrop that is one lit wall close behind the front tiles, where the map lights of the anti-shroud can reach it. The environment fades in as the camera zooms out and fades out as it zooms back, the same way environments blend at the edges of rooms. (`068 §1.2`, `§1.3`)
 
 ## Pipeline
 
@@ -141,6 +150,8 @@ Dither spread: keys 7 and 8 adjust the lightness spread, and keys 9 and 0 the ch
 The "Look" room is the LDtk world `Look`, a room shaped about like the screen. `LookProps` adds turning shapes to it that show what gray boxes don't. The shapes are a smooth mirror sphere, a flat-shaded sphere, a wedge, a glowing torus, a pane of glass, a gray ramp and a pure yellow lamp. The lamp's falloff is where bands and false colours appear first. (`004 §3.1`)
 
 ## Open questions
+
+The map is lit evenly for now. Lights that reveal it as the player explores are issue #157. The map doesn't yet show where the player is. The colours of the map's wall and light were picked from captures, and haven't been judged in play.
 
 Background layers (issue #202) are under deliberation in [062](../decision-records/062-background-layers.md). What a cave's backdrop should show, given that the camera can go anywhere, is open. (`062 §2.9`) The back wall's settings still need tuning by eye. (`062 §3.1`) Previewing decorations in the editor, and hand-placed set dressing, are for later. (`062 §3.7`, `§4`)
 

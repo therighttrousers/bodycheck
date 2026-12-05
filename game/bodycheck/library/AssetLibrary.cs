@@ -89,9 +89,18 @@ public class AssetLibrary : IAssetLibrary
     /// Creates the room environment of the given kind, with screen-space indirect lighting, ambient occlusion,
     /// reflections and glow switched on. The caller owns the returned node.
     /// </summary>
-    public static Node3D GetEnvironment(RoomEnvironment kind)
+    public static Node3D GetEnvironment(RoomEnvironment kind) => InstantiateEnvironment(EnvironmentPaths[kind]);
+
+    /// <summary>
+    /// Creates the environment that the map is drawn in, with the same effects switched on as a room's environment. Its
+    /// scene has the same parts as one. The caller owns the returned node.
+    /// </summary>
+    public static Node3D GetMapEnvironment() => InstantiateEnvironment("res://assets/environments/map.tscn");
+
+    /// <summary>Instantiates an environment scene and switches on its effects.</summary>
+    private static Node3D InstantiateEnvironment(string path)
     {
-        var node = InstantiateScene(EnvironmentPaths[kind]);
+        var node = InstantiateScene(path);
         var environment = node.GetNode<WorldEnvironment>("WorldEnvironment").Environment;
         environment.SsrEnabled = true;
         environment.SsaoEnabled = true;

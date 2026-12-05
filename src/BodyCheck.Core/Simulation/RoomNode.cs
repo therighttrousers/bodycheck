@@ -8,7 +8,8 @@ namespace BodyCheck.Core.Simulation;
 /// <summary>
 /// The tiles of a <see cref="Room"/>, drawn as boxes that vary in depth along z, and the room's decoration. Every tile
 /// is one tile wide and one tall. Each kind of tile is drawn as two layers, the tiles and a darker layer behind them,
-/// each layer one multimesh. Each tile is turned by a random quarter-turn to hide repetition in the art.
+/// each layer one multimesh. Each tile is turned by a random quarter-turn to hide repetition in the art. The front
+/// tiles are on <see cref="RenderLayer.InMap"/>.
 /// </summary>
 /// <remarks>
 /// A <see cref="WorldNode"/> adds one for each room. This node has no colliders, because the <see cref="WorldNode"/>
@@ -61,7 +62,9 @@ public partial class RoomNode : Node3D
 
             if (tileBoxes.Count > 0)
             {
-                AddChild(BuildTilesMesh(tileBoxes, assets.GetTileMesh(index)));
+                MultiMeshInstance3D front = BuildTilesMesh(tileBoxes, assets.GetTileMesh(index));
+                front.Layers = (uint)RenderLayer.InMap;
+                AddChild(front);
             }
             // The darker layer uses darkened tile meshes, so it looks set back behind the front tiles.
             if (backBoxes.Count > 0)

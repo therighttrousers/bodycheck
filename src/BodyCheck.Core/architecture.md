@@ -30,6 +30,7 @@ Relevant decision records:
 - [057: Tile kinds](../../docs/decision-records/057-tile-kinds.md)
 - [061: Environments per room](../../docs/decision-records/061-room-environments.md)
 - [064: Starting again at a respawn](../../docs/decision-records/064-starting-again-at-a-respawn.md)
+- [068: What the map draws, and how it looks](../../docs/decision-records/068-map-rendering.md)
 
 ## What it is
 
@@ -142,7 +143,7 @@ Things in the world can request a cutscene, much as a controller requests a paus
 
 ### The root
 
-The root is for what several subsystems or the game share. It contains telemetry, `Constants`, `Features`, `PhysicsLayer`, `GameMode`, `PlayerInput`, `TriggerAction` and extension members on Godot's vector types. It also contains `JsonFiles`.
+The root is for what several subsystems or the game share. It contains telemetry, `Constants`, `Features`, `PhysicsLayer`, `RenderLayer`, `GameMode`, `PlayerInput`, `TriggerAction` and extension members on Godot's vector types. It also contains `JsonFiles`.
 
 Something that belongs to a single subsystem doesn't go in the root, however small it is. A feature is the exception. A value that shapes gameplay goes in the features even if only one subsystem reads it. The root is also not for anything derived from a feature or cached from one, and not for settings that belong to a machine rather than to gameplay, such as graphics settings.
 
@@ -189,6 +190,10 @@ Some features are held by the engine, such as a body's mass or the friction of t
 `PhysicsLayer` names the engine's physics layers, and its values are flags. There is a layer for static tiles, one for liquids, one for triggers, one for props such as blocks, and one for characters. Platforms and doors are on the character layer. There is also a layer for door stops, and only doors collide with door stops. The game's project settings give the layers the same names, and a test checks that the names in the code and the settings agree.
 
 An entity's collision layer and mask are part of its tuning. The default mask includes every layer that has a collider, except door stops, so it covers tiles and both kinds of entity (`049 §1.1`). A door's mask omits tiles, so that the door can hide inside them, and includes door stops. Queries should try to select by layer instead of filtering their results.
+
+#### Render layers
+
+`RenderLayer` names the engine's 3D render layers, and its values are flags. What each layer is for, and which of them the map draws, is described in [rendering.md](../../docs/designs/rendering.md#the-map). As with physics layers, the project settings give the layers the same names, and a test checks that they agree.
 
 ## Open questions
 
