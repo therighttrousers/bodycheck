@@ -63,13 +63,15 @@ The look eases the wanted height from the lifted height, which is the anchor plu
 
 The rig tells `GameModeManager` when the player's camera has taken over again. That notice ends the map's mode (`039 §1.1`).
 
-The map is the world itself, drawn as [rendering.md](../../../docs/designs/rendering.md#the-map) describes (`068`). While the map camera has priority or is part of an unfinished tween, the rig sets the `Camera3D`'s cull mask to the render layer that the map draws (`068 §2.1`).
+The map is the world itself, drawn as [rendering.md](../../../docs/designs/rendering.md#the-map) describes (`068`). While the map camera has priority or is part of an unfinished tween, the rig sets the `Camera3D`'s cull mask to the render layers that the map draws (`068 §2.1`). The play camera's mask leaves out `MapOnly`, which holds what only the map draws.
 
-`ViewCentre` is the centre of the play view, which stays with the player's framing while the camera shows the map. `MapAmount` is how far the view is into the map, from 0 to 1. It moves at a steady rate in real time, over the same time as the tween. Whatever fades with the zoom reads it.
+The map camera is centred on a whole tile coordinate, where four tiles meet, so that at the greatest zoom-out the centre of each tile falls on a pixel (see the comment in `MoveMapCamera`).
+
+`ViewCentre` is the centre of the play view, which stays with the player's framing while the camera shows the map. `PlayView` is the area that the play view shows at the plane of the tiles' front faces, centred on `ViewCentre`. `MapAmount` is how far the view is into the map, from 0 to 1. It moves at a steady rate in real time, over the same time as the tween. Whatever fades with the zoom reads it.
 
 ## Open questions
 
-The rest of the world as the map (Neil) is still open. The map currently pauses the tree, zooms out and draws only the front tiles. It does not yet show only the rooms the player has explored.
+The rest of the world as the map (Neil) is still open. The map currently pauses the tree, zooms out and draws only the front tiles. It shrouds the rooms the player has not visited, as [rendering.md](../../../docs/designs/rendering.md#the-map-shroud) describes.
 
 Rooms already draw their own tiles (`020 §2.1`). So the remaining work on explored rooms would be to reveal them, perhaps with a cheaper look for each room. Because the map would show explored rooms, a room's look must stay loaded, so caching could unload only its entities and colliders (`013`, Context).
 

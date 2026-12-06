@@ -25,6 +25,7 @@ Content does not belong here. Content means scenes, resources, models, sounds, l
 - [**`library/`**](library/architecture.md) contains the asset library, which tells Core what to draw for entities, tiles and environments.
 - [**`entities/`**](entities/architecture.md) contains the scripts used in the scenes of entities, which make entities look and sound the way their state and cues say.
 - [**`environments/`**](environments/architecture.md) contains the mixer, which blends the environments of a world, and the layers of the backdrops.
+- [**`shroud/`**](shroud/architecture.md) contains the shroud, which hides the unvisited rooms on the map.
 - [**`decoration/`**](decoration/architecture.md) contains the decorators, each of which adds things to every room of an environment.
 - [**`look/`**](look/architecture.md) contains the low-resolution view, the colour pass, and tools for judging the rendering.
 - [**`debugging/`**](debugging/architecture.md) contains the overlays for debugging and playtesting.
@@ -39,6 +40,7 @@ graph BT
     scenes --> dialogue
     scenes --> environments
     scenes --> library
+    scenes --> shroud
     scenes --> look
     scenes --> modes
     scenes --> overlays
@@ -52,9 +54,11 @@ graph BT
     environments --> library
     library --> decoration
     library --> entities
+    shroud --> state
     tests --> camera
     tests --> dialogue
     tests --> library
+    tests --> shroud
     tests --> modes
     tests --> scripts
     tests --> state
@@ -65,6 +69,7 @@ Each arrow goes from the part that does the using to the part whose code is used
 No part uses `scenes/`.
 
 - `scenes/` uses `camera/`, `environments/`, `modes/`, `overlays/`, `dialogue/` and `debugging/` to assemble a world with its camera, environments, mode, overlays, dialogue box and debug tools.
+- `scenes/` uses `shroud/` to add the shroud to each world.
 - `scenes/` uses `look/` for the low-resolution view, in which it puts the world, the camera and the in-world overlays, and for the colour pass, stepped animation, the keys that switch the look, and the props of the world named `Look`.
 - `scenes/` uses `library/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
 - `scenes/` runs a probe, in the editor's build only, when the command line names one.
@@ -75,10 +80,12 @@ No part uses `scenes/`.
 - `debugging/` uses `camera/` in order to draw the camera's map.
 - `debugging/` uses `look/` to get the game's viewport, since the collisions are drawn for that viewport.
 - `environments/` uses `library/` to get the scene of each environment.
+- `shroud/` uses `state/` to read and record which rooms are visited.
 - `library/` uses `decoration/` to decorate every room.
 - `library/` uses `entities/` for the sounds of the door, which the library builds in code.
 - `tests/` uses `camera/`, `dialogue/`, `modes/` and `state/`, the parts that it tests.
 - `tests/` uses `library/` so that the worlds it builds look the way they do in play.
+- `tests/` uses `shroud/`, a part that it tests.
 - `tests/` uses `scripts/` so that it builds the game's worlds the way they are played.
 - `tests/` uses `state/` because those worlds read the state.
 

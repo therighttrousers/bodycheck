@@ -59,6 +59,9 @@ public sealed record SaveData
     /// <see cref="Constants.PlayerId"/>. Entities with no state of their own have no entry.
     /// </summary>
     public required IReadOnlyDictionary<string, EntityData> Entities { get; init; }
+
+    /// <summary>The names of the rooms the player has visited.</summary>
+    public IReadOnlyList<string> VisitedRooms { get; set; } = [];
 }
 
 /// <summary>

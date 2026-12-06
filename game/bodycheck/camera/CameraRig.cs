@@ -58,7 +58,7 @@ public partial class CameraRig : Node3D
     /// <summary>
     /// What the camera draws in <see cref="GameMode.Map"/>, and while it moves to or from the map.
     /// </summary>
-    private const uint MapCullMask = (uint)RenderLayer.InMap;
+    private const uint MapCullMask = (uint)(RenderLayer.InMap | RenderLayer.MapOnly);
 
     /// <summary>The game mode manager that the rig listens to for mode changes.</summary>
     private GameModeManager _gameModeManager = null!;
@@ -113,6 +113,21 @@ public partial class CameraRig : Node3D
     public Vector2 ViewCentre => new(_target.GlobalPosition.X, _target.GlobalPosition.Y);
 
     /// <summary>
+    /// The area that the play view shows at the plane of the tiles' front faces, in the world's 2D coordinates. It is
+    /// centred on <see cref="ViewCentre"/>, so it stays with the player's framing while the camera shows the map. What
+    /// the play view draws beyond it, behind the front faces, is not part of it.
+    /// </summary>
+    public Rect2 PlayView
+    {
+        get
+        {
+            Vector2 viewport = GetViewport().GetVisibleRect().Size;
+            var half = new Vector2(HalfHeight * viewport.X / viewport.Y, HalfHeight);
+            return new Rect2(ViewCentre - half, 2 * half);
+        }
+    }
+
+    /// <summary>
     /// How far the view is into the map, from 0 in play to 1 in the map. It moves at a steady rate over the same
     /// <see cref="MapMoveTime"/> as the camera's tween, so that whatever fades with it keeps pace with the zoom.
     /// </summary>
@@ -161,7 +176,7 @@ public partial class CameraRig : Node3D
         // Every mode but Playing, SlowingForPhase and Cutscene pauses the tree. Process while paused so the camera can
         // move to the map and back, and so the camera keeps damping in Phasing, where game time still runs slowly.
         ProcessMode = ProcessModeEnum.Always;
-        _playCullMask = Camera.CullMask;
+        _playCullMask = Camera.CullMask & ~(uint)RenderLayer.MapOnly;
 
         AddChild(_target);
         AddChild(Camera);
@@ -298,9 +313,12 @@ public partial class CameraRig : Node3D
         float h = 0.5f * _world.World.Size.Y;
         float w = 0.5f * _world.World.Size.X * viewport.Y / viewport.X;
         float mapDistance = Math.Max(h, w) / Mathf.Tan(Mathf.DegToRad(Fov / 2));
+        // The camera's x and y are rounded to a whole tile, so that it is centred where four tiles meet. Then, at the
+        // greatest zoom-out, where a tile is one pixel, the centre of each tile falls on a pixel. Without this, some tiles
+        // are drawn too dark. A world with an odd side is off-centre by half a tile.
         _mapPhantomCamera.Node3D.Position = new Vector3(
-            0.5f * _world.World.Size.X,
-            0.5f * _world.World.Size.Y,
+            MathF.Round(0.5f * _world.World.Size.X),
+            MathF.Round(0.5f * _world.World.Size.Y),
             mapDistance + 0.5f);
     }
 

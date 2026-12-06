@@ -32,6 +32,9 @@ public sealed partial class GameState : RefCounted, IGameState
     /// <summary>The respawn ID of each world, keyed by world name.</summary>
     private readonly Dictionary<string, string> _respawnIds = [];
 
+    /// <summary>The names of the rooms the player has visited.</summary>
+    private readonly HashSet<string> _visitedRooms = [];
+
     /// <summary>
     /// The saved data of entities that have not been created yet. <see cref="Populate"/> reads each entity's data from
     /// here when it creates the entity.
@@ -57,6 +60,7 @@ public sealed partial class GameState : RefCounted, IGameState
         : this(save.Started, save.Story, save.Entities.GetValueOrDefault(Constants.PlayerId) as PlayerData)
     {
         WorldName = save.WorldName;
+        _visitedRooms.UnionWith(save.VisitedRooms);
         foreach ((string worldName, string respawnId) in save.RespawnIds)
         {
             _respawnIds[worldName] = respawnId;
@@ -110,6 +114,7 @@ public sealed partial class GameState : RefCounted, IGameState
             Story = Story,
             RespawnIds = new Dictionary<string, string>(_respawnIds),
             Entities = entities,
+            VisitedRooms = [.. _visitedRooms.Order(StringComparer.Ordinal)],
         };
     }
 
@@ -178,6 +183,16 @@ public sealed partial class GameState : RefCounted, IGameState
     /// is saved with the game.
     /// </summary>
     public StoryState Story { get; }
+
+    /// <summary>
+    /// Whether the player has visited the room named <paramref name="roomName"/>. A room is unvisited until
+    /// <see cref="VisitRoom"/> records a visit, and then stays visited. A level's name is unique in the levels file, so
+    /// a room needs no world to identify it.
+    /// </summary>
+    public bool IsRoomVisited(string roomName) => _visitedRooms.Contains(roomName);
+
+    /// <summary>Records that the player has visited the room named <paramref name="roomName"/>.</summary>
+    public void VisitRoom(string roomName) => _visitedRooms.Add(roomName);
 
     /// <summary>
     /// Gets the respawn ID for <paramref name="worldName"/>, or null if none has been set. Null means the player starts

@@ -18,4 +18,7 @@ public enum RenderLayer : uint
 
     /// <summary>What the map draws. Put something on this layer only if the map should show it.</summary>
     InMap = 1 << 1,
+
+    /// <summary>What only the map draws, such as the shroud. The play camera leaves this layer out.</summary>
+    MapOnly = 1 << 2,
 }

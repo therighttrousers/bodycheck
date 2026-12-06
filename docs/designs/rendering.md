@@ -25,6 +25,7 @@ Relevant decision records:
 - [061: Environments per room](../decision-records/061-room-environments.md)
 - [062: Background layers](../decision-records/062-background-layers.md)
 - [068: What the map draws, and how it looks](../decision-records/068-map-rendering.md)
+- [069: The map shroud](../decision-records/069-map-shroud.md)
 
 The image is Mode X with modern lighting. It is 320x240, like a VGA card of the mid-1990s. The image is drawn with shadows, ambient occlusion, reflections and bloom. Its references are Mode X for the image, and Star Fox, Quake and Descent for geometry. (`003`)
 
@@ -56,9 +57,17 @@ See [`game/`](../../game/architecture.md).
 
 The map is the world itself, seen from far enough back to fit it all. It draws only the front tiles of each room, and the debug drawings. (`068 §1.1`)
 
-What the map draws is chosen by render layer, which the game's `RenderLayer` names. As with physics layers, the project settings give the layers the same names, and a test checks that they agree. There are two layers: `Default`, which is Godot's own default, and `InMap`. The play camera draws both, and the map draws only `InMap`, so a new thing in the world stays out of the map unless it is put on that layer. On `InMap` are the front tiles, the map markers, the lights and backdrops of every environment, and the debug drawings. Code assigns the layer, so artists don't have to. A light that the camera leaves out doesn't light what the camera draws, so the player's light doesn't show in the map. The camera switches to the map's layers as the zoom out starts, and back when the zoom in ends. (`068 §2`)
+What the map draws is chosen by render layer, which the game's `RenderLayer` names. As with physics layers, the project settings give the layers the same names, and a test checks that they agree. There are three layers: `Default`, which is Godot's own default, `InMap` and `MapOnly`. The play camera draws `Default` and `InMap`, and the map draws `InMap` and `MapOnly`, so a new thing in the world stays out of the map unless it is put on one of those layers. On `InMap` are the front tiles, the map markers, the lights and backdrops of every environment, and the debug drawings. On `MapOnly` is the shroud. Code assigns the layer, so artists don't have to. A light that the camera leaves out doesn't light what the camera draws, so the player's light doesn't show in the map. The camera switches to the map's layers as the zoom out starts, and back when the zoom in ends. (`068 §2`)
 
-The map has an environment of its own, `assets/environments/map.tscn`, with the same parts as a room's. It has an even light, and a backdrop that is one lit wall close behind the front tiles, where the map lights of the anti-shroud can reach it. The environment fades in as the camera zooms out and fades out as it zooms back, the same way environments blend at the edges of rooms. (`068 §1.2`, `§1.3`)
+The map has an environment of its own, `assets/environments/map.tscn`, with the same parts as a room's. It has an even light, and a backdrop that is one dark off-grey wall close behind the front tiles. It isn't the shroud's colour, so that the shroud reads against it. The environment fades in as the camera zooms out and fades out as it zooms back, the same way environments blend at the edges of rooms. (`068 §1.2`, `§1.3`)
+
+## The map shroud
+
+The map hides the rooms that the player hasn't visited. A shroud, which is one black sheet over the whole world, is drawn in front of everything else on the map. The sheet is clear over every visited room. (`069 §1.1`) Lights have no part in it, so a room with no lights, such as one outdoors, is shrouded as well.
+
+The sheet is larger than the world, and is opaque past the world's edge, so that during the zoom out, when the view is larger than the world along one axis, the sky and backdrops of the rooms don't show beyond it. Over the world, it is one texel for each tile, but the texture it draws is the image shrunk to two thirds of its size with a cubic kernel. The sheet's linear filtering stretches it back, which blurs the edge of a clear room across about 1.5 tiles, whatever the size of the world. Before blurring, a texel is either black or clear. It is on the `MapOnly` layer, so the play camera never draws it. It is fully opaque from the first frame of the zoom, except inside the area that the play view shows at the plane of the tiles' front faces. There the player has already seen what the sheet covers, so the sheet only dims it, up to half opacity, as the zoom proceeds, and undims it on the way back. The edge of the area is soft, over two tiles. The play view never disappears altogether, and the dimming shows that what is unshrouded there is provisional: it isn't a visit. Elsewhere the sheet never fades, because a fade there would show parts of unvisited rooms to a player who opens and closes the map repeatedly. (`069 §1.5`) For the same reason it isn't part of the map's environment, which fades everything with the zoom.
+
+A room is visited when the player's centre first enters it. The game's state records the visited rooms by name, and the shroud is clear over each of them from the start of the next game. (`069 §1.2`, `§1.3`) A room is clear at once, with no transition. A secret area is a room of its own, because a visit clears the whole of its room, including what the camera boundary walls off. (`069 §1.4`)
 
 ## Pipeline
 
@@ -151,7 +160,13 @@ The "Look" room is the LDtk world `Look`, a room shaped about like the screen. `
 
 ## Open questions
 
-The map is lit evenly for now. Lights that reveal it as the player explores are issue #157. The map doesn't yet show where the player is. The colours of the map's wall and light were picked from captures, and haven't been judged in play.
+The map doesn't yet show where the player is. The colours of the map's wall and light were picked from captures, and haven't been judged in play.
+
+The width of the shroud's blur was set by eye. (`069 §2.1`) A bought map that shows an area dimly needs a third value for the texels, and isn't built. (`069 §2.2`)
+
+The map should show no more than 320x240 tiles, so that it stays legible. (`069 §1.6`) A world larger than that needs a zoom bound and a way to pan the map, which aren't built.
+
+Lights that the player brings to the world, and that show in play and not on the map, aren't designed yet. (`069 §2.3`)
 
 Background layers (issue #202) are under deliberation in [062](../decision-records/062-background-layers.md). What a cave's backdrop should show, given that the camera can go anywhere, is open. (`062 §2.9`) The back wall's settings still need tuning by eye. (`062 §3.1`) Previewing decorations in the editor, and hand-placed set dressing, are for later. (`062 §3.7`, `§4`)
 
