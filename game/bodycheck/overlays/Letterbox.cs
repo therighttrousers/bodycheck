@@ -28,7 +28,7 @@ public partial class Letterbox : CanvasLayer
     /// <summary>Creates the bars hidden, so they appear only once <see cref="Shown"/> is set.</summary>
     public Letterbox()
     {
-        Layer = 0; // Below the colour pass, which is on 1.
+        Layer = (int)CanvasRole.World;
 
         _top.SetAnchorsPreset(Control.LayoutPreset.TopWide);
         AddChild(_top);

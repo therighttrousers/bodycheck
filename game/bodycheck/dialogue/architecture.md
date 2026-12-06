@@ -53,7 +53,7 @@ A failure after the dialogue's first wait fails its task, and so does any failur
 
 ## The text box
 
-The box is a `CanvasLayer` on layer 2, above the colour pass, so that the dither leaves it alone. It sits along the bottom edge of the game's viewport. Its `Visible` is set from outside, and is true only in a cutscene. Within a cutscene, the UI shows, and takes input, only while a dialogue is presented. So a cutscene without a dialogue, such as a script's cutscene, shows no box. The box pauses along with the viewport, so it receives no input while the game is paused (`050 §4.2`).
+The box is a `CanvasLayer` in the interface's canvas layer, so no post-process, such as the colour pass, changes it. It sits along the bottom edge of the game's viewport. Its `Visible` is set from outside, and is true only in a cutscene. Within a cutscene, the UI shows, and takes input, only while a dialogue is presented. So a cutscene without a dialogue, such as a script's cutscene, shows no box. The box pauses along with the viewport, so it receives no input while the game is paused (`050 §4.2`).
 
 The box shows the speaker's name, which arrives already translated, so the box doesn't translate it again. The speaker is the one that the line names, found through `GameState`. The box shows the speaker's avatar beside the line if `assets/avatars/` has a PNG named for the speaker's untranslated kind name, `KindName`. Avatars are meant to be 48 by 48 pixels. The avatar has a border. A speaker without an avatar shows no avatar area.
 

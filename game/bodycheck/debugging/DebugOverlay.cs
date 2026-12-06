@@ -75,6 +75,7 @@ public partial class DebugOverlay : CanvasLayer
     public DebugOverlay()
     {
         Visible = false;
+        Layer = (int)CanvasRole.Debug;
 
         // A monospaced font keeps the columns aligned. The first font that the system has is used.
         _label.AddThemeFontOverride("font", new SystemFont { FontNames = ["Consolas", "Courier New", "monospace"] });

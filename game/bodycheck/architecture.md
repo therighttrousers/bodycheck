@@ -95,6 +95,7 @@ The parts follow the same rules as Core's subsystems, which the root `AGENTS.md`
 
 The root is the namespace `BodyCheck` itself. It is for things that more than one part needs:
 
+- `CanvasRole` names the canvas layers by the role of what is drawn on them, in drawing order: the world's image, a post-process such as the colour pass, the interface, and debugging. Each canvas layer sets its own layer from its role, so it doesn't depend on what else its viewport contains.
 - `RenderLayer` names the engine's 3D render layers, and its values are flags. What each layer is for, and which of them the map draws, is described in [rendering.md](../../docs/designs/rendering.md#the-map).
 - `TileMeshes` builds the multimesh that draws one tile mesh in many boxes. The asset library uses it for rooms' tiles, and decorators use it for what they build from tiles.
 
