@@ -87,7 +87,7 @@ public partial class MapShroud : Node3D
 
         _material = new ShaderMaterial()
         {
-            Shader = GD.Load<Shader>("res://bodycheck/shroud/shroud.gdshader"),
+            Shader = GD.Load<Shader>("res://bodycheck/shroud/map_shroud.gdshader"),
             // The map's markers are also see-through, and the sheet's priority makes it draw after them, wherever the
             // camera is.
             RenderPriority = 1,

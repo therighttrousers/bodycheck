@@ -82,6 +82,10 @@ The first design was lights: each room had lights that flickered on when the pla
 
   Rationale: it was thought that antialiasing would be needed to show a world of 640x480 tiles, at about half a pixel per tile. Rendering that many tiles at 320x240 left the rooms too small to make out, even with antialiasing, and 320x240 tiles is as far out as the map should go. At that size a tile is one pixel.
 
+- [x] 1.7 The play view dims the shroud over the rectangle that the play camera shows at the plane of the tiles' front faces. A camera that looks in perspective sees more of what is farther away, so at the screen's edges it also draws parts of back tiles and backdrops outside the rectangle, and the shroud over them stays fully opaque. Does that matter?
+
+  Decision (Neil): no. He judged it in play, and it makes no difference. The map draws only front tiles.
+
 ## 2. Left open
 
 - [ ] 2.1 The shroud's edge. Neil found the entrances to unvisited rooms easy to spot with a hard edge, and wanted to try a blur for its look. The shroud blurs the edge across about 1.5 tiles, by shrinking its image to two thirds with a cubic kernel and stretching it back with linear filtering. Neil set the amount by eye, and found it good at every size that the map zooms to.
@@ -89,5 +93,3 @@ The first design was lights: each room had lights that flickered on when the pla
 - [ ] 2.2 A bought map that shows an area dimly.
 
 - [ ] 2.3 Lights that the player brings, such as the robots with spotlights. They need models, a placement algorithm and controllers, and they show in play and not on the map.
-
-- [ ] 2.4 The dimmed area is the rectangle that the play camera shows at the plane of the tiles' front faces. A camera that looks in perspective sees more of what is farther away, so at the screen's edges it also draws parts of back tiles and backdrops that lie outside the rectangle, and the shroud over them stays fully opaque. The map draws only front tiles, so this probably makes no difference. Neil is to judge it in play.

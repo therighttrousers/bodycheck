@@ -162,7 +162,7 @@ The "Look" room is the LDtk world `Look`, a room shaped about like the screen. `
 
 The map doesn't yet show where the player is. The colours of the map's wall and light were picked from captures, and haven't been judged in play.
 
-The width of the shroud's blur was set by eye. (`069 §2.1`) A bought map that shows an area dimly needs a third value for the texels, and isn't built. (`069 §2.2`) The play view dims the shroud over the rectangle that it shows at the plane of the tiles' front faces, and not over the farther parts that a perspective camera shows at the screen's edges. (`069 §2.4`)
+The width of the shroud's blur was set by eye. (`069 §2.1`) A bought map that shows an area dimly needs a third value for the texels, and isn't built. (`069 §2.2`)
 
 The map should show no more than 320x240 tiles, so that it stays legible. (`069 §1.6`) A world larger than that needs a zoom bound and a way to pan the map, which aren't built.
 
