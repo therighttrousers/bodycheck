@@ -81,16 +81,17 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// Whether the world should pause for the player. It does while the player aims a phase, so that the player can
     /// take its time over the direction.
     /// </summary>
-    public bool RequestsPause => Phase is not null;
+    public bool RequestsPause => Phase is not null && !_phase.AimReleased;
 
     /// <summary>
     /// Samples the input and continues an aimed phase while the world is paused. Releasing the phase while paused ends
-    /// the aim, and the bodies move on the next tick of play.
+    /// the aim and the request for the pause, and the bodies move on the next tick of play.
     /// </summary>
     public void ApplyPaused(float realDt, IDefer defer)
     {
         SampleInput();
-        ApplyPhase(ActiveRecentInput.Current, 0, realDt, defer);
+        (bool held, Vector3 direction) = PhaseIntent(ActiveRecentInput.Current, realDt);
+        _phase.ApplyPaused(held, direction);
     }
 
     /// <summary>
@@ -239,18 +240,12 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// <summary>
     /// Advances the phase by one step. When the phase is thrown or cancelled, it clears the coyote time and the
     /// buffered jump press, and ends any jump's thrust, so that the phase doesn't also cause a jump. The aim controls
-    /// the entity, which applies to a cancelled phase too. Phasing is offered only when the game state allows it.
-    /// Without that ability, the phase counts as let go of with no direction, so losing the ability while aiming
-    /// cancels the aim rather than leaving the game paused for it.
+    /// the entity, which applies to a cancelled phase too.
     /// </summary>
     private PhaseOutcome ApplyPhase(PlayerInput input, float gameDt, float realDt, IDefer defer)
     {
-        bool canPhase = _world.GameState.Player.CanPhase;
-        PhaseOutcome outcome = _phase.Apply(
-            canPhase && input.PhaseHeld,
-            canPhase ? DirectionHeld(input, realDt) : Vector3.Zero,
-            gameDt,
-            defer);
+        (bool held, Vector3 direction) = PhaseIntent(input, realDt);
+        PhaseOutcome outcome = _phase.Apply(held, direction, gameDt, defer);
         if (outcome is PhaseOutcome.Phased or PhaseOutcome.Cancelled)
         {
             _leniency.GroundTimeLeft = 0;
@@ -258,6 +253,17 @@ public sealed class PlayerController : IController<PlayerEntity>
             _leniency.JumpBufferLeft = 0;
         }
         return outcome;
+    }
+
+    /// <summary>
+    /// Returns whether the phase is held and the direction held, from <paramref name="input"/>. Phasing is offered only
+    /// when the game state allows it. Without that ability, the phase counts as let go of with no direction, so losing
+    /// the ability while aiming cancels the aim rather than leaving the game paused for it.
+    /// </summary>
+    private (bool Held, Vector3 Direction) PhaseIntent(PlayerInput input, float realDt)
+    {
+        bool canPhase = _world.GameState.Player.CanPhase;
+        return (canPhase && input.PhaseHeld, canPhase ? DirectionHeld(input, realDt) : Vector3.Zero);
     }
 
     /// <summary>

@@ -17,6 +17,7 @@ Relevant decision records:
 - [030: Gameplay speed](../decision-records/030-gameplay-speed.md)
 - [032: Player-only situational friction](../decision-records/032-player-only-situational-friction.md)
 - [033: Corner correction](../decision-records/033-corner-correction.md)
+- [071: Every engine step follows a played turn](../decision-records/071-every-step-follows-a-played-turn.md)
 
 ## Player movement
 
@@ -114,11 +115,11 @@ A controller sees the world as of the engine's last step. Neither the forces nor
 
 A move through other entities, such as a phase's, waits until every entity has been stepped, and happens before the engine's step. This keeps the move from showing to controllers stepped later in the same tick. The controller defers the move with `IDefer.RunAfterEntitySteps`. The world runs it once it has stepped every entity, whether the game is playing or paused for a controller (`022 §2.1`). The move sweeps the body toward its destination against tiles only, sliding along any it meets, and the engine's step is left to push apart whatever ends up overlapping. The move resets physics interpolation, so the body is not drawn sliding to its destination, unless the move is short, as a corner correction's is (`015 §4.2`, `§5.21`, `033 §6.6`).
 
-On the tick a phase is made, the contacts are from before the move, so the player's controller neither runs nor jumps on that tick. The phase clears the player's coyote time and buffered jump (`015 §5.21`). By the next tick, the engine has stepped from where the bodies went, whether the phase was made during play or while paused (`022 §3.1`). An entity asked to move through entities has no motors in this tick's step, but its friction for that step is still based on where it stood before the move (`019 §4.2`).
+On the tick a phase is made, the contacts are from before the move, so the player's controller neither runs nor jumps on that tick. The phase clears the player's coyote time and buffered jump (`015 §5.21`). By the next tick, the engine has stepped from where the bodies went (`022 §3.1`). A phase is always made on a tick of play: one released while the game is paused for the aim is made on the next tick (`071 §2.1`). An entity asked to move through entities has no motors in this tick's step, but its friction for that step is still based on where it stood before the move (`019 §4.2`).
 
 Gravity is set in one place: the project setting `physics/3d/default_gravity`. The tests run under that setting too. Core reads it as `Constants.Gravity`, for what needs gravity without the gravity scale (`025 §2.2`). An entity's weight uses the engine's figure for the gravity on it, which includes its gravity scale. Only a phase's grab changes the gravity scale after an entity is built, setting it to 0, so a held entity has no weight. A walker with no weight does not run (`024 §1.1`).
 
-A change of gravity scale takes effect between two steps. The entity makes the change after the engine's step, with `IDefer.RunAfterPhysicsStep`, at the start of the next tick. So every controller on the current tick, and that tick's step, see the gravity from before the change, whatever order the entities are stepped in (`024 §1.2`, `027 §7.1`). A phase released while the game is paused restores gravity at the start of the next tick, before the engine steps again.
+A change of gravity scale takes effect between two steps. The entity makes the change after the engine's step, with `IDefer.RunAfterPhysicsStep`, at the start of the next tick. So every controller on the current tick, and that tick's step, see the gravity from before the change, whatever order the entities are stepped in (`024 §1.2`, `027 §7.1`).
 
 ## Ground contact, friction and traction
 

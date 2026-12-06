@@ -217,10 +217,9 @@ public class DoorTest
     }
 
     /// <summary>
-    /// The map pauses the tree between ticks, and the camera ends it later in a physics tick, after the world's turn.
-    /// So the engine steps once with no turn of the world's. A door that has only just started to open is moving so
-    /// slowly that a step without its thrust would stop it. Once the map ends, the door still opens all the way. Each
-    /// case opens the map at a different tick of the move.
+    /// The map pauses the game, and the camera ends it in a physics tick, after the world's turn. A door that has only
+    /// just started to open is moving so slowly that a step without its thrust would stop it. Once the map ends, the
+    /// door still opens all the way. Each case opens the map at a different tick of the move.
     /// </summary>
     [TestCase(2)]
     [TestCase(3)]
@@ -253,6 +252,7 @@ public class DoorTest
         _manager._UnhandledInput(map);
         await _run.Tick(RoomRun.Idle, 10);
         _manager._UnhandledInput(map);
+        await _run.Tick(RoomRun.Idle);
         AssertThat(_manager.GameMode).IsEqual(GameMode.EndingMap);
 
         // Phantom Camera's host ends its tween in a physics tick, at a priority after the world's.

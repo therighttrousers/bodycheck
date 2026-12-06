@@ -7,6 +7,7 @@ using BodyCheck.Core;
 using BodyCheck.Core.Controllers;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.Simulation;
+using BodyCheck.Core.Tasks;
 using BodyCheck.Core.WorldData;
 using BodyCheck.Modes;
 
@@ -46,6 +47,10 @@ public class PhaseTest
         _manager = null;
         Engine.TimeScale = 1;
         Tree.Paused = false;
+        if (InputMap.HasAction("map"))
+        {
+            InputMap.EraseAction("map");
+        }
         _run?.Free();
         _run = null;
         Features.Reset();
@@ -356,11 +361,11 @@ public class PhaseTest
 
     /// <summary>
     /// The test pauses as the game does, while the world asks for it. Only the controllers step while paused, so the
-    /// aim responds to input and the bodies stay still. The bodies move on the tick of the release, once every
-    /// controller has run, though the game is still paused.
+    /// aim responds to input and the bodies stay still. The release ends the request for the pause, and the bodies
+    /// move on the next tick of play, as they do after a release during play.
     /// </summary>
     [TestCase]
-    public async Task AimingWhilePausedPhasesOnRelease()
+    public async Task AimingWhilePausedPhasesOnTheNextTickOfPlay()
     {
         var (player, robot) = await Start(
             "####################",
@@ -381,7 +386,7 @@ public class PhaseTest
 
         await _run.PausedTick(RoomRun.Right);
         AssertBool(world.PauseRequested).IsFalse();
-        AssertFloat(player.Position.X).IsGreater(robot.Position.X);
+        AssertFloat(player.Position.DistanceTo(start)).IsEqual(0);
         Tree.Paused = false;
         await _run.Tick(RoomRun.Right);
         AssertFloat(player.Position.X).IsGreater(robot.Position.X);
@@ -409,7 +414,6 @@ public class PhaseTest
         _run.State.Player.CanPhase = false;
         await _run.PausedTick(AimRight);
 
-        AssertObject(world.PlayerController.Phase).IsNull();
         AssertBool(world.PauseRequested).IsFalse();
         Tree.Paused = false;
         await _run.Tick(AimRight, 5);
@@ -419,8 +423,8 @@ public class PhaseTest
 
     /// <summary>
     /// The aim turns gravity off for both bodies from the tick after it begins, so the check comes after one paused
-    /// tick. The release happens while paused, as the game does it, so no engine step comes between the release and the
-    /// next tick. Gravity must still come back once play resumes.
+    /// tick. The release happens while paused, as the game does it. The phase is thrown on the first tick of play, and
+    /// gravity comes back after that tick's step, so the check comes after a second tick.
     /// </summary>
     [TestCase]
     public async Task ReleasedWhilePausedRestoresGravity()
@@ -440,7 +444,7 @@ public class PhaseTest
 
         await _run.PausedTick(RoomRun.Right);
         Tree.Paused = false;
-        await _run.Tick(RoomRun.Idle);
+        await _run.Tick(RoomRun.Idle, 2);
         AssertFloat(player.GravityScale).IsEqual(1);
         AssertFloat(robot.GravityScale).IsEqual(1);
     }
@@ -478,9 +482,8 @@ public class PhaseTest
 
     /// <summary>
     /// The <see cref="GameModeManager"/> pauses the game for this phase, rather than the test. The platform is directly
-    /// above the player, so the player jumps first. The throw moves the player above the platform before the engine's
-    /// step, rather than throwing it into the platform from below. The <see cref="GameModeManager"/> is added after the
-    /// world, as the game adds it, because the order matters.
+    /// above the player, so the player jumps first. The release ends the pause on the next tick, and the throw moves the
+    /// player above the platform before that tick's engine step, rather than throwing it into the platform from below.
     /// </summary>
     [TestCase]
     public async Task ReleasedWhilePausedByTheGamePhasesUpThroughAPlatform()
@@ -508,7 +511,7 @@ public class PhaseTest
             await _run.Tick(aimUp);
         }
         AssertThat(_manager.GameMode).IsEqual(GameMode.Phasing);
-        await _run.Tick(RoomRun.Idle);
+        await _run.Tick(RoomRun.Idle, 2);
 
         AssertFloat(player.Bottom()).IsGreater(platform.Top());
         AssertFloat(player.LinearVelocity.Y).IsEqualApprox(Features.Current.PlayerPhaseSpeed, 1);
@@ -517,8 +520,7 @@ public class PhaseTest
     /// <summary>
     /// The time scale is the gameplay speed times the phase slowdown. While aiming, the slowdown eases the time scale
     /// down from the gameplay speed toward <see cref="GameModeState.SlowestSlowdownFactor"/> times it. The time scale
-    /// never rises above the gameplay speed, and returns to it after the phase. The <see cref="GameModeManager"/> is
-    /// added after the world, as the game adds it.
+    /// never rises above the gameplay speed, and returns to it on the tick after the release.
     /// </summary>
     [TestCase]
     public async Task TheTimeScaleIsTheGameplaySpeedAndTheSlowdownFallsFromIt()
@@ -549,7 +551,94 @@ public class PhaseTest
         AssertThat(slowest).IsBetween(0.5 * GameModeState.SlowestSlowdownFactor, 0.25);
         await _run.Tick(AimRight);
         AssertThat(Engine.TimeScale).IsEqual(0.5 * GameModeState.SlowestSlowdownFactor);
-        await _run.Tick(RoomRun.Idle);
+        await _run.Tick(RoomRun.Idle, 2);
         AssertThat(Engine.TimeScale).IsEqual(0.5);
+    }
+
+    /// <summary>
+    /// The engine steps on a tick exactly when the world plays it, through a phase's slowdown, pause and release, and
+    /// through the map. A body with no gravity and no collisions moves at a constant speed, so it moves on a tick
+    /// exactly when the engine steps. A task on the world's tick counts the ticks it plays. Each check comes at the
+    /// start of a tick, and covers the tick before. The map is ended at the priority at which Phantom Camera's host
+    /// ends it, after the world's turn.
+    /// </summary>
+    [TestCase]
+    public async Task EveryEngineStepFollowsAPlayedTurnAndEveryPlayedTurnIsStepped()
+    {
+        await Start(
+            "##########",
+            "#........#",
+            "#...PR...#",
+            "##########");
+        _manager = new GameModeManager { World = _run!.Node };
+        Tree.Root.AddChild(_manager);
+        var marker = new RigidBody3D
+        {
+            GravityScale = 0,
+            LinearDamp = 0,
+            CollisionLayer = 0,
+            CollisionMask = 0,
+            CanSleep = false,
+            LinearVelocity = Vector3.Right,
+        };
+        marker.AddChild(new CollisionShape3D { Shape = new SphereShape3D() });
+        _run.Node.AddChild(marker);
+        InputMap.AddAction("map");
+
+        int played = 0;
+        _ = CountTicks(_run.Node.Tick);
+        async TickTask CountTicks(ITick tick)
+        {
+            while (true)
+            {
+                await tick.NextTick();
+                played++;
+            }
+        }
+
+        int checks = 0;
+        int lastPlayed = played;
+        float lastX = marker.Position.X;
+        void Check()
+        {
+            bool stepped = marker.Position.X != lastX;
+            bool turned = played != lastPlayed;
+            AssertBool(stepped).OverrideFailureMessage($"Check {checks}: played {turned}, stepped {stepped}.")
+                .IsEqual(turned);
+            checks++;
+            lastPlayed = played;
+            lastX = marker.Position.X;
+        }
+
+        await _run.Tick(RoomRun.Idle, 3, Check);
+        for (int i = 0; i < 120 && _manager.GameMode != GameMode.Phasing; i++)
+        {
+            await _run.Tick(AimRight, 1, Check);
+        }
+        AssertThat(_manager.GameMode).IsEqual(GameMode.Phasing);
+        await _run.Tick(AimRight, 3, Check);
+        await _run.Tick(RoomRun.Idle, 5, Check);
+        AssertThat(_manager.GameMode).IsEqual(GameMode.Playing);
+
+        var map = new InputEventAction { Action = "map", Pressed = true };
+        _manager._UnhandledInput(map);
+        await _run.Tick(RoomRun.Idle, 3, Check);
+        _manager._UnhandledInput(map);
+        await _run.Tick(RoomRun.Idle, 1, Check);
+        AssertThat(_manager.GameMode).IsEqual(GameMode.EndingMap);
+        var endMap = new Timer
+        {
+            WaitTime = 0.001,
+            OneShot = true,
+            ProcessCallback = Timer.TimerProcessCallback.Physics,
+            ProcessMode = Node.ProcessModeEnum.Always,
+            ProcessPhysicsPriority = WorldNode.PhysicsPriority + 300,
+        };
+        endMap.Timeout += _manager.NotLookingAtMap;
+        // A child of the world, so that freeing the run frees it.
+        _run.Node.AddChild(endMap);
+        endMap.Start();
+        await _run.Tick(RoomRun.Idle, 5, Check);
+        AssertThat(_manager.GameMode).IsEqual(GameMode.Playing);
     }
 }

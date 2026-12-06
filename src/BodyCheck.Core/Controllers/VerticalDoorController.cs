@@ -101,9 +101,8 @@ public sealed class VerticalDoorController(Entity entity, bool startsClosed, flo
             while (totalTime < Features.Current.DoorMaxOpenOrCloseTime)
             {
                 // Thrust against gravity, so the door rises (to open) or sinks (to close) with a fraction of its
-                // weight. A constant force, unlike an applied one, lasts beyond the next engine step. So the door is
-                // pushed in every step of the move, even one that runs without this tick, as when the game unpauses
-                // after the world's turn.
+                // weight. The thrust doesn't change from step to step, so it is a constant force, which lasts until it
+                // is removed.
                 Entity.ConstantForce = -move * Features.Current.DoorThrustFrac * Entity.Mass * Entity.GetGravity();
 
                 await tick.NextTick();
