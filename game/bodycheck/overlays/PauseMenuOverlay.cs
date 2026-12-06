@@ -8,8 +8,7 @@ namespace BodyCheck.Overlays;
 
 /// <summary>
 /// The pause menu, shown while the game is in the menu mode. It is a placeholder that shows only a label, centred in
-/// the game's viewport whatever its size. It draws on a layer above the colour pass. The scene that adds it sets its
-/// visibility.
+/// the game's viewport whatever its size. The scene that adds it sets its visibility.
 /// </summary>
 public partial class PauseMenuOverlay : CanvasLayer
 {
@@ -19,7 +18,7 @@ public partial class PauseMenuOverlay : CanvasLayer
     /// </summary>
     public PauseMenuOverlay()
     {
-        Layer = 2; // Above the colour pass, so the dither leaves it alone.
+        Layer = (int)CanvasRole.Interface;
 
         var center = new CenterContainer();
         center.SetAnchorsPreset(Control.LayoutPreset.FullRect);

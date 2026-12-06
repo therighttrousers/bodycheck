@@ -85,7 +85,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// <summary>Builds the dialogue UI. The box starts hidden.</summary>
     public DialogueBox()
     {
-        Layer = 2; // Above the colour pass, so the dither leaves it alone.
+        Layer = (int)CanvasRole.Interface;
         Visible = false;
 
         _shown.SetAnchorsPreset(Control.LayoutPreset.BottomWide);

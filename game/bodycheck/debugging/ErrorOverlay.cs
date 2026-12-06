@@ -22,8 +22,7 @@ public partial class ErrorOverlay : CanvasLayer
     public ErrorOverlay()
     {
         Visible = false;
-        // Draw above the default canvas layer, which is 1, so that the errors are not covered.
-        Layer = 2;
+        Layer = (int)CanvasRole.Debug;
 
         _label.AddThemeColorOverride("font_color", new Color(1, 0.45f, 0.4f));
         _label.AddThemeFontSizeOverride("font_size", 16);

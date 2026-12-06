@@ -28,6 +28,8 @@ public partial class ColorPass : CanvasLayer
 
     public ColorPass()
     {
+        Layer = (int)CanvasRole.PostProcess;
+
         Image palette = Palette.CreateImage();
         // The nearest colour is found in Oklab, where distances match perceived differences.
         Image paletteLab = Palette.ToOklab(palette);
