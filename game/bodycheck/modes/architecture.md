@@ -37,7 +37,7 @@ The viewport doesn't process always. Cutscenes don't pause the game, so nothing 
 
 Any one tick is played or paused, and never both. On a played tick the world has its turn and the engine steps, and on a paused tick neither happens. `GameModeManager` is the only code that pauses or unpauses the game. It does so only in its physics tick, which has a priority one below the world's, so it runs before the world's turn and the engine's step both (`071 §1.1`, `§1.2`).
 
-The menu and map actions arrive in `_UnhandledInput`, and `NotLookingAtMap` arrives in the camera's physics tick. The manager queues them, and applies them on its next physics tick, oldest first. It then changes the mode as the world's requests for a pause or a cutscene require, as they stood at the end of the last tick. Last, if the tick is paused for phasing, it calls `WorldNode.StepPaused`.
+The menu and map actions arrive in `_UnhandledInput`, and `NotLookingAtMap` arrives in the camera's physics tick. The manager queues them, and applies them on its next physics tick, oldest first. It then changes the mode as the world's requests for a cutscene or a pause require, as they stood at the end of the last tick. The world's requests are standing state, not events, so the manager reconciles the mode with them on every tick. They change the mode only in the modes the world controls, which are playing, slowing for a phase, phasing and cutscenes, so they never override the menu or the map. Last, if the tick is paused for phasing, it calls `WorldNode.StepPaused`.
 
 On every physics tick, `GameModeManager` sets the engine's time scale to the `GameplaySpeed` feature multiplied by the slowdown factor (`030 §1.1`).
 

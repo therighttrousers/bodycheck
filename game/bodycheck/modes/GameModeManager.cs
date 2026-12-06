@@ -135,17 +135,47 @@ public partial class GameModeManager : Node
         }
     }
 
+    /// <summary>
+    /// Settles this tick's mode before the world's turn, and runs the world's paused step if the tick is paused for
+    /// phasing. The sources of a change take precedence in this order:
+    /// <list type="number">
+    /// <item>The requests queued since the last tick, oldest first: the menu and map actions and
+    /// <see cref="NotLookingAtMap"/>.</item>
+    /// <item>The world's standing requests, as they stood at the end of the last tick: its
+    /// <see cref="WorldNode.CutsceneOptions"/>, then its <see cref="WorldNode.PauseRequested"/>. They change the mode
+    /// only in the modes that the world controls, which are <see cref="GameMode.Playing"/>,
+    /// <see cref="GameMode.SlowingForPhase"/>, <see cref="GameMode.Phasing"/> and <see cref="GameMode.Cutscene"/>.
+    /// So they never override the menu or the map, and take effect once the menu or map returns to such a mode.</item>
+    /// </list>
+    /// </summary>
     public override void _PhysicsProcess(double delta)
     {
-        // The requests that arrived since the last tick come first, so that this tick follows them.
+        ApplyRequests();
+        // The cutscene comes before the phase, so that a cutscene requested while slowing for a phase stops the
+        // slowdown.
+        ReconcileCutscene();
+        ReconcilePhase();
+        // Set once the mode is settled, so that this tick's step uses it.
+        Engine.TimeScale = SlowdownFactor * Features.Current.GameplaySpeed;
+        StepPausedIfPhasing();
+    }
+
+    /// <summary>Applies the requests queued since the last tick, oldest first, and empties the queue.</summary>
+    private void ApplyRequests()
+    {
         while (_requests.TryDequeue(out Request request))
         {
             Apply(request);
         }
+    }
 
-        // Checked before the phase, so that a cutscene requested while slowing for a phase stops the slowdown. The
-        // phase check then sees GameMode.Cutscene and does nothing. A new request replaces the current cutscene, and
-        // clearing the request ends it.
+    /// <summary>
+    /// Enters, updates or ends the cutscene to match the world's <see cref="WorldNode.CutsceneOptions"/>. A cutscene
+    /// starts only from playing or slowing for a phase. A change of options replaces the current cutscene, and no
+    /// options, or no world, end it.
+    /// </summary>
+    private void ReconcileCutscene()
+    {
         CutsceneOptions? cutsceneOptions = World?.CutsceneOptions;
         if (GameMode is GameMode.Playing or GameMode.SlowingForPhase && cutsceneOptions is not null)
         {
@@ -162,33 +192,43 @@ public partial class GameModeManager : Node
                 SetGameModeState(new GameModeState.Cutscene(cutsceneOptions));
             }
         }
+    }
 
-        // The world's requests are as of the end of the last tick. Once the world stops asking to pause, the manager
-        // resumes playing.
-        if (World is not null)
+    /// <summary>
+    /// Advances the slowdown into the phase, and starts or ends it to match the world's
+    /// <see cref="WorldNode.PauseRequested"/>. A request starts the slowdown only from playing. Once the world stops
+    /// requesting the pause, play resumes at full speed. Does nothing without a world.
+    /// </summary>
+    private void ReconcilePhase()
+    {
+        if (World is null)
         {
-            if (_modeState is GameModeState.SlowingForPhase slowing &&
-                slowing.Step(1f / Engine.GetPhysicsTicksPerSecond()))
-            {
-                SetGameModeState(GameModeState.Phasing);
-            }
-
-            if (GameMode is GameMode.SlowingForPhase or GameMode.Phasing && !World.PauseRequested)
-            {
-                SetGameModeState(GameModeState.Playing);
-            }
-            else if (GameMode == GameMode.Playing && World.PauseRequested)
-            {
-                SetGameModeState(new GameModeState.SlowingForPhase());
-            }
+            return;
         }
 
-        // Set after the state changes above, so that this step uses the state it has just moved to.
-        Engine.TimeScale = SlowdownFactor * Features.Current.GameplaySpeed;
+        if (_modeState is GameModeState.SlowingForPhase slowing &&
+            slowing.Step(1f / Engine.GetPhysicsTicksPerSecond()))
+        {
+            SetGameModeState(GameModeState.Phasing);
+        }
 
-        // While phasing, the world's own step doesn't run, since the tree is paused. The manager calls StepPaused
-        // instead, which runs the entities' paused steps on real time. Nothing moves in those steps, and no game time
-        // passes for what waits on the world's tick. It runs last, once this tick is settled as paused.
+        if (GameMode is GameMode.SlowingForPhase or GameMode.Phasing && !World.PauseRequested)
+        {
+            SetGameModeState(GameModeState.Playing);
+        }
+        else if (GameMode == GameMode.Playing && World.PauseRequested)
+        {
+            SetGameModeState(new GameModeState.SlowingForPhase());
+        }
+    }
+
+    /// <summary>
+    /// Runs the world's paused step if this tick is paused for phasing. The tree is paused, so the world's own step
+    /// doesn't run. The paused step runs the entities' controllers on real time. Nothing moves, and no game time passes
+    /// for what waits on the world's tick.
+    /// </summary>
+    private void StepPausedIfPhasing()
+    {
         if (World is not null && GameMode == GameMode.Phasing)
         {
             World.StepPaused();
