@@ -108,8 +108,11 @@ public sealed class PlatformController : IController<PlatformEntity>
             maxThrust);
 
         Vector2 thrust = drive * heading + hold * _across;
-        // Cancel gravity, so that only the drive and the hold move the platform.
-        _entity.ApplyCentralForce(new Vector3(thrust.X, thrust.Y, 0) - _entity.Mass * _entity.GetGravity());
+        _entity.ApplyCentralForce(new Vector3(thrust.X, thrust.Y, 0));
+        // Cancel gravity, so that only the drive and the hold move the platform. A constant force, unlike an applied
+        // one, lasts beyond the next engine step, so the platform doesn't sag in a step that runs without this tick.
+        // Setting the gravity scale to 0 would do the same, but a phase's grab sets and restores the scale.
+        _entity.ConstantForce = -_entity.Mass * _entity.GetGravity();
 
         // Strain is the share of the thrust limit that goes to fighting something: the larger of the hold and the drive
         // that didn't accelerate the platform. It is smoothed over time.
