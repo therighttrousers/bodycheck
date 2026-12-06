@@ -10,8 +10,7 @@ ambient_light_energy = 0.2
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_map"]
 transparency = 1
-shading_mode = 0
-albedo_color = Color(0, 0, 0, 1)
+albedo_color = Color(0.09411765, 0.08627451, 0.07058824, 1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_map"]
 material = SubResource("StandardMaterial3D_map")
