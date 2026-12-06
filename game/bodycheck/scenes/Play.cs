@@ -17,6 +17,7 @@ using BodyCheck.Look;
 using BodyCheck.Modes;
 using BodyCheck.Overlays;
 using BodyCheck.Scripts;
+using BodyCheck.Shroud;
 using BodyCheck.State;
 #if TOOLS
 using BodyCheck.Probes;
@@ -497,6 +498,7 @@ public partial class Play : Node
             _world.AddChild(new LookProps(_world.World.Size));
         }
         _world.AddChild(new EnvironmentMixer(world, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
+        _world.AddChild(new MapShroud(_world, _gameState));
         _worldView.World.AddChild(_world);
         _cameraRig.Follow(_world);
         _cameraDebug = new CameraDebug(_cameraRig.Framing!.Map) { Visible = _showCameraDebug };
