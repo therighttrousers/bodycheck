@@ -62,6 +62,20 @@ The first design was lights: each room had lights that flickered on when the pla
 
   Decision (Neil): a secret is a room of its own, to start with.
 
+- [x] 1.5 Does the shroud fade in and out with the map's zoom, and so can it be part of the map's environment?
+
+  The question came from the shroud appearing at once when the map opens, over the part of an unvisited room that the player was looking at.
+
+  Options:
+
+  - (a) No fade. The shroud covers the unvisited rooms from the first frame of the zoom.
+  - (b) The shroud's opacity follows the zoom, the way the environments fade. The map's environment could then hold it.
+  - (c) The shroud fades with the zoom only inside the area that the play view shows, and is opaque elsewhere.
+
+  Decision (Neil): not (b). Claude built (c). Neil found that the play view disappearing entirely looked wrong, so the shroud only dims the play view, to half opacity at most. This also tells the player that what is unshrouded there is provisional. Whether it reads that way to someone else is for playtesting.
+
+  Rationale: Claude built (b) first, and Neil tried it. While the zoom is under way the shroud is partly clear, so opening the map and closing it again shows parts of unvisited rooms that the player has never seen. Pressing Tab repeatedly shows more. Raising the opacity to a power below 1 so that it fills in earlier lessened this without ending it. The environment mixer fades its environments with the zoom in this way, so the shroud can't be part of the map's environment. It is a node of its own, for as long as it must be opaque from the start.
+
 ## 2. Left open
 
 - [ ] 2.1 The shroud's edge. Neil found the entrances to unvisited rooms easy to spot with a hard edge, and wanted to try a blur for its look. The shroud blurs the edge across about 1.5 tiles, by shrinking its image to two thirds with a cubic kernel and stretching it back with linear filtering. Neil set the amount by eye, and found it good at every size that the map zooms to. At 320x240 tiles, which is as far out as the map should go, a tile is one pixel.
@@ -71,3 +85,5 @@ The first design was lights: each room had lights that flickered on when the pla
 - [ ] 2.3 Antialiasing while the camera shows the map. Neil will add it if the need becomes obvious.
 
 - [ ] 2.4 Lights that the player brings, such as the robots with spotlights. They need models, a placement algorithm and controllers, and they show in play and not on the map.
+
+- [ ] 2.5 The play view's area is taken at the plane of the tiles' front faces. The play view also draws back tiles beyond its edges, and the shroud doesn't fade over those. Neil is to judge whether that matters.

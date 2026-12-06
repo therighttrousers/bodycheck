@@ -6,6 +6,8 @@ using BodyCheck.State;
 
 using GdUnit4;
 
+using Godot;
+
 using static GdUnit4.Assertions;
 
 namespace BodyCheck.Tests;
@@ -22,7 +24,7 @@ public class MapShroudTest
             "##########",
             "#P.......#",
             "##########"));
-        var shroud = new MapShroud(run.Node, run.State);
+        var shroud = new MapShroud(run.Node, run.State, () => new Rect2(), () => 1);
         run.Node.AddChild(shroud);
         AssertThat(run.State.IsRoomVisited("Test")).IsFalse();
         AssertThat(shroud.IsClear(2, 1)).IsFalse();

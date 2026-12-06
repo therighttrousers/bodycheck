@@ -18,7 +18,9 @@ namespace BodyCheck.Shroud;
 /// The sheet is on <see cref="RenderLayer.MapOnly"/>, so the play camera never draws it. The image has one texel for each
 /// tile of the world. The sheet draws a smaller copy of it, which its linear filtering stretches back, so the edge of a
 /// clear room is blurred. A room becomes clear when the player's centre first enters it, and is clear from the start if
-/// the state records it as visited. The room is clear at once, with no transition.
+/// the state records it as visited. The room is clear at once, with no transition. While the map opens and closes, the
+/// sheet fades in the area that the play view shows, since the player has already seen it. It never fades elsewhere,
+/// because that would show the player parts of the map that they haven't seen.
 /// </remarks>
 public partial class MapShroud : Node3D
 {
@@ -33,6 +35,9 @@ public partial class MapShroud : Node3D
 
     private readonly WorldNode _world;
     private readonly GameState _state;
+    private readonly Func<Rect2> _playView;
+    private readonly Func<float> _mapAmount;
+    private readonly ShaderMaterial _material;
 
     /// <summary>The sharp shroud: black over the tiles of unvisited rooms, and clear over the rest.</summary>
     private readonly Image _image;
@@ -44,10 +49,22 @@ public partial class MapShroud : Node3D
     /// Creates the shroud of <paramref name="world"/>, whose visited rooms are read from and recorded in
     /// <paramref name="state"/>.
     /// </summary>
-    public MapShroud(WorldNode world, GameState state)
+    /// <param name="world">The world that the shroud covers.</param>
+    /// <param name="state">The game's state, which records the visited rooms.</param>
+    /// <param name="playView">
+    /// Returns the area of the world that the play view shows, in tiles. The shroud calls it every frame.
+    /// </param>
+    /// <param name="mapAmount">
+    /// Returns how far the view is into the map, from 0 to 1. The shroud calls it every frame.
+    /// </param>
+    public MapShroud(WorldNode world, GameState state, Func<Rect2> playView, Func<float> mapAmount)
     {
         _world = world;
         _state = state;
+        _playView = playView;
+        _mapAmount = mapAmount;
+        // The map pauses the tree, and the sheet has to fade while the camera zooms.
+        ProcessMode = ProcessModeEnum.Always;
         Vector2I size = world.World.Size;
         _image = Image.CreateEmpty(size.X, size.Y, false, Image.Format.Rgba8);
         _image.Fill(Colors.Black);
@@ -60,22 +77,29 @@ public partial class MapShroud : Node3D
         }
         _texture = ImageTexture.CreateFromImage(Blurred());
 
+        _material = new ShaderMaterial()
+        {
+            Shader = GD.Load<Shader>("res://bodycheck/shroud/shroud.gdshader"),
+            // The map's markers are also see-through, and the sheet's priority makes it draw after them, wherever the
+            // camera is.
+            RenderPriority = 1,
+        };
+        _material.SetShaderParameter("shroud", _texture);
         AddChild(new MeshInstance3D()
         {
             Mesh = new QuadMesh() { Size = (Vector2)size },
             Position = new Vector3(size.X / 2f, size.Y / 2f, Height),
             Layers = (uint)RenderLayer.MapOnly,
-            // The map's markers are also see-through, and the sheet must draw after them, wherever the camera is.
-            MaterialOverride = new StandardMaterial3D()
-            {
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                AlbedoTexture = _texture,
-                TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear,
-                TextureRepeat = false,
-                RenderPriority = 1,
-            },
+            MaterialOverride = _material,
         });
+    }
+
+    /// <summary>Gives the sheet's shader the play view and the zoom.</summary>
+    public override void _Process(double delta)
+    {
+        Rect2 view = _playView();
+        _material.SetShaderParameter("play_view", new Vector4(view.Position.X, view.Position.Y, view.End.X, view.End.Y));
+        _material.SetShaderParameter("map_amount", _mapAmount());
     }
 
     /// <summary>Clears the shroud over the room that the player is in, if the room isn't visited yet.</summary>

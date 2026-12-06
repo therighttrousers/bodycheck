@@ -67,7 +67,7 @@ The map is the world itself, drawn as [rendering.md](../../../docs/designs/rende
 
 The map camera is centred on a whole tile coordinate, where four tiles meet, so that at the greatest zoom-out the centre of each tile falls on a pixel (see the comment in `MoveMapCamera`).
 
-`ViewCentre` is the centre of the play view, which stays with the player's framing while the camera shows the map. `MapAmount` is how far the view is into the map, from 0 to 1. It moves at a steady rate in real time, over the same time as the tween. Whatever fades with the zoom reads it.
+`ViewCentre` is the centre of the play view, which stays with the player's framing while the camera shows the map. `PlayView` is the area that the play view shows at the plane of the tiles' front faces, centred on `ViewCentre`. `MapAmount` is how far the view is into the map, from 0 to 1. It moves at a steady rate in real time, over the same time as the tween. Whatever fades with the zoom reads it.
 
 ## Open questions
 

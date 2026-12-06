@@ -65,7 +65,7 @@ The map has an environment of its own, `assets/environments/map.tscn`, with the 
 
 The map hides the rooms that the player hasn't visited. A shroud, which is one black sheet over the whole world, is drawn in front of everything else on the map. The sheet is clear over every visited room. (`069 §1.1`) Lights have no part in it, so a room with no lights, such as one outdoors, is shrouded as well.
 
-The sheet is one texel for each tile of the world, but the texture it draws is the image shrunk to two thirds of its size with a cubic kernel. The sheet's linear filtering stretches it back, which blurs the edge of a clear room across about 1.5 tiles, whatever the size of the world. Before blurring, a texel is either black or clear. It is on the `MapOnly` layer, so the play camera never draws it.
+The sheet is one texel for each tile of the world, but the texture it draws is the image shrunk to two thirds of its size with a cubic kernel. The sheet's linear filtering stretches it back, which blurs the edge of a clear room across about 1.5 tiles, whatever the size of the world. Before blurring, a texel is either black or clear. It is on the `MapOnly` layer, so the play camera never draws it. It is fully opaque from the first frame of the zoom, except inside the area that the play view shows at the plane of the tiles' front faces. There the player has already seen what the sheet covers, so the sheet only dims it, up to half opacity, as the zoom proceeds, and undims it on the way back. The edge of the area is soft, over two tiles. The play view never disappears altogether, and the dimming shows that what is unshrouded there is provisional: it isn't a visit. Elsewhere the sheet never fades, because a fade there would show parts of unvisited rooms to a player who opens and closes the map repeatedly. (`069 §1.5`) For the same reason it isn't part of the map's environment, which fades everything with the zoom.
 
 A room is visited when the player's centre first enters it. The game's state records the visited rooms by name, and the shroud is clear over each of them from the start of the next game. (`069 §1.2`, `§1.3`) A room is clear at once, with no transition. A secret area is a room of its own, because a visit clears the whole of its room, including what the camera boundary walls off. (`069 §1.4`)
 
@@ -162,7 +162,7 @@ The "Look" room is the LDtk world `Look`, a room shaped about like the screen. `
 
 The map doesn't yet show where the player is. The colours of the map's wall and light were picked from captures, and haven't been judged in play.
 
-The width of the shroud's blur was set by eye. (`069 §2.1`) A bought map that shows an area dimly needs a third value for the texels, and isn't built. (`069 §2.2`) Antialiasing may be needed while the camera shows a large world. (`069 §2.3`)
+The width of the shroud's blur was set by eye. What the play view shows of the back faces and beyond the front faces' plane isn't counted as seen, so the sheet doesn't fade over it. (`069 §2.5`) (`069 §2.1`) A bought map that shows an area dimly needs a third value for the texels, and isn't built. (`069 §2.2`) Antialiasing may be needed while the camera shows a large world. (`069 §2.3`)
 
 Lights that the player brings to the world, and that show in play and not on the map, aren't designed yet. (`069 §2.4`)
 

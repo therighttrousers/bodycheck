@@ -113,6 +113,21 @@ public partial class CameraRig : Node3D
     public Vector2 ViewCentre => new(_target.GlobalPosition.X, _target.GlobalPosition.Y);
 
     /// <summary>
+    /// The area that the play view shows at the plane of the tiles' front faces, in the world's 2D coordinates. It is
+    /// centred on <see cref="ViewCentre"/>, so it stays with the player's framing while the camera shows the map. What
+    /// the play view draws beyond it, behind the front faces, is not part of it.
+    /// </summary>
+    public Rect2 PlayView
+    {
+        get
+        {
+            Vector2 viewport = GetViewport().GetVisibleRect().Size;
+            var half = new Vector2(HalfHeight * viewport.X / viewport.Y, HalfHeight);
+            return new Rect2(ViewCentre - half, 2 * half);
+        }
+    }
+
+    /// <summary>
     /// How far the view is into the map, from 0 in play to 1 in the map. It moves at a steady rate over the same
     /// <see cref="MapMoveTime"/> as the camera's tween, so that whatever fades with it keeps pace with the zoom.
     /// </summary>
