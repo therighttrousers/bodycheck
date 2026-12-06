@@ -34,7 +34,7 @@ The viewport doesn't process always. Cutscenes don't pause the game, so nothing 
 
 ### Ticks, speed and slowing for a phase
 
-Any one tick is played or paused, and never both. `GameModeManager` has a physics priority one above the world's, so it steps after the world (`022 §1.1`). So when it pauses or unpauses the world, the world has already had its turn on that tick.
+Any one tick is played or paused, and never both. `GameModeManager` has a physics priority one above the world's, so it steps after the world (`022 §1.1`). So when it pauses or unpauses the world, the world has already had its turn on that tick. The engine's step comes after both, so it follows the new state: on a tick that unpauses, the engine steps although the world had no turn.
 
 On every physics tick, `GameModeManager` sets the engine's time scale to the `GameplaySpeed` feature multiplied by the slowdown factor (`030 §1.1`).
 
