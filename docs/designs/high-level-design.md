@@ -8,6 +8,7 @@ Relevant decision records:
 - [003: Rendering pipeline for the Star Fox SNES look](../decision-records/003-snes-3d-look.md)
 - [005: Jolt's joint motors for traction](../decision-records/005-jolt-motors-for-traction.md)
 - [037: Resizable platforms, and a first try at the game's style](../decision-records/037-resizable-platforms-and-first-style.md)
+- [070: Resetting entities](../decision-records/070-resetting-entities.md)
 
 ## Detailed design docs
 
@@ -91,6 +92,7 @@ Failure and saving:
 - How are saves between the stages of a multi-stage challenge done? Alternative options, not yet decided:
   - Explicit save points spread out in space, so the player walks to the next stage.
   - After death, restore to the current stage.
+- How does a player who is stuck, but hasn't died, reset a puzzle? A trigger that runs the `ResetEntities` script is a candidate, and is good enough for puzzles in which the player moves a block to get places. Whether it becomes the way, and moves into Core, is open (`070 §3.2`).
 
 World:
 - With one seamless map, when do world scripts and NPC scripts run?

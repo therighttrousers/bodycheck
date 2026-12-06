@@ -803,8 +803,9 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Restores each entity's state from the game state. Runs once, in the world's first step, whether that is a
-    /// physics tick or a <see cref="StepPaused"/> call. It doesn't run in the constructor, because the world must be in
+    /// Restores each entity's state from the game state, then records each entity's
+    /// <see cref="Entity.InitialTransform"/>. Runs once, in the world's first step, whether that is a physics tick or a
+    /// <see cref="StepPaused"/> call. It doesn't run in the constructor, because the world must be in
     /// the engine's space first. It runs before anything moves, so that the saved state is in place first.
     /// </summary>
     private void RestoreGameState()
@@ -817,6 +818,11 @@ public partial class WorldNode : Node3D, IScriptWorld
         foreach (Entity entity in _entities.Values)
         {
             entity.Controller?.RestoreGameState();
+        }
+        // Recorded after every controller has restored, since restoring one entity can move another.
+        foreach (Entity entity in _entities.Values)
+        {
+            entity.InitialTransform = entity.GlobalTransform;
         }
     }
 
