@@ -1,9 +1,12 @@
 using System.Linq;
 using System.Threading.Tasks;
 
+using BodyCheck.Core;
 using BodyCheck.Core.Entities;
+using BodyCheck.Core.Simulation;
 using BodyCheck.Core.Tasks;
 using BodyCheck.Core.WorldData;
+using BodyCheck.Modes;
 using BodyCheck.State;
 
 using GdUnit4;
@@ -27,13 +30,26 @@ public class DoorTest
     private const int Ticks = 180;
 
     private RoomRun? _run;
+    private GameModeManager? _manager;
+    private Timer? _endMap;
+
+    private static SceneTree Tree => (SceneTree)Engine.GetMainLoop();
 
     /// <summary>
-    /// Frees the run after each test, so one test's world does not stay in the scene tree for the next.
+    /// Frees what each test adds to the scene tree, and unpauses it, so that one test doesn't affect the next.
     /// </summary>
     [AfterTest]
     public void TearDown()
     {
+        _endMap?.Free();
+        _endMap = null;
+        _manager?.Free();
+        _manager = null;
+        Tree.Paused = false;
+        if (InputMap.HasAction("map"))
+        {
+            InputMap.EraseAction("map");
+        }
         _run?.Free();
         _run = null;
     }
@@ -197,6 +213,64 @@ public class DoorTest
         await _run.Tick(RoomRun.Idle, 2 * Ticks);
 
         AssertThat(toggle.IsFinished).IsTrue();
+        AssertFloat(Door.Top()).IsEqualApprox(7, 0.05f);
+    }
+
+    /// <summary>
+    /// The map pauses the game, and the camera ends it in a physics tick, after the world's turn. A door that has only
+    /// just started to open is moving so slowly that a step without its thrust would stop it. Once the map ends, the
+    /// door still opens all the way. Each case opens the map at a different tick of the move.
+    /// </summary>
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(5)]
+    public async Task A_door_opens_all_the_way_after_the_map_interrupts_its_start(int ticksBeforeMap)
+    {
+        string[] rows =
+        [
+            "##########",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#P.......#",
+            "##########",
+        ];
+        _run = new RoomRun(RoomWithDoor(rows, new Vector2I(6, 4), new Vector2I(1, 3), openStopY: 7, closeStopY: 0));
+        _ = DoorController.Close(_run.Node.Tick);
+        await _run.Tick(RoomRun.Idle, Ticks);
+        _manager = new GameModeManager { World = _run.Node };
+        Tree.Root.AddChild(_manager);
+        // Play adds the input actions, so a test that has no Play adds the one it presses.
+        InputMap.AddAction("map");
+
+        TickTask open = DoorController.Open(_run.Node.Tick);
+        await _run.Tick(RoomRun.Idle, ticksBeforeMap);
+        var map = new InputEventAction { Action = "map", Pressed = true };
+        _manager._UnhandledInput(map);
+        await _run.Tick(RoomRun.Idle, 10);
+        _manager._UnhandledInput(map);
+        await _run.Tick(RoomRun.Idle);
+        AssertThat(_manager.GameMode).IsEqual(GameMode.EndingMap);
+
+        // Phantom Camera's host ends its tween in a physics tick, at a priority after the world's.
+        _endMap = new Timer
+        {
+            WaitTime = 0.001,
+            OneShot = true,
+            ProcessCallback = Timer.TimerProcessCallback.Physics,
+            ProcessMode = Node.ProcessModeEnum.Always,
+            ProcessPhysicsPriority = WorldNode.PhysicsPriority + 300,
+        };
+        _endMap.Timeout += _manager.NotLookingAtMap;
+        Tree.Root.AddChild(_endMap);
+        _endMap.Start();
+        await _run.Tick(RoomRun.Idle, Ticks);
+
+        AssertThat(_manager.GameMode).IsEqual(GameMode.Playing);
+        AssertThat(open.IsFinished).IsTrue();
         AssertFloat(Door.Top()).IsEqualApprox(7, 0.05f);
     }
 

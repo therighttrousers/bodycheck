@@ -9,6 +9,7 @@ Relevant decision records:
 - [039: Pausing for the menu and the map](../../../docs/decision-records/039-modes-kept-across-pauses.md)
 - [050: The cutscene mode](../../../docs/decision-records/050-cutscene-mode.md)
 - [051: The scripted run at the spawn](../../../docs/decision-records/051-scripted-run-at-the-spawn.md)
+- [071: Every engine step follows a played turn](../../../docs/decision-records/071-every-step-follows-a-played-turn.md)
 
 ## What it is
 
@@ -34,7 +35,9 @@ The viewport doesn't process always. Cutscenes don't pause the game, so nothing 
 
 ### Ticks, speed and slowing for a phase
 
-Any one tick is played or paused, and never both. `GameModeManager` has a physics priority one above the world's, so it steps after the world (`022 §1.1`). So when it pauses or unpauses the world, the world has already had its turn on that tick.
+Any one tick is played or paused, and never both. On a played tick the world has its turn and the engine steps, and on a paused tick neither happens. `GameModeManager` is the only code that pauses or unpauses the game. It does so only in its physics tick, which has a priority one below the world's, so it runs before the world's turn and the engine's step both (`071 §1.1`, `§1.2`).
+
+The menu and map actions arrive in `_UnhandledInput`, and `NotLookingAtMap` arrives in the camera's physics tick. The manager queues them, and applies them on its next physics tick, oldest first. It then changes the mode as the world's requests for a cutscene or a pause require, as they stood at the end of the last tick. The world's requests are standing state, not events, so the manager reconciles the mode with them on every tick. They change the mode only in the modes the world controls, which are playing, slowing for a phase, phasing and cutscenes, so they never override the menu or the map. Last, if the tick is paused for phasing, it calls `WorldNode.StepPaused`.
 
 On every physics tick, `GameModeManager` sets the engine's time scale to the `GameplaySpeed` feature multiplied by the slowdown factor (`030 §1.1`).
 
@@ -75,6 +78,8 @@ The filter is open during play and cutscenes. While slowing for a phase, the cut
 ## Open questions
 
 How input should work across the game's modes is open (issue #174).
+
+Should the game check, as it runs, that every tick is played or paused as a whole, for example with a warning when the tree's paused state changes outside the manager's physics tick? A test checks it now (`071 §3.2`).
 
 The player's input is polled, with `Input.IsActionPressed` for buttons and `Input.GetAxis` for movement. Polling sees a key that is held down, whether or not some node handled the press. So a key held as the menu or map closes can be seen by play on the next played tick. The keys that now close them (Escape, Tab, Start and Back) are not bound to any of the player's input, so those keys themselves don't affect the player.
 

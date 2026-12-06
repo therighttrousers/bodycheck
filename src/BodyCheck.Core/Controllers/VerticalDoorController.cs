@@ -96,27 +96,35 @@ public sealed class VerticalDoorController(Entity entity, bool startsClosed, flo
         Entity.Freeze = false;
 
         bool hadNonzeroVelocity = false;
-        while (totalTime < Features.Current.DoorMaxOpenOrCloseTime)
+        try
         {
-            // Thrust against gravity, so the door rises (to open) or sinks (to close) with a fraction of its weight.
-            Entity.ApplyForce(-move * Features.Current.DoorThrustFrac * Entity.Mass * Entity.GetGravity());
-
-            await tick.NextTick();
-            totalTime += tick.Dt;
-
-            float speed = Entity.LinearVelocity.Length();
-            if (speed >= 0.001f)
+            while (totalTime < Features.Current.DoorMaxOpenOrCloseTime)
             {
-                hadNonzeroVelocity = true;
-            }
-            // Stop pushing once the door stops moving.
-            if (speed < 0.001f)
-            {
-                break;
+                // Thrust against gravity, so the door rises (to open) or sinks (to close) with a fraction of its
+                // weight. The thrust doesn't change from step to step, so it is a constant force, which lasts until it
+                // is removed.
+                Entity.ConstantForce = -move * Features.Current.DoorThrustFrac * Entity.Mass * Entity.GetGravity();
+
+                await tick.NextTick();
+                totalTime += tick.Dt;
+
+                float speed = Entity.LinearVelocity.Length();
+                if (speed >= 0.001f)
+                {
+                    hadNonzeroVelocity = true;
+                }
+                // Stop pushing once the door stops moving.
+                if (speed < 0.001f)
+                {
+                    break;
+                }
             }
         }
-
-        Entity.Freeze = true;
+        finally
+        {
+            Entity.ConstantForce = Vector3.Zero;
+            Entity.Freeze = true;
+        }
 
         // Play the cue only if the door moved, so that a door that never moves stays silent.
         if (hadNonzeroVelocity)

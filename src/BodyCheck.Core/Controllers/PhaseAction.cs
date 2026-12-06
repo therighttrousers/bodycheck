@@ -68,7 +68,8 @@ public sealed record PhaseTuning
 /// <summary>
 /// Lets a walker aim at a nearby entity, grab it, and phase it. The walker passes through the target: the two move
 /// about their center of mass onto the line through it in the direction, the walker ahead and the target behind, and
-/// are then thrown apart. Call <see cref="Apply"/> once per step.
+/// are then thrown apart. Call <see cref="Apply"/> on each tick of play, and <see cref="ApplyPaused"/> on each paused
+/// tick.
 /// </summary>
 public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
 {
@@ -78,17 +79,38 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
     public PhaseAim? Aim { get; private set; }
 
     /// <summary>
-    /// Advances the phase by one step and returns what happened. Supply whether the phase is held, as intent from the
-    /// controller, and the direction held. The direction is one of the eight directions, as a unit
-    /// vector in the plane of play, or zero for none. It may be a direction let go of just now; that leniency is the
-    /// controller's. Supply the game delta time, which is zero while the game is paused, and the
-    /// <paramref name="defer"/> that the entity steps use. Release the phase to throw or cancel the aim.
+    /// Whether the aim was released while the game was paused. The next call to <see cref="Apply"/> throws or cancels
+    /// it, with the direction held at the release.
+    /// </summary>
+    public bool AimReleased { get; private set; }
+
+    /// <summary>
+    /// Advances the phase by one tick of play and returns what happened. Supply whether the phase is held, as intent
+    /// from the controller, and the direction held. The direction is one of the eight directions, as a unit vector in
+    /// the plane of play, or zero for none. It may be a direction let go of just now; that leniency is the
+    /// controller's. Supply the game delta time and the <paramref name="defer"/> that the entity steps use. Release the
+    /// phase to throw or cancel the aim. An aim released while paused is thrown or cancelled here, whatever is held.
     /// </summary>
     public PhaseOutcome Apply(bool held, Vector3 direction, float gameDt, IDefer defer)
     {
         PhaseOutcome outcome = Step(held, direction, gameDt, defer);
         _cooldownLeft = Math.Max(0, _cooldownLeft - gameDt);
         return outcome;
+    }
+
+    /// <summary>
+    /// Updates the aim on a paused tick, with the same intent as <see cref="Apply"/>. Nothing moves while paused, so
+    /// this only aims. Releasing the phase ends the aim, which is thrown or cancelled on the next tick of play, as a
+    /// release during play is, so that a phase has one path.
+    /// </summary>
+    public void ApplyPaused(bool held, Vector3 direction)
+    {
+        if (Aim is null || AimReleased)
+        {
+            return;
+        }
+        Aim.Direction = direction;
+        AimReleased = !held;
     }
 
     private PhaseOutcome Step(bool held, Vector3 direction, float gameDt, IDefer defer)
@@ -112,17 +134,15 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
             return PhaseOutcome.Idle;
         }
 
-        Aim.Direction = direction;
-
-        if (held)
+        if (!AimReleased)
         {
-            // While paused, nothing drifts and the velocities are still from the engine's last step, so each grab would
-            // add the same impulses again. A release doesn't grab, so the phase reads the velocities it replaces.
-            if (gameDt > 0)
+            Aim.Direction = direction;
+            if (held)
             {
+                // A release doesn't grab, so the phase reads the velocities it replaces.
                 Aim.Grab(gameDt);
+                return PhaseOutcome.Aiming;
             }
-            return PhaseOutcome.Aiming;
         }
 
         PhaseOutcome outcome;
@@ -144,6 +164,7 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
         // Stop the aim after either outcome, so that gravity is restored.
         Aim.Stop(defer);
         Aim = null;
+        AimReleased = false;
         return outcome;
     }
 

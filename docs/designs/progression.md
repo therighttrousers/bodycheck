@@ -9,6 +9,7 @@ Relevant decision records:
 - [024: Playtesting feedback](../decision-records/024-playtesting-feedback.md)
 - [025: Platforms that move along any line](../decision-records/025-platforms-on-any-line.md)
 - [030: Gameplay speed](../decision-records/030-gameplay-speed.md)
+- [071: Every engine step follows a played turn](../decision-records/071-every-step-follows-a-played-turn.md)
 
 The doc covers abilities and changes to the world. They are listed in the order in which the player encounters them.
 
@@ -60,7 +61,7 @@ An aim starts when phase is held with a target in reach, or when a target comes 
 
 The aim pauses the game, with a slowdown into the pause that lasts half a second. The pause lasts as long as phase stays held. The aim marker (`PhaseAimMarker`) shows which entity is the target. When a direction is held, arrows also show the velocity that the player and the target would each have on leaving. (`015 §5.5`, `§5.6`, `§5.7`, `§5.15`)
 
-A release with a direction held phases in that direction. A release with none cancels. (`015 §5.5`, `§5.6`, `§5.7`, `§5.15`)
+A release with a direction held phases in that direction. A release with none cancels. (`015 §5.5`, `§5.6`, `§5.7`, `§5.15`) A release while the game is paused for the aim takes effect on the next tick, which is played, with the direction held at the release (`071 §2.1`).
 
 Gravity doesn't act on the player or the target while the grab holds them, because this makes juggling more effective. Both keep the velocity they had when the aim started, so a pair that was grabbed while falling drifts downward at that speed. Gravity returns on release, for a phase and for a cancel alike. Turning gravity off and turning it back on each take effect from the engine step that follows the tick on which the change is made. (`024 §1.1`, `§1.2`)
 

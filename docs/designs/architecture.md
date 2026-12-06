@@ -20,6 +20,7 @@ Relevant decision records:
 - [053: Cancelling tasks](../decision-records/053-cancelling-tasks.md)
 - [055: Unhandled task failures](../decision-records/055-unhandled-task-failures.md)
 - [067: Comment and doc style](../decision-records/067-comment-style.md)
+- [071: Every engine step follows a played turn](../decision-records/071-every-step-follows-a-played-turn.md)
 
 This doc is the top level of the architecture docs. Every directory that has parts of its own contains an `architecture.md`, which describes that directory and how its parts relate. Such a file also links the parts' `architecture.md` files, so a reader can follow those links down to whatever level they want to work at.
 
@@ -67,9 +68,9 @@ After all entities have been stepped, the world runs the actions queued in this 
 
 On a played tick with `ControllersEnabled`, and not on the world's first tick, the world fires triggers and runs its `TickScheduler`, after the actions queued with `IDefer.RunAfterEntitySteps`. The triggers fired are those the player has fired since the last check, by entering them or by pressing up inside one, and also, on the first check, the `TriggerFiredBy.WorldStart` triggers. Trigger checks use the state as of the last step (`048 §1.4`, `052 §2.3`). After the triggers, the `TickScheduler` resumes the tasks whose waits have ended, such as async actions (`046 §1.2`).
 
-The engine then steps; this is "this tick's step". Forces, impulses, motors and friction set during the tick take effect in that step. The engine doesn't step on a paused tick.
+The engine then steps; this is "this tick's step". Forces, impulses, motors and friction set during the tick take effect in that step. The engine doesn't step on a paused tick. So the engine steps on a tick exactly when the world plays it: only `GameModeManager` pauses and unpauses the game, and only in its physics tick, before the world's turn (`071 §1.1`). A force that doesn't change from step to step, such as a door's thrust or a platform's cancelling of its weight, is a constant force, which lasts until it is removed, rather than a force applied for one step.
 
-Godot may draw frames between ticks, and drawing calls `_Process`. A frame may follow several ticks, or no tick may separate two frames. Because of that, the simulation is meant never to wait for a frame, but some things it depends on do. A dialogue waits on frames for its lines to be fetched and typed out, and its cutscene lasts until the dialogue ends. Leaving the map waits for a camera tween that finishes on a frame, after which `CameraRig` calls `GameModeManager.NotLookingAtMap`.
+Godot may draw frames between ticks, and drawing calls `_Process`. A frame may follow several ticks, or no tick may separate two frames. Because of that, the simulation is meant never to wait for a frame, but some things it depends on do. A dialogue waits on frames for its lines to be fetched and typed out, and its cutscene lasts until the dialogue ends. Leaving the map waits for a camera tween, after which `CameraRig` calls `GameModeManager.NotLookingAtMap`. Physics interpolation is on, so Phantom Camera's host finishes the tween in a physics tick, after the world's turn. The manager ends the map on its next physics tick.
 
 The phrase "next step" is ambiguous in this context, so code calls the step about to run "this tick's step" and the step whose results it reads "the last step".
 
