@@ -28,6 +28,14 @@ public partial class MapShroud : Node3D
     private const float Height = 4;
 
     /// <summary>
+    /// How far the sheet extends past each edge of the world, as a multiple of the world's size. While the camera zooms
+    /// out to fit the world, the view is larger than the world along one axis, and the sheet covers what shows there,
+    /// which is the room environments' sky and backdrops, so they don't show above, below or beside the world. The shader
+    /// makes the sheet opaque past the world's edge.
+    /// </summary>
+    private const float MarginSides = 2;
+
+    /// <summary>
     /// How many times smaller than the world's image the sheet's texture is. The sheet's filter stretches the texture
     /// back, so the edge of a clear room spreads across about this many tiles.
     /// </summary>
@@ -85,9 +93,10 @@ public partial class MapShroud : Node3D
             RenderPriority = 1,
         };
         _material.SetShaderParameter("shroud", _texture);
+        _material.SetShaderParameter("world_size", (Vector2)size);
         AddChild(new MeshInstance3D()
         {
-            Mesh = new QuadMesh() { Size = (Vector2)size },
+            Mesh = new QuadMesh() { Size = (Vector2)size * (1 + 2 * MarginSides) },
             Position = new Vector3(size.X / 2f, size.Y / 2f, Height),
             Layers = (uint)RenderLayer.MapOnly,
             MaterialOverride = _material,
