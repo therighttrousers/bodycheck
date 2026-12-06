@@ -119,16 +119,16 @@
 				},
 				{
 					"__identifier": "Trigger",
-					"__grid": [47,0],
+					"__grid": [38,0],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
 					"__smartColor": "#D7CF43",
 					"iid": "ada8f9f0-bde0-11f1-a170-2396ede3fb83",
 					"width": 16,
-					"height": 128,
+					"height": 160,
 					"defUid": 237,
-					"px": [752,0],
+					"px": [608,0],
 					"fieldInstances": [
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "611fff50-bde0-11f1-addb-c9cd1872fb67",
@@ -147,12 +147,12 @@
 						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
 					],
-					"__worldX": -640,
+					"__worldX": -784,
 					"__worldY": -32
 				},
 				{
 					"__identifier": "Dialogue",
-					"__grid": [45,2],
+					"__grid": [36,2],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
@@ -161,7 +161,7 @@
 					"width": 16,
 					"height": 16,
 					"defUid": 244,
-					"px": [720,32],
+					"px": [576,32],
 					"fieldInstances": [
 						{ "__identifier": "DialogueFile", "__type": "String", "__value": "TheCall", "__tile": null, "defUid": 246, "realEditorValues": [{
 							"id": "V_String",
@@ -173,7 +173,7 @@
 						}] },
 						{ "__identifier": "Entities", "__type": "Array<EntityRef>", "__value": [], "__tile": null, "defUid": 295, "realEditorValues": [] }
 					],
-					"__worldX": -672,
+					"__worldX": -816,
 					"__worldY": 0
 				},
 				{
@@ -267,7 +267,7 @@
 				},
 				{
 					"__identifier": "Once",
-					"__grid": [45,4],
+					"__grid": [36,4],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
@@ -276,7 +276,7 @@
 					"width": 16,
 					"height": 16,
 					"defUid": 261,
-					"px": [720,64],
+					"px": [576,64],
 					"fieldInstances": [
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "b4c09ea0-bde0-11f1-a170-a3d1ba01deb0",
@@ -292,7 +292,7 @@
 							"params": ["Show"]
 						}] }
 					],
-					"__worldX": -672,
+					"__worldX": -816,
 					"__worldY": 32
 				},
 				{
