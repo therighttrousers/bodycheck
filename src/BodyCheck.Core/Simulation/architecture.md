@@ -25,6 +25,7 @@ Relevant decision records:
 - [062: Background layers](../../../docs/decision-records/062-background-layers.md)
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
+- [070: Resetting entities](../../../docs/decision-records/070-resetting-entities.md)
 
 ## What it is
 
