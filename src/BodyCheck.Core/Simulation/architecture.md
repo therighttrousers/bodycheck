@@ -132,7 +132,7 @@ The game supplies its mode through a function, `GameModeSource`. The world reads
 
 Before it steps its controllers, on either path (played or paused), the world calls each controller's `GameModeChanged` if the mode differs from the one it last stepped them in (`050 §4.3`).
 
-At the start of its first tick, on either path, before anything steps, and while it is in the engine's space, the world calls each controller's `RestoreGameState`, once. So each entity comes to agree with the game's state, which outlives the world (`065 §2.3`).
+At the start of its first tick, on either path, before anything steps, and while it is in the engine's space, the world calls each controller's `RestoreGameState`, once. So each entity comes to agree with the game's state, which outlives the world (`065 §2.3`). Then it records each entity's `InitialTransform`, so that a script can put an entity back where the world started it, as restored.
 
 ## Features
 
