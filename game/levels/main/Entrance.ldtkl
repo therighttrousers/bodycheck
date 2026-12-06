@@ -341,16 +341,16 @@
 				},
 				{
 					"__identifier": "Trigger",
-					"__grid": [16,11],
+					"__grid": [16,12],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
 					"__smartColor": "#D7CF43",
 					"iid": "f6cfcfaa-e246-11f1-920e-f37e3b865679",
 					"width": 80,
-					"height": 48,
+					"height": 32,
 					"defUid": 237,
-					"px": [256,176],
+					"px": [256,192],
 					"fieldInstances": [
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "f6cfd15c-e246-11f1-9922-898e4641066f",
@@ -373,7 +373,7 @@
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [null] }
 					],
 					"__worldX": 240,
-					"__worldY": 144
+					"__worldY": 160
 				},
 				{
 					"__identifier": "Dialogue",
