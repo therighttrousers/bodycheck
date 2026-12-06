@@ -162,9 +162,11 @@ The "Look" room is the LDtk world `Look`, a room shaped about like the screen. `
 
 The map doesn't yet show where the player is. The colours of the map's wall and light were picked from captures, and haven't been judged in play.
 
-The width of the shroud's blur was set by eye. What the play view shows of the back faces and beyond the front faces' plane isn't counted as seen, so the sheet doesn't fade over it. (`069 §2.5`) (`069 §2.1`) A bought map that shows an area dimly needs a third value for the texels, and isn't built. (`069 §2.2`) Antialiasing may be needed while the camera shows a large world. (`069 §2.3`)
+The width of the shroud's blur was set by eye. (`069 §2.1`) A bought map that shows an area dimly needs a third value for the texels, and isn't built. (`069 §2.2`) The play view dims the shroud over the rectangle that it shows at the plane of the tiles' front faces, and not over the farther parts that a perspective camera shows at the screen's edges. (`069 §2.4`)
 
-Lights that the player brings to the world, and that show in play and not on the map, aren't designed yet. (`069 §2.4`)
+The map should show no more than 320x240 tiles, so that it stays legible. (`069 §1.6`) A world larger than that needs a zoom bound and a way to pan the map, which aren't built.
+
+Lights that the player brings to the world, and that show in play and not on the map, aren't designed yet. (`069 §2.3`)
 
 Background layers (issue #202) are under deliberation in [062](../decision-records/062-background-layers.md). What a cave's backdrop should show, given that the camera can go anywhere, is open. (`062 §2.9`) The back wall's settings still need tuning by eye. (`062 §3.1`) Previewing decorations in the editor, and hand-placed set dressing, are for later. (`062 §3.7`, `§4`)
 

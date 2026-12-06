@@ -76,14 +76,18 @@ The first design was lights: each room had lights that flickered on when the pla
 
   Rationale: Claude built (b) first, and Neil tried it. While the zoom is under way the shroud is partly clear, so opening the map and closing it again shows parts of unvisited rooms that the player has never seen. Pressing Tab repeatedly shows more. Raising the opacity to a power below 1 so that it fills in earlier lessened this without ending it. The environment mixer fades its environments with the zoom in this way, so the shroud can't be part of the map's environment. It is a node of its own, for as long as it must be opaque from the start.
 
+- [x] 1.6 Does the map need antialiasing?
+
+  Decision (Neil): no.
+
+  Rationale: it was thought that antialiasing would be needed to show a world of 640x480 tiles, at about half a pixel per tile. Rendering that many tiles at 320x240 left the rooms too small to make out, even with antialiasing, and 320x240 tiles is as far out as the map should go. At that size a tile is one pixel.
+
 ## 2. Left open
 
-- [ ] 2.1 The shroud's edge. Neil found the entrances to unvisited rooms easy to spot with a hard edge, and wanted to try a blur for its look. The shroud blurs the edge across about 1.5 tiles, by shrinking its image to two thirds with a cubic kernel and stretching it back with linear filtering. Neil set the amount by eye, and found it good at every size that the map zooms to. At 320x240 tiles, which is as far out as the map should go, a tile is one pixel.
+- [ ] 2.1 The shroud's edge. Neil found the entrances to unvisited rooms easy to spot with a hard edge, and wanted to try a blur for its look. The shroud blurs the edge across about 1.5 tiles, by shrinking its image to two thirds with a cubic kernel and stretching it back with linear filtering. Neil set the amount by eye, and found it good at every size that the map zooms to.
 
 - [ ] 2.2 A bought map that shows an area dimly.
 
-- [ ] 2.3 Antialiasing while the camera shows the map. Neil will add it if the need becomes obvious.
+- [ ] 2.3 Lights that the player brings, such as the robots with spotlights. They need models, a placement algorithm and controllers, and they show in play and not on the map.
 
-- [ ] 2.4 Lights that the player brings, such as the robots with spotlights. They need models, a placement algorithm and controllers, and they show in play and not on the map.
-
-- [ ] 2.5 The play view's area is taken at the plane of the tiles' front faces. The play view also draws back tiles beyond its edges, and the shroud doesn't fade over those. Neil is to judge whether that matters.
+- [ ] 2.4 The dimmed area is the rectangle that the play camera shows at the plane of the tiles' front faces. A camera that looks in perspective sees more of what is farther away, so at the screen's edges it also draws parts of back tiles and backdrops that lie outside the rectangle, and the shroud over them stays fully opaque. The map draws only front tiles, so this probably makes no difference. Neil is to judge it in play.
