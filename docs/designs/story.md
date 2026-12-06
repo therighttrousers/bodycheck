@@ -51,7 +51,7 @@ A rocket's purpose is to destroy. Rockets were made to love destruction, and som
 
 **Beat: "The Voice reaches out to the player"** This part is a black screen with dialogue only. The Voice's dialogue is broken, and it has no avatar image. The Voice pleads. The player pieces together the request, and agrees to return with high-density batteries.
 
-**Beat: "The player gets locked in"** A door slams and then beeps. There is obviously no way back out, so the player must go onward.
+**Beat: "The player gets locked in"** A door slams and then beeps. There is obviously no way back out, so the player must go onward. Doors light up as the player approaches them. Little robots carrying spotlights flicker on and rise up to the ceiling as the player passes. The facility begins to wake.
 
 **Beat: "The player wakes its first batch of robots"** The Voice says that a certain repair should unlock the door. The player repairs a machine and installs a battery, and the machine thanks the player. Robots that had been dimmed, or in a background plane, wake and stand. All the robots are benign, and some will chat briefly.
 
@@ -79,7 +79,7 @@ TODO: beats where the player decides whether to work against the Voice.
 
 The last piece of technology to repair and reactivate is long-range communications. Without it, the facility stays stuck in quarantine. With it, the facility can find allies, amass resources, send scouts, and break quarantine. TODO: decide whether this is a player choice, and if it is not, whether the player does it.
 
-The "final boss" is an escape from the inhabitants. The escape sequence runs almost the entire horizontal length of the facility, back toward the entrance. The player is chased by a swarm of robots, which grows as the player nears the entrance. The player exits through the previously locked entrance, then runs back through the tutorial area. It stops just before it reaches the initial spawn point. A crowd of robots gathers on the other side of the screen. One robot calls after the player, "You will never be free!" The player gives no answer, and leaves.
+The "final boss" is an escape from the inhabitants. The escape sequence runs almost the entire horizontal length of the facility, back toward the entrance. The player is chased by a swarm of robots, which grows as the player nears the entrance. Even the little spotlight robots attack! The player exits through the previously locked entrance, then runs back through the tutorial area. It stops just before it reaches the initial spawn point. A crowd of robots gathers on the other side of the screen. One robot calls after the player, "You will never be free!" The player gives no answer, and leaves.
 
 ## Dialogue
 
