@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using BodyCheck.Core.WorldData;
-using BodyCheck.Library;
+using BodyCheck.Visuals;
 
 using Godot;
 

@@ -5,8 +5,8 @@ using BodyCheck.Core;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
-using BodyCheck.Library;
 using BodyCheck.State;
+using BodyCheck.Visuals;
 
 using GdUnit4;
 

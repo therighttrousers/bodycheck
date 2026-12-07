@@ -7,7 +7,7 @@ using BodyCheck.Core.WorldData;
 
 using Godot;
 
-namespace BodyCheck.Decoration;
+namespace BodyCheck.Visuals;
 
 /// <summary>
 /// A wall behind a room, built from the tiles that its <see cref="Growths"/> reach. Each wall tile is a box, set back

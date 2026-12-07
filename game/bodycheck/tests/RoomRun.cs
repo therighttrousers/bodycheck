@@ -6,8 +6,8 @@ using BodyCheck.Core.Entities;
 using BodyCheck.Core.Scripts;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
-using BodyCheck.Library;
 using BodyCheck.State;
+using BodyCheck.Visuals;
 
 using Godot;
 

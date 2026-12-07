@@ -10,9 +10,9 @@ using BodyCheck.Core.Simulation;
 using BodyCheck.Core.Tasks;
 using BodyCheck.Core.WorldData;
 using BodyCheck.Dialogue;
-using BodyCheck.Library;
 using BodyCheck.Modes;
 using BodyCheck.State;
+using BodyCheck.Visuals;
 
 using DialogueManagerRuntime;
 

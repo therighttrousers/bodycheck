@@ -1,6 +1,6 @@
 using Godot;
 
-namespace BodyCheck.Decoration;
+namespace BodyCheck.Visuals;
 
 /// <summary>
 /// The decorators that the asset library runs on each room of an environment. This node only contains them, so nothing
