@@ -1,0 +1,72 @@
+using System;
+
+using Godot;
+
+namespace BodyCheck.Menus;
+
+/// <summary>
+/// The pause menu, which is the root of <c>assets/menus/pause_menu.tscn</c>. Its main page offers Resume, Options and
+/// Quit, and Options opens an <see cref="OptionsMenu"/> in place of the main page. Add the scene to the game's viewport,
+/// and show the menu only in the menu mode. Each time the menu is shown, it starts on its main page with Resume
+/// focused.
+/// </summary>
+/// <remarks>
+/// The scene must contain controls with the unique names <c>Main</c>, <c>Resume</c>, <c>Options</c> and <c>Quit</c>,
+/// and an <see cref="OptionsMenu"/> with the unique name <c>OptionsMenu</c>. The rest of its layout is free to change.
+/// </remarks>
+public partial class PauseMenu : CanvasLayer
+{
+    private Control _main = null!;
+    private Button _resume = null!;
+    private Button _options = null!;
+    private OptionsMenu _optionsMenu = null!;
+
+    /// <summary>Raised when the player presses Resume. The menu doesn't close itself.</summary>
+    public event Action? ResumePressed;
+
+    /// <summary>Raised when the player presses Quit. The menu doesn't quit the game itself.</summary>
+    public event Action? QuitPressed;
+
+    public override void _Ready()
+    {
+        Layer = (int)CanvasRole.Interface;
+        // Runs while the game is paused, which is the only time the menu is shown.
+        ProcessMode = ProcessModeEnum.Always;
+
+        _main = GetNode<Control>("%Main");
+        _resume = GetNode<Button>("%Resume");
+        _options = GetNode<Button>("%Options");
+        _optionsMenu = GetNode<OptionsMenu>("%OptionsMenu");
+
+        _resume.Pressed += () => ResumePressed?.Invoke();
+        _options.Pressed += OpenOptions;
+        GetNode<Button>("%Quit").Pressed += () => QuitPressed?.Invoke();
+        _optionsMenu.Closed += CloseOptions;
+        VisibilityChanged += OnVisibilityChanged;
+        OnVisibilityChanged();
+    }
+
+    private void OnVisibilityChanged()
+    {
+        if (!Visible)
+        {
+            return;
+        }
+        _optionsMenu.Visible = false;
+        _main.Visible = true;
+        _resume.GrabFocus();
+    }
+
+    private void OpenOptions()
+    {
+        _main.Visible = false;
+        _optionsMenu.Open();
+    }
+
+    private void CloseOptions()
+    {
+        _optionsMenu.Visible = false;
+        _main.Visible = true;
+        _options.GrabFocus();
+    }
+}
