@@ -1,0 +1,122 @@
+using System;
+
+using BodyCheck.Core;
+using BodyCheck.Core.Simulation;
+
+using Godot;
+
+namespace BodyCheck.Input;
+
+/// <summary>
+/// The game's input. Every key, button and stick is read through G.U.I.D.E, in the contexts that this node owns. Add
+/// one to the tree before anything that reads input, and enable the contexts that the game's mode needs.
+/// <see cref="Modes"/> and <see cref="Debug"/> are always enabled. Read the actions in a physics tick.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Each physics tick, before the mode manager's and the world's, the node runs G.U.I.D.E's evaluation and then updates
+/// every action, so that each tick reads its input as a whole, and the player's controller reads input from this tick,
+/// not from the last frame. G.U.I.D.E's own per-frame evaluation is turned off while the node is in the tree.
+/// </para>
+/// <para>
+/// Godot's controls react to the <see cref="Menu"/> context's actions, which are sent to them as Godot's <c>ui_*</c>
+/// actions. While the node is in the tree, those Godot actions have no keys or buttons of their own, so that a control
+/// doesn't react to a key and to the action that G.U.I.D.E sends for it. The mouse still reaches controls directly.
+/// Leaving the tree restores G.U.I.D.E's own evaluation and the input map, and disables every context.
+/// </para>
+/// </remarks>
+public partial class GameInput : Node
+{
+    /// <summary>The directory of the contexts' resources.</summary>
+    private const string ContextsDirectory = "res://assets/input";
+
+    /// <summary>
+    /// The Godot actions that Godot's controls use to move focus and to press, which only the menu sends.
+    /// </summary>
+    private static readonly string[] UiActions =
+    [
+        "ui_accept", "ui_select", "ui_cancel", "ui_focus_next", "ui_focus_prev",
+        "ui_up", "ui_down", "ui_left", "ui_right",
+    ];
+
+    /// <summary>The G.U.I.D.E autoload.</summary>
+    private readonly Node _guide;
+
+    /// <summary>Loads the contexts, all disabled. G.U.I.D.E's autoload must be in the tree.</summary>
+    public GameInput()
+    {
+        _guide = ((SceneTree)Engine.GetMainLoop()).Root.GetNode("GUIDE");
+        Modes = Load("modes");
+        Debug = Load("debug");
+        Play = Load("play");
+        Dialogue = Load("dialogue");
+        Menu = Load("menu", emitsGodotActions: true);
+    }
+
+    /// <summary>The keys that open and close the menu and the map: <c>menu</c> and <c>map</c>.</summary>
+    public InputContext Modes { get; }
+
+    /// <summary>The debugging and playtesting keys, each of which matches only without other modifiers.</summary>
+    public InputContext Debug { get; }
+
+    /// <summary>The player's input: <c>move_x</c>, <c>move_y</c>, <c>jump</c>, <c>phase</c> and <c>spawn</c>.</summary>
+    public InputContext Play { get; }
+
+    /// <summary>The dialogue's input: <c>advance</c>, <c>choose_up</c> and <c>choose_down</c>.</summary>
+    public InputContext Dialogue { get; }
+
+    /// <summary>
+    /// The menu's input, whose actions are named after the Godot actions that they are sent as: <c>ui_accept</c>,
+    /// <c>ui_up</c>, <c>ui_down</c>, <c>ui_left</c> and <c>ui_right</c>.
+    /// </summary>
+    public InputContext Menu { get; }
+
+    /// <summary>
+    /// The player's input on this tick, from <see cref="Play"/>. It is no input while that context is disabled. Each
+    /// axis is clamped to -1 to 1, because a key and the stick pressed together add up.
+    /// </summary>
+    public PlayerInput PlayerInput => new(
+        Math.Clamp(Play.Action("move_x").Value, -1, 1),
+        Math.Clamp(Play.Action("move_y").Value, -1, 1),
+        Play.Action("jump").Held,
+        Play.Action("phase").Held,
+        Play.Action("spawn").Held);
+
+    public override void _EnterTree()
+    {
+        ProcessMode = ProcessModeEnum.Always;
+        // Before the mode manager's tick, which reads the menu and map keys, and so before the world's.
+        ProcessPhysicsPriority = WorldNode.PhysicsPriority - 2;
+        _guide.SetProcess(false);
+        foreach (string action in UiActions)
+        {
+            InputMap.ActionEraseEvents(action);
+        }
+        Modes.Enabled = true;
+        Debug.Enabled = true;
+    }
+
+    public override void _ExitTree()
+    {
+        foreach (InputContext context in Contexts)
+        {
+            context.Enabled = false;
+        }
+        _guide.SetProcess(true);
+        InputMap.LoadFromProjectSettings();
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        _guide.Call("_process", delta);
+        foreach (InputContext context in Contexts)
+        {
+            context.Update();
+        }
+    }
+
+    private InputContext[] Contexts => [Modes, Debug, Play, Dialogue, Menu];
+
+    private InputContext Load(string name, bool emitsGodotActions = false) =>
+        new(_guide, $"{ContextsDirectory}/{name}.tres", emitsGodotActions);
+}

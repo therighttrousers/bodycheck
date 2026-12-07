@@ -1,0 +1,133 @@
+[gd_resource type="Resource" script_class="GUIDEMappingContext" format=3]
+
+[ext_resource type="Script" path="res://addons/guide/guide_action_mapping.gd" id="1_f0k5d"]
+[ext_resource type="Script" path="res://addons/guide/guide_action.gd" id="2_hoqt8"]
+[ext_resource type="Script" path="res://addons/guide/guide_input_mapping.gd" id="3_5yybi"]
+[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_key.gd" id="4_gi8p1"]
+[ext_resource type="Script" path="res://addons/guide/modifiers/guide_modifier.gd" id="5_mmrp2"]
+[ext_resource type="Script" path="res://addons/guide/triggers/guide_trigger.gd" id="6_apttj"]
+[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_joy_button.gd" id="7_ecegy"]
+[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_joy_direction.gd" id="8_0b156"]
+[ext_resource type="Script" path="res://addons/guide/guide_mapping_context.gd" id="9_6d217"]
+
+[sub_resource type="Resource" id="Resource_wuf5w"]
+script = ExtResource("2_hoqt8")
+name = &"advance"
+
+[sub_resource type="Resource" id="Resource_kf8m3"]
+script = ExtResource("4_gi8p1")
+key = 74
+
+[sub_resource type="Resource" id="Resource_ali4q"]
+script = ExtResource("3_5yybi")
+input = SubResource("Resource_kf8m3")
+
+[sub_resource type="Resource" id="Resource_e0eqa"]
+script = ExtResource("4_gi8p1")
+key = 67
+
+[sub_resource type="Resource" id="Resource_occvk"]
+script = ExtResource("3_5yybi")
+input = SubResource("Resource_e0eqa")
+
+[sub_resource type="Resource" id="Resource_gqxpi"]
+script = ExtResource("7_ecegy")
+
+[sub_resource type="Resource" id="Resource_0s2ka"]
+script = ExtResource("3_5yybi")
+input = SubResource("Resource_gqxpi")
+
+[sub_resource type="Resource" id="Resource_h86a3"]
+script = ExtResource("1_f0k5d")
+action = SubResource("Resource_wuf5w")
+input_mappings = Array[ExtResource("3_5yybi")]([SubResource("Resource_ali4q"), SubResource("Resource_occvk"), SubResource("Resource_0s2ka")])
+
+[sub_resource type="Resource" id="Resource_e3saw"]
+script = ExtResource("2_hoqt8")
+name = &"choose_up"
+
+[sub_resource type="Resource" id="Resource_d3kxq"]
+script = ExtResource("4_gi8p1")
+key = 87
+
+[sub_resource type="Resource" id="Resource_5mir7"]
+script = ExtResource("3_5yybi")
+input = SubResource("Resource_d3kxq")
+
+[sub_resource type="Resource" id="Resource_v6ddq"]
+script = ExtResource("4_gi8p1")
+key = 4194320
+
+[sub_resource type="Resource" id="Resource_f5v33"]
+script = ExtResource("3_5yybi")
+input = SubResource("Resource_v6ddq")
+
+[sub_resource type="Resource" id="Resource_7iyxl"]
+script = ExtResource("7_ecegy")
+button = 11
+
+[sub_resource type="Resource" id="Resource_epopc"]
+script = ExtResource("3_5yybi")
+input = SubResource("Resource_7iyxl")
+
+[sub_resource type="Resource" id="Resource_u73al"]
+script = ExtResource("8_0b156")
+axis = 1
+direction = 1
+actuation_threshold = 0.2
+
+[sub_resource type="Resource" id="Resource_t8o00"]
+script = ExtResource("3_5yybi")
+input = SubResource("Resource_u73al")
+
+[sub_resource type="Resource" id="Resource_u3uk3"]
+script = ExtResource("1_f0k5d")
+action = SubResource("Resource_e3saw")
+input_mappings = Array[ExtResource("3_5yybi")]([SubResource("Resource_5mir7"), SubResource("Resource_f5v33"), SubResource("Resource_epopc"), SubResource("Resource_t8o00")])
+
+[sub_resource type="Resource" id="Resource_bkra2"]
+script = ExtResource("2_hoqt8")
+name = &"choose_down"
+
+[sub_resource type="Resource" id="Resource_i1dpv"]
+script = ExtResource("4_gi8p1")
+key = 83
+
+[sub_resource type="Resource" id="Resource_uu2xp"]
+script = ExtResource("3_5yybi")
+input = SubResource("Resource_i1dpv")
+
+[sub_resource type="Resource" id="Resource_jmuwg"]
+script = ExtResource("4_gi8p1")
+key = 4194322
+
+[sub_resource type="Resource" id="Resource_x1lpp"]
+script = ExtResource("3_5yybi")
+input = SubResource("Resource_jmuwg")
+
+[sub_resource type="Resource" id="Resource_xtxjf"]
+script = ExtResource("7_ecegy")
+button = 12
+
+[sub_resource type="Resource" id="Resource_58hqj"]
+script = ExtResource("3_5yybi")
+input = SubResource("Resource_xtxjf")
+
+[sub_resource type="Resource" id="Resource_00qyp"]
+script = ExtResource("8_0b156")
+axis = 1
+actuation_threshold = 0.2
+
+[sub_resource type="Resource" id="Resource_h8lg4"]
+script = ExtResource("3_5yybi")
+input = SubResource("Resource_00qyp")
+
+[sub_resource type="Resource" id="Resource_v2rsu"]
+script = ExtResource("1_f0k5d")
+action = SubResource("Resource_bkra2")
+input_mappings = Array[ExtResource("3_5yybi")]([SubResource("Resource_uu2xp"), SubResource("Resource_x1lpp"), SubResource("Resource_58hqj"), SubResource("Resource_h8lg4")])
+
+[resource]
+script = ExtResource("9_6d217")
+display_name = "Dialogue"
+mappings = Array[ExtResource("1_f0k5d")]([SubResource("Resource_h86a3"), SubResource("Resource_u3uk3"), SubResource("Resource_v2rsu")])

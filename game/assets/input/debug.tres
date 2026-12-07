@@ -1,0 +1,411 @@
+[gd_resource type="Resource" script_class="GUIDEMappingContext" format=3]
+
+[ext_resource type="Script" path="res://addons/guide/guide_action_mapping.gd" id="1_y0o1y"]
+[ext_resource type="Script" path="res://addons/guide/guide_action.gd" id="2_tc611"]
+[ext_resource type="Script" path="res://addons/guide/guide_input_mapping.gd" id="3_tfihi"]
+[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_key.gd" id="4_ewtjj"]
+[ext_resource type="Script" path="res://addons/guide/modifiers/guide_modifier.gd" id="5_ix3d7"]
+[ext_resource type="Script" path="res://addons/guide/triggers/guide_trigger.gd" id="6_iv7fv"]
+[ext_resource type="Script" path="res://addons/guide/guide_mapping_context.gd" id="7_1rwbd"]
+
+[sub_resource type="Resource" id="Resource_or2wg"]
+script = ExtResource("2_tc611")
+name = &"camera_debug"
+
+[sub_resource type="Resource" id="Resource_wcsuu"]
+script = ExtResource("4_ewtjj")
+key = 4194332
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_m5wxc"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_wcsuu")
+
+[sub_resource type="Resource" id="Resource_w2u32"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_or2wg")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_m5wxc")])
+
+[sub_resource type="Resource" id="Resource_hatbb"]
+script = ExtResource("2_tc611")
+name = &"map_markers"
+
+[sub_resource type="Resource" id="Resource_b6oca"]
+script = ExtResource("4_ewtjj")
+key = 4194333
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_8oi1p"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_b6oca")
+
+[sub_resource type="Resource" id="Resource_gak1a"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_hatbb")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_8oi1p")])
+
+[sub_resource type="Resource" id="Resource_36rvt"]
+script = ExtResource("2_tc611")
+name = &"debug_overlay"
+
+[sub_resource type="Resource" id="Resource_ka3tn"]
+script = ExtResource("4_ewtjj")
+key = 4194334
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_wd3s7"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_ka3tn")
+
+[sub_resource type="Resource" id="Resource_f45hw"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_36rvt")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_wd3s7")])
+
+[sub_resource type="Resource" id="Resource_xwsv0"]
+script = ExtResource("2_tc611")
+name = &"collisions"
+
+[sub_resource type="Resource" id="Resource_71rec"]
+script = ExtResource("4_ewtjj")
+key = 4194335
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_1nam8"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_71rec")
+
+[sub_resource type="Resource" id="Resource_w6lsu"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_xwsv0")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_1nam8")])
+
+[sub_resource type="Resource" id="Resource_p3asn"]
+script = ExtResource("2_tc611")
+name = &"reload"
+
+[sub_resource type="Resource" id="Resource_k5vmr"]
+script = ExtResource("4_ewtjj")
+key = 4194336
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_0kfsi"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_k5vmr")
+
+[sub_resource type="Resource" id="Resource_obop0"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_p3asn")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_0kfsi")])
+
+[sub_resource type="Resource" id="Resource_fi2sh"]
+script = ExtResource("2_tc611")
+name = &"new_game"
+
+[sub_resource type="Resource" id="Resource_nuwgj"]
+script = ExtResource("4_ewtjj")
+key = 4194336
+control = true
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_dkiwt"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_nuwgj")
+
+[sub_resource type="Resource" id="Resource_tysr2"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_fi2sh")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_dkiwt")])
+
+[sub_resource type="Resource" id="Resource_g76ju"]
+script = ExtResource("2_tc611")
+name = &"previous_configuration"
+
+[sub_resource type="Resource" id="Resource_samkr"]
+script = ExtResource("4_ewtjj")
+key = 91
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_odt40"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_samkr")
+
+[sub_resource type="Resource" id="Resource_cn7jg"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_g76ju")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_odt40")])
+
+[sub_resource type="Resource" id="Resource_r6jnp"]
+script = ExtResource("2_tc611")
+name = &"next_configuration"
+
+[sub_resource type="Resource" id="Resource_bby25"]
+script = ExtResource("4_ewtjj")
+key = 93
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_24raa"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_bby25")
+
+[sub_resource type="Resource" id="Resource_4i5nu"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_r6jnp")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_24raa")])
+
+[sub_resource type="Resource" id="Resource_n086i"]
+script = ExtResource("2_tc611")
+name = &"previous_respawn"
+
+[sub_resource type="Resource" id="Resource_c2s84"]
+script = ExtResource("4_ewtjj")
+key = 59
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_scpgi"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_c2s84")
+
+[sub_resource type="Resource" id="Resource_ckdf1"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_n086i")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_scpgi")])
+
+[sub_resource type="Resource" id="Resource_davlb"]
+script = ExtResource("2_tc611")
+name = &"next_respawn"
+
+[sub_resource type="Resource" id="Resource_pn4ua"]
+script = ExtResource("4_ewtjj")
+key = 39
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_qaual"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_pn4ua")
+
+[sub_resource type="Resource" id="Resource_0f770"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_davlb")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_qaual")])
+
+[sub_resource type="Resource" id="Resource_rmc3c"]
+script = ExtResource("2_tc611")
+name = &"previous_world"
+
+[sub_resource type="Resource" id="Resource_2mfog"]
+script = ExtResource("4_ewtjj")
+key = 44
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_vme57"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_2mfog")
+
+[sub_resource type="Resource" id="Resource_6fe26"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_rmc3c")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_vme57")])
+
+[sub_resource type="Resource" id="Resource_347th"]
+script = ExtResource("2_tc611")
+name = &"next_world"
+
+[sub_resource type="Resource" id="Resource_4211u"]
+script = ExtResource("4_ewtjj")
+key = 46
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_k6hr5"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_4211u")
+
+[sub_resource type="Resource" id="Resource_1epwq"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_347th")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_k6hr5")])
+
+[sub_resource type="Resource" id="Resource_tlf58"]
+script = ExtResource("2_tc611")
+name = &"debug_dialogue"
+
+[sub_resource type="Resource" id="Resource_4qawh"]
+script = ExtResource("4_ewtjj")
+key = 50
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_oedk6"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_4qawh")
+
+[sub_resource type="Resource" id="Resource_3ulxp"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_tlf58")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_oedk6")])
+
+[sub_resource type="Resource" id="Resource_34mcj"]
+script = ExtResource("2_tc611")
+name = &"look_resolution"
+
+[sub_resource type="Resource" id="Resource_p1s3h"]
+script = ExtResource("4_ewtjj")
+key = 49
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_0ueig"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_p1s3h")
+
+[sub_resource type="Resource" id="Resource_iw1m1"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_34mcj")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_0ueig")])
+
+[sub_resource type="Resource" id="Resource_17xx6"]
+script = ExtResource("2_tc611")
+name = &"look_animation"
+
+[sub_resource type="Resource" id="Resource_3353g"]
+script = ExtResource("4_ewtjj")
+key = 51
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_rs5yc"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_3353g")
+
+[sub_resource type="Resource" id="Resource_d28v6"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_17xx6")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_rs5yc")])
+
+[sub_resource type="Resource" id="Resource_1iapt"]
+script = ExtResource("2_tc611")
+name = &"look_color_pass"
+
+[sub_resource type="Resource" id="Resource_e6ioy"]
+script = ExtResource("4_ewtjj")
+key = 52
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_jyv4i"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_e6ioy")
+
+[sub_resource type="Resource" id="Resource_y666x"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_1iapt")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_jyv4i")])
+
+[sub_resource type="Resource" id="Resource_7qknk"]
+script = ExtResource("2_tc611")
+name = &"look_dither"
+
+[sub_resource type="Resource" id="Resource_pw6a2"]
+script = ExtResource("4_ewtjj")
+key = 53
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_iwo8x"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_pw6a2")
+
+[sub_resource type="Resource" id="Resource_okgg1"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_7qknk")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_iwo8x")])
+
+[sub_resource type="Resource" id="Resource_3stmk"]
+script = ExtResource("2_tc611")
+name = &"look_palette"
+
+[sub_resource type="Resource" id="Resource_crahp"]
+script = ExtResource("4_ewtjj")
+key = 54
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_5s55q"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_crahp")
+
+[sub_resource type="Resource" id="Resource_0e7a7"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_3stmk")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_5s55q")])
+
+[sub_resource type="Resource" id="Resource_eio15"]
+script = ExtResource("2_tc611")
+name = &"look_lightness_down"
+
+[sub_resource type="Resource" id="Resource_rqlw1"]
+script = ExtResource("4_ewtjj")
+key = 55
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_uughh"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_rqlw1")
+
+[sub_resource type="Resource" id="Resource_k11nq"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_eio15")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_uughh")])
+
+[sub_resource type="Resource" id="Resource_a6h7b"]
+script = ExtResource("2_tc611")
+name = &"look_lightness_up"
+
+[sub_resource type="Resource" id="Resource_doavm"]
+script = ExtResource("4_ewtjj")
+key = 56
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_67i57"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_doavm")
+
+[sub_resource type="Resource" id="Resource_5kjwv"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_a6h7b")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_67i57")])
+
+[sub_resource type="Resource" id="Resource_6exnr"]
+script = ExtResource("2_tc611")
+name = &"look_chroma_down"
+
+[sub_resource type="Resource" id="Resource_5fi7j"]
+script = ExtResource("4_ewtjj")
+key = 57
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_338n6"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_5fi7j")
+
+[sub_resource type="Resource" id="Resource_j2ng7"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_6exnr")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_338n6")])
+
+[sub_resource type="Resource" id="Resource_kr2wv"]
+script = ExtResource("2_tc611")
+name = &"look_chroma_up"
+
+[sub_resource type="Resource" id="Resource_uwoon"]
+script = ExtResource("4_ewtjj")
+key = 48
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_6vdpt"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_uwoon")
+
+[sub_resource type="Resource" id="Resource_07q11"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_kr2wv")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_6vdpt")])
+
+[resource]
+script = ExtResource("7_1rwbd")
+display_name = "Debug"
+mappings = Array[ExtResource("1_y0o1y")]([SubResource("Resource_w2u32"), SubResource("Resource_gak1a"), SubResource("Resource_f45hw"), SubResource("Resource_w6lsu"), SubResource("Resource_obop0"), SubResource("Resource_tysr2"), SubResource("Resource_cn7jg"), SubResource("Resource_4i5nu"), SubResource("Resource_ckdf1"), SubResource("Resource_0f770"), SubResource("Resource_6fe26"), SubResource("Resource_1epwq"), SubResource("Resource_3ulxp"), SubResource("Resource_iw1m1"), SubResource("Resource_d28v6"), SubResource("Resource_y666x"), SubResource("Resource_okgg1"), SubResource("Resource_0e7a7"), SubResource("Resource_k11nq"), SubResource("Resource_5kjwv"), SubResource("Resource_j2ng7"), SubResource("Resource_07q11")])

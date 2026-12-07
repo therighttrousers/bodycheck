@@ -1,0 +1,284 @@
+[gd_resource type="Resource" script_class="GUIDEMappingContext" format=3]
+
+[ext_resource type="Script" path="res://addons/guide/guide_action_mapping.gd" id="1_cfok5"]
+[ext_resource type="Script" path="res://addons/guide/guide_action.gd" id="2_quwkl"]
+[ext_resource type="Script" path="res://addons/guide/guide_input_mapping.gd" id="3_ogumj"]
+[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_key.gd" id="4_ar4q0"]
+[ext_resource type="Script" path="res://addons/guide/modifiers/guide_modifier.gd" id="5_hkqey"]
+[ext_resource type="Script" path="res://addons/guide/modifiers/guide_modifier_negate.gd" id="6_afnkt"]
+[ext_resource type="Script" path="res://addons/guide/triggers/guide_trigger.gd" id="7_cg10w"]
+[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_joy_button.gd" id="8_jngj7"]
+[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_joy_axis_1d.gd" id="9_c6ur1"]
+[ext_resource type="Script" path="res://addons/guide/modifiers/guide_modifier_deadzone.gd" id="10_iklis"]
+[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_joy_direction.gd" id="11_1qacw"]
+[ext_resource type="Script" path="res://addons/guide/guide_mapping_context.gd" id="12_gfof3"]
+
+[sub_resource type="Resource" id="Resource_8we4x"]
+script = ExtResource("2_quwkl")
+name = &"move_x"
+action_value_type = 1
+
+[sub_resource type="Resource" id="Resource_aim5m"]
+script = ExtResource("4_ar4q0")
+key = 65
+
+[sub_resource type="Resource" id="Resource_4axhk"]
+script = ExtResource("6_afnkt")
+
+[sub_resource type="Resource" id="Resource_v1fm0"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_aim5m")
+modifiers = Array[ExtResource("5_hkqey")]([SubResource("Resource_4axhk")])
+
+[sub_resource type="Resource" id="Resource_3nwbi"]
+script = ExtResource("4_ar4q0")
+key = 4194319
+
+[sub_resource type="Resource" id="Resource_pxxwr"]
+script = ExtResource("6_afnkt")
+
+[sub_resource type="Resource" id="Resource_jq5e4"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_3nwbi")
+modifiers = Array[ExtResource("5_hkqey")]([SubResource("Resource_pxxwr")])
+
+[sub_resource type="Resource" id="Resource_3xegv"]
+script = ExtResource("8_jngj7")
+button = 13
+
+[sub_resource type="Resource" id="Resource_b4emv"]
+script = ExtResource("6_afnkt")
+
+[sub_resource type="Resource" id="Resource_12on7"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_3xegv")
+modifiers = Array[ExtResource("5_hkqey")]([SubResource("Resource_b4emv")])
+
+[sub_resource type="Resource" id="Resource_8tiad"]
+script = ExtResource("4_ar4q0")
+key = 68
+
+[sub_resource type="Resource" id="Resource_py845"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_8tiad")
+
+[sub_resource type="Resource" id="Resource_rwpgs"]
+script = ExtResource("4_ar4q0")
+key = 4194321
+
+[sub_resource type="Resource" id="Resource_3l4c1"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_rwpgs")
+
+[sub_resource type="Resource" id="Resource_1hlnf"]
+script = ExtResource("8_jngj7")
+button = 14
+
+[sub_resource type="Resource" id="Resource_x4khq"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_1hlnf")
+
+[sub_resource type="Resource" id="Resource_wbvia"]
+script = ExtResource("9_c6ur1")
+
+[sub_resource type="Resource" id="Resource_pg57b"]
+script = ExtResource("10_iklis")
+
+[sub_resource type="Resource" id="Resource_wesyh"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_wbvia")
+modifiers = Array[ExtResource("5_hkqey")]([SubResource("Resource_pg57b")])
+
+[sub_resource type="Resource" id="Resource_66c4w"]
+script = ExtResource("1_cfok5")
+action = SubResource("Resource_8we4x")
+input_mappings = Array[ExtResource("3_ogumj")]([SubResource("Resource_v1fm0"), SubResource("Resource_jq5e4"), SubResource("Resource_12on7"), SubResource("Resource_py845"), SubResource("Resource_3l4c1"), SubResource("Resource_x4khq"), SubResource("Resource_wesyh")])
+
+[sub_resource type="Resource" id="Resource_60j4e"]
+script = ExtResource("2_quwkl")
+name = &"move_y"
+action_value_type = 1
+
+[sub_resource type="Resource" id="Resource_rlr8k"]
+script = ExtResource("4_ar4q0")
+key = 87
+
+[sub_resource type="Resource" id="Resource_kk6kd"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_rlr8k")
+
+[sub_resource type="Resource" id="Resource_1vaxw"]
+script = ExtResource("4_ar4q0")
+key = 4194320
+
+[sub_resource type="Resource" id="Resource_p43gb"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_1vaxw")
+
+[sub_resource type="Resource" id="Resource_pt3ci"]
+script = ExtResource("8_jngj7")
+button = 11
+
+[sub_resource type="Resource" id="Resource_at4yu"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_pt3ci")
+
+[sub_resource type="Resource" id="Resource_tdty7"]
+script = ExtResource("4_ar4q0")
+key = 83
+
+[sub_resource type="Resource" id="Resource_nj5ej"]
+script = ExtResource("6_afnkt")
+
+[sub_resource type="Resource" id="Resource_mdlk8"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_tdty7")
+modifiers = Array[ExtResource("5_hkqey")]([SubResource("Resource_nj5ej")])
+
+[sub_resource type="Resource" id="Resource_6a04y"]
+script = ExtResource("4_ar4q0")
+key = 4194322
+
+[sub_resource type="Resource" id="Resource_1fsas"]
+script = ExtResource("6_afnkt")
+
+[sub_resource type="Resource" id="Resource_p7rmg"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_6a04y")
+modifiers = Array[ExtResource("5_hkqey")]([SubResource("Resource_1fsas")])
+
+[sub_resource type="Resource" id="Resource_sewii"]
+script = ExtResource("8_jngj7")
+button = 12
+
+[sub_resource type="Resource" id="Resource_olkdg"]
+script = ExtResource("6_afnkt")
+
+[sub_resource type="Resource" id="Resource_wyddo"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_sewii")
+modifiers = Array[ExtResource("5_hkqey")]([SubResource("Resource_olkdg")])
+
+[sub_resource type="Resource" id="Resource_aswdx"]
+script = ExtResource("9_c6ur1")
+axis = 1
+
+[sub_resource type="Resource" id="Resource_4no05"]
+script = ExtResource("10_iklis")
+
+[sub_resource type="Resource" id="Resource_ehwmx"]
+script = ExtResource("6_afnkt")
+
+[sub_resource type="Resource" id="Resource_utbjv"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_aswdx")
+modifiers = Array[ExtResource("5_hkqey")]([SubResource("Resource_4no05"), SubResource("Resource_ehwmx")])
+
+[sub_resource type="Resource" id="Resource_jt4v6"]
+script = ExtResource("1_cfok5")
+action = SubResource("Resource_60j4e")
+input_mappings = Array[ExtResource("3_ogumj")]([SubResource("Resource_kk6kd"), SubResource("Resource_p43gb"), SubResource("Resource_at4yu"), SubResource("Resource_mdlk8"), SubResource("Resource_p7rmg"), SubResource("Resource_wyddo"), SubResource("Resource_utbjv")])
+
+[sub_resource type="Resource" id="Resource_lcj7j"]
+script = ExtResource("2_quwkl")
+name = &"jump"
+
+[sub_resource type="Resource" id="Resource_ulem6"]
+script = ExtResource("4_ar4q0")
+key = 74
+
+[sub_resource type="Resource" id="Resource_a2duy"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_ulem6")
+
+[sub_resource type="Resource" id="Resource_0f67d"]
+script = ExtResource("4_ar4q0")
+key = 67
+
+[sub_resource type="Resource" id="Resource_0kxxu"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_0f67d")
+
+[sub_resource type="Resource" id="Resource_ae4it"]
+script = ExtResource("8_jngj7")
+
+[sub_resource type="Resource" id="Resource_1xnwn"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_ae4it")
+
+[sub_resource type="Resource" id="Resource_q436e"]
+script = ExtResource("1_cfok5")
+action = SubResource("Resource_lcj7j")
+input_mappings = Array[ExtResource("3_ogumj")]([SubResource("Resource_a2duy"), SubResource("Resource_0kxxu"), SubResource("Resource_1xnwn")])
+
+[sub_resource type="Resource" id="Resource_0t1rn"]
+script = ExtResource("2_quwkl")
+name = &"phase"
+
+[sub_resource type="Resource" id="Resource_kp2un"]
+script = ExtResource("4_ar4q0")
+key = 75
+
+[sub_resource type="Resource" id="Resource_vq24i"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_kp2un")
+
+[sub_resource type="Resource" id="Resource_24rou"]
+script = ExtResource("4_ar4q0")
+key = 88
+
+[sub_resource type="Resource" id="Resource_rvsl8"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_24rou")
+
+[sub_resource type="Resource" id="Resource_vgm18"]
+script = ExtResource("8_jngj7")
+button = 2
+
+[sub_resource type="Resource" id="Resource_aw02j"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_vgm18")
+
+[sub_resource type="Resource" id="Resource_xgo22"]
+script = ExtResource("1_cfok5")
+action = SubResource("Resource_0t1rn")
+input_mappings = Array[ExtResource("3_ogumj")]([SubResource("Resource_vq24i"), SubResource("Resource_rvsl8"), SubResource("Resource_aw02j")])
+
+[sub_resource type="Resource" id="Resource_0dufa"]
+script = ExtResource("2_quwkl")
+name = &"spawn"
+
+[sub_resource type="Resource" id="Resource_nv4la"]
+script = ExtResource("4_ar4q0")
+key = 76
+
+[sub_resource type="Resource" id="Resource_v21ud"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_nv4la")
+
+[sub_resource type="Resource" id="Resource_12pmk"]
+script = ExtResource("4_ar4q0")
+key = 90
+
+[sub_resource type="Resource" id="Resource_uw6x1"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_12pmk")
+
+[sub_resource type="Resource" id="Resource_r7o0y"]
+script = ExtResource("11_1qacw")
+axis = 5
+actuation_threshold = 0.2
+
+[sub_resource type="Resource" id="Resource_cwtmu"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_r7o0y")
+
+[sub_resource type="Resource" id="Resource_l66gh"]
+script = ExtResource("1_cfok5")
+action = SubResource("Resource_0dufa")
+input_mappings = Array[ExtResource("3_ogumj")]([SubResource("Resource_v21ud"), SubResource("Resource_uw6x1"), SubResource("Resource_cwtmu")])
+
+[resource]
+script = ExtResource("12_gfof3")
+display_name = "Play"
+mappings = Array[ExtResource("1_cfok5")]([SubResource("Resource_66c4w"), SubResource("Resource_jt4v6"), SubResource("Resource_q436e"), SubResource("Resource_xgo22"), SubResource("Resource_l66gh")])

@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="GUIDEMappingContext" format=3]
+
+[ext_resource type="Script" path="res://addons/guide/guide_action_mapping.gd" id="1_iar1q"]
+[ext_resource type="Script" path="res://addons/guide/guide_action.gd" id="2_clx36"]
+[ext_resource type="Script" path="res://addons/guide/guide_input_mapping.gd" id="3_18lll"]
+[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_key.gd" id="4_wycmk"]
+[ext_resource type="Script" path="res://addons/guide/modifiers/guide_modifier.gd" id="5_kfpu4"]
+[ext_resource type="Script" path="res://addons/guide/triggers/guide_trigger.gd" id="6_yg7te"]
+[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_joy_button.gd" id="7_pkk1v"]
+[ext_resource type="Script" path="res://addons/guide/guide_mapping_context.gd" id="8_sliru"]
+
+[sub_resource type="Resource" id="Resource_5wkv6"]
+script = ExtResource("2_clx36")
+name = &"menu"
+
+[sub_resource type="Resource" id="Resource_mt4ln"]
+script = ExtResource("4_wycmk")
+key = 4194305
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_ivp6q"]
+script = ExtResource("3_18lll")
+input = SubResource("Resource_mt4ln")
+
+[sub_resource type="Resource" id="Resource_n2njv"]
+script = ExtResource("7_pkk1v")
+button = 6
+
+[sub_resource type="Resource" id="Resource_hqeyy"]
+script = ExtResource("3_18lll")
+input = SubResource("Resource_n2njv")
+
+[sub_resource type="Resource" id="Resource_spqif"]
+script = ExtResource("1_iar1q")
+action = SubResource("Resource_5wkv6")
+input_mappings = Array[ExtResource("3_18lll")]([SubResource("Resource_ivp6q"), SubResource("Resource_hqeyy")])
+
+[sub_resource type="Resource" id="Resource_m84gv"]
+script = ExtResource("2_clx36")
+name = &"map"
+
+[sub_resource type="Resource" id="Resource_fbctx"]
+script = ExtResource("4_wycmk")
+key = 4194306
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_jeuau"]
+script = ExtResource("3_18lll")
+input = SubResource("Resource_fbctx")
+
+[sub_resource type="Resource" id="Resource_epyg3"]
+script = ExtResource("7_pkk1v")
+button = 4
+
+[sub_resource type="Resource" id="Resource_hnid5"]
+script = ExtResource("3_18lll")
+input = SubResource("Resource_epyg3")
+
+[sub_resource type="Resource" id="Resource_yxwp2"]
+script = ExtResource("1_iar1q")
+action = SubResource("Resource_m84gv")
+input_mappings = Array[ExtResource("3_18lll")]([SubResource("Resource_jeuau"), SubResource("Resource_hnid5")])
+
+[resource]
+script = ExtResource("8_sliru")
+display_name = "Modes"
+mappings = Array[ExtResource("1_iar1q")]([SubResource("Resource_spqif"), SubResource("Resource_yxwp2")])
