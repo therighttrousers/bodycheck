@@ -6,7 +6,7 @@ using BodyCheck.Core.WorldData;
 
 using Godot;
 
-namespace BodyCheck.Decoration;
+namespace BodyCheck.Visuals;
 
 /// <summary>
 /// The directions in which a <see cref="BackWallGrowth"/> can spread. Combine them with the <c>|</c> operator.

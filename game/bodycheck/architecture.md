@@ -24,11 +24,10 @@ Content does not belong here. Content means scenes, resources, models, sounds, l
 - [**`dialogue/`**](dialogue/architecture.md) contains the presenter for dialogue and the presenter's text box.
 - [**`overlays/`**](overlays/architecture.md) contains what is drawn on top of the world, depending on the mode: the letterbox, the interact prompt and the aim of the phase.
 - [**`menus/`**](menus/architecture.md) contains the pause menu, the options screen, and the controls that set the game's settings.
-- [**`library/`**](library/architecture.md) contains the asset library, which tells Core what to draw for entities, tiles and environments.
+- [**`visuals/`**](visuals/architecture.md) contains the asset library and the decorators, which make the world's visuals when a world is built: what Core draws for entities, tiles and environments, and what each environment adds to every room.
 - [**`entities/`**](entities/architecture.md) contains the scripts used in the scenes of entities, which make entities look and sound the way their state and cues say.
 - [**`environments/`**](environments/architecture.md) contains the mixer, which blends the environments of a world, and the layers of the backdrops.
 - [**`shroud/`**](shroud/architecture.md) contains the shroud, which hides the unvisited rooms on the map.
-- [**`decoration/`**](decoration/architecture.md) contains the decorators, each of which adds things to every room of an environment.
 - [**`look/`**](look/architecture.md) contains the low-resolution view, the colour pass, and tools for judging the rendering.
 - [**`debugging/`**](debugging/architecture.md) contains the overlays for debugging and playtesting.
 - [**`scripts/`**](scripts/architecture.md) contains the scripts that entities of kind `Script` run, and the script library.
@@ -41,7 +40,7 @@ graph BT
     scenes --> debugging
     scenes --> dialogue
     scenes --> environments
-    scenes --> library
+    scenes --> visuals
     scenes --> shroud
     scenes --> input
     scenes --> look
@@ -58,15 +57,14 @@ graph BT
     debugging --> camera
     debugging --> input
     debugging --> look
-    environments --> library
+    environments --> visuals
     look --> input
-    library --> decoration
-    library --> entities
+    visuals --> entities
     shroud --> state
     tests --> camera
     tests --> dialogue
     tests --> input
-    tests --> library
+    tests --> visuals
     tests --> shroud
     tests --> modes
     tests --> scripts
@@ -82,7 +80,7 @@ No part uses `scenes/`.
 - `scenes/` uses `shroud/` to add the shroud to each world.
 - `scenes/` uses `look/` for the low-resolution view, in which it puts the world, the camera and the in-world overlays, and for the colour pass, stepped animation, the keys that switch the look, and the props of the world named `Look`.
 - `scenes/` uses `input/` to create the game's input, to enable the input contexts that suit each mode, to give the player's controller the user's input, and to read the playtesters' keys.
-- `scenes/` uses `library/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
+- `scenes/` uses `visuals/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
 - `scenes/` runs a probe, in the editor's build only, when the command line names one.
 - `camera/` uses `modes/` to hear of mode changes (`GameModeManager.GameModeChanged`), on which it gives the map's camera priority in the map.
 - `camera/` uses `modes/` to tell the mode that the tween back from the map has finished.
@@ -93,14 +91,13 @@ No part uses `scenes/`.
 - `debugging/` uses `camera/` in order to draw the camera's map.
 - `debugging/` uses `input/` to read the keys that show and hide its overlays.
 - `debugging/` uses `look/` to get the game's viewport, since the collisions are drawn for that viewport.
-- `environments/` uses `library/` to get the scene of each environment.
+- `environments/` uses `visuals/` to get the scene of each environment.
 - `look/` uses `input/` to read the keys that switch the look.
 - `shroud/` uses `state/` to read and record which rooms are visited.
-- `library/` uses `decoration/` to decorate every room.
-- `library/` uses `entities/` for the sounds of the door, which the library builds in code.
+- `visuals/` uses `entities/` for the sounds of the door, which the asset library builds in code.
 - `tests/` uses `camera/`, `dialogue/`, `modes/` and `state/`, the parts that it tests.
 - `tests/` uses `input/`, a part that it tests.
-- `tests/` uses `library/` so that the worlds it builds look the way they do in play.
+- `tests/` uses `visuals/` so that the worlds it builds look the way they do in play.
 - `tests/` uses `shroud/`, a part that it tests.
 - `tests/` uses `scripts/` so that it builds the game's worlds the way they are played.
 - `tests/` uses `state/` because those worlds read the state.
@@ -113,7 +110,6 @@ The root is the namespace `BodyCheck` itself. It is for things that more than on
 
 - `CanvasRole` names the canvas layers by the role of what is drawn on them, in drawing order: the world's image, a post-process such as the colour pass, the interface, and debugging. Each canvas layer sets its own layer from its role, so it doesn't depend on what else its viewport contains.
 - `RenderLayer` names the engine's 3D render layers, and its values are flags. What each layer is for, and which of them the map draws, is described in [rendering.md](../../docs/designs/rendering.md#the-map).
-- `TileMeshes` builds the multimesh that draws one tile mesh in many boxes. The asset library uses it for rooms' tiles, and decorators use it for what they build from tiles.
 
 A scene is kept in a different directory from its script, outside this one. Top-level scenes are in `game/scenes/`, and a top-level scene's file name is its script's name in snake case. All other scenes are in `game/assets/`, each next to the things it is made of.
 

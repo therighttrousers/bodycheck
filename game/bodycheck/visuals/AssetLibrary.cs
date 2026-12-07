@@ -5,12 +5,11 @@ using System.Linq;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
-using BodyCheck.Decoration;
 using BodyCheck.Entities;
 
 using Godot;
 
-namespace BodyCheck.Library;
+namespace BodyCheck.Visuals;
 
 /// <summary>
 /// Supplies the visuals for the simulation. Most visuals are scenes under <c>res://assets/</c>, so moving an asset file

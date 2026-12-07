@@ -13,7 +13,7 @@ using BodyCheck.Debugging;
 using BodyCheck.Dialogue;
 using BodyCheck.Environments;
 using BodyCheck.Input;
-using BodyCheck.Library;
+using BodyCheck.Visuals;
 using BodyCheck.Look;
 using BodyCheck.Menus;
 using BodyCheck.Modes;

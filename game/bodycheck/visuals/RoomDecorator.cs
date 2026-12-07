@@ -4,7 +4,7 @@ using BodyCheck.Core.WorldData;
 
 using Godot;
 
-namespace BodyCheck.Decoration;
+namespace BodyCheck.Visuals;
 
 /// <summary>
 /// The base class for a rule that decorates a room, such as a <see cref="BackWall"/>. Each decorator is a resource: an

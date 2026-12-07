@@ -6,9 +6,9 @@ using BodyCheck.Core.Levels;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
 using BodyCheck.Dialogue;
-using BodyCheck.Library;
 using BodyCheck.Scripts;
 using BodyCheck.State;
+using BodyCheck.Visuals;
 
 using GdUnit4;
 

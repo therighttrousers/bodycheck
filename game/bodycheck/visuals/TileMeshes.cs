@@ -3,7 +3,7 @@ using System.Linq;
 
 using Godot;
 
-namespace BodyCheck;
+namespace BodyCheck.Visuals;
 
 /// <summary>Builds the nodes that draw one tile mesh in many places.</summary>
 public static class TileMeshes
