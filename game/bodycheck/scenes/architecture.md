@@ -11,6 +11,7 @@ Relevant decision records:
 - [053: Cancelling tasks](../../../docs/decision-records/053-cancelling-tasks.md)
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
+- [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
 
 ## What it is
 
@@ -24,11 +25,13 @@ Something a top-level scene uses, which could be built and tested without that s
 
 ## `Play`
 
-`Play` is the script of the main scene. It reads the levels and configurations, loads and switches between worlds, handles the world, configuration, reload, new game, respawn, F1, F2 and debug dialogue keys, and saves the game. Other keys have their own parts. `GameModeManager` handles the menu and map keys. `DebugOverlay` and `CollisionDebug` handle F3 and F4. `LookSwitches` handles the look keys.
+`Play` is the script of the main scene. It reads the levels and configurations, loads and switches between worlds, handles the world, configuration, reload, new game, respawn, F1, F2 and debug dialogue keys, and saves the game. All of these keys are actions of the debug input context. Other keys have their own parts. `GameModeManager` handles the menu and map keys. `DebugOverlay` and `CollisionDebug` handle F3 and F4. `LookSwitches` handles the look keys.
 
 ### Composition
 
 `Play` combines a `WorldNode` with the camera, the environments and the game's mode. It adds an `EnvironmentMixer` as a child of the `WorldNode`. The camera rig is not a child of the `WorldNode`: it is in the world view and follows the `WorldNode`. The mode manager is a child of `Play` and is given the `WorldNode`. `Play` gives the user's input to the controller of the world's player.
+
+`Play`'s first child is the game's `GameInput`. `Play` enables the input contexts that suit each mode, as the mode changes: play while playing, slowing for a phase and phasing, dialogue in a cutscene, and the menu in the menu. It gives the modes context to the mode manager and the dialogue context to the dialogue box, and the debug context to the parts that have debug keys.
 
 The game is drawn in a `WorldViewportContainer`, which is a separate viewport at low resolution. `Play`'s other children are drawn at the window's resolution.
 

@@ -3,6 +3,7 @@
 Relevant decision records:
 - [008: Telemetry, and a debug overlay drawn at the window's resolution](../../../docs/decision-records/008-telemetry-and-overlay.md)
 - [058: A map of where the camera may be](../../../docs/decision-records/058-camera-map.md)
+- [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
 
 ## What it is
 
@@ -18,7 +19,7 @@ Tools for judging the rendering don't belong here. Nothing that a player sees in
 
 `CameraDebug`, `DebugOverlay` and `CollisionDebug` set themselves to process while the tree is paused. `ErrorOverlay` sets no process mode and has no per-frame processing. The rendering switches also process while the tree is paused.
 
-The top-level scene handles F1, F2 and the 2 key, and these keys do nothing while the tree is paused. `CollisionDebug` handles F4 itself and `DebugOverlay` handles F3 itself, so those two keys work while paused.
+Every key is an action of the debug input context, which is always enabled. The top-level scene handles F1, F2 and the 2 key, and these keys do nothing while the tree is paused. `CollisionDebug` handles F4 itself and `DebugOverlay` handles F3 itself, so those two keys work while paused.
 
 The top-level scene keeps whether `CameraDebug` and the map markers show as it loads worlds. `DebugOverlay` and `CollisionDebug` are children of that scene rather than of a world, so each keeps its own visibility.
 
