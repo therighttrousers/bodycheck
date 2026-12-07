@@ -46,10 +46,6 @@ public class DoorTest
         _manager?.Free();
         _manager = null;
         Tree.Paused = false;
-        if (InputMap.HasAction("map"))
-        {
-            InputMap.EraseAction("map");
-        }
         _run?.Free();
         _run = null;
     }
@@ -243,15 +239,12 @@ public class DoorTest
         await _run.Tick(RoomRun.Idle, Ticks);
         _manager = new GameModeManager { World = _run.Node };
         Tree.Root.AddChild(_manager);
-        // Play adds the input actions, so a test that has no Play adds the one it presses.
-        InputMap.AddAction("map");
 
         TickTask open = DoorController.Open(_run.Node.Tick);
         await _run.Tick(RoomRun.Idle, ticksBeforeMap);
-        var map = new InputEventAction { Action = "map", Pressed = true };
-        _manager._UnhandledInput(map);
+        _manager.RequestMap();
         await _run.Tick(RoomRun.Idle, 10);
-        _manager._UnhandledInput(map);
+        _manager.RequestMap();
         await _run.Tick(RoomRun.Idle);
         AssertThat(_manager.GameMode).IsEqual(GameMode.EndingMap);
 

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 
 using BodyCheck.Core;
+using BodyCheck.Input;
 
 using Godot;
 
@@ -70,10 +71,14 @@ public partial class DebugOverlay : CanvasLayer
     /// The lines shown this frame. Reused between frames, so that the list isn't reallocated each time.
     /// </summary>
     private readonly List<Item> _items = [];
+    /// <summary>The action that shows and hides the overlay.</summary>
+    private readonly InputAction _toggle;
 
     /// <summary>Creates the overlay, hidden, in the top-right corner.</summary>
-    public DebugOverlay()
+    /// <param name="debug">The input context whose <c>debug_overlay</c> action shows and hides the overlay.</param>
+    public DebugOverlay(InputContext debug)
     {
+        _toggle = debug.Action("debug_overlay");
         Visible = false;
         Layer = (int)CanvasRole.Debug;
 
@@ -109,9 +114,10 @@ public partial class DebugOverlay : CanvasLayer
         ProcessMode = ProcessModeEnum.Always;
     }
 
-    public override void _UnhandledKeyInput(InputEvent @event)
+    /// <summary>Shows or hides the overlay when its key is pressed.</summary>
+    public override void _PhysicsProcess(double delta)
     {
-        if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.F3 })
+        if (_toggle.JustPressed)
         {
             Visible = !Visible;
         }
