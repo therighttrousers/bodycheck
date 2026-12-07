@@ -12,6 +12,7 @@ using BodyCheck.Core.WorldData;
 using BodyCheck.Debugging;
 using BodyCheck.Dialogue;
 using BodyCheck.Environments;
+using BodyCheck.Input;
 using BodyCheck.Library;
 using BodyCheck.Look;
 using BodyCheck.Modes;
@@ -84,6 +85,7 @@ public partial class Play : Node
     /// </summary>
     private const string LookWorldName = "Look";
 
+    private readonly GameInput _input = new();
     private readonly GameModeManager _gameModeManager = new();
     private readonly AssetLibrary _assets = new();
     /// <summary>
@@ -108,7 +110,7 @@ public partial class Play : Node
     private CameraRig _cameraRig = null!;
     private LookSwitches _look = null!;
     private readonly WorldViewportContainer _worldView = new();
-    private readonly DebugOverlay _debugOverlay = new();
+    private DebugOverlay _debugOverlay = null!;
     private readonly ErrorOverlay _errorOverlay = new();
     private readonly PauseMenuOverlay _pauseMenuOverlay = new();
     private readonly DialogueBox _dialogueBox = new();
@@ -148,31 +150,35 @@ public partial class Play : Node
     /// </summary>
     public override void _Ready()
     {
-        // The input actions come first, because the children added below read them, such as GameModeManager (menu and
-        // map) and DialogueBox (jump, move_up and move_down).
-        AddInputActions();
+        // The input comes first, so that the children added below can read it.
+        AddChild(_input);
         AddChild(_worldView);
         AddLook();
         _cameraRig = new CameraRig(_gameModeManager);
         _worldView.World.AddChild(_cameraRig);
-        _collisions = new CollisionDebug(_worldView);
+        _collisions = new CollisionDebug(_worldView, _input.Debug);
         AddChild(_collisions);
         _worldView.World.AddChild(_phaseAimMarker);
         _worldView.World.AddChild(_interactPrompt);
+        _debugOverlay = new DebugOverlay(_input.Debug);
         AddChild(_debugOverlay);
         AddChild(_errorOverlay);
+        _gameModeManager.Input = _input.Modes;
         AddChild(_gameModeManager);
         AddChild(new Muffler(_gameModeManager));
 
         _pauseMenuOverlay.Visible = false;
         _worldView.World.AddChild(_pauseMenuOverlay);
         _worldView.World.AddChild(_letterbox);
+        _dialogueBox.Input = _input.Dialogue;
         _worldView.World.AddChild(_dialogueBox);
-        // Each mode decides which overlays show. The letterbox shows bars only for a cutscene that asks for them. Under
-        // the menu it is not shown, but its bars stay where they are, since the paused tree stops the letterbox
-        // sliding. It is hidden in the map and ending map modes.
+        EnableInput(_gameModeManager.GameMode);
+        // Each mode decides which input is read, and which overlays show. The letterbox shows bars only for a cutscene
+        // that asks for them. Under the menu it is not shown, but its bars stay where they are, since the paused tree
+        // stops the letterbox sliding. It is hidden in the map and ending map modes.
         _gameModeManager.GameModeChanged += modeState =>
         {
+            EnableInput(modeState.Mode);
             _pauseMenuOverlay.Visible = modeState.Mode == GameMode.Menu;
             _interactPrompt.Visible = modeState.Mode == GameMode.Playing;
             _dialogueBox.Visible = modeState.Mode == GameMode.Cutscene;
@@ -243,12 +249,7 @@ public partial class Play : Node
         LoadWorld(Math.Max(IndexOf(_worlds.Select(world => world.Name), worldName ?? _gameState.WorldName), 0));
         // The player's input is set after the world loads, because LoadWorld copies the source from the world it
         // replaces.
-        _world.PlayerController.UserInputSource = () => new PlayerInput(
-            Input.GetAxis("move_left", "move_right"),
-            Input.GetAxis("move_down", "move_up"),
-            Input.IsActionPressed("jump"),
-            Input.IsActionPressed("phase"),
-            Input.IsActionPressed("spawn"));
+        _world.PlayerController.UserInputSource = () => _input.PlayerInput;
     }
 
     /// <summary>
@@ -277,30 +278,30 @@ public partial class Play : Node
             SaveGame();
         }
 
-        // The key actions are checked in this order, and only the first one pressed runs. Each check uses exactMatch,
-        // so a modified key doesn't count as the unmodified one: Ctrl+F5 (new_game) doesn't also trigger F5 (reload).
+        // The key actions are checked in this order, and only the first one pressed runs. Each key matches only without
+        // other modifiers, so Ctrl+F5 (new_game) doesn't also count as F5 (reload).
 
-        if (Input.IsActionJustPressed("next_world", exactMatch: true))
+        if (Pressed("next_world"))
         {
             LoadWorld(_worldIndex + 1);
         }
-        else if (Input.IsActionJustPressed("previous_world", exactMatch: true))
+        else if (Pressed("previous_world"))
         {
             LoadWorld(_worldIndex - 1);
         }
-        else if (Input.IsActionJustPressed("next_configuration", exactMatch: true))
+        else if (Pressed("next_configuration"))
         {
             SwitchConfiguration(_configurationIndex + 1);
         }
-        else if (Input.IsActionJustPressed("previous_configuration", exactMatch: true))
+        else if (Pressed("previous_configuration"))
         {
             SwitchConfiguration(_configurationIndex - 1);
         }
-        else if (Input.IsActionJustPressed("reload", exactMatch: true))
+        else if (Pressed("reload"))
         {
             Reload();
         }
-        else if (Input.IsActionJustPressed("new_game", exactMatch: true))
+        else if (Pressed("new_game"))
         {
             _gameState = new GameState();
             Reload();
@@ -310,25 +311,25 @@ public partial class Play : Node
                 SaveGame();
             }
         }
-        else if (Input.IsActionJustPressed("next_respawn", exactMatch: true))
+        else if (Pressed("next_respawn"))
         {
             CycleRespawn(1);
         }
-        else if (Input.IsActionJustPressed("previous_respawn", exactMatch: true))
+        else if (Pressed("previous_respawn"))
         {
             CycleRespawn(-1);
         }
-        else if (Input.IsActionJustPressed("camera_debug", exactMatch: true))
+        else if (Pressed("camera_debug"))
         {
             _showCameraDebug = !_showCameraDebug;
             _cameraDebug.Visible = _showCameraDebug;
         }
-        else if (Input.IsActionJustPressed("map_markers", exactMatch: true))
+        else if (Pressed("map_markers"))
         {
             _showMapMarkers = !_showMapMarkers;
             _world.MapMarkers.Visible = _showMapMarkers;
         }
-        else if (Input.IsActionJustPressed("debug_dialogue", exactMatch: true))
+        else if (Pressed("debug_dialogue"))
         {
             _ = ShowDebugDialogue();
         }
@@ -613,79 +614,24 @@ public partial class Play : Node
         var animationStepper = new AnimationStepper();
         AddChild(animationStepper);
 
-        _look = new LookSwitches(_worldView, colorPass, animationStepper);
+        _look = new LookSwitches(_worldView, colorPass, animationStepper, _input.Debug);
         AddChild(_look);
 
         _look.Changed += ShowTitle;
     }
 
     /// <summary>
-    /// Registers the game's input actions, each with its keyboard and gamepad events. The actions are added in code so
-    /// that they exist without a project input map.
+    /// Enables the input contexts that <paramref name="mode"/> reads: the player's while playing or phasing, the
+    /// dialogue's in a cutscene, and the menu's in the menu. The map reads none of its own. The modes and debug
+    /// contexts are always enabled.
     /// </summary>
-    private static void AddInputActions()
+    private void EnableInput(GameMode mode)
     {
-        AddAction("move_left",
-            new InputEventKey { PhysicalKeycode = Key.A },
-            new InputEventKey { PhysicalKeycode = Key.Left },
-            new InputEventJoypadMotion { Axis = JoyAxis.LeftX, AxisValue = -1 },
-            new InputEventJoypadButton { ButtonIndex = JoyButton.DpadLeft });
-        AddAction("move_right",
-            new InputEventKey { PhysicalKeycode = Key.D },
-            new InputEventKey { PhysicalKeycode = Key.Right },
-            new InputEventJoypadMotion { Axis = JoyAxis.LeftX, AxisValue = 1 },
-            new InputEventJoypadButton { ButtonIndex = JoyButton.DpadRight });
-        AddAction("move_up",
-            new InputEventKey { PhysicalKeycode = Key.W },
-            new InputEventKey { PhysicalKeycode = Key.Up },
-            new InputEventJoypadMotion { Axis = JoyAxis.LeftY, AxisValue = -1 },
-            new InputEventJoypadButton { ButtonIndex = JoyButton.DpadUp });
-        AddAction("move_down",
-            new InputEventKey { PhysicalKeycode = Key.S },
-            new InputEventKey { PhysicalKeycode = Key.Down },
-            new InputEventJoypadMotion { Axis = JoyAxis.LeftY, AxisValue = 1 },
-            new InputEventJoypadButton { ButtonIndex = JoyButton.DpadDown });
-        AddAction("jump",
-            new InputEventKey { PhysicalKeycode = Key.J },
-            new InputEventKey { PhysicalKeycode = Key.C },
-            new InputEventJoypadButton { ButtonIndex = JoyButton.A });
-        AddAction("phase",
-            new InputEventKey { PhysicalKeycode = Key.K },
-            new InputEventKey { PhysicalKeycode = Key.X },
-            new InputEventJoypadButton { ButtonIndex = JoyButton.X });
-        AddAction("spawn",
-            new InputEventKey { PhysicalKeycode = Key.L },
-            new InputEventKey { PhysicalKeycode = Key.Z },
-            new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight });
-        AddAction("menu",
-            new InputEventKey { PhysicalKeycode = Key.Escape },
-            new InputEventJoypadButton { ButtonIndex = JoyButton.Start });
-        AddAction("map",
-            new InputEventKey { PhysicalKeycode = Key.Tab },
-            new InputEventJoypadButton { ButtonIndex = JoyButton.Back });
-        AddAction("camera_debug", new InputEventKey { PhysicalKeycode = Key.F1 });
-        AddAction("map_markers", new InputEventKey { PhysicalKeycode = Key.F2 });
-        AddAction("debug_dialogue", new InputEventKey { PhysicalKeycode = Key.Key2 });
-        AddAction("reload", new InputEventKey { PhysicalKeycode = Key.F5 });
-        AddAction("new_game", new InputEventKey { PhysicalKeycode = Key.F5, CtrlPressed = true });
-        AddAction("previous_configuration", new InputEventKey { PhysicalKeycode = Key.Bracketleft });
-        AddAction("next_configuration", new InputEventKey { PhysicalKeycode = Key.Bracketright });
-        AddAction("previous_respawn", new InputEventKey { PhysicalKeycode = Key.Semicolon });
-        AddAction("next_respawn", new InputEventKey { PhysicalKeycode = Key.Apostrophe });
-        AddAction("next_world", new InputEventKey { PhysicalKeycode = Key.Period });
-        AddAction("previous_world", new InputEventKey { PhysicalKeycode = Key.Comma });
+        _input.Play.Enabled = mode is GameMode.Playing or GameMode.SlowingForPhase or GameMode.Phasing;
+        _input.Dialogue.Enabled = mode == GameMode.Cutscene;
+        _input.Menu.Enabled = mode == GameMode.Menu;
     }
 
-    /// <summary>Adds an input action, with the given events that trigger it.</summary>
-    /// <param name="name">The name of the action.</param>
-    /// <param name="events">The events that trigger the action.</param>
-    private static void AddAction(string name, params InputEvent[] events)
-    {
-        // The deadzone ignores small stick movements, so a loose stick doesn't move the player.
-        InputMap.AddAction(name, deadzone: 0.2f);
-        foreach (InputEvent e in events)
-        {
-            InputMap.ActionAddEvent(name, e);
-        }
-    }
+    /// <summary>Whether the debug context's action named <paramref name="action"/> was pressed on this tick.</summary>
+    private bool Pressed(string action) => _input.Debug.Action(action).JustPressed;
 }

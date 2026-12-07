@@ -23,6 +23,7 @@ buses/default_bus_layout="uid://is4545waf157"
 
 PhantomCameraManager="*res://addons/phantom_camera/scripts/managers/phantom_camera_manager.gd"
 DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
+GUIDE="*res://addons/guide/guide.gd"
 
 [dialogue_manager]
 
@@ -49,7 +50,7 @@ dotnet/editor/external_editor=4
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")
+enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://addons/guide/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")
 
 [filesystem]
 

@@ -7,9 +7,9 @@ namespace BodyCheck.Look;
 /// <summary>
 /// Shows the world at a chosen resolution, scaled up by the largest whole number that fits the window, and centred in
 /// it with black bars around the image. Its pixels stay sharp, because they are drawn with nearest filtering.
-/// It passes the window's input events to the world, with the mouse position scaled to match, but only while it
-/// processes. It stops when the game is paused, so nothing in the world receives input events then, whatever its own
-/// process mode.
+/// It passes the window's input events to the world, with the mouse position scaled to match, including while the game
+/// is paused, so that the pause menu can receive them. The container processes always, but the viewport in it pauses
+/// with the game, so everything in the world that doesn't set its own process mode pauses too.
 /// </summary>
 public partial class WorldViewportContainer : SubViewportContainer
 {
@@ -21,6 +21,8 @@ public partial class WorldViewportContainer : SubViewportContainer
         // Fit).
         Stretch = false;
         TextureFilter = TextureFilterEnum.Nearest;
+        // A container passes input to its viewport only while it processes.
+        ProcessMode = ProcessModeEnum.Always;
         AddChild(World);
 
         // Turns on render timing, which _Process reports as telemetry.
@@ -33,7 +35,12 @@ public partial class WorldViewportContainer : SubViewportContainer
     /// viewport of its own, so that what is drawn outside it is at the window's full resolution and isn't recoloured by
     /// the colour pass.
     /// </summary>
-    public SubViewport World { get; } = new() { HandleInputLocally = false, AudioListenerEnable3D = true };
+    public SubViewport World { get; } = new()
+    {
+        HandleInputLocally = false,
+        AudioListenerEnable3D = true,
+        ProcessMode = ProcessModeEnum.Pausable,
+    };
 
     /// <summary>The resolution to draw the world at, in pixels. Null draws it at the window's size.</summary>
     public Vector2I? Resolution

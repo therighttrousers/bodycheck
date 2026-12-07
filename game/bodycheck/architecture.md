@@ -18,6 +18,7 @@ Content does not belong here. Content means scenes, resources, models, sounds, l
 
 - [**`scenes/`**](scenes/architecture.md) contains the scripts of the top-level scenes, which put the other parts together, and for now the only one is `Play`, which also contains the controls for playtesters.
 - [**`state/`**](state/architecture.md) contains the game's state, which the game owns and Core sees a view of, and the saves of that state.
+- [**`input/`**](input/architecture.md) contains the game's input: the actions of each input context, which the game enables and disables with its mode.
 - [**`modes/`**](modes/architecture.md) contains the game's mode, its pauses and slowdowns, and how each of these sounds.
 - [**`camera/`**](camera/architecture.md) contains the camera, the way it frames the player, and the map of the places its view may be.
 - [**`dialogue/`**](dialogue/architecture.md) contains the presenter for dialogue and the presenter's text box.
@@ -41,6 +42,7 @@ graph BT
     scenes --> environments
     scenes --> library
     scenes --> shroud
+    scenes --> input
     scenes --> look
     scenes --> modes
     scenes --> overlays
@@ -48,15 +50,20 @@ graph BT
     scenes --> state
     scenes -. Debug .-> probes
     camera --> modes
+    modes --> input
+    dialogue --> input
     dialogue --> state
     debugging --> camera
+    debugging --> input
     debugging --> look
     environments --> library
+    look --> input
     library --> decoration
     library --> entities
     shroud --> state
     tests --> camera
     tests --> dialogue
+    tests --> input
     tests --> library
     tests --> shroud
     tests --> modes
@@ -71,19 +78,25 @@ No part uses `scenes/`.
 - `scenes/` uses `camera/`, `environments/`, `modes/`, `overlays/`, `dialogue/` and `debugging/` to assemble a world with its camera, environments, mode, overlays, dialogue box and debug tools.
 - `scenes/` uses `shroud/` to add the shroud to each world.
 - `scenes/` uses `look/` for the low-resolution view, in which it puts the world, the camera and the in-world overlays, and for the colour pass, stepped animation, the keys that switch the look, and the props of the world named `Look`.
+- `scenes/` uses `input/` to create the game's input, to enable the input contexts that suit each mode, to give the player's controller the user's input, and to read the playtesters' keys.
 - `scenes/` uses `library/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
 - `scenes/` runs a probe, in the editor's build only, when the command line names one.
 - `camera/` uses `modes/` to hear of mode changes (`GameModeManager.GameModeChanged`), on which it gives the map's camera priority in the map.
 - `camera/` uses `modes/` to tell the mode that the tween back from the map has finished.
+- `modes/` uses `input/` to read the actions that open and close the menu and the map.
+- `dialogue/` uses `input/` to read the actions that advance a dialogue and choose a response.
 - `dialogue/` uses `state/` because dialogue files branch on the state.
 - `dialogue/` uses `state/` because the state contains the states of the entities that a dialogue is about.
 - `debugging/` uses `camera/` in order to draw the camera's map.
+- `debugging/` uses `input/` to read the keys that show and hide its overlays.
 - `debugging/` uses `look/` to get the game's viewport, since the collisions are drawn for that viewport.
 - `environments/` uses `library/` to get the scene of each environment.
+- `look/` uses `input/` to read the keys that switch the look.
 - `shroud/` uses `state/` to read and record which rooms are visited.
 - `library/` uses `decoration/` to decorate every room.
 - `library/` uses `entities/` for the sounds of the door, which the library builds in code.
 - `tests/` uses `camera/`, `dialogue/`, `modes/` and `state/`, the parts that it tests.
+- `tests/` uses `input/`, a part that it tests.
 - `tests/` uses `library/` so that the worlds it builds look the way they do in play.
 - `tests/` uses `shroud/`, a part that it tests.
 - `tests/` uses `scripts/` so that it builds the game's worlds the way they are played.
@@ -102,5 +115,7 @@ The root is the namespace `BodyCheck` itself. It is for things that more than on
 A scene is kept in a different directory from its script, outside this one. Top-level scenes are in `game/scenes/`, and a top-level scene's file name is its script's name in snake case. All other scenes are in `game/assets/`, each next to the things it is made of.
 
 Tests and probes exist only in the editor's build, which is `Debug`. Godot defines `TOOLS` in that build. Exports don't include the tests or probes (`031 §2.3`), and they also don't include code inside `#if TOOLS`.
+
+Inside any `BodyCheck` namespace, the name `Input` refers to the namespace of `input/`, so Godot's `Input` class must be written `Godot.Input`.
 
 The project sets `RootNamespace` to empty. The reason is the analyzer rule that a namespace must match its directory: with `RootNamespace` empty, the rule expects `bodycheck.look` for `game/bodycheck/look/`. `BodyCheck.Look` satisfies that expectation, because case is ignored.

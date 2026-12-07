@@ -83,7 +83,7 @@ Besides the world, the game's viewport draws the items below, and they are scale
 - `PauseMenuOverlay`, the menu, is a canvas layer above the colour pass, so it isn't dithered. The menu is also above the aim marker. It is laid out at the viewport's size and centred, so when low resolution is off it is small but remains centred.
 - `DialogueBox`, the text box, is a canvas layer above the colour pass, along the viewport's bottom edge. It uses a pixel font at 10 pixels without antialiasing, and its layout comes from the font's metrics. (see [dialogue.md](dialogue.md#the-text-box))
 
-`WorldViewportContainer` is paused when the game is paused, and so is everything in the game's viewport that inherits its process mode. Anything that has to run during a pause, such as the camera, declares that itself. ([`game/bodycheck/modes/`](../../game/bodycheck/modes/architecture.md#the-modes))
+`WorldViewportContainer` processes always, so that it forwards input to the game's viewport during a pause. The viewport itself is paused when the game is paused, and so is everything in it that inherits its process mode. Anything that has to run during a pause, such as the camera, declares that itself. ([`game/bodycheck/modes/`](../../game/bodycheck/modes/architecture.md#the-modes))
 
 The input to the colour pass is tone-mapped sRGB, and its output goes to the screen with no further conversion. This is true as long as the project's HDR 2D setting is off, the default. (`003 §3.3`)
 

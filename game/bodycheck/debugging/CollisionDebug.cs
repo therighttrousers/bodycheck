@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 
 using BodyCheck.Core;
+using BodyCheck.Input;
 using BodyCheck.Look;
 
 using Godot;
@@ -43,6 +44,8 @@ public partial class CollisionDebug : Node
 
     /// <summary>The view whose world the debug draws into.</summary>
     private readonly WorldViewportContainer _worldView;
+    /// <summary>The action that shows and hides the debug.</summary>
+    private readonly InputAction _toggle;
     /// <summary>The node that draws a diamond at each contact point, using one instance per point.</summary>
     private readonly MultiMeshInstance3D _points;
     /// <summary>
@@ -64,9 +67,11 @@ public partial class CollisionDebug : Node
     /// <param name="worldView">
     /// The view whose world the debug draws into. Supply the view that contains the world's bodies.
     /// </param>
-    public CollisionDebug(WorldViewportContainer worldView)
+    /// <param name="debug">The input context whose <c>collisions</c> action shows and hides the debug.</param>
+    public CollisionDebug(WorldViewportContainer worldView, InputContext debug)
     {
         _worldView = worldView;
+        _toggle = debug.Action("collisions");
         var material = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
@@ -144,9 +149,10 @@ public partial class CollisionDebug : Node
         _worldView.World.AddChild(_correction);
     }
 
-    public override void _UnhandledKeyInput(InputEvent @event)
+    /// <summary>Shows or hides the debug when its key is pressed.</summary>
+    public override void _PhysicsProcess(double delta)
     {
-        if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.F4 })
+        if (_toggle.JustPressed)
         {
             Visible = !Visible;
         }

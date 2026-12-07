@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+using BodyCheck.Input;
+
 using Godot;
 
 namespace BodyCheck.Look;
@@ -28,6 +30,8 @@ public partial class LookSwitches : Node
     private readonly WorldViewportContainer _worldView;
     private readonly ColorPass _colorPass;
     private readonly AnimationStepper _animationStepper;
+    /// <summary>Each key's action, with what it changes.</summary>
+    private readonly (InputAction Action, Action Change)[] _keys;
 
     private bool _lowRes = true;
     private bool _dither = true;
@@ -36,14 +40,31 @@ public partial class LookSwitches : Node
     /// <summary>
     /// Creates the switches for the given parts of the look. Their settings are applied when the node is ready.
     /// </summary>
+    /// <param name="view">The view whose resolution key 1 switches.</param>
+    /// <param name="colorPass">The colour pass that keys 4 to 0 change.</param>
+    /// <param name="animationStepper">The stepper that key 3 turns on and off.</param>
+    /// <param name="debug">The input context whose <c>look_*</c> actions are the keys.</param>
     public LookSwitches(
         WorldViewportContainer view,
         ColorPass colorPass,
-        AnimationStepper animationStepper)
+        AnimationStepper animationStepper,
+        InputContext debug)
     {
         _worldView = view;
         _colorPass = colorPass;
         _animationStepper = animationStepper;
+        _keys =
+        [
+            (debug.Action("look_resolution"), () => _lowRes = !_lowRes),
+            (debug.Action("look_animation"), () => _stepAnimations = !_stepAnimations),
+            (debug.Action("look_color_pass"), () => _colorPass.Visible = !_colorPass.Visible),
+            (debug.Action("look_dither"), () => _dither = !_dither),
+            (debug.Action("look_palette"), () => _colorPass.PaletteShown = !_colorPass.PaletteShown),
+            (debug.Action("look_lightness_down"), () => _colorPass.LightnessSpread -= 0.01f),
+            (debug.Action("look_lightness_up"), () => _colorPass.LightnessSpread += 0.01f),
+            (debug.Action("look_chroma_down"), () => _colorPass.ChromaSpread -= 0.005f),
+            (debug.Action("look_chroma_up"), () => _colorPass.ChromaSpread += 0.005f),
+        ];
     }
 
     /// <summary>
@@ -77,29 +98,22 @@ public partial class LookSwitches : Node
         Apply();
     }
 
-    // Receives only the key presses that the UI and other nodes have not handled.
-    public override void _UnhandledKeyInput(InputEvent @event)
+    /// <summary>Changes the look for each key pressed on this tick, then applies it once.</summary>
+    public override void _PhysicsProcess(double delta)
     {
-        if (@event is not InputEventKey { Pressed: true, Echo: false } key)
+        bool changed = false;
+        foreach ((InputAction action, Action change) in _keys)
         {
-            return;
+            if (action.JustPressed)
+            {
+                change();
+                changed = true;
+            }
         }
-
-        // There is no binding for key 2.
-        switch (key.PhysicalKeycode)
+        if (changed)
         {
-            case Key.Key1: _lowRes = !_lowRes; break;
-            case Key.Key3: _stepAnimations = !_stepAnimations; break;
-            case Key.Key4: _colorPass.Visible = !_colorPass.Visible; break;
-            case Key.Key5: _dither = !_dither; break;
-            case Key.Key6: _colorPass.PaletteShown = !_colorPass.PaletteShown; break;
-            case Key.Key7: _colorPass.LightnessSpread -= 0.01f; break;
-            case Key.Key8: _colorPass.LightnessSpread += 0.01f; break;
-            case Key.Key9: _colorPass.ChromaSpread -= 0.005f; break;
-            case Key.Key0: _colorPass.ChromaSpread += 0.005f; break;
-            default: return;
+            Apply();
         }
-        Apply();
     }
 
     /// <summary>

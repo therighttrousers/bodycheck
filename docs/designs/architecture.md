@@ -21,6 +21,7 @@ Relevant decision records:
 - [055: Unhandled task failures](../decision-records/055-unhandled-task-failures.md)
 - [067: Comment and doc style](../decision-records/067-comment-style.md)
 - [071: Every engine step follows a played turn](../decision-records/071-every-step-follows-a-played-turn.md)
+- [072: Input across the game's modes](../decision-records/072-input-across-modes.md)
 
 This doc is the top level of the architecture docs. Every directory that has parts of its own contains an `architecture.md`, which describes that directory and how its parts relate. Such a file also links the parts' `architecture.md` files, so a reader can follow those links down to whatever level they want to work at.
 
@@ -36,7 +37,7 @@ Positions are single precision, as in Godot's standard builds. Play and drawing 
 
 Levels are authored in 2D, in LDtk, and their files are in `game/levels/`. They are turned into 3D when loaded. The game reads LDtk's JSON at runtime, and level loading moves to an asset pipeline only if the loading code turns out too slow, too complex or too fragile (`000 §1.2`).
 
-Ready-made tools are preferred. The camera uses Phantom Camera 0.11.0.3, which is an addon. Dialogue uses Dialogue Manager 4.2.0, which is an addon. The choice of Dialogue Manager is provisional. The game uses its files and its C# API, and the text box is the game's own (`044 §1.3`, `§1.4`).
+Ready-made tools are preferred. The camera uses Phantom Camera 0.11.0.3, which is an addon. Dialogue uses Dialogue Manager 4.2.0, which is an addon. The choice of Dialogue Manager is provisional. The game uses its files and its C# API, and the text box is the game's own (`044 §1.3`, `§1.4`). Input uses G.U.I.D.E 0.15.1, which is an addon, through a thin wrapper of the game's own (`072 §2.2`).
 
 ## Layout
 

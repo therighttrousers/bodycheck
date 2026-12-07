@@ -6,6 +6,7 @@ Relevant decision records:
 - [051: The scripted run at the spawn](../../../docs/decision-records/051-scripted-run-at-the-spawn.md)
 - [053: Cancelling tasks](../../../docs/decision-records/053-cancelling-tasks.md)
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
+- [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
 
 ## What it is
 
@@ -53,13 +54,13 @@ A failure after the dialogue's first wait fails its task, and so does any failur
 
 ## The text box
 
-The box is a `CanvasLayer` in the interface's canvas layer, so no post-process, such as the colour pass, changes it. It sits along the bottom edge of the game's viewport. Its `Visible` is set from outside, and is true only in a cutscene. Within a cutscene, the UI shows, and takes input, only while a dialogue is presented. So a cutscene without a dialogue, such as a script's cutscene, shows no box. The box pauses along with the viewport, so it receives no input while the game is paused (`050 §4.2`).
+The box is a `CanvasLayer` in the interface's canvas layer, so no post-process, such as the colour pass, changes it. It sits along the bottom edge of the game's viewport. Its `Visible` is set from outside, and is true only in a cutscene. Within a cutscene, the UI shows, and takes input, only while a dialogue is presented. So a cutscene without a dialogue, such as a script's cutscene, shows no box. The box pauses along with the viewport, so it reads no input while the game is paused (`050 §4.2`).
 
 The box shows the speaker's name, which arrives already translated, so the box doesn't translate it again. The speaker is the one that the line names, found through `GameState`. The box shows the speaker's avatar beside the line if `assets/avatars/` has a PNG named for the speaker's untranslated kind name, `KindName`. Avatars are meant to be 48 by 48 pixels. The avatar has a border. A speaker without an avatar shows no avatar area.
 
 The panel and margins of the box are placeholders. The font and size of the box's text come from the theme `assets/fonts/dialogue_theme.tres`. The font sets each line's height. The box's height also depends on its avatar area, which is at least 50 pixels tall, and on how many lines and responses show. A locale with a font of its own remaps the theme.
 
-The box shows each line in a `GarbledDialogueLabel`. Dialogue Manager answers each line request through a .NET `Task`, on Godot's frames, at least a frame after the request. The box waits for that `Task` with `ITick.While`, and then calls `ITick.UntilCompleted`, so a line appears in the first tick after it arrives. The player's request to go on arrives off the tick, in `_UnhandledInput`, and the box waits for it with `ITick.While` (`044 §1.4`, `053 §3.2`).
+The box shows each line in a `GarbledDialogueLabel`. Dialogue Manager answers each line request through a .NET `Task`, on Godot's frames, at least a frame after the request. The box waits for that `Task` with `ITick.While`, and then calls `ITick.UntilCompleted`, so a line appears in the first tick after it arrives. The box reads the player's request to go on from the dialogue input context's `advance` action, in its own physics tick, and the dialogue waits for it with `ITick.While` (`044 §1.4`, `053 §3.2`). The `choose_up` and `choose_down` actions move through the responses.
 
 ### Typing and choosing
 

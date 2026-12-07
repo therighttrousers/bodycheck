@@ -1,0 +1,83 @@
+using Godot;
+
+namespace BodyCheck.Input;
+
+/// <summary>
+/// One action of an <see cref="InputContext"/>, as it stands on the current physics tick. Get one from
+/// <see cref="InputContext.Action"/>, and read it in a physics tick: <see cref="GameInput"/> updates it at the start of
+/// each tick, so it holds the same values for the whole tick.
+/// </summary>
+/// <remarks>
+/// A button reads as released while its context is disabled. When the context is enabled, a button that is already
+/// pressed reads as released until it is released, so that a press made in another mode doesn't act in this one. An
+/// axis has no such rule, so a direction that is held when its context is enabled counts at once.
+/// </remarks>
+public sealed class InputAction
+{
+    /// <summary>The <c>GUIDEAction</c> that G.U.I.D.E evaluates.</summary>
+    private readonly GodotObject _action;
+    /// <summary>
+    /// Whether the button must be released before it reads as pressed. It is set when the context is enabled, and it is
+    /// cleared on the first tick that the button isn't pressed.
+    /// </summary>
+    private bool _awaitingRelease;
+
+    internal InputAction(GodotObject action)
+    {
+        _action = action;
+        Name = action.Get("name").AsString();
+        // G.U.I.D.E's value type 0 is a button, which it calls BOOL.
+        IsButton = action.Get("action_value_type").AsInt32() == 0;
+    }
+
+    /// <summary>The action's name in its context's resource.</summary>
+    public string Name { get; }
+
+    /// <summary>Whether the action is a button, which is pressed or not, rather than an axis.</summary>
+    public bool IsButton { get; }
+
+    /// <summary>Whether the button is pressed. For an axis, whether its value is not zero.</summary>
+    public bool Held { get; private set; }
+
+    /// <summary>Whether <see cref="Held"/> became true on this tick.</summary>
+    public bool JustPressed { get; private set; }
+
+    /// <summary>Whether <see cref="Held"/> became false on this tick.</summary>
+    public bool JustReleased { get; private set; }
+
+    /// <summary>
+    /// The axis's value, from -1 to 1 when one input is used, and 0 when nothing is pressed. Inputs that are used
+    /// together add up, so clamp the value where that matters. For a button, it is 1 while <see cref="Held"/>, and 0
+    /// otherwise.
+    /// </summary>
+    public float Value { get; private set; }
+
+    /// <summary>Makes a pressed button read as released until it is released. Does nothing for an axis.</summary>
+    internal void AwaitRelease() => _awaitingRelease = IsButton;
+
+    /// <summary>Reads the action's value from G.U.I.D.E, which has just evaluated it.</summary>
+    /// <param name="enabled">
+    /// Whether the action's context is enabled. A disabled context's actions read as zero.
+    /// </param>
+    internal void Update(bool enabled)
+    {
+        bool wasHeld = Held;
+        if (IsButton)
+        {
+            bool pressed = enabled && _action.Get("value_bool").AsBool();
+            if (!pressed)
+            {
+                _awaitingRelease = false;
+            }
+            Held = pressed && !_awaitingRelease;
+            Value = Held ? 1 : 0;
+        }
+        else
+        {
+            Value = enabled ? _action.Get("value_axis_1d").AsSingle() : 0;
+            Held = Value != 0;
+        }
+        JustPressed = Held && !wasHeld;
+        JustReleased = !Held && wasHeld;
+    }
+}

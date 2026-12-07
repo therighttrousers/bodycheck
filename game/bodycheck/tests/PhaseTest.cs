@@ -47,10 +47,6 @@ public class PhaseTest
         _manager = null;
         Engine.TimeScale = 1;
         Tree.Paused = false;
-        if (InputMap.HasAction("map"))
-        {
-            InputMap.EraseAction("map");
-        }
         _run?.Free();
         _run = null;
         Features.Reset();
@@ -583,7 +579,6 @@ public class PhaseTest
         };
         marker.AddChild(new CollisionShape3D { Shape = new SphereShape3D() });
         _run.Node.AddChild(marker);
-        InputMap.AddAction("map");
 
         int played = 0;
         _ = CountTicks(_run.Node.Tick);
@@ -620,10 +615,9 @@ public class PhaseTest
         await _run.Tick(RoomRun.Idle, 5, Check);
         AssertThat(_manager.GameMode).IsEqual(GameMode.Playing);
 
-        var map = new InputEventAction { Action = "map", Pressed = true };
-        _manager._UnhandledInput(map);
+        _manager.RequestMap();
         await _run.Tick(RoomRun.Idle, 3, Check);
-        _manager._UnhandledInput(map);
+        _manager.RequestMap();
         await _run.Tick(RoomRun.Idle, 1, Check);
         AssertThat(_manager.GameMode).IsEqual(GameMode.EndingMap);
         var endMap = new Timer

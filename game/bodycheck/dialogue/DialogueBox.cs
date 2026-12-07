@@ -7,6 +7,7 @@ using BodyCheck.Core;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.Scripts;
 using BodyCheck.Core.Tasks;
+using BodyCheck.Input;
 using BodyCheck.State;
 
 using DialogueManagerRuntime;
@@ -407,22 +408,30 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// </summary>
     private void UpdateShown() => _shown.Visible = IsPresenting;
 
-    /// <summary>Reads the jump, up and down actions to advance the dialogue and to move through responses.</summary>
-    public override void _UnhandledInput(InputEvent @event)
+    /// <summary>
+    /// The input context whose <c>advance</c>, <c>choose_up</c> and <c>choose_down</c> actions advance the dialogue and
+    /// move through its responses, read on every physics tick. While it is null, only <see cref="Advance"/> advances.
+    /// </summary>
+    public InputContext? Input { get; set; }
+
+    /// <summary>Advances the dialogue, or moves through its responses, on the input context's presses.</summary>
+    public override void _PhysicsProcess(double delta)
     {
-        if (!Visible || !_shown.Visible)
+        if (Input is null || !Visible || !_shown.Visible)
         {
             return;
         }
-        if (@event.IsActionPressed("jump"))
+        if (Input.Action("advance").JustPressed)
         {
-            GetViewport().SetInputAsHandled();
             Advance();
         }
-        else if (@event.IsActionPressed("move_up") || @event.IsActionPressed("move_down"))
+        else if (Input.Action("choose_up").JustPressed)
         {
-            GetViewport().SetInputAsHandled();
-            ChooseResponse(@event.IsActionPressed("move_up") ? -1 : 1);
+            ChooseResponse(-1);
+        }
+        else if (Input.Action("choose_down").JustPressed)
+        {
+            ChooseResponse(1);
         }
     }
 
