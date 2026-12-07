@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using BodyCheck.Core;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.Scripts;
+using BodyCheck.Core.Simulation;
 using BodyCheck.Core.Tasks;
 using BodyCheck.Input;
 using BodyCheck.State;
@@ -46,26 +47,16 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// Runs one dialogue at a time. With <see cref="Reentry.Queue"/>, a later request waits for the running one.
     /// </summary>
     private readonly ReentrantTask _presenting = new(Reentry.Queue);
-    /// <summary>The line on screen, or null when no line is shown.</summary>
-    private DialogueLine? _line;
-    /// <summary>
-    /// Whether the player may choose a response. It becomes true only after <see cref="ResponseAllowedWait"/>.
-    /// </summary>
-    private bool _responseAllowed;
-    /// <summary>The index of the chosen response.</summary>
-    private int _response;
-    /// <summary>The id of the line to show next. It is set by <see cref="Advance"/>, and null until then.</summary>
-    private string? _next;
-    /// <summary>
-    /// Whether the current line has finished typing out. It is used instead of the label's <c>IsTyping</c>, which is
-    /// false during an inline mutation such as a wait, so it would end the line too early.
-    /// </summary>
-    private bool _typedOut;
     /// <summary>
     /// The actions that dialogue requested entities to run. Dialogue Manager requests them off the tick, and they start
-    /// on the tick at the next check made during one of <see cref="Run"/>'s waits.
+    /// on the tick at the next check made by <see cref="WaitWhile"/>.
     /// </summary>
     private readonly List<RequestedAction> _asked = [];
+    /// <summary>
+    /// The player's last press that no wait has taken, or null. The press arrives off the world's tick, and
+    /// <see cref="WaitWhile"/> takes it on the tick.
+    /// </summary>
+    private Press? _press;
 
     private readonly TextureRect _avatar = new();
     private readonly PanelContainer _avatarBackground = new()
@@ -88,6 +79,8 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     {
         Layer = (int)CanvasRole.Interface;
         Visible = false;
+        // Before the world's tick, so that the dialogue takes a press in the tick of the frame it was made in.
+        ProcessPhysicsPriority = WorldNode.PhysicsPriority - 1;
 
         _shown.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
         _shown.GrowVertical = Control.GrowDirection.Begin;
@@ -138,7 +131,6 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         lines.AddChild(_character);
         lines.AddChild(_text);
         lines.AddChild(_responses);
-        _text.FinishedTyping += () => _typedOut = true;
     }
 
     /// <summary>Whether a dialogue is running.</summary>
@@ -185,13 +177,9 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             string key = title;
             while (true)
             {
-                _line = null;
-                // Dialogue Manager fetches the line on Godot's frames, through a .NET Task. It runs mutations off the
-                // tick, and the player's input arrives off it too, so each wait below checks for these on every tick.
+                // Dialogue Manager fetches the line on Godot's frames, through a .NET Task.
                 Task<DialogueLine?> fetching = DialogueManager.GetNextDialogueLine(resource, key, states);
-                // Every wait starts the requested actions. A mutation on a line of its own runs while the next line is
-                // fetched, and it may wait for an action that it requested, so the fetch needs them started too.
-                await tick.While(() => !fetching.IsCompleted, () => StartRequestedActions(tick));
+                await WaitWhile(tick, () => !fetching.IsCompleted);
                 await tick.UntilCompleted(fetching);
                 if (fetching.Result is not DialogueLine line)
                 {
@@ -206,25 +194,48 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
                 {
                     throw new FormatException($"In the dialogue {file}, title {title}: {e.Message}", e);
                 }
-                _line = line;
-                _response = 0;
-                _next = null;
-                ShowLine(gameState);
-                // Inline mutations run while the line types out, so this wait starts the requested actions too.
-                await tick.While(() => !_typedOut, () => StartRequestedActions(tick));
-                if (_line.Responses.Count > 0)
+                ShowLine(line, gameState);
+                await TypeOut(tick);
+
+                string? next = null;
+                if (line.Responses.Count == 0)
                 {
-                    ShowResponses();
-                    // Advance does one thing per press, so the press that finishes typing can't also choose. This wait
-                    // stops a later press, such as one made to skip typing, from choosing a response as soon as they
-                    // show.
-                    var waitEndTime = tick.Time + ResponseAllowedWait;
-                    await tick.While(() => tick.Time < waitEndTime, () => StartRequestedActions(tick));
-                    _responseAllowed = true;
-                    ShowResponses();
+                    await WaitWhile(tick, () => next is null, press =>
+                    {
+                        if (press is Press.Advance)
+                        {
+                            next = line.NextId;
+                        }
+                    });
                 }
-                await tick.While(() => _next is null, () => StartRequestedActions(tick));
-                key = _next!;
+                else
+                {
+                    // Each press does one thing, so the press that finishes typing can't also choose. This wait stops a
+                    // later press, such as one made to skip typing, from choosing a response as soon as they show.
+                    ShowResponses(line, chosen: null);
+                    double allowedAt = tick.Time + ResponseAllowedWait;
+                    await WaitWhile(tick, () => tick.Time < allowedAt);
+                    int chosen = 0;
+                    ShowResponses(line, chosen);
+                    await WaitWhile(tick, () => next is null, press =>
+                    {
+                        if (press is Press.Advance)
+                        {
+                            // A response that isn't allowed can't be chosen.
+                            if (line.Responses[chosen].IsAllowed)
+                            {
+                                next = line.Responses[chosen].NextId;
+                            }
+                        }
+                        else
+                        {
+                            int step = press is Press.ChooseUp ? -1 : 1;
+                            chosen = Mathf.PosMod(chosen + step, line.Responses.Count);
+                            ShowResponses(line, chosen);
+                        }
+                    });
+                }
+                key = next!;
             }
         }
         // Ends the dialogue however it stops. Completing the requested actions' tasks releases the mutations that
@@ -232,10 +243,9 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         finally
         {
             IsPresenting = false;
-            _line = null;
-            _next = null;
+            _press = null;
             // A dialogue can end while its line is still typing. Stopping the label keeps its next _Process from using
-            // a line that is gone. This may raise FinishedTyping, which is harmless at present.
+            // a line that is gone.
             _text.IsTyping = false;
             _text.DialogueLine = null;
             foreach (RequestedAction asked in _asked)
@@ -245,6 +255,66 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             _asked.Clear();
             ClearResponses();
             UpdateShown();
+        }
+    }
+
+    /// <summary>A press of one of the dialogue's input actions.</summary>
+    private enum Press
+    {
+        Advance,
+        ChooseUp,
+        ChooseDown,
+    }
+
+    /// <summary>
+    /// Waits while <paramref name="condition"/> holds, checking it on every tick. Every wait in a dialogue is made with
+    /// this method, so that the requested actions start on every tick, since a mutation may wait for one at any point
+    /// in a dialogue. On each tick, the player's press, if one was made, is passed to <paramref name="respond"/>, or
+    /// ignored without it. Each press is taken by one wait only. When a press ends the wait, the dialogue continues in
+    /// the same tick.
+    /// </summary>
+    private async TickTask WaitWhile(ITick tick, Func<bool> condition, Action<Press>? respond = null)
+    {
+        while (condition())
+        {
+            StartRequestedActions(tick);
+            if (_press is Press press)
+            {
+                _press = null;
+                respond?.Invoke(press);
+            }
+            if (condition())
+            {
+                await tick.NextTick();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Types out the line that <see cref="ShowLine"/> set, and finishes when the line has typed out. A press of advance
+    /// skips the typing, which also runs the line's remaining inline mutations.
+    /// </summary>
+    private async TickTask TypeOut(ITick tick)
+    {
+        // The label's FinishedTyping is used instead of its IsTyping, which is false during an inline mutation such as
+        // a wait, so it would end the line too early.
+        bool typedOut = false;
+        DialogueLabel.FinishedTypingEventHandler finished = () => typedOut = true;
+        _text.FinishedTyping += finished;
+        try
+        {
+            _text.TypeOut();
+            await WaitWhile(tick, () => !typedOut, press =>
+            {
+                if (press is Press.Advance)
+                {
+                    _text.SkipTyping();
+                }
+            });
+        }
+        finally
+        {
+            _text.FinishedTyping -= finished;
         }
     }
 
@@ -338,21 +408,20 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         return ResourceLoader.Exists(path) ? GD.Load<Resource>(path) : null;
     }
 
-    /// <summary>Shows the current line, and starts typing its text out.</summary>
-    private void ShowLine(GameState gameState)
+    /// <summary>
+    /// Shows a line's speaker and avatar, and sets it as the label's line, with no responses. <see cref="TypeOut"/>
+    /// then types its text out.
+    /// </summary>
+    private void ShowLine(DialogueLine line, GameState gameState)
     {
-        _character.Text = _line!.Character;
-        _character.Visible = _line.Character != "";
-        _avatar.Texture = gameState.GetSpeaker(_line.Character) is CharacterState speaker
+        _character.Text = line.Character;
+        _character.Visible = line.Character != "";
+        _avatar.Texture = gameState.GetSpeaker(line.Character) is CharacterState speaker
             ? LoadAvatar(speaker.KindName)
             : null;
         _avatarBackground.Visible = _avatar.Texture is not null;
-        _text.DialogueLine = _line;
+        _text.DialogueLine = line;
         ClearResponses();
-        // The new line's responses can't be chosen until the wait after typing ends.
-        _typedOut = false;
-        _responseAllowed = false;
-        _text.TypeOut();
     }
 
     /// <summary>Loads the avatar image for a character kind, or returns null when the kind has none.</summary>
@@ -375,29 +444,25 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     }
 
     /// <summary>
-    /// Shows the responses to the current line, marking the chosen response once choosing is allowed.
+    /// Shows the responses to a line, marking the one at index <paramref name="chosen"/>. Pass null while no response
+    /// may be chosen, so that none is marked.
     /// </summary>
-    private void ShowResponses()
+    private void ShowResponses(DialogueLine line, int? chosen)
     {
         ClearResponses();
-        if (_line is null)
+        for (int i = 0; i < line.Responses.Count; i++)
         {
-            return;
-        }
-        for (int i = 0; i < _line.Responses.Count; i++)
-        {
-            // The highlight appears only once the response may be chosen. Before then, the marker is transparent to
-            // keep the layout.
-            bool chosen = _responseAllowed && i == _response;
+            // Before a response may be chosen, the marker is transparent to preserve the layout.
+            bool marked = i == chosen;
             _responses.AddChild(new RichTextLabel
             {
                 FitContent = true,
                 BbcodeEnabled = true,
                 Text =
-                    (chosen ? "> [u]" : "[color=transparent]>[/color] ") +
-                    _line.Responses[i].Text +
-                    (chosen ? "[/u]" : ""),
-                Modulate = _line.Responses[i].IsAllowed ? Colors.White : Colors.Gray,
+                    (marked ? "> [u]" : "[color=transparent]>[/color] ") +
+                    line.Responses[i].Text +
+                    (marked ? "[/u]" : ""),
+                Modulate = line.Responses[i].IsAllowed ? Colors.White : Colors.Gray,
             });
         }
     }
@@ -414,7 +479,10 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// </summary>
     public InputContext? Input { get; set; }
 
-    /// <summary>Advances the dialogue, or moves through its responses, on the input context's presses.</summary>
+    /// <summary>
+    /// Passes the input context's presses to the dialogue. This runs before the world's tick, in which the dialogue
+    /// takes them.
+    /// </summary>
     public override void _PhysicsProcess(double delta)
     {
         if (Input is null || !Visible || !_shown.Visible)
@@ -423,55 +491,30 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         }
         if (Input.Action("advance").JustPressed)
         {
-            Advance();
+            _press = Press.Advance;
         }
         else if (Input.Action("choose_up").JustPressed)
         {
-            ChooseResponse(-1);
+            _press = Press.ChooseUp;
         }
         else if (Input.Action("choose_down").JustPressed)
         {
-            ChooseResponse(1);
+            _press = Press.ChooseDown;
         }
     }
 
     /// <summary>
-    /// Advances the dialogue on the player's request. While the line is typing, a request skips the typing, which also
-    /// runs the line's remaining inline mutations. Once the line has typed out, a request sets the next line, or the
-    /// chosen response's line when choosing is allowed and that response is allowed. Otherwise it does nothing. The
-    /// next line is fetched on the world's next tick. Does nothing when no line is shown.
+    /// Advances the dialogue on the player's request, as a press of <c>advance</c> does. The dialogue takes the request
+    /// on the world's next tick. While the line is typing, the request skips the typing, which also runs the line's
+    /// remaining inline mutations. Once the line has typed out, the request moves on to the next line, or to the chosen
+    /// response's line when choosing is allowed and that response is allowed. Otherwise it does nothing. Does nothing
+    /// when no dialogue is presented.
     /// </summary>
     public void Advance()
     {
-        if (_line is null)
+        if (IsPresenting)
         {
-            return;
+            _press = Press.Advance;
         }
-        if (!_typedOut)
-        {
-            _text.SkipTyping();
-        }
-        else if (_line.Responses.Count == 0)
-        {
-            _next = _line.NextId;
-        }
-        else if (_responseAllowed && _line.Responses[_response].IsAllowed)
-        {
-            _next = _line.Responses[_response].NextId;
-        }
-    }
-
-    /// <summary>
-    /// Moves the chosen response by <paramref name="step"/> responses, wrapping at either end. Does nothing before a
-    /// response may be chosen.
-    /// </summary>
-    private void ChooseResponse(int step)
-    {
-        if (_line is null || _line.Responses.Count == 0 || !_responseAllowed)
-        {
-            return;
-        }
-        _response = Mathf.PosMod(_response + step, _line.Responses.Count);
-        ShowResponses();
     }
 }
