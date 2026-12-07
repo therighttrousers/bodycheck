@@ -27,7 +27,7 @@ Each script finds the nodes it needs by their unique names, which its doc commen
 The options screen's tabs are Audio, Video and Controls:
 
 - **Audio** has a `BusVolumeSlider` for each of the `Master`, `Music` and `Sfx` buses. A slider sets its bus's volume on a linear scale, and mutes the bus at zero.
-- **Video** has a `FullscreenToggle`, which switches the game's window between fullscreen and windowed.
+- **Video** has a `FullscreenToggle`, which switches the game's window between fullscreen and windowed. It is disabled while the game runs in the editor's Game tab, because Godot ignores changes to the mode of a window embedded there.
 - **Controls** is a placeholder for remapping: a disabled button for each action's keyboard and gamepad binding.
 
 `BusVolumeSlider` and `FullscreenToggle` are global classes, so they can be added in the editor like Godot's own controls. Each sets the engine's own state, and reads it back each time it is shown, so it stores no copy of the setting. Settings aren't saved, so they last until the game quits (`073 §1.4`).
