@@ -18,6 +18,7 @@ We are indebted to the following parties for their free (as in beer) support.
 
 - [Dialogue Manager](https://github.com/nathanhoad/godot_dialogue_manager), by Nathan Hoad and the Dialogue Manager contributors, under the MIT License. It runs the game's dialogue.
 - [Phantom Camera](https://github.com/ramokz/phantom-camera), by Marcus Skov, under the MIT License.
+- [G.U.I.D.E](https://github.com/godotneers/G.U.I.D.E), the Godot Unified Input Detection Engine, by Jan Thomä, under the MIT License. All of the game's input passes through it. It bundles the input prompts of [Xelu's Free Controller & Key Prompts](https://thoseawesomeguys.com/prompts/), by Nicolae Berbece, in the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/), and the font [Lato](https://www.latofonts.com/), by Łukasz Dziedzic, under the [SIL Open Font License 1.1](https://openfontlicense.org/).
 - [gdUnit4](https://github.com/MikeSchulze/gdUnit4Net), by Mike Schulze, under the MIT License. It runs the tests that run inside Godot.
 - [Husky.Net](https://github.com/alirezanet/Husky.Net), by Alireza Sabouri, under the MIT License. It runs the pre-commit hook.
 
