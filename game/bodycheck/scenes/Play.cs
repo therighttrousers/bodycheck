@@ -15,6 +15,7 @@ using BodyCheck.Environments;
 using BodyCheck.Input;
 using BodyCheck.Library;
 using BodyCheck.Look;
+using BodyCheck.Menus;
 using BodyCheck.Modes;
 using BodyCheck.Overlays;
 using BodyCheck.Scripts;
@@ -56,7 +57,8 @@ namespace BodyCheck.Scenes;
 /// <item>F3 and F4 toggle the debug overlay and the collisions. Their own classes handle these keys.</item>
 /// <item>2 shows the debug dialogue.</item>
 /// <item>Escape and Tab (gamepad Start and Back) open and close the menu and the map, which pause the game. The
-/// game's keys stop while paused, but the camera and the debug overlays keep running.</item>
+/// game's keys stop while paused, but the camera and the debug overlays keep running. The menu's Quit and closing the
+/// window both quit through one path.</item>
 /// </list>
 /// <para>
 /// The worlds are those in the LDtk project, in its order. The game continues the save in its slot, or starts a new
@@ -112,7 +114,9 @@ public partial class Play : Node
     private readonly WorldViewportContainer _worldView = new();
     private DebugOverlay _debugOverlay = null!;
     private readonly ErrorOverlay _errorOverlay = new();
-    private readonly PauseMenuOverlay _pauseMenuOverlay = new();
+    /// <summary>The pause menu, which is shown only in the menu mode.</summary>
+    private readonly PauseMenu _pauseMenu = GD.Load<PackedScene>(PauseMenuPath).Instantiate<PauseMenu>();
+    private const string PauseMenuPath = "res://assets/menus/pause_menu.tscn";
     private readonly DialogueBox _dialogueBox = new();
     private readonly Letterbox _letterbox = new();
     private CollisionDebug _collisions = null!;
@@ -167,8 +171,12 @@ public partial class Play : Node
         AddChild(_gameModeManager);
         AddChild(new Muffler(_gameModeManager));
 
-        _pauseMenuOverlay.Visible = false;
-        _worldView.World.AddChild(_pauseMenuOverlay);
+        _pauseMenu.Visible = false;
+        _pauseMenu.ResumePressed += _gameModeManager.RequestMenu;
+        _pauseMenu.QuitPressed += Quit;
+        _worldView.World.AddChild(_pauseMenu);
+        // Closing the window quits through Quit, as the menu does.
+        GetTree().AutoAcceptQuit = false;
         _worldView.World.AddChild(_letterbox);
         _dialogueBox.Input = _input.Dialogue;
         _worldView.World.AddChild(_dialogueBox);
@@ -179,7 +187,7 @@ public partial class Play : Node
         _gameModeManager.GameModeChanged += modeState =>
         {
             EnableInput(modeState.Mode);
-            _pauseMenuOverlay.Visible = modeState.Mode == GameMode.Menu;
+            _pauseMenu.Visible = modeState.Mode == GameMode.Menu;
             _interactPrompt.Visible = modeState.Mode == GameMode.Playing;
             _dialogueBox.Visible = modeState.Mode == GameMode.Cutscene;
             _letterbox.Shown = modeState is GameModeState.Cutscene state && state.Options.Letterbox;
@@ -439,6 +447,27 @@ public partial class Play : Node
 
     /// <summary>Reports the tile under the mouse each frame.</summary>
     public override void _Process(double delta) => ReportMouseTile();
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest)
+        {
+            Quit();
+        }
+    }
+
+    /// <summary>
+    /// Quits the game, from the pause menu or when the window is closed. Nothing is saved, because the save already
+    /// stores the last save point.
+    /// </summary>
+    private void Quit()
+    {
+        // Godot can crash at exit if a C# finalizer runs while its .NET shutdown releases the same object
+        // (godotengine/godot#89188), so the finalizers run first.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GetTree().Quit();
+    }
 
     /// <summary>Reports the tile under the mouse, by casting the mouse's ray onto the plane at depth zero.</summary>
     private void ReportMouseTile()

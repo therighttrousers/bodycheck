@@ -1,0 +1,194 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://bodycheck/menus/OptionsMenu.cs" id="1_options"]
+[ext_resource type="Script" path="res://bodycheck/menus/BusVolumeSlider.cs" id="2_slider"]
+[ext_resource type="Script" path="res://bodycheck/menus/FullscreenToggle.cs" id="3_fullscreen"]
+
+[node name="OptionsMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_options")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+layout_mode = 2
+
+[node name="Items" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Tabs" type="TabContainer" parent="Center/Panel/Items"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 150)
+layout_mode = 2
+current_tab = 0
+use_hidden_tabs_for_min_size = true
+
+[node name="Audio" type="GridContainer" parent="Center/Panel/Items/Tabs"]
+layout_mode = 2
+columns = 2
+metadata/_tab_index = 0
+
+[node name="MasterLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio"]
+layout_mode = 2
+text = "Master"
+
+[node name="MasterVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+step = 0.05
+script = ExtResource("2_slider")
+Bus = "Master"
+
+[node name="MusicLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio"]
+layout_mode = 2
+text = "Music"
+
+[node name="MusicVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+step = 0.05
+script = ExtResource("2_slider")
+Bus = "Music"
+
+[node name="EffectsLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio"]
+layout_mode = 2
+text = "Effects"
+
+[node name="EffectsVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+step = 0.05
+script = ExtResource("2_slider")
+Bus = "Sfx"
+
+[node name="Video" type="VBoxContainer" parent="Center/Panel/Items/Tabs"]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
+
+[node name="Fullscreen" type="CheckButton" parent="Center/Panel/Items/Tabs/Video"]
+layout_mode = 2
+text = "Fullscreen"
+script = ExtResource("3_fullscreen")
+
+[node name="Controls" type="VBoxContainer" parent="Center/Panel/Items/Tabs"]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 2
+
+[node name="Bindings" type="GridContainer" parent="Center/Panel/Items/Tabs/Controls"]
+layout_mode = 2
+columns = 3
+
+[node name="Action" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Keyboard" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Keyboard"
+horizontal_alignment = 1
+
+[node name="Gamepad" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Gamepad"
+horizontal_alignment = 1
+
+[node name="Move" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+text = "Move"
+
+[node name="MoveKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+disabled = true
+text = "-"
+
+[node name="MoveGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+disabled = true
+text = "-"
+
+[node name="Jump" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+text = "Jump"
+
+[node name="JumpKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+disabled = true
+text = "-"
+
+[node name="JumpGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+disabled = true
+text = "-"
+
+[node name="Phase" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+text = "Phase"
+
+[node name="PhaseKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+disabled = true
+text = "-"
+
+[node name="PhaseGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+disabled = true
+text = "-"
+
+[node name="Spawn" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+text = "Spawn"
+
+[node name="SpawnKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+disabled = true
+text = "-"
+
+[node name="SpawnGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+disabled = true
+text = "-"
+
+[node name="Map" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+text = "Map"
+
+[node name="MapKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+disabled = true
+text = "-"
+
+[node name="MapGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+layout_mode = 2
+disabled = true
+text = "-"
+
+[node name="Note" type="Label" parent="Center/Panel/Items/Tabs/Controls"]
+layout_mode = 2
+text = "Remapping isn't built yet."
+horizontal_alignment = 1
+
+[node name="Back" type="Button" parent="Center/Panel/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Back"

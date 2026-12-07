@@ -1,0 +1,20 @@
+[gd_resource type="Theme" format=3 uid="uid://biedocrrnb8s1"]
+
+[ext_resource type="FontFile" uid="uid://ddinudor8bak0" path="res://assets/fonts/fusion_pixel/fusion-pixel-10px-proportional-latin.ttf.woff2" id="1_font"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.2, 0.2, 0.25, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+anti_aliasing = false
+
+[resource]
+default_font = ExtResource("1_font")
+default_font_size = 10
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel")

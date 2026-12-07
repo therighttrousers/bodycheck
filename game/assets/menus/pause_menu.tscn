@@ -1,0 +1,60 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://bodycheck/menus/PauseMenu.cs" id="1_pause"]
+[ext_resource type="Theme" path="res://assets/menus/menu_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://assets/menus/options_menu.tscn" id="3_options"]
+
+[node name="PauseMenu" type="CanvasLayer"]
+script = ExtResource("1_pause")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_theme")
+
+[node name="Main" type="CenterContainer" parent="Screen"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Screen/Main"]
+layout_mode = 2
+
+[node name="Items" type="VBoxContainer" parent="Screen/Main/Panel"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Screen/Main/Panel/Items"]
+layout_mode = 2
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Screen/Main/Panel/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Resume"
+
+[node name="Options" type="Button" parent="Screen/Main/Panel/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Options"
+
+[node name="Quit" type="Button" parent="Screen/Main/Panel/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quit"
+
+[node name="OptionsMenu" parent="Screen" instance=ExtResource("3_options")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
