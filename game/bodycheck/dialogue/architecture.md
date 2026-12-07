@@ -64,7 +64,7 @@ The box shows each line in a `GarbledDialogueLabel`. Dialogue Manager answers ea
 
 ### The presenting method
 
-The presenting method reads as the dialogue runs, one line at a time: fetch the line, show it, type it out, and wait for the player to go on or choose a response. The state of a line, such as whether it has typed out and which response is chosen, is in the method's local variables. Only what arrives off the tick is in the box's fields: the requested actions and the player's last press. Every wait in a dialogue checks its condition on each tick, starts the requested actions, and passes the player's press, if any, to the code that handles it.
+The presenting method reads as the dialogue runs, one line at a time: fetch the line, show it, type it out, and wait for the player to go on or choose a response. Each step that takes time is an async method of its own. A `TickTask` has no result, so a step that produces a value, such as the fetched line or the id of the next line, passes it to a callback. The state of a line, such as whether it has typed out and which response is chosen, is in the method's local variables. Only what arrives off the tick is in the box's fields: the requested actions and the player's last press. Every wait in a dialogue checks its condition on each tick, starts the requested actions, and passes the player's press, if any, to the code that handles it.
 
 ### Typing and choosing
 

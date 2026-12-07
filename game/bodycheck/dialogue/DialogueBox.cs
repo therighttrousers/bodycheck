@@ -71,7 +71,10 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     private readonly GarbledDialogueLabel _text = new();
     /// <summary>The response labels for the current line.</summary>
     private readonly VBoxContainer _responses = new();
-    /// <summary>Contains the whole dialogue UI. It is visible only while a dialogue runs.</summary>
+    /// <summary>
+    /// Contains the whole dialogue UI. It is visible only while a dialogue runs. A queued dialogue starts in the tick
+    /// that the last one ends, so the UI stays up between them.
+    /// </summary>
     private readonly MarginContainer _shown = new() { Visible = false };
 
     /// <summary>Builds the dialogue UI. The box starts hidden.</summary>
@@ -134,7 +137,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     }
 
     /// <summary>Whether a dialogue is running.</summary>
-    public bool IsPresenting { get; private set; }
+    public bool IsPresenting => _shown.Visible;
 
     /// <summary>
     /// The world whose entities run the actions that dialogue asks for. Set it before any dialogue is presented, since
@@ -170,79 +173,28 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         };
         // Dialogue Manager gives these to the dialogue's scripts as extra game states.
         Godot.Collections.Array<Variant> states = [dialogueState, gameState];
-        IsPresenting = true;
-        UpdateShown();
+        _shown.Visible = true;
         try
         {
             string key = title;
             while (true)
             {
-                // Dialogue Manager fetches the line on Godot's frames, through a .NET Task.
-                Task<DialogueLine?> fetching = DialogueManager.GetNextDialogueLine(resource, key, states);
-                await WaitWhile(tick, () => !fetching.IsCompleted);
-                await tick.UntilCompleted(fetching);
-                if (fetching.Result is not DialogueLine line)
+                DialogueLine? line = null;
+                await Fetch(tick, resource, key, states, fetched => line = fetched);
+                if (line is null)
                 {
                     return;
                 }
-                // The rethrow names the file and the dialogue's starting title, not the line with the bad tag.
-                try
-                {
-                    _text.GarbleFraction = Garble.FractionOf(line.Tags);
-                }
-                catch (FormatException e)
-                {
-                    throw new FormatException($"In the dialogue {file}, title {title}: {e.Message}", e);
-                }
-                ShowLine(line, gameState);
+                ShowLine(line, gameState, file, title);
                 await TypeOut(tick);
-
-                string? next = null;
-                if (line.Responses.Count == 0)
-                {
-                    await WaitWhile(tick, () => next is null, press =>
-                    {
-                        if (press is Press.Advance)
-                        {
-                            next = line.NextId;
-                        }
-                    });
-                }
-                else
-                {
-                    // Each press does one thing, so the press that finishes typing can't also choose. This wait stops a
-                    // later press, such as one made to skip typing, from choosing a response as soon as they show.
-                    ShowResponses(line, chosen: null);
-                    double allowedAt = tick.Time + ResponseAllowedWait;
-                    await WaitWhile(tick, () => tick.Time < allowedAt);
-                    int chosen = 0;
-                    ShowResponses(line, chosen);
-                    await WaitWhile(tick, () => next is null, press =>
-                    {
-                        if (press is Press.Advance)
-                        {
-                            // A response that isn't allowed can't be chosen.
-                            if (line.Responses[chosen].IsAllowed)
-                            {
-                                next = line.Responses[chosen].NextId;
-                            }
-                        }
-                        else
-                        {
-                            int step = press is Press.ChooseUp ? -1 : 1;
-                            chosen = Mathf.PosMod(chosen + step, line.Responses.Count);
-                            ShowResponses(line, chosen);
-                        }
-                    });
-                }
-                key = next!;
+                await WaitForNextId(tick, line, id => key = id);
             }
         }
         // Ends the dialogue however it stops. Completing the requested actions' tasks releases the mutations that
         // called Act, since no wait will start those actions now.
         finally
         {
-            IsPresenting = false;
+            _shown.Visible = false;
             _press = null;
             // A dialogue can end while its line is still typing. Stopping the label keeps its next _Process from using
             // a line that is gone.
@@ -254,7 +206,6 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             }
             _asked.Clear();
             ClearResponses();
-            UpdateShown();
         }
     }
 
@@ -316,6 +267,61 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         {
             _text.FinishedTyping -= finished;
         }
+    }
+
+    /// <summary>
+    /// Fetches the line with id <paramref name="key"/> from Dialogue Manager, and passes it to
+    /// <paramref name="fetched"/>, or passes null when the dialogue has ended. Fails if Dialogue Manager's task faults.
+    /// </summary>
+    private async TickTask Fetch(
+        ITick tick, Resource resource, string key, Godot.Collections.Array<Variant> states,
+        Action<DialogueLine?> fetched)
+    {
+        // Dialogue Manager fetches the line on Godot's frames, through a .NET Task.
+        Task<DialogueLine?> fetching = DialogueManager.GetNextDialogueLine(resource, key, states);
+        await WaitWhile(tick, () => !fetching.IsCompleted);
+        await tick.UntilCompleted(fetching);
+        fetched(fetching.Result);
+    }
+
+    /// <summary>
+    /// Waits for the player to go on from a line that has typed out, and passes the id of the line to show next to
+    /// <paramref name="next"/>. For a line without responses, that happens on a press of advance. For a line with
+    /// responses, it shows them, and the player chooses one as <see cref="Advance"/> describes.
+    /// </summary>
+    private async TickTask WaitForNextId(ITick tick, DialogueLine line, Action<string> next)
+    {
+        if (line.Responses.Count == 0)
+        {
+            bool advanced = false;
+            await WaitWhile(tick, () => !advanced, press => advanced = press is Press.Advance);
+            next(line.NextId);
+            return;
+        }
+
+        // Each press does one thing, so the press that finishes typing can't also choose. This wait stops a later
+        // press, such as one made to skip typing, from choosing a response as soon as they show.
+        ShowResponses(line, chosen: null);
+        double allowedAt = tick.Time + ResponseAllowedWait;
+        await WaitWhile(tick, () => tick.Time < allowedAt);
+        int chosen = 0;
+        bool chose = false;
+        ShowResponses(line, chosen);
+        await WaitWhile(tick, () => !chose, press =>
+        {
+            if (press is Press.Advance)
+            {
+                // A response that isn't allowed can't be chosen.
+                chose = line.Responses[chosen].IsAllowed;
+            }
+            else
+            {
+                int step = press is Press.ChooseUp ? -1 : 1;
+                chosen = Mathf.PosMod(chosen + step, line.Responses.Count);
+                ShowResponses(line, chosen);
+            }
+        });
+        next(line.Responses[chosen].NextId);
     }
 
     /// <summary>
@@ -409,11 +415,22 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     }
 
     /// <summary>
-    /// Shows a line's speaker and avatar, and sets it as the label's line, with no responses. <see cref="TypeOut"/>
-    /// then types its text out.
+    /// Shows a line's speaker and avatar, and sets it as the label's line, garbled as its tags specify, with no
+    /// responses. <see cref="TypeOut"/> then types its text out. An invalid garble tag throws a
+    /// <see cref="FormatException"/> that names <paramref name="file"/> and <paramref name="title"/>.
     /// </summary>
-    private void ShowLine(DialogueLine line, GameState gameState)
+    private void ShowLine(DialogueLine line, GameState gameState, string file, string title)
     {
+        // The rethrow names the file and the dialogue's starting title, not the line with the bad tag. The label
+        // garbles the text when its line is set, so the fraction is set first.
+        try
+        {
+            _text.GarbleFraction = Garble.FractionOf(line.Tags);
+        }
+        catch (FormatException e)
+        {
+            throw new FormatException($"In the dialogue {file}, title {title}: {e.Message}", e);
+        }
         _character.Text = line.Character;
         _character.Visible = line.Character != "";
         _avatar.Texture = gameState.GetSpeaker(line.Character) is CharacterState speaker
@@ -468,12 +485,6 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     }
 
     /// <summary>
-    /// Shows the dialogue UI only while a dialogue runs. A queued dialogue starts on the tick that the last one ends,
-    /// so the box stays up between them.
-    /// </summary>
-    private void UpdateShown() => _shown.Visible = IsPresenting;
-
-    /// <summary>
     /// The input context whose <c>advance</c>, <c>choose_up</c> and <c>choose_down</c> actions advance the dialogue and
     /// move through its responses, read on every physics tick. While it is null, only <see cref="Advance"/> advances.
     /// </summary>
@@ -485,7 +496,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// </summary>
     public override void _PhysicsProcess(double delta)
     {
-        if (Input is null || !Visible || !_shown.Visible)
+        if (Input is null || !Visible || !IsPresenting)
         {
             return;
         }
