@@ -12,6 +12,7 @@ Relevant decision records:
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
+- [073: The pause menu](../../../docs/decision-records/073-pause-menu.md)
 
 ## What it is
 
@@ -53,7 +54,7 @@ If the LDtk project (`levels/main.ldtk`) has an error, the error is shown. After
 
 `Play` shows and hides these overlays according to the game's mode:
 
-- The pause menu shows only in the menu mode.
+- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, and its Quit quits the game.
 - The dialogue box shows only in the cutscene mode.
 - The interact prompt shows only while playing.
 - `Play` sets the letterbox's `Shown` while the cutscene's options ask for a letterbox.
@@ -61,6 +62,10 @@ If the LDtk project (`levels/main.ldtk`) has an error, the error is shown. After
 ### Replacing a world
 
 A world can be replaced, for example on F5. `Play` drops the replaced world only after the new world is in place. Dropping the old world stops its tick, so that its scripts and dialogues unwind. The dialogue box drops a dialogue whose method unwinds, and the new world's dialogues don't wait for the dropped dialogue (`053 §2.3`, `§3.1`).
+
+### Quitting
+
+The pause menu's Quit and the window's close request quit through one method of `Play`, so `Play` turns off the tree's automatic quit. The method runs the garbage collector and waits for its finalizers, then quits. The finalizers run first because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe. Quitting saves nothing, because the save already stores the last save point, and `SaveStore` closes each file as it writes it, so no file needs flushing (`073 §1.5`).
 
 ### Music
 
@@ -96,4 +101,4 @@ An error in a file doesn't stop play, and the error overlay shows the error. Aft
 
 ## Open questions
 
-- The game can hit the same race at exit as [the tests](../tests/architecture.md) can. A crash from this race comes after the last frame, so it loses nothing that must persist, provided nothing that must happen is left to a finalizer. That condition is needed because .NET doesn't promise to run finalizers when a process exits. This question also covers the planned quit path. When the menu gets a way to quit, quitting and closing the window should share one path. That path should flush files explicitly, run the garbage collector and wait for its finalizers, and then quit.
+- It is unverified whether running the finalizers before quitting prevents the race at exit that [the tests](../tests/architecture.md) can hit. A crash from this race comes after the last frame, so it loses nothing that must persist, provided nothing that must happen is left to a finalizer. That condition is needed because .NET doesn't promise to run finalizers when a process exits.
