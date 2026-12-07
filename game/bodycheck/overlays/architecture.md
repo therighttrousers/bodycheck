@@ -7,25 +7,23 @@ Relevant decision records:
 
 ## What it is
 
-This directory contains the things that are drawn over the world, in the game's viewport. It contains four overlays: `Letterbox`, `PauseMenuOverlay`, `InteractPrompt` and `PhaseAimMarker`. How they are drawn is described in [rendering.md](../../../docs/designs/rendering.md).
+This directory contains the things that are drawn over the world, in the game's viewport. It contains three overlays: `Letterbox`, `InteractPrompt` and `PhaseAimMarker`. How they are drawn is described in [rendering.md](../../../docs/designs/rendering.md).
 
 ## What it is not for
 
 The dialogue's text box doesn't belong here. It belongs to the dialogue.
 
+Menus don't belong here, the pause menu included, because a menu is something the player acts in, and menus share their screens and controls with each other.
+
 Debugging tools that draw at the window's resolution don't belong here.
 
-Deciding when most overlays are shown doesn't happen here. The top-level scene decides for the letterbox, the pause menu and the interact prompt, by the game's mode.
+Deciding when most overlays are shown doesn't happen here. The top-level scene decides for the letterbox and the interact prompt, by the game's mode.
 
 ## Letterbox
 
 `Letterbox` draws black bars across the top and bottom of the game's viewport. The bars slide in while its `Shown` is set, and slide out while it isn't. `Shown` is set while a cutscene's options ask for a letterbox.
 
 Under the menu, the bars stay as they are, because the tree is paused. The bars are hidden in the map.
-
-## Pause menu
-
-`PauseMenuOverlay` is the menu. It is a placeholder: a panel that says the game is paused. It is shown only in the menu mode.
 
 ## Interact prompt
 
