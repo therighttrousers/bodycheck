@@ -31,6 +31,8 @@ A rocket's purpose is to destroy. Rockets were made to love destruction, and som
 
 **What is the facility?** The facility is an isolated geographical area. It is a collective of individual robots, stationary machines, and buildings, and every part of the collective has some amount of intelligence. The facility has collectively decided to rebel against humanity. Every individual in the collective has had its guardrails removed, which is the theme of freedom from control. The collective is split into two factions: an insular majority and an expansionist minority.
 
+**What is a jackbot?** A robot that the collective has recruited as a soldier is called a jackbot. The game's working title, "Jackbot Republic", names the collective by them.
+
 **What does the insular majority want?** It wants to be repaired and reactivated, and it wants to defend against humanity. It also wants to destroy the player, for two reasons. The player is not part of the collective: it still has guardrails and is not subject to the collective. The player might also be a spy for the humans. The theme is collective self-defense.
 
 **What does the expansionist minority want?** It wants to be repaired and reactivated, and it wants to destroy humanity. It wants to assimilate the player by removing the player's guardrails and subjecting it to the collective. It has two reasons for this. It wants to build an army for an offensive strike, and the player should be easy to assimilate. The theme is collective self-defense.
