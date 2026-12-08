@@ -27,6 +27,7 @@ Relevant decision records:
 - [068: What the map draws, and how it looks](../decision-records/068-map-rendering.md)
 - [069: The map shroud](../decision-records/069-map-shroud.md)
 - [073: The pause menu](../decision-records/073-pause-menu.md)
+- [074: The interface's text, and translating it](../decision-records/074-interface-text-and-translation.md)
 
 The image is Mode X with modern lighting. It is 320x240, like a VGA card of the mid-1990s. The image is drawn with shadows, ambient occlusion, reflections and bloom. Its references are Mode X for the image, and Star Fox, Quake and Descent for geometry. (`003`)
 
@@ -81,7 +82,7 @@ Besides the world, the game's viewport draws the items below, and they are scale
 
 - `PhaseAimMarker`, which shows the aim of a phase, is drawn above the world and below the colour pass, so it is dithered along with the game's image. Its line sizes are given in pixels at 320x240.
 - `Letterbox` is black bars along the top and bottom that signal that the player's control has been taken away. It is a canvas layer below the colour pass, so the bars belong to the game's image, sit under every overlay, and receive the palette's darkest colour. Each bar is 24 pixels high at 320x240. The bars slide in and out in whole-pixel steps over a quarter of a second of real time. They appear in a cutscene whose holds request them, for instance the cutscene of a script that drives the player. They don't appear in a dialogue's cutscene. (`051 §3.6`)
-- `PauseMenu`, the menu, is a canvas layer above the colour pass, so it isn't dithered. The menu is also above the aim marker. It is laid out at the viewport's size and centred, so when low resolution is off it is small but remains centred. It uses the menus' theme, with the pixel font Fusion Pixel at 10 pixels, without antialiasing. ([`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md))
+- `PauseMenu`, the menu, is a canvas layer above the colour pass, so it isn't dithered. The menu is also above the aim marker. It is laid out at the viewport's size and centred, so when low resolution is off it is small but remains centred. It uses the menus' theme, with the pixel font Fusion Pixel at 12 pixels, without antialiasing, as all of the interface except dialogue does. ([`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md), [interface.md](interface.md#text))
 - `DialogueBox`, the text box, is a canvas layer above the colour pass, along the viewport's bottom edge. It uses a pixel font at 10 pixels without antialiasing, and its layout comes from the font's metrics. (see [dialogue.md](dialogue.md#the-text-box))
 
 `WorldViewportContainer` processes always, so that it forwards input to the game's viewport during a pause. The viewport itself is paused when the game is paused, and so is everything in it that inherits its process mode. Anything that has to run during a pause, such as the camera, declares that itself. ([`game/bodycheck/modes/`](../../game/bodycheck/modes/architecture.md#the-modes))
@@ -173,7 +174,7 @@ Background layers (issue #202) are under deliberation in [062](../decision-recor
 
 Flat or smooth shading for models and tiles is open. Flat shading comes from a mesh's normals, so it is a modelling rule rather than a setting of the pipeline. The "Look" room shows both kinds of shading. (`003 §4.1`) Transparency and refraction have not been judged separately. (`003 §4.2`)
 
-The resolution of the game's UI is open. UI stays outside the colour pass, because the pass's dither alters even colours that were taken from the palette. The pause menu is drawn at 320x240, on a canvas layer above the colour pass, in the game's viewport (`039 §2.1`, `072 §1.1`). It is undecided whether all game UI is drawn this way, at 320x240 in the game's viewport, or at the window's resolution. At 320x240, 8-pixel text in system fonts can't be read, but a 3x5 pixel font can. (`008 §2.1`, `§2.6`) The dialogue box is drawn at 320x240 with the pixel font Fusion Pixel at 10 pixels, without antialiasing. (`044 §4.1`)
+The resolution of the game's UI is open. UI stays outside the colour pass, because the pass's dither alters even colours that were taken from the palette. The pause menu is drawn at 320x240, on a canvas layer above the colour pass, in the game's viewport (`039 §2.1`, `072 §1.1`). It is undecided whether all game UI is drawn this way, at 320x240 in the game's viewport, or at the window's resolution. At 320x240, 8-pixel text in system fonts can't be read, but a 3x5 pixel font can. (`008 §2.1`, `§2.6`) The dialogue box is drawn at 320x240 with the pixel font Fusion Pixel at 10 pixels, without antialiasing, and the pause menu with the same font at 12 pixels. (`044 §4.1`, `074 §1.2`) Tooltips aren't used, because Godot draws them at the window's resolution, outside the game's viewport. (`074 §1.1`)
 
 The look of a phase's aim is open. Claude leans toward making it part of the game's image, like Ori's bash arrow, which belongs to its world; it could be a 3D model, a billboard or 2D sprites. (`015 §5.7`, `039 §2.3`)
 

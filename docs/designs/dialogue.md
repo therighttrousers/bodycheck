@@ -8,6 +8,7 @@ Relevant decision records:
 - [052: The talking door](../decision-records/052-talking-door.md)
 - [063: World state, and talking to entities](../decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../decision-records/065-persisted-game-state.md)
+- [074: The interface's text, and translating it](../decision-records/074-interface-text-and-translation.md)
 
 This doc covers how dialogue is written, shown and translated. What the characters say is covered in [story.md](story.md#dialogue). How the code is organized is covered in [`game/bodycheck/dialogue/`](../../game/bodycheck/dialogue/architecture.md).
 
@@ -77,7 +78,7 @@ The font is Fusion Pixel at 10 pixels, proportional, Latin version. It is import
 
 Fake choices are done in writing, not code: they are responses whose branches meet again, as in the debug dialogue. (`044 §5.4`)
 
-The font and its size are the default of a theme, `game/assets/fonts/dialogue_theme.tres`. Every line's height comes from the font, never from fixed pixel values, so that a locale's font sets the line height. (`044 §4.2`) A locale with its own font remaps the theme. (`044 §4.3`)
+The font and its size are the default of a theme, `game/assets/fonts/dialogue_theme.tres`. Every line's height comes from the font, never from fixed pixel values, so that a locale's font sets the line height. (`044 §4.2`) A locale with its own version of the font remaps the font file, not the theme, so the theme's tofu fallback applies in every locale. (`074 §2.2`) How languages get their fonts is in [interface.md](interface.md#fonts-for-each-language).
 
 ## The garble
 
@@ -114,7 +115,7 @@ Text in C# is marked where it is written. It is either marked with `Translatable
 - The speech-bubble prompt shows while an interact trigger's step is running outside a cutscene, although a press then starts nothing. (`052 §3.3`)
 - No interact trigger yet runs a step that isn't a cutscene. (`052 §3.3`)
 - The Voice's real avatar, if it gets one.
-- Fonts for other locales. Candidates are Fusion Pixel's other versions, or other fonts such as Ark Pixel or Unifont. Licences and quality are still to be checked. (`044 §4.1`)
+- Whether dialogue in CJK languages is readable at 10 pixels. Fusion Pixel's CJK versions look acceptable at 10 pixels, but are much more readable at 12. (`074 §1.2`)
 - How many lines a box holds in each locale.
 - Translation keys: either static IDs as keys, with an English translation file, or the English text as keys. (`044 §5.3`)
 - Parts of translating names are not built. (`063 §3.6`)

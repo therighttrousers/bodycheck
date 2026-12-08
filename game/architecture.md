@@ -52,7 +52,11 @@ There is currently `debug.dialogue`, which the debug key 2 presents, `Testing.di
 
 #### `fonts/`
 
-`fonts/` contains the theme for dialogue, and each font has a folder of its own. The fonts include the tofu font. The Fusion Pixel font's folder (`fusion_pixel/`) contains its licences, but the tofu font's folder (`tofu/`) contains only `tofu.png` and its import file, with no licence. More is in [dialogue.md](../docs/designs/dialogue.md).
+`fonts/` contains the theme for dialogue, and each font has a folder of its own. The Fusion Pixel font's folder contains a version for each language or group of languages, at 10 and 12 pixels, and the project's settings remap the Latin version to another for each locale that needs it ([interface.md](../docs/designs/interface.md#fonts-for-each-language)). The fonts include the tofu font. The Fusion Pixel font's folder (`fusion_pixel/`) contains its licences, but the tofu font's folder (`tofu/`) contains only `tofu.png` and its import file, with no licence. More is in [dialogue.md](../docs/designs/dialogue.md).
+
+#### `translations/`
+
+`translations/` contains a gettext PO file for each locale that the interface is translated into, named for its locale, such as `zh_Hans.po`. The project's settings list each file. More is in [interface.md](../docs/designs/interface.md#translations).
 
 #### `music/<track>/`
 
