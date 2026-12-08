@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://d13lo3y1kgv2w" path="res://bodycheck/menus/OptionsMenu.cs" id="1_options"]
 [ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="1_ty3ws"]
 [ext_resource type="Script" uid="uid://b5m83bohmfw0c" path="res://bodycheck/menus/BusVolumeSlider.cs" id="2_slider"]
+[ext_resource type="Script" uid="uid://c8hcugntvjqtj" path="res://bodycheck/menus/LanguageOptionButton.cs" id="3_6wlt3"]
 [ext_resource type="Script" uid="uid://cqw6th07vjj2d" path="res://bodycheck/menus/FullscreenToggle.cs" id="3_fullscreen"]
 
 [node name="OptionsMenu" type="Control" unique_id=75004230]
@@ -38,30 +39,59 @@ layout_mode = 2
 current_tab = 0
 use_hidden_tabs_for_min_size = true
 
-[node name="Audio" type="MarginContainer" parent="Center/Panel/Items/Tabs" unique_id=1247498281]
+[node name="Appearance" type="MarginContainer" parent="Center/Panel/Items/Tabs" unique_id=303472247]
 layout_mode = 2
 metadata/_tab_index = 0
 
-[node name="AudioGrid" type="GridContainer" parent="Center/Panel/Items/Tabs/Audio" unique_id=304509665]
+[node name="AppearanceVBox" type="VBoxContainer" parent="Center/Panel/Items/Tabs/Appearance" unique_id=2098119566]
+layout_mode = 2
+
+[node name="Language" type="HBoxContainer" parent="Center/Panel/Items/Tabs/Appearance/AppearanceVBox" unique_id=1182166749]
+layout_mode = 2
+
+[node name="LanguageLabel" type="Label" parent="Center/Panel/Items/Tabs/Appearance/AppearanceVBox/Language" unique_id=1801656965]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Language"
+
+[node name="LanguageOption" type="OptionButton" parent="Center/Panel/Items/Tabs/Appearance/AppearanceVBox/Language" unique_id=1848620047]
+layout_mode = 2
+selected = 0
+item_count = 1
+popup/item_0/id = 0
+script = ExtResource("3_6wlt3")
+metadata/_custom_type_script = "uid://c8hcugntvjqtj"
+
+[node name="Fullscreen" type="CheckButton" parent="Center/Panel/Items/Tabs/Appearance/AppearanceVBox" unique_id=1203986158]
+layout_mode = 2
+text = "Fullscreen"
+script = ExtResource("3_fullscreen")
+
+[node name="Sound" type="MarginContainer" parent="Center/Panel/Items/Tabs" unique_id=1247498281]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
+
+[node name="AudioGrid" type="GridContainer" parent="Center/Panel/Items/Tabs/Sound" unique_id=304509665]
 layout_mode = 2
 columns = 2
 
-[node name="MasterLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio/AudioGrid" unique_id=604392418]
+[node name="MasterLabel" type="Label" parent="Center/Panel/Items/Tabs/Sound/AudioGrid" unique_id=604392418]
 layout_mode = 2
 text = "Master"
 
-[node name="MasterVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio/AudioGrid" unique_id=1778535220]
+[node name="MasterVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Sound/AudioGrid" unique_id=1778535220]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 step = 0.05
 script = ExtResource("2_slider")
 
-[node name="MusicLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio/AudioGrid" unique_id=1212534291]
+[node name="MusicLabel" type="Label" parent="Center/Panel/Items/Tabs/Sound/AudioGrid" unique_id=1212534291]
 layout_mode = 2
 text = "Music"
 
-[node name="MusicVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio/AudioGrid" unique_id=330048587]
+[node name="MusicVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Sound/AudioGrid" unique_id=330048587]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -69,30 +99,17 @@ step = 0.05
 script = ExtResource("2_slider")
 Bus = "Music"
 
-[node name="EffectsLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio/AudioGrid" unique_id=866712003]
+[node name="EffectsLabel" type="Label" parent="Center/Panel/Items/Tabs/Sound/AudioGrid" unique_id=866712003]
 layout_mode = 2
 text = "Effects"
 
-[node name="EffectsVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio/AudioGrid" unique_id=1463777190]
+[node name="EffectsVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Sound/AudioGrid" unique_id=1463777190]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 step = 0.05
 script = ExtResource("2_slider")
 Bus = "Sfx"
-
-[node name="Video" type="MarginContainer" parent="Center/Panel/Items/Tabs" unique_id=303472247]
-visible = false
-layout_mode = 2
-metadata/_tab_index = 1
-
-[node name="VideoVBox" type="VBoxContainer" parent="Center/Panel/Items/Tabs/Video" unique_id=2098119566]
-layout_mode = 2
-
-[node name="Fullscreen" type="CheckButton" parent="Center/Panel/Items/Tabs/Video/VideoVBox" unique_id=1203986158]
-layout_mode = 2
-text = "Fullscreen"
-script = ExtResource("3_fullscreen")
 
 [node name="Controls" type="MarginContainer" parent="Center/Panel/Items/Tabs" unique_id=1904936759]
 visible = false
