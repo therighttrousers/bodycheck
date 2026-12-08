@@ -52,6 +52,8 @@ Each language has a version of Fusion Pixel that draws its characters in its own
 
 The themes name the Latin version. The project's settings remap a font file to another version for each locale that needs one, with Godot's resource remaps. For example, they remap both the 10-pixel and the 12-pixel Latin versions to the `zh_hans` versions for `zh_Hans`. Setting the locale reloads the loaded fonts from their remaps, in place, so the interface changes font as soon as the player chooses a language. Remapping the font files, not the themes, leaves the themes unchanged, so their other settings, such as the dialogue theme's tofu fallback, apply in every language.
 
+The reload frees each font's old handles in Godot's text server. A `Label` whose text is empty isn't reshaped when the locale changes, because its text doesn't change. So the label still refers to the freed handles, and the next layout pass that measures it reports four errors, such as `Parameter "fd" is null` in `_font_get_ascent`. So a scene has no empty labels. An empty cell of a grid, for example, is a plain `Control`.
+
 Every version is imported without antialiasing, hinting, subpixel positioning or system fallback, like the dialogue's font. (`074 §2.4`) Without system fallback, a character that the font lacks draws nothing, so a test checks that each locale's menu font has every character of that locale's translations.
 
 To add a language:
