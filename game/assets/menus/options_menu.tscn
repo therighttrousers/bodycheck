@@ -1,10 +1,11 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://xao3nheedcnk"]
 
-[ext_resource type="Script" path="res://bodycheck/menus/OptionsMenu.cs" id="1_options"]
-[ext_resource type="Script" path="res://bodycheck/menus/BusVolumeSlider.cs" id="2_slider"]
-[ext_resource type="Script" path="res://bodycheck/menus/FullscreenToggle.cs" id="3_fullscreen"]
+[ext_resource type="Script" uid="uid://d13lo3y1kgv2w" path="res://bodycheck/menus/OptionsMenu.cs" id="1_options"]
+[ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="1_ty3ws"]
+[ext_resource type="Script" uid="uid://b5m83bohmfw0c" path="res://bodycheck/menus/BusVolumeSlider.cs" id="2_slider"]
+[ext_resource type="Script" uid="uid://cqw6th07vjj2d" path="res://bodycheck/menus/FullscreenToggle.cs" id="3_fullscreen"]
 
-[node name="OptionsMenu" type="Control"]
+[node name="OptionsMenu" type="Control" unique_id=75004230]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,9 +13,10 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+theme = ExtResource("1_ty3ws")
 script = ExtResource("1_options")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." unique_id=1206493758]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,42 +24,41 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="Center"]
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=1081154542]
 layout_mode = 2
 
-[node name="Items" type="VBoxContainer" parent="Center/Panel"]
+[node name="Items" type="VBoxContainer" parent="Center/Panel" unique_id=1004593543]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Tabs" type="TabContainer" parent="Center/Panel/Items"]
+[node name="Tabs" type="TabContainer" parent="Center/Panel/Items" unique_id=1402007345]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 150)
 layout_mode = 2
 current_tab = 0
 use_hidden_tabs_for_min_size = true
 
-[node name="Audio" type="GridContainer" parent="Center/Panel/Items/Tabs"]
+[node name="Audio" type="GridContainer" parent="Center/Panel/Items/Tabs" unique_id=694630114]
 layout_mode = 2
 columns = 2
 metadata/_tab_index = 0
 
-[node name="MasterLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio"]
+[node name="MasterLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio" unique_id=2142652927]
 layout_mode = 2
 text = "Master"
 
-[node name="MasterVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio"]
+[node name="MasterVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio" unique_id=468369658]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 step = 0.05
 script = ExtResource("2_slider")
-Bus = "Master"
 
-[node name="MusicLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio"]
+[node name="MusicLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio" unique_id=1749258851]
 layout_mode = 2
 text = "Music"
 
-[node name="MusicVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio"]
+[node name="MusicVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio" unique_id=75770082]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -65,11 +66,11 @@ step = 0.05
 script = ExtResource("2_slider")
 Bus = "Music"
 
-[node name="EffectsLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio"]
+[node name="EffectsLabel" type="Label" parent="Center/Panel/Items/Tabs/Audio" unique_id=1484241686]
 layout_mode = 2
 text = "Effects"
 
-[node name="EffectsVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio"]
+[node name="EffectsVolume" type="HSlider" parent="Center/Panel/Items/Tabs/Audio" unique_id=825210393]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -77,117 +78,117 @@ step = 0.05
 script = ExtResource("2_slider")
 Bus = "Sfx"
 
-[node name="Video" type="VBoxContainer" parent="Center/Panel/Items/Tabs"]
+[node name="Video" type="VBoxContainer" parent="Center/Panel/Items/Tabs" unique_id=1749952764]
 visible = false
 layout_mode = 2
 metadata/_tab_index = 1
 
-[node name="Fullscreen" type="CheckButton" parent="Center/Panel/Items/Tabs/Video"]
+[node name="Fullscreen" type="CheckButton" parent="Center/Panel/Items/Tabs/Video" unique_id=1399465576]
 layout_mode = 2
 text = "Fullscreen"
 script = ExtResource("3_fullscreen")
 
-[node name="Controls" type="VBoxContainer" parent="Center/Panel/Items/Tabs"]
+[node name="Controls" type="VBoxContainer" parent="Center/Panel/Items/Tabs" unique_id=429952829]
 visible = false
 layout_mode = 2
 metadata/_tab_index = 2
 
-[node name="Bindings" type="GridContainer" parent="Center/Panel/Items/Tabs/Controls"]
+[node name="Bindings" type="GridContainer" parent="Center/Panel/Items/Tabs/Controls" unique_id=565709456]
 layout_mode = 2
 columns = 3
 
-[node name="Action" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="Action" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=452721788]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Keyboard" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="Keyboard" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=1667399392]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Keyboard"
 horizontal_alignment = 1
 
-[node name="Gamepad" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="Gamepad" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=106554204]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Gamepad"
 horizontal_alignment = 1
 
-[node name="Move" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="Move" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=940113590]
 layout_mode = 2
 text = "Move"
 
-[node name="MoveKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="MoveKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=238553248]
 layout_mode = 2
 disabled = true
 text = "-"
 
-[node name="MoveGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="MoveGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=1094211226]
 layout_mode = 2
 disabled = true
 text = "-"
 
-[node name="Jump" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="Jump" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=645602993]
 layout_mode = 2
 text = "Jump"
 
-[node name="JumpKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="JumpKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=359949403]
 layout_mode = 2
 disabled = true
 text = "-"
 
-[node name="JumpGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="JumpGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=14117850]
 layout_mode = 2
 disabled = true
 text = "-"
 
-[node name="Phase" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="Phase" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=1670054678]
 layout_mode = 2
 text = "Phase"
 
-[node name="PhaseKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="PhaseKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=205936585]
 layout_mode = 2
 disabled = true
 text = "-"
 
-[node name="PhaseGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="PhaseGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=1728236685]
 layout_mode = 2
 disabled = true
 text = "-"
 
-[node name="Spawn" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="Spawn" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=70388380]
 layout_mode = 2
 text = "Spawn"
 
-[node name="SpawnKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="SpawnKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=488429352]
 layout_mode = 2
 disabled = true
 text = "-"
 
-[node name="SpawnGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="SpawnGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=2065617490]
 layout_mode = 2
 disabled = true
 text = "-"
 
-[node name="Map" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="Map" type="Label" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=208633100]
 layout_mode = 2
 text = "Map"
 
-[node name="MapKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="MapKeyboard" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=1643236667]
 layout_mode = 2
 disabled = true
 text = "-"
 
-[node name="MapGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings"]
+[node name="MapGamepad" type="Button" parent="Center/Panel/Items/Tabs/Controls/Bindings" unique_id=1372929023]
 layout_mode = 2
 disabled = true
 text = "-"
 
-[node name="Note" type="Label" parent="Center/Panel/Items/Tabs/Controls"]
+[node name="Note" type="Label" parent="Center/Panel/Items/Tabs/Controls" unique_id=767057984]
 layout_mode = 2
 text = "Remapping isn't built yet."
 horizontal_alignment = 1
 
-[node name="Back" type="Button" parent="Center/Panel/Items"]
+[node name="Back" type="Button" parent="Center/Panel/Items" unique_id=1148899978]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
