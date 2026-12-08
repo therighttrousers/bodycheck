@@ -2,6 +2,36 @@
 
 [ext_resource type="FontFile" uid="uid://dgg0i3uvjpkn7" path="res://assets/fonts/fusion_pixel/fusion-pixel-12px-proportional-latin.ttf.woff2" id="1_c2b6f"]
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_c2b6f"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_vipyi"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_3qkmq"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_e8kf8"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_c8q1f"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 8.0
 content_margin_top = 8.0
@@ -17,6 +47,11 @@ anti_aliasing = false
 [resource]
 default_font = ExtResource("1_c2b6f")
 default_font_size = 12
+CheckButton/styles/disabled = SubResource("StyleBoxEmpty_c2b6f")
+CheckButton/styles/hover = SubResource("StyleBoxEmpty_vipyi")
+CheckButton/styles/hover_pressed = SubResource("StyleBoxEmpty_3qkmq")
+CheckButton/styles/normal = SubResource("StyleBoxEmpty_e8kf8")
+CheckButton/styles/pressed = SubResource("StyleBoxEmpty_c8q1f")
 MarginContainer/constants/margin_bottom = 4
 MarginContainer/constants/margin_left = 4
 MarginContainer/constants/margin_right = 4
