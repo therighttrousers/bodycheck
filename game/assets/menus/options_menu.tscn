@@ -56,9 +56,6 @@ text = "Language"
 
 [node name="LanguageOption" type="OptionButton" parent="Center/Panel/Items/Tabs/Appearance/AppearanceVBox/Language" unique_id=1848620047]
 layout_mode = 2
-selected = 0
-item_count = 1
-popup/item_0/id = 0
 script = ExtResource("3_6wlt3")
 metadata/_custom_type_script = "uid://c8hcugntvjqtj"
 
