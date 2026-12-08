@@ -1,0 +1,68 @@
+# The interface
+
+Relevant decision records:
+- [044: Dialogue](../decision-records/044-dialogue.md)
+- [073: The pause menu](../decision-records/073-pause-menu.md)
+- [074: The interface's text, and translating it](../decision-records/074-interface-text-and-translation.md)
+
+This doc covers the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
+
+## Text
+
+The interface's text is Fusion Pixel at 12 pixels, proportional, in every language. (`074 §1.2`)
+
+- **Few words.** The game has few options, for simplicity, and doesn't communicate with the player in paragraphs. Text at 12 pixels in a 320x240 viewport is large, which makes new text and new options difficult to add. That difficulty is intended.
+- **One size for every language.** The CJK versions of the font look acceptable at 10 pixels, but are much more readable at 12. One size for every language means that one layout works for all of them.
+- **Dialogue is the exception,** at 10 pixels, because dense prose in 12-pixel Latin script would look too sparse. It is meant to be the only exception.
+
+At 12 pixels, a line of text is 16 pixels high.
+
+## No tooltips
+
+The interface uses no tooltips. (`074 §1.1`) Godot draws a tooltip in a window of its own, outside the game's viewport, at the window's resolution. So a tooltip is blurry next to the controls, and a pixel font in it looks awful. A tooltip also appears only when the player hovers over a control with a mouse, so the game can't rely on it to tell the player anything.
+
+What a tooltip would explain is part of the control's own text instead. For example, the fullscreen toggle's label reads "Fullscreen (disabled by editor)" while the game runs in the editor.
+
+## Languages
+
+The player chooses a language with the Language option in the options screen. It lists English, which is the language of the game's text, and each language that has a translation. It lists each language by its own name, such as 简体中文, so that a player who can't read the current language can still find theirs. (`074 §2.3`) The choice isn't saved yet (`073 §1.4`).
+
+At startup, Godot picks the locale from the operating system's language. A language without a translation shows English.
+
+The languages are:
+
+| Language | Locale | Translation | Font version |
+| --- | --- | --- | --- |
+| English | `en` | none, since the game's text is English | Latin |
+| Simplified Chinese | `zh_Hans` | `game/assets/translations/zh_Hans.po` | `zh_hans` |
+
+## Translations
+
+The interface's translations are gettext PO files in `game/assets/translations/`, one for each locale, and the project's settings list them. A message's ID is its English text. (`074 §2.1`) Godot's controls translate their text by default, using the text as the key, so a scene contains the English text and English needs no file. The same is true of text that code sets on a control, such as the fullscreen toggle's label.
+
+Godot's POT generation extracts the text of the menus' scenes, as it does the dialogue files. It doesn't read C#, so text that code sets is added to the PO files by hand, with a reference to its source file.
+
+A translation must translate `English`, in the context `language name`, into the name of its own language. The Language option lists the language by that name.
+
+A comment that starts with `TRANSLATORS:` tells a translator what a message is for, where its English text is ambiguous, as with the names of the game's actions.
+
+## Fonts for each language
+
+Each language has a version of Fusion Pixel that draws its characters in its own forms. All the versions cover the same characters. They differ in the shapes of the characters that languages share, such as the Han characters and the full-width punctuation. (`074 §2.2`)
+
+The themes name the Latin version. The project's settings remap a font file to another version for each locale that needs one, with Godot's resource remaps. For example, they remap both the 10-pixel and the 12-pixel Latin versions to the `zh_hans` versions for `zh_Hans`. Setting the locale reloads the loaded fonts from their remaps, in place, so the interface changes font as soon as the player chooses a language. Remapping the font files, not the themes, leaves the themes unchanged, so their other settings, such as the dialogue theme's tofu fallback, apply in every language.
+
+The reload frees each font's old handles in Godot's text server. A `Label` whose text is empty isn't reshaped when the locale changes, because its text doesn't change. So the label still refers to the freed handles, and the next layout pass that measures it reports four errors, such as `Parameter "fd" is null` in `_font_get_ascent`. So a scene has no empty labels. An empty cell of a grid, for example, is a plain `Control`.
+
+Every version is imported without antialiasing, hinting, subpixel positioning or system fallback, like the dialogue's font. (`074 §2.4`) Without system fallback, a character that the font lacks draws nothing, so a test checks that each locale's menu font has every character of that locale's translations.
+
+To add a language:
+
+1. Add its PO file to `game/assets/translations/`, and add the file to the project's translations.
+2. If Fusion Pixel has a version for the language, add a remap from each size's Latin version to it.
+
+## Open questions
+
+- A native speaker should check the Simplified Chinese translation, especially the names of the game's actions, such as Phase (相移) and Spawn (生成方块). (`074 §3.1`)
+- Which version of the font Traditional Chinese, Japanese and Korean get is undecided. Each has a version of Fusion Pixel, but no translation yet. (`074 §3.2`)
+- Where the chosen language is saved is undecided, along with the other settings (`016 §3.3`).

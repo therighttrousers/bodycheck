@@ -52,7 +52,11 @@ There is currently `debug.dialogue`, which the debug key 2 presents, `Testing.di
 
 #### `fonts/`
 
-`fonts/` contains the theme for dialogue, and each font has a folder of its own. The fonts include the tofu font. The Fusion Pixel font's folder (`fusion_pixel/`) contains its licences, but the tofu font's folder (`tofu/`) contains only `tofu.png` and its import file, with no licence. More is in [dialogue.md](../docs/designs/dialogue.md).
+`fonts/` contains the theme for dialogue, and each font has a folder of its own. The Fusion Pixel font's folder contains a version for each language or group of languages, at 10 and 12 pixels, and the project's settings remap the Latin version to another for each locale that needs it ([interface.md](../docs/designs/interface.md#fonts-for-each-language)). The fonts include the tofu font. The Fusion Pixel font's folder (`fusion_pixel/`) contains its licences, but the tofu font's folder (`tofu/`) contains only `tofu.png` and its import file, with no licence. More is in [dialogue.md](../docs/designs/dialogue.md).
+
+#### `translations/`
+
+`translations/` contains a gettext PO file for each locale that the interface is translated into, named for its locale, such as `zh_Hans.po`. The project's settings list each file. More is in [interface.md](../docs/designs/interface.md#translations).
 
 #### `music/<track>/`
 
@@ -65,6 +69,10 @@ There is currently `debug.dialogue`, which the debug key 2 presents, `Testing.di
 #### `authoring/`
 
 `authoring/` contains things used to make assets and levels, and the game doesn't load them (`057 §3.3`). `ldtk-atlas.png` is the tileset that LDtk uses, and currently also textures the placeholder tile models (`057 §3.2`). `128-color-palette.png` is a scaled-down screenshot of the palette card, and pixel art is meant to be drawn or quantized using it (`057 §3.3`).
+
+#### `inspiration/`
+
+`inspiration/` contains reference images for the game's look and story, such as screenshots, box art, advertisements and photos of 1980s computers. The game doesn't use them, and Godot ignores the folder. Most of them are other people's work, kept only as references.
 
 #### `unused/`
 

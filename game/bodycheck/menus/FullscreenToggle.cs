@@ -15,7 +15,7 @@ public partial class FullscreenToggle : CheckButton
         if (Engine.IsEmbeddedInEditor())
         {
             Disabled = true;
-            TooltipText = "The editor's Game tab can't go fullscreen. Run the game on its own to use this.";
+            Text = "Fullscreen (disabled by editor)";
         }
         Toggled += SetFullscreen;
         VisibilityChanged += ShowWindowMode;

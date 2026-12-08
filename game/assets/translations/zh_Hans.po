@@ -1,0 +1,107 @@
+msgid ""
+msgstr ""
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+#. TRANSLATORS: The name of the language you are translating into, written in that language. The language menu lists it.
+msgctxt "language name"
+msgid "English"
+msgstr "简体中文"
+
+#: assets/menus/pause_menu.tscn
+msgid "Paused"
+msgstr "暂停"
+
+#: assets/menus/pause_menu.tscn
+msgid "Resume"
+msgstr "继续"
+
+#: assets/menus/pause_menu.tscn
+msgid "Options"
+msgstr "设置"
+
+#: assets/menus/pause_menu.tscn
+msgid "Quit"
+msgstr "退出"
+
+#. TRANSLATORS: A tab of the options screen, for the language and the window.
+#: assets/menus/options_menu.tscn
+msgid "Appearance"
+msgstr "外观"
+
+#: assets/menus/options_menu.tscn
+msgid "Language"
+msgstr "语言"
+
+#: assets/menus/options_menu.tscn
+msgid "Fullscreen"
+msgstr "全屏"
+
+#. TRANSLATORS: Shown in place of "Fullscreen" while the game runs inside the Godot editor, which can't make it fullscreen.
+#: bodycheck/menus/FullscreenToggle.cs
+msgid "Fullscreen (disabled by editor)"
+msgstr "全屏（编辑器中不可用）"
+
+#. TRANSLATORS: A tab of the options screen, for the volumes.
+#: assets/menus/options_menu.tscn
+msgid "Sound"
+msgstr "声音"
+
+#. TRANSLATORS: The overall volume.
+#: assets/menus/options_menu.tscn
+msgid "Master"
+msgstr "总音量"
+
+#: assets/menus/options_menu.tscn
+msgid "Music"
+msgstr "音乐"
+
+#. TRANSLATORS: The volume of sound effects.
+#: assets/menus/options_menu.tscn
+msgid "Effects"
+msgstr "音效"
+
+#. TRANSLATORS: A tab of the options screen, for the keys and buttons of each action.
+#: assets/menus/options_menu.tscn
+msgid "Controls"
+msgstr "操作"
+
+#: assets/menus/options_menu.tscn
+msgid "Remapping isn't built yet."
+msgstr "按键设置尚未完成。"
+
+#: assets/menus/options_menu.tscn
+msgid "Keyboard"
+msgstr "键盘"
+
+#: assets/menus/options_menu.tscn
+msgid "Gamepad"
+msgstr "手柄"
+
+#: assets/menus/options_menu.tscn
+msgid "Move"
+msgstr "移动"
+
+#: assets/menus/options_menu.tscn
+msgid "Jump"
+msgstr "跳跃"
+
+#. TRANSLATORS: The action that moves the player instantly to the far side of an object, and the object the opposite way.
+#: assets/menus/options_menu.tscn
+msgid "Phase"
+msgstr "相移"
+
+#. TRANSLATORS: The action that makes the player's block appear under the player.
+#: assets/menus/options_menu.tscn
+msgid "Spawn"
+msgstr "生成方块"
+
+#: assets/menus/options_menu.tscn
+msgid "Map"
+msgstr "地图"
+
+#: assets/menus/options_menu.tscn
+msgid "Back"
+msgstr "返回"

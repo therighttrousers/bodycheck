@@ -18,6 +18,7 @@ Relevant decision records:
 - [rendering.md](rendering.md) covers the low-resolution pipeline, the palette, and the tools for judging them.
 - [models.md](models.md) covers what a 3D model must be, how the game places it, and the animation interface between code and art.
 - [dialogue.md](dialogue.md) covers how dialogue is written, shown, garbled and translated.
+- [interface.md](interface.md) covers the interface's text, its languages and their fonts.
 - [story.md](story.md) covers the story's introduction, themes, tensions, setting, story beats, climax and dialogue guidance.
 - [characters.md](characters.md) covers the characters that populate the game world.
 
