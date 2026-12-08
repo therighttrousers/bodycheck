@@ -70,6 +70,10 @@ There is currently `debug.dialogue`, which the debug key 2 presents, `Testing.di
 
 `authoring/` contains things used to make assets and levels, and the game doesn't load them (`057 §3.3`). `ldtk-atlas.png` is the tileset that LDtk uses, and currently also textures the placeholder tile models (`057 §3.2`). `128-color-palette.png` is a scaled-down screenshot of the palette card, and pixel art is meant to be drawn or quantized using it (`057 §3.3`).
 
+#### `inspiration/`
+
+`inspiration/` contains reference images for the game's look and story, such as screenshots, box art, advertisements and photos of 1980s computers. The game doesn't use them, and Godot ignores the folder. Most of them are other people's work, kept only as references.
+
 #### `unused/`
 
 `unused/` contains assets saved for later use, under their original names. Godot ignores this folder.
