@@ -1,6 +1,6 @@
 # Body Check: high-level design
 
-"Body Check" is only a code name. The game's working title is "Jackbot Republic". The game is a 2.5D metroidvania.
+"Body Check" is only a code name. The game's working title is "Jackbot Core". The game is a 2.5D metroidvania.
 
 Relevant decision records:
 - [000: Initial design](../decision-records/000-initial-design.md)
