@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://biedocrrnb8s1"]
 
-[ext_resource type="FontFile" uid="uid://ddinudor8bak0" path="res://assets/fonts/fusion_pixel/fusion-pixel-10px-proportional-latin.ttf.woff2" id="1_font"]
+[ext_resource type="FontFile" uid="uid://dgg0i3uvjpkn7" path="res://assets/fonts/fusion_pixel/fusion-pixel-12px-proportional-latin.ttf.woff2" id="1_c2b6f"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 8.0
@@ -15,6 +15,12 @@ corner_radius_bottom_left = 4
 anti_aliasing = false
 
 [resource]
-default_font = ExtResource("1_font")
-default_font_size = 10
+default_font = ExtResource("1_c2b6f")
+default_font_size = 12
+MarginContainer/constants/margin_bottom = 4
+MarginContainer/constants/margin_left = 4
+MarginContainer/constants/margin_right = 4
+MarginContainer/constants/margin_top = 4
 PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel")
+ScrollContainer/constants/scrollbar_h_separation = 4
+ScrollContainer/constants/scrollbar_v_separation = 4
