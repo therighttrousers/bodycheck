@@ -9,7 +9,7 @@ Relevant decision records:
 
 This directory is for the rendering aspects of the game's unique look. It also contains the tools for manually evaluating the look.
 
-- `WorldViewportContainer` is the low-resolution view.
+- `LowResViewportContainer` is the low-resolution view, of the world in play and of the title screen.
 - `ColorPass` quantizes color output to a small palette.
 - `mode_x.gdshader` is the shader of `ColorPass`.
 - `Palette` is the palette, which `ColorPass` reads.

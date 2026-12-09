@@ -31,6 +31,10 @@ The game's placeholder models are used under [CC BY 4.0](https://creativecommons
 
 The font of the dialogue and the menus is [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font), by TakWolf, under the [SIL Open Font License 1.1](https://openfontlicense.org/). It includes glyphs from [Ark Pixel](https://github.com/TakWolf/ark-pixel-font), by TakWolf, [BoutiqueBitmap9x9](https://github.com/scott0107000/BoutiqueBitmap9x9), by fancy type foundry, and [Galmuri](https://github.com/quiple/galmuri), by Lee Minseo, under the same licence. The licences are beside the font, in `game/assets/fonts/fusion_pixel/`.
 
+The fire on the title screen, `game/assets/title/fire.gdshader`, is based on [Fire Shader for Godot Engine 4](https://godotshaders.com/shader/fire-shader-for-godot-engine-4/), by Yui Kinomoto (arlez80), under the MIT License. We changed it from a `spatial` shader to a `canvas_item` shader.
+
+The placeholder title's font is [Bold Type](https://www.dafont.com/bold-type.font), by rayhan, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 These placeholder sounds, from [Freesound](https://freesound.org/), are in the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/), which doesn't ask for credit, but we thank their authors anyway:
 
 - The jump: ["jumping"](https://freesound.org/s/146726/), by Leszek_Szary.

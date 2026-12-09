@@ -24,7 +24,7 @@ The game's rules don't belong here.
 
 ### `scenes/`
 
-`scenes/` contains the top-level scenes, which are the ones Godot switches between. Each is named after its script in `bodycheck/scenes/`, in snake case. For now there is `play.tscn`, which is the main scene.
+`scenes/` contains the top-level scenes, which are the ones Godot switches between. Each is named after its script in `bodycheck/scenes/`, in snake case. They are `title.tscn`, the title screen, which is the main scene, and `play.tscn`.
 
 ### `assets/`
 
@@ -43,6 +43,10 @@ A model is a wrapper scene around an imported glTF file. A model's origin is at 
 #### `environments/`
 
 `environments/` contains the scene of each room environment, and the things that each environment's backdrop is made from. More is in [rendering.md](../docs/designs/rendering.md#environments).
+
+#### `title/`
+
+`title/` contains the title's art, which the title screen shows behind the main menu. For now it is a placeholder.
 
 #### `dialogue/`
 

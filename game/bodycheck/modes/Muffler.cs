@@ -91,4 +91,18 @@ public partial class Muffler : Node
         // The cutoff is interpolated by ratio, since pitch is logarithmic.
         _filter.CutoffHz = OpenCutoff * Mathf.Pow(_closedCutoff / OpenCutoff, muffling);
     }
+
+    /// <summary>
+    /// Leaves the filter as the layout sets it, disabled and at its cutoff, so that the scene that comes next isn't
+    /// muffled.
+    /// </summary>
+    public override void _ExitTree()
+    {
+        if (_filter is null)
+        {
+            return;
+        }
+        AudioServer.SetBusEffectEnabled(MasterBus, _filterIndex, false);
+        _filter.CutoffHz = _closedCutoff;
+    }
 }

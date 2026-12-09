@@ -4,6 +4,7 @@ Relevant decision records:
 - [044: Dialogue](../decision-records/044-dialogue.md)
 - [073: The pause menu](../decision-records/073-pause-menu.md)
 - [074: The interface's text, and translating it](../decision-records/074-interface-text-and-translation.md)
+- [075: The title screen](../decision-records/075-title-screen.md)
 
 This doc covers the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
 
@@ -14,6 +15,8 @@ The interface's text is Fusion Pixel at 12 pixels, proportional, in every langua
 - **Few words.** The game has few options, for simplicity, and doesn't communicate with the player in paragraphs. Text at 12 pixels in a 320x240 viewport is large, which makes new text and new options difficult to add. That difficulty is intended.
 - **One size for every language.** The CJK versions of the font look acceptable at 10 pixels, but are much more readable at 12. One size for every language means that one layout works for all of them.
 - **Dialogue is the exception,** at 10 pixels, because dense prose in 12-pixel Latin script would look too sparse. It is meant to be the only exception.
+
+The title on the title screen is text only as a placeholder, in `game/assets/title/title_art.tscn`. It is the font Bold Type, at 50 pixels, with an outline and a shadow, until a pixel artist draws a title image for each language. (`075 §2.1`)
 
 At 12 pixels, a line of text is 16 pixels high.
 
@@ -35,6 +38,9 @@ The languages are:
 | --- | --- | --- | --- |
 | English | `en` | none, since the game's text is English | Latin |
 | Simplified Chinese | `zh_Hans` | `game/assets/translations/zh_Hans.po` | `zh_hans` |
+| Spanish | `es` | `game/assets/translations/es.po` | Latin |
+
+The Spanish translation translates only the title, *Núcleo Botota*, and the main menu's buttons. The title tests the title font with another language written in Latin script. (`075 §2.2`)
 
 ## Translations
 
@@ -56,6 +62,8 @@ The reload frees each font's old handles in Godot's text server. A `Label` whose
 
 Every version is imported without antialiasing, hinting, subpixel positioning or system fallback, like the dialogue's font. (`074 §2.4`) Without system fallback, a character that the font lacks draws nothing, so a test checks that each locale's menu font has every character of that locale's translations.
 
+The title's font, Bold Type, is imported the same way. It has the characters of ISO 8859-1, which cover most Western European languages, but not `¡`, `¿` or the hyphen. No test checks it, because it is a placeholder, and it is likely to be used only to make images, such as the title image. (`075 §2.2`)
+
 To add a language:
 
 1. Add its PO file to `game/assets/translations/`, and add the file to the project's translations.
@@ -63,6 +71,7 @@ To add a language:
 
 ## Open questions
 
+- How the title images suggest 1980s propaganda in each language is undecided, and is the artist's to decide. In English, bold angles and shades of orange suggest Soviet posters. (`075 §2.1`)
 - A native speaker should check the Simplified Chinese translation, especially the names of the game's actions, such as Phase (相移) and Spawn (生成方块). (`074 §3.1`)
 - Which version of the font Traditional Chinese, Japanese and Korean get is undecided. Each has a version of Fusion Pixel, but no translation yet. (`074 §3.2`)
 - Where the chosen language is saved is undecided, along with the other settings (`016 §3.3`).

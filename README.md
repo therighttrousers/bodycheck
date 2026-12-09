@@ -54,7 +54,7 @@ Steps:
 
 ## Godot editor
 
-A pinned version of Godot is installed (by `dev-setup.ps1`) in the `Godot` directory of the repo root. Please don't use a different version of Godot to develop the game. To pass arguments to Godot itself, run `.\Godot\Godot.exe --path game <more-arguments> -- <game-arguments>`; otherwise you can just run `play.cmd` or `godot-editor.cmd`.
+A pinned version of Godot is installed (by `dev-setup.ps1`) in the `Godot` directory of the repo root. Please don't use a different version of Godot to develop the game. To pass arguments to Godot itself, run `.\Godot\Godot.exe --path game <more-arguments> -- <game-arguments>`; otherwise you can just run `play.cmd` or `godot-editor.cmd`. The game starts at its title screen, unless Godot is told to start the play scene with `--scene res://scenes/play.tscn`. The game's arguments after `--` are for the play scene, so they need it.
 
 Most day-to-day coding doesn't use Godot's editor much because the game world is programmatically generated from (tile-based) LDtk maps, and because agents are much better at writing code than using the editor. However, they can adeptly create and edit `project.godot` and `*.tscn` (scene) files. When they do, the Godot editor will prompt you to reload the project.
 
@@ -108,7 +108,7 @@ The window's title shows the rendering switches' state.
 ## Worlds
 
 The game's worlds are the worlds of `game/levels/main.ldtk`, made in [LDtk](https://ldtk.io/) with its multi-worlds on, so that they all share its layers and entities. By default, the game plays the world named in the saved game, or the first world if there is no save. To start in a particular one, pass its name after `--`:
-`.\Godot\Godot.exe --path game -- Look`, or `play.cmd "My cool world"`. Put quotes around multi-word world names.
+`.\Godot\Godot.exe --path game --scene res://scenes/play.tscn -- Look`. Put quotes around multi-word world names.
 
 To make a new world for a puzzle, add a world to `main.ldtk` in LDtk. Save in LDtk, then press F5 in the game to play the change.
 
@@ -116,7 +116,7 @@ To make a new world for a puzzle, add a world to `main.ldtk` in LDtk. Save in LD
 
 A configuration is a set of gameplay values to try, such as a stronger jump. Each is a JSONC file (JSON with comments) in `game/configurations/`, such as `slower-gameplay.jsonc`. A file names only the values it changes. The values and their defaults are the properties of `src/BodyCheck.Core/Features.cs`.
 
-The game starts with the defaults, unless a configuration is named after `--` with `--configuration=`, for example `play.cmd --configuration=slower-gameplay`. '[' and ']' switch between configurations, and the window's title shows which one is playing.
+The game starts with the defaults, unless a configuration is named after `--` with `--configuration=`, for example `.\Godot\Godot.exe --path game --scene res://scenes/play.tscn -- --configuration=slower-gameplay`. '[' and ']' switch between configurations, and the window's title shows which one is playing.
 
 To change a configuration, edit its file in any text editor, then press F5, or switch to it, to play the change. A mistake in a file is shown at the bottom of the window, and the game goes on without that file.
 

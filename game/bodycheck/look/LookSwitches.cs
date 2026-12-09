@@ -27,7 +27,7 @@ public partial class LookSwitches : Node
     /// <summary>The resolution of the world when it is set to low resolution.</summary>
     private static readonly Vector2I LowResolution = new(320, 240);
 
-    private readonly WorldViewportContainer _worldView;
+    private readonly LowResViewportContainer _worldView;
     private readonly ColorPass _colorPass;
     private readonly AnimationStepper _animationStepper;
     /// <summary>Each key's action, with what it changes.</summary>
@@ -45,7 +45,7 @@ public partial class LookSwitches : Node
     /// <param name="animationStepper">The stepper that key 3 turns on and off.</param>
     /// <param name="debug">The input context whose <c>look_*</c> actions are the keys.</param>
     public LookSwitches(
-        WorldViewportContainer view,
+        LowResViewportContainer view,
         ColorPass colorPass,
         AnimationStepper animationStepper,
         InputContext debug)

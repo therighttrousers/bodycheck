@@ -13,7 +13,7 @@ Verifying that something is true doesn't belong in a probe. Such verification is
 
 ## How probes run
 
-A probe is chosen on the command line, with `--probe=` followed by its name. `Play` runs that probe and quits once it has finished.
+A probe is chosen on the command line, with `--probe=` followed by its name. `Play` runs that probe and quits once it has finished. The main scene is the title screen, so Godot must start the play scene instead, with `--scene res://scenes/play.tscn`.
 
 Only the editor's build, `Debug`, has the probes. Godot defines `TOOLS` in that build, and probes are absent from exports (`031 §2.3`).
 

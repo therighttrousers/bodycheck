@@ -98,8 +98,7 @@ public sealed class RoomRun
         {
             node.Free();
         }
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
+        Finalizers.RunPending();
     }
 
     /// <summary>

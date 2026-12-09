@@ -40,7 +40,7 @@ Any one tick is played or paused, and never both. On a played tick the world has
 
 The manager reads the menu and map actions at the start of its physics tick, and `RequestMenu` and `RequestMap` request the same from code. `NotLookingAtMap` arrives in the camera's physics tick. The manager queues these requests, and applies them on its next physics tick, oldest first. It then changes the mode as the world's requests for a cutscene or a pause require, as they stood at the end of the last tick. The world's requests are standing state, not events, so the manager reconciles the mode with them on every tick. They change the mode only in the modes the world controls, which are playing, slowing for a phase, phasing and cutscenes, so they never override the menu or the map. Last, if the tick is paused for phasing, it calls `WorldNode.StepPaused`.
 
-On every physics tick, `GameModeManager` sets the engine's time scale to the `GameplaySpeed` feature multiplied by the slowdown factor (`030 §1.1`).
+On every physics tick, `GameModeManager` sets the engine's time scale to the `GameplaySpeed` feature multiplied by the slowdown factor (`030 §1.1`). When it leaves the tree, it unpauses the tree and sets the time scale to 1, and `Muffler` disables its filter, so that the next top-level scene, such as the title screen, isn't paused, slowed or muffled.
 
 `GameModeManager` slows the game toward the pause before phasing begins. Its `SlowdownFactor` drops from 1 to `GameModeState.SlowestSlowdownFactor`, which is 0.05, over 0.5 seconds of real time. The engine's time scale drops along with it. Lowering the time scale keeps the rate at 60 physics ticks per second and makes each tick shorter.
 

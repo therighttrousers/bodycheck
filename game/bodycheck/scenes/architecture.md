@@ -13,20 +13,31 @@ Relevant decision records:
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
 - [073: The pause menu](../../../docs/decision-records/073-pause-menu.md)
+- [075: The title screen](../../../docs/decision-records/075-title-screen.md)
 
 ## What it is
 
 This directory contains the scripts of the game's top-level scenes. A top-level scene is one that Godot switches between. Each top-level scene puts the game's other parts together.
 
-The scenes themselves are in `game/scenes/`. Each scene is named for its script, in snake case. For now there is one script, `Play`, on the scene `play.tscn`, and `play.tscn` is the main scene. A main menu would belong in this directory, and so would a cutscene played on its own, outside a world.
+The scenes themselves are in `game/scenes/`. Each scene is named for its script, in snake case. There are two scripts: `Title`, on the main scene `title.tscn`, and `Play`, on `play.tscn`. A cutscene played on its own, outside a world, would belong in this directory too.
 
 ## What it is not for
 
 Something a top-level scene uses, which could be built and tested without that scene, does not belong here. Such things are parts of their own, and the top-level scenes put them together. Examples are a mode, the camera and an overlay. Cutscenes in the world, which are scripts and dialogues, do not belong here.
 
+## `Title`
+
+`Title` is the script of the main scene, the title screen. It shows the title's art, `assets/title/title_art.tscn`, and the main menu over it, in a `LowResViewportContainer` at the game's resolution, 320x240, as `Play` shows the world, so the resolution doesn't change when a game starts (`075 §1.1`). The art is on the world's canvas layer, below a `ColorPass`, so the colour pass quantizes and dithers the art but not the menu (`075 §2.3`). `Title` has its own `GameInput`, with the menu context enabled, so that the menu reads the same input as the pause menu. Start switches to `play.tscn`, and Quit, or closing the window, quits the game.
+
+A top-level scene defers a switch to another one until the press that chose it has been handled. Godot removes the current scene from the tree at once, so otherwise the low-resolution viewport would go on handling the press outside the tree, and log `Condition "!is_inside_tree()" is true` four or five times (`075 §1.4`).
+
+Each top-level scene runs the pending finalizers before it loads what it shows, because the scene it replaces leaves garbage (`Finalizers` in [the root](../architecture.md#what-belongs-to-this-level-itself)).
+
+Godot's own `--scene` option starts another scene in place of the main scene, so `--scene res://scenes/play.tscn` skips the title screen. The command-line arguments that `Play` reads, such as a world's name or `--probe=`, need it (`075 §1.2`).
+
 ## `Play`
 
-`Play` is the script of the main scene. It reads the levels and configurations, loads and switches between worlds, handles the world, configuration, reload, new game, respawn, F1, F2 and debug dialogue keys, and saves the game. All of these keys are actions of the debug input context. Other keys have their own parts. `GameModeManager` handles the menu and map keys. `DebugOverlay` and `CollisionDebug` handle F3 and F4. `LookSwitches` handles the look keys.
+`Play` is the script of the play scene. It reads the levels and configurations, loads and switches between worlds, handles the world, configuration, reload, new game, respawn, F1, F2 and debug dialogue keys, and saves the game. All of these keys are actions of the debug input context. Other keys have their own parts. `GameModeManager` handles the menu and map keys. `DebugOverlay` and `CollisionDebug` handle F3 and F4. `LookSwitches` handles the look keys.
 
 ### Composition
 
@@ -34,7 +45,7 @@ Something a top-level scene uses, which could be built and tested without that s
 
 `Play`'s first child is the game's `GameInput`. `Play` enables the input contexts that suit each mode, as the mode changes: play while playing, slowing for a phase and phasing, dialogue in a cutscene, and the menu in the menu. It gives the modes context to the mode manager and the dialogue context to the dialogue box, and the debug context to the parts that have debug keys.
 
-The game is drawn in a `WorldViewportContainer`, which is a separate viewport at low resolution. `Play`'s other children are drawn at the window's resolution.
+The game is drawn in a `LowResViewportContainer`, which is a separate viewport at low resolution. `Play`'s other children are drawn at the window's resolution.
 
 ### Worlds
 
@@ -54,7 +65,7 @@ If the LDtk project (`levels/main.ldtk`) has an error, the error is shown. After
 
 `Play` shows and hides these overlays according to the game's mode:
 
-- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, and its Quit quits the game.
+- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, and its Return to Title switches to `title.tscn`. Nothing is saved, because the save already stores the last save point. Leaving the tree, the mode manager unpauses the tree, and the muffler unmuffles the sound, so the title screen runs normally (`075 §1.4`).
 - The dialogue box shows only in the cutscene mode.
 - The interact prompt shows only while playing.
 - `Play` sets the letterbox's `Shown` while the cutscene's options ask for a letterbox.
@@ -65,7 +76,7 @@ A world can be replaced, for example on F5. `Play` drops the replaced world only
 
 ### Quitting
 
-The pause menu's Quit and the window's close request quit through one method of `Play`, so `Play` turns off the tree's automatic quit. The method runs the garbage collector and waits for its finalizers, then quits. The finalizers run first because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe. Quitting saves nothing, because the save already stores the last save point, and `SaveStore` closes each file as it writes it, so no file needs flushing (`073 §1.5`).
+The window's close request quits through a method of `Play`, so `Play` turns off the tree's automatic quit. The method runs the pending finalizers, then quits. The finalizers run first because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe. Quitting saves nothing, because the save already stores the last save point, and `SaveStore` closes each file as it writes it, so no file needs flushing (`073 §1.5`).
 
 ### Music
 
@@ -79,11 +90,11 @@ The game saves only at save points, apart from the new game of Ctrl+F5. A save p
 
 ### Probes
 
-With `--probe=` followed by a name, `Play` runs that probe instead of playing. A probe runs with a new game's state, and for a probe the state is neither loaded nor saved. `Play`'s probe code is under `#if TOOLS`, because probes exist only in the editor's build (`031 §2.3`).
+With `--probe=` followed by a name, `Play` runs that probe instead of playing. Godot must start `play.tscn`, with `--scene`, for `Play` to see the argument. A probe runs with a new game's state, and for a probe the state is neither loaded nor saved. `Play`'s probe code is under `#if TOOLS`, because probes exist only in the editor's build (`031 §2.3`).
 
 ## Playtesting
 
-A playtester plays from a clone of the repository. The playtester starts the game with `play.cmd`, which builds the game and runs it, or with `godot-editor.cmd`, which builds the game and opens the Godot editor. The playtester edits maps in LDtk and configurations in a text editor. The Godot editor's Game tab has a toolbar that changes the game's speed (`017`).
+A playtester plays from a clone of the repository. The playtester starts the game with `play.cmd`, which builds the game and runs it from the title screen, or with `godot-editor.cmd`, which builds the game and opens the Godot editor. The playtester edits maps in LDtk and configurations in a text editor. The Godot editor's Game tab has a toolbar that changes the game's speed (`017`).
 
 A *configuration* is a set of features. A configuration is either the defaults or a JSONC file in `game/configurations/`. JSONC is JSON with comments and trailing commas. A configuration from a file is named after the file, and the file names only the features that it changes. `Play` plays with one configuration: the defaults, unless the command line names another with `--configuration=`. The '[' and ']' keys switch between configurations without restarting the world. Each configuration file is read at the time it is switched to. The window's title names the world and the configuration.
 

@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://c8qhrcegvs3tu"]
+
+[ext_resource type="FontFile" uid="uid://cf3sk60fabf1x" path="res://assets/fonts/bold_type.ttf" id="1_font"]
+[ext_resource type="Shader" uid="uid://ca3544m0y8yix" path="res://assets/title/fire.gdshader" id="2_ume14"]
+
+[sub_resource type="Gradient" id="Gradient_ta3oe"]
+offsets = PackedFloat32Array(0, 0.68430036, 1)
+colors = PackedColorArray(0.3137255, 0.078431375, 0.05882353, 1, 0.078431375, 0.09803922, 0.19607843, 1, 0.33333334, 0.4509804, 0.3137255, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_x33bs"]
+gradient = SubResource("Gradient_ta3oe")
+fill_from = Vector2(0, 1)
+fill_to = Vector2(0, 0)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_jblxb"]
+frequency = 0.08
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_uwuhp"]
+width = 128
+height = 48
+generate_mipmaps = false
+noise = SubResource("FastNoiseLite_jblxb")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_e8kf8"]
+shader = ExtResource("2_ume14")
+shader_parameter/noise_tex = SubResource("NoiseTexture2D_uwuhp")
+shader_parameter/root_color = Color(1, 0.75, 0.3, 1)
+shader_parameter/tip_color = Color(1, 0.03, 0.001, 1)
+shader_parameter/fire_alpha = 0.250000011875
+shader_parameter/fire_speed = Vector2(0, 1)
+shader_parameter/fire_aperture = 0.22
+
+[node name="TitleArt" type="TextureRect" unique_id=1872299770]
+offset_right = 320.0
+offset_bottom = 240.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_x33bs")
+
+[node name="TitleBox" type="CenterContainer" parent="." unique_id=1665755398]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 0.65
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="TitleBox" unique_id=340581682]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.50413334, 0.114, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0.2509804, 0.5294118)
+theme_override_colors/font_outline_color = Color(0.71, 0.049699992, 0.12673508, 1)
+theme_override_constants/shadow_offset_x = 4
+theme_override_constants/shadow_offset_y = 4
+theme_override_constants/outline_size = 16
+theme_override_constants/shadow_outline_size = 16
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 65
+text = "Jackbot
+      Core"
+horizontal_alignment = 1
+
+[node name="Fire" type="ColorRect" parent="." unique_id=421370709]
+material = SubResource("ShaderMaterial_e8kf8")
+layout_mode = 0
+offset_top = 144.0
+offset_right = 320.0
+offset_bottom = 240.0
+color = Color(1, 1, 1, 0)

@@ -86,6 +86,16 @@ public partial class GameModeManager : Node
     }
 
     /// <summary>
+    /// Unpauses the tree and restores the engine's time scale, so that the scene that comes next, such as the title
+    /// screen, runs at normal speed.
+    /// </summary>
+    public override void _ExitTree()
+    {
+        GetTree().Paused = false;
+        Engine.TimeScale = 1;
+    }
+
+    /// <summary>
     /// Opens the menu on the next physics tick, or closes it if it is open then. Opened from the map, it replaces the
     /// map.
     /// </summary>

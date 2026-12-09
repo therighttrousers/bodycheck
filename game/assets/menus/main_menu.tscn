@@ -1,0 +1,54 @@
+[gd_scene format=3 uid="uid://da6kmmjiktb24"]
+
+[ext_resource type="Script" uid="uid://c33wfbw5nd6bu" path="res://bodycheck/menus/MainMenu.cs" id="1_cav7f"]
+[ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="2_ta3oe"]
+[ext_resource type="PackedScene" uid="uid://xao3nheedcnk" path="res://assets/menus/options_menu.tscn" id="3_2elac"]
+
+[node name="MainMenu" type="CanvasLayer" unique_id=1656442615]
+script = ExtResource("1_cav7f")
+
+[node name="Screen" type="Control" parent="." unique_id=1805588155]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_ta3oe")
+
+[node name="Main" type="CenterContainer" parent="Screen" unique_id=1100161484]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.55
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Items" type="VBoxContainer" parent="Screen/Main" unique_id=699651744]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Start" type="Button" parent="Screen/Main/Items" unique_id=1103536866]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start"
+
+[node name="Options" type="Button" parent="Screen/Main/Items" unique_id=1155958831]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Options"
+
+[node name="Quit" type="Button" parent="Screen/Main/Items" unique_id=1514164999]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quit"
+
+[node name="OptionsMenu" parent="Screen" unique_id=907356661 instance=ExtResource("3_2elac")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1

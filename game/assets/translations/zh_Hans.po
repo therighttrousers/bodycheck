@@ -18,13 +18,18 @@ msgstr "暂停"
 msgid "Resume"
 msgstr "继续"
 
-#: assets/menus/pause_menu.tscn
+#: assets/menus/main_menu.tscn assets/menus/pause_menu.tscn
 msgid "Options"
 msgstr "设置"
 
-#: assets/menus/pause_menu.tscn
+#: assets/menus/main_menu.tscn
 msgid "Quit"
 msgstr "退出"
+
+#. TRANSLATORS: Leaves the game for the title screen, which has the main menu.
+#: assets/menus/pause_menu.tscn
+msgid "Return to Title"
+msgstr "返回标题"
 
 #. TRANSLATORS: A tab of the options screen, for the language and the window.
 #: assets/menus/options_menu.tscn
