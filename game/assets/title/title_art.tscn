@@ -12,19 +12,17 @@ fill_from = Vector2(0, 1)
 fill_to = Vector2(0, 0)
 
 [node name="TitleArt" type="TextureRect" unique_id=1872299770]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+custom_minimum_size = Vector2(320, 240)
+offset_right = 320.0
+offset_bottom = 240.0
 mouse_filter = 2
 texture = SubResource("GradientTexture2D_x33bs")
 
 [node name="TitleBox" type="CenterContainer" parent="." unique_id=1665755398]
 layout_mode = 1
-anchors_preset = 10
+anchors_preset = -1
 anchor_right = 1.0
-anchor_bottom = 0.55
+anchor_bottom = 0.65
 grow_horizontal = 2
 mouse_filter = 2
 
@@ -38,7 +36,7 @@ theme_override_constants/shadow_offset_y = 4
 theme_override_constants/outline_size = 16
 theme_override_constants/shadow_outline_size = 16
 theme_override_fonts/font = ExtResource("1_font")
-theme_override_font_sizes/font_size = 50
+theme_override_font_sizes/font_size = 65
 text = "Jackbot
       Core"
 horizontal_alignment = 1
