@@ -1,6 +1,6 @@
 # 075: The title screen
 
-Status: open, for Neil's review. The decisions marked "Claude, during implementation" are proposals until he confirms them.
+Status: open, for Neil's review. The decisions marked "Claude, during implementation" are proposals until Neil confirms them.
 
 ## Context
 
@@ -29,6 +29,8 @@ Anti-goals:
 
   Decision (Claude, during implementation): (b). Both scenes draw at 320x240 with the same whole-number scale, so the player sees no change of resolution, only a change of scene. `Play` stays as it is, and the scenes follow the existing rule that a top-level scene is one that Godot switches between. `WorldViewportContainer` needs no change: it shows any scene, and only its name and its telemetry assume a world.
 
+  Decision (Neil): rename it `LowResViewportContainer`, and its `World` property `Viewport`, since it no longer shows only the world.
+
 - [x] 1.2 What is the switch that skips the title screen?
 
   Options:
@@ -46,6 +48,14 @@ Anti-goals:
 
   Decision (Claude, during implementation): `Play` runs the pending finalizers on the main thread before it builds its first world, as it already did before quitting (`073 §1.5`). Both now call `Finalizers.RunPending`. Ten switches then logged no errors. The same race could still happen when the garbage collector runs during a later load, such as F5.
 
+  Decision (Neil): `Finalizers` belongs in the root, so that the tests' `RoomRun` uses it too. `Title` also runs the pending finalizers when it starts, since it can now replace `Play`.
+
+- [x] 1.4 How does the player leave a game?
+
+  Decision (Neil): the pause menu's Quit becomes Return to Title. The main menu's Quit quits the game.
+
+  Decision (Claude, during implementation): `GameModeManager` unpauses the tree and sets the time scale to 1 when it leaves the tree, and `Muffler` disables its filter, since otherwise the title screen would be paused, and its sound muffled.
+
 ## 2. Text
 
 - [x] 2.1 What is the title?
@@ -56,4 +66,14 @@ Anti-goals:
 
   Decision (Neil): a Spanish translation of the title, *Núcleo Botota*, which has an accented letter.
 
-  Decision (Claude, during implementation): the Spanish translation has only the title and the name of the language, since each kind of text is translated into a sample of languages, and the interface's first is Simplified Chinese. Bold Type is imported like the menus' font, without antialiasing, hinting, subpixel positioning or system fallback. It has the characters of ISO 8859-1, but not `¡`, `¿` or the hyphen.
+  Decision (Claude, during implementation): the Spanish translation has only the title and the name of the language, since each kind of text is translated into a sample of languages, and the interface's first is Simplified Chinese.
+
+  Decision (Neil): translate the main menu's buttons into Spanish too. Bold Type is likely to be used only to make images, such as the title image, so the missing punctuation matters little. Bold Type is imported like the menus' font, without antialiasing, hinting, subpixel positioning or system fallback. It has the characters of ISO 8859-1, but not `¡`, `¿` or the hyphen.
+
+- [x] 2.3 Does the colour pass recolour the title screen?
+
+  Neil tried the colour pass on the title screen, and liked it on the title but not on the menu.
+
+  Decision (Neil): separate the title's art from the main menu, so that a colour pass can sit between them. Whether the final title screen keeps it is undecided. It would suit a title image that a shader animates, or save the artist from quantizing and dithering by hand.
+
+  Decision (Claude, during implementation): the art is `assets/title/title_art.tscn`, a control on the viewport's default canvas layer, which is the world's. `Title` adds a `ColorPass` above it, and the main menu above that, on the interface's layer.

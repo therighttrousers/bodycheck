@@ -60,13 +60,13 @@ namespace BodyCheck.Scenes;
 /// <item>F3 and F4 toggle the debug overlay and the collisions. Their own classes handle these keys.</item>
 /// <item>2 shows the debug dialogue.</item>
 /// <item>Escape and Tab (gamepad Start and Back) open and close the menu and the map, which pause the game. The
-/// game's keys stop while paused, but the camera and the debug overlays keep running. The menu's Quit and closing the
-/// window both quit through one path.</item>
+/// game's keys stop while paused, but the camera and the debug overlays keep running. The menu's Return to Title switches to
+/// the title screen, and closing the window quits.</item>
 /// </list>
 /// <para>
 /// The worlds are those in the LDtk project, in its order. The game continues the save in its slot, or starts a new
 /// game in the first world if there is no save. It saves when the current respawn changes (a save point), once no
-/// cutscene is held. The game is drawn in a <see cref="WorldViewportContainer"/> at low resolution, and the overlays
+/// cutscene is held. The game is drawn in a <see cref="LowResViewportContainer"/> at low resolution, and the overlays
 /// over it at the window's full resolution. The <see cref="LookSwitches"/> change how the view looks. A configuration
 /// sets the <see cref="Features"/>, and the defaults configuration is used unless one is named. An error in the levels
 /// or a configuration file is shown, and play goes on with the old worlds or features.
@@ -114,12 +114,13 @@ public partial class Play : Node
     private WorldNode _world = null!;
     private CameraRig _cameraRig = null!;
     private LookSwitches _look = null!;
-    private readonly WorldViewportContainer _worldView = new();
+    private readonly LowResViewportContainer _worldView = new();
     private DebugOverlay _debugOverlay = null!;
     private readonly ErrorOverlay _errorOverlay = new();
     /// <summary>The pause menu, which is shown only in the menu mode.</summary>
     private readonly PauseMenu _pauseMenu = GD.Load<PackedScene>(PauseMenuPath).Instantiate<PauseMenu>();
     private const string PauseMenuPath = "res://assets/menus/pause_menu.tscn";
+    private const string TitlePath = "res://scenes/title.tscn";
     private readonly DialogueBox _dialogueBox = new();
     private readonly Letterbox _letterbox = new();
     private CollisionDebug _collisions = null!;
@@ -165,11 +166,11 @@ public partial class Play : Node
         AddChild(_worldView);
         AddLook();
         _cameraRig = new CameraRig(_gameModeManager);
-        _worldView.World.AddChild(_cameraRig);
+        _worldView.Viewport.AddChild(_cameraRig);
         _collisions = new CollisionDebug(_worldView, _input.Debug);
         AddChild(_collisions);
-        _worldView.World.AddChild(_phaseAimMarker);
-        _worldView.World.AddChild(_interactPrompt);
+        _worldView.Viewport.AddChild(_phaseAimMarker);
+        _worldView.Viewport.AddChild(_interactPrompt);
         _debugOverlay = new DebugOverlay(_input.Debug);
         AddChild(_debugOverlay);
         AddChild(_errorOverlay);
@@ -179,13 +180,13 @@ public partial class Play : Node
 
         _pauseMenu.Visible = false;
         _pauseMenu.ResumePressed += _gameModeManager.RequestMenu;
-        _pauseMenu.QuitPressed += Quit;
-        _worldView.World.AddChild(_pauseMenu);
-        // Closing the window quits through Quit, as the menu does.
+        _pauseMenu.ReturnToTitlePressed += ReturnToTitle;
+        _worldView.Viewport.AddChild(_pauseMenu);
+        // Closing the window quits through Quit.
         GetTree().AutoAcceptQuit = false;
-        _worldView.World.AddChild(_letterbox);
+        _worldView.Viewport.AddChild(_letterbox);
         _dialogueBox.Input = _input.Dialogue;
-        _worldView.World.AddChild(_dialogueBox);
+        _worldView.Viewport.AddChild(_dialogueBox);
         EnableInput(_gameModeManager.GameMode);
         // Each mode decides which input is read, and which overlays show. The letterbox shows bars only for a cutscene
         // that asks for them. Under the menu it is not shown, but its bars stay where they are, since the paused tree
@@ -463,8 +464,7 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Quits the game, from the pause menu or when the window is closed. Nothing is saved, because the save already
-    /// stores the last save point.
+    /// Quits the game when the window is closed. Nothing is saved, because the save already stores the last save point.
     /// </summary>
     private void Quit()
     {
@@ -472,11 +472,17 @@ public partial class Play : Node
         GetTree().Quit();
     }
 
+    /// <summary>
+    /// Switches to the title screen, from the pause menu. Nothing is saved, because the save already stores the last
+    /// save point.
+    /// </summary>
+    private void ReturnToTitle() => GetTree().ChangeSceneToFile(TitlePath);
+
     /// <summary>Reports the tile under the mouse, by casting the mouse's ray onto the plane at depth zero.</summary>
     private void ReportMouseTile()
     {
         // The ray is cut at the point where its depth is zero. The tile is the cell that contains that point.
-        Vector2 mouse = _worldView.World.GetMousePosition();
+        Vector2 mouse = _worldView.Viewport.GetMousePosition();
         Vector3 origin = _cameraRig.Camera.ProjectRayOrigin(mouse);
         Vector3 direction = _cameraRig.Camera.ProjectRayNormal(mouse);
         Vector3 point = origin + direction * (-origin.Z / direction.Z);
@@ -532,7 +538,7 @@ public partial class Play : Node
         }
         _world.AddChild(new EnvironmentMixer(world, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));
-        _worldView.World.AddChild(_world);
+        _worldView.Viewport.AddChild(_world);
         _cameraRig.Follow(_world);
         _cameraDebug = new CameraDebug(_cameraRig.Framing!.Map) { Visible = _showCameraDebug };
         _world.AddChild(_cameraDebug);
@@ -641,7 +647,7 @@ public partial class Play : Node
         RenderingServer.SetDefaultClearColor(Colors.Black); // The bars around the view.
 
         var colorPass = new ColorPass();
-        _worldView.World.AddChild(colorPass);
+        _worldView.Viewport.AddChild(colorPass);
 
         var animationStepper = new AnimationStepper();
         AddChild(animationStepper);

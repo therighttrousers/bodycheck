@@ -27,13 +27,11 @@ Something a top-level scene uses, which could be built and tested without that s
 
 ## `Title`
 
-`Title` is the script of the main scene, the title screen. It shows the main menu in a `WorldViewportContainer` at the game's resolution, 320x240, as `Play` shows the world, so the resolution doesn't change when a game starts (`075 §1.1`). It has its own `GameInput`, with the menu context enabled, so that the menu reads the same input as the pause menu. Start switches to `play.tscn`, and Quit, or closing the window, quits the game.
+`Title` is the script of the main scene, the title screen. It shows the title's art, `assets/title/title_art.tscn`, and the main menu over it, in a `LowResViewportContainer` at the game's resolution, 320x240, as `Play` shows the world, so the resolution doesn't change when a game starts (`075 §1.1`). The art is on the world's canvas layer, below a `ColorPass`, so the colour pass quantizes and dithers the art but not the menu (`075 §2.3`). `Title` has its own `GameInput`, with the menu context enabled, so that the menu reads the same input as the pause menu. Start switches to `play.tscn`, and Quit, or closing the window, quits the game.
+
+Each top-level scene runs the pending finalizers before it loads what it shows, because the scene it replaces leaves garbage (`Finalizers` in [the root](../architecture.md#what-belongs-to-this-level-itself)).
 
 Godot's own `--scene` option starts another scene in place of the main scene, so `--scene res://scenes/play.tscn` skips the title screen. The command-line arguments that `Play` reads, such as a world's name or `--probe=`, need it (`075 §1.2`).
-
-## `Finalizers`
-
-`Finalizers.RunPending` collects the garbage and runs the pending finalizers on the main thread. A finalizer that runs on .NET's finalizer thread can release a Godot object's handle while Godot uses it. The scenes therefore run the pending finalizers before they quit, and `Play` runs them before it builds its first world, because the title screen that it replaces leaves garbage. Without that, loading the world's environments logs `Handle is not initialized` in about half the starts from the title screen (`075 §1.3`).
 
 ## `Play`
 
@@ -45,7 +43,7 @@ Godot's own `--scene` option starts another scene in place of the main scene, so
 
 `Play`'s first child is the game's `GameInput`. `Play` enables the input contexts that suit each mode, as the mode changes: play while playing, slowing for a phase and phasing, dialogue in a cutscene, and the menu in the menu. It gives the modes context to the mode manager and the dialogue context to the dialogue box, and the debug context to the parts that have debug keys.
 
-The game is drawn in a `WorldViewportContainer`, which is a separate viewport at low resolution. `Play`'s other children are drawn at the window's resolution.
+The game is drawn in a `LowResViewportContainer`, which is a separate viewport at low resolution. `Play`'s other children are drawn at the window's resolution.
 
 ### Worlds
 
@@ -65,7 +63,7 @@ If the LDtk project (`levels/main.ldtk`) has an error, the error is shown. After
 
 `Play` shows and hides these overlays according to the game's mode:
 
-- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, and its Quit quits the game.
+- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, and its Return to Title switches to `title.tscn`. Nothing is saved, because the save already stores the last save point. Leaving the tree, the mode manager unpauses the tree, and the muffler unmuffles the sound, so the title screen runs normally (`075 §1.4`).
 - The dialogue box shows only in the cutscene mode.
 - The interact prompt shows only while playing.
 - `Play` sets the letterbox's `Shown` while the cutscene's options ask for a letterbox.
@@ -76,7 +74,7 @@ A world can be replaced, for example on F5. `Play` drops the replaced world only
 
 ### Quitting
 
-The pause menu's Quit and the window's close request quit through one method of `Play`, so `Play` turns off the tree's automatic quit. The method runs the pending finalizers, then quits. The finalizers run first because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe. Quitting saves nothing, because the save already stores the last save point, and `SaveStore` closes each file as it writes it, so no file needs flushing (`073 §1.5`).
+The window's close request quits through a method of `Play`, so `Play` turns off the tree's automatic quit. The method runs the pending finalizers, then quits. The finalizers run first because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe. Quitting saves nothing, because the save already stores the last save point, and `SaveStore` closes each file as it writes it, so no file needs flushing (`073 §1.5`).
 
 ### Music
 

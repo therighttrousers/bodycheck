@@ -17,7 +17,7 @@ namespace BodyCheck.Debugging;
 /// </summary>
 /// <remarks>
 /// Numbers have a sign and a fixed number of digits, so they don't shift as they change. Put it in the window's own
-/// viewport, outside the <c>WorldViewportContainer</c>, so it is drawn at the window's full resolution and the colour
+/// viewport, outside the <c>LowResViewportContainer</c>, so it is drawn at the window's full resolution and the colour
 /// pass doesn't touch it.
 /// </remarks>
 public partial class DebugOverlay : CanvasLayer

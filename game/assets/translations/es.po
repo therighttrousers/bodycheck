@@ -11,10 +11,24 @@ msgid "English"
 msgstr "Español"
 
 #. TRANSLATORS: The game's title, on two lines. The spaces before the second line move it right of centre.
-#: assets/menus/main_menu.tscn
+#: assets/title/title_art.tscn
 msgid ""
 "Jackbot\n"
 "      Core"
 msgstr ""
 "Núcleo\n"
 "      Botota"
+
+#. TRANSLATORS: Starts the game, from the main menu.
+#: assets/menus/main_menu.tscn
+msgid "Start"
+msgstr "Empezar"
+
+#: assets/menus/main_menu.tscn assets/menus/pause_menu.tscn
+msgid "Options"
+msgstr "Opciones"
+
+#. TRANSLATORS: Quits the game, from the main menu.
+#: assets/menus/main_menu.tscn
+msgid "Quit"
+msgstr "Salir"

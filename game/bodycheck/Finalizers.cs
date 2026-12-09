@@ -1,10 +1,10 @@
 using System;
 
-namespace BodyCheck.Scenes;
+namespace BodyCheck;
 
 /// <summary>
 /// Runs .NET's pending finalizers on the main thread, at moments when a finalizer that runs on .NET's own finalizer
-/// thread could race Godot. Call <see cref="RunPending"/> before quitting, and before a scene builds what it loads.
+/// thread could race Godot. Call <see cref="RunPending"/> before quitting, before a scene builds what it loads, and after a test frees a world.
 /// </summary>
 /// <remarks>
 /// A finalizer can release a Godot object's handle while Godot uses the same handle. At exit, that can crash Godot

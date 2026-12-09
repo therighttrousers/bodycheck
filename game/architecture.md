@@ -44,6 +44,10 @@ A model is a wrapper scene around an imported glTF file. A model's origin is at 
 
 `environments/` contains the scene of each room environment, and the things that each environment's backdrop is made from. More is in [rendering.md](../docs/designs/rendering.md#environments).
 
+#### `title/`
+
+`title/` contains the title's art, which the title screen shows behind the main menu. For now it is a placeholder.
+
 #### `dialogue/`
 
 `dialogue/` contains the dialogue files of Dialogue Manager. A dialogue refers to its file by name, leaving off the directory and the extension. Dialogue Manager's editor plugin lists each file in `project.godot` as a translation template, and that change to `project.godot` is committed along with the dialogue file.

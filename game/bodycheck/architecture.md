@@ -76,9 +76,9 @@ Each arrow goes from the part that does the using to the part whose code is used
 No part uses `scenes/`.
 
 - `scenes/` uses `camera/`, `environments/`, `modes/`, `overlays/`, `dialogue/` and `debugging/` to assemble a world with its camera, environments, mode, overlays, dialogue box and debug tools.
-- `scenes/` uses `menus/` to show the main menu on the title screen, and the pause menu in the menu mode, and to start, resume or quit when the player chooses to.
+- `scenes/` uses `menus/` to show the main menu on the title screen, and the pause menu in the menu mode, and to start, resume, return to the title screen or quit when the player chooses to.
 - `scenes/` uses `shroud/` to add the shroud to each world.
-- `scenes/` uses `look/` for the low-resolution view, in which it puts the main menu, or the world, the camera and the in-world overlays, and for the colour pass, stepped animation, the keys that switch the look, and the props of the world named `Look`.
+- `scenes/` uses `look/` for the low-resolution view, in which it puts the title's art and the main menu, or the world, the camera and the in-world overlays, and for the colour pass, stepped animation, the keys that switch the look, and the props of the world named `Look`.
 - `scenes/` uses `input/` to create the game's input, to enable the menu's input context on the title screen and the input contexts that suit each mode, to give the player's controller the user's input, and to read the playtesters' keys.
 - `scenes/` uses `visuals/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
 - `scenes/` runs a probe, in the editor's build only, when the command line names one.
@@ -109,6 +109,7 @@ The parts follow the same rules as Core's subsystems, which the root `AGENTS.md`
 The root is the namespace `BodyCheck` itself. It is for things that more than one part needs:
 
 - `CanvasRole` names the canvas layers by the role of what is drawn on them, in drawing order: the world's image, a post-process such as the colour pass, the interface, and debugging. Each canvas layer sets its own layer from its role, so it doesn't depend on what else its viewport contains.
+- `Finalizers.RunPending` collects the garbage and runs the pending finalizers on the main thread. A finalizer that runs on .NET's finalizer thread can release a Godot object's handle while Godot uses it. So the top-level scenes run the pending finalizers before they quit and before they load what they show, since the scene they replace leaves garbage, and the tests run them after freeing a world. Without that, loading the world's environments after the title screen logs `Handle is not initialized` in about half the starts (`075 §1.3`).
 - `RenderLayer` names the engine's 3D render layers, and its values are flags. What each layer is for, and which of them the map draws, is described in [rendering.md](../../docs/designs/rendering.md#the-map).
 
 A scene is kept in a different directory from its script, outside this one. Top-level scenes are in `game/scenes/`, and a top-level scene's file name is its script's name in snake case. All other scenes are in `game/assets/`, each next to the things it is made of.

@@ -3,21 +3,12 @@
 [ext_resource type="Script" uid="uid://c33wfbw5nd6bu" path="res://bodycheck/menus/MainMenu.cs" id="1_cav7f"]
 [ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="2_ta3oe"]
 [ext_resource type="PackedScene" uid="uid://xao3nheedcnk" path="res://assets/menus/options_menu.tscn" id="3_2elac"]
-[ext_resource type="FontFile" uid="uid://cf3sk60fabf1x" path="res://assets/fonts/bold_type.ttf" id="3_ta3oe"]
-
-[sub_resource type="Gradient" id="Gradient_ta3oe"]
-offsets = PackedFloat32Array(0, 0.68430036, 1)
-colors = PackedColorArray(0.3137255, 0.078431375, 0.05882353, 1, 0.078431375, 0.09803922, 0.19607843, 1, 0.33333334, 0.4509804, 0.3137255, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_x33bs"]
-gradient = SubResource("Gradient_ta3oe")
-fill_from = Vector2(0, 1)
-fill_to = Vector2(0, 0)
 
 [node name="MainMenu" type="CanvasLayer" unique_id=1656442615]
 script = ExtResource("1_cav7f")
 
-[node name="Screen" type="TextureRect" parent="." unique_id=1872299770]
+[node name="Screen" type="Control" parent="." unique_id=1805588155]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -25,52 +16,34 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("2_ta3oe")
-texture = SubResource("GradientTexture2D_x33bs")
 
 [node name="Main" type="CenterContainer" parent="Screen" unique_id=1100161484]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = -1
+anchor_top = 0.55
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
-grow_vertical = 2
+grow_vertical = 0
+mouse_filter = 2
 
-[node name="MainVBox" type="VBoxContainer" parent="Screen/Main" unique_id=1183998796]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="Screen/Main/MainVBox" unique_id=340581682]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.50413334, 0.114, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0.2509804, 0.5294118)
-theme_override_colors/font_outline_color = Color(0.71, 0.049699992, 0.12673508, 1)
-theme_override_constants/shadow_offset_x = 4
-theme_override_constants/shadow_offset_y = 4
-theme_override_constants/outline_size = 16
-theme_override_constants/shadow_outline_size = 16
-theme_override_fonts/font = ExtResource("3_ta3oe")
-theme_override_font_sizes/font_size = 50
-text = "Jackbot
-      Core"
-horizontal_alignment = 1
-
-[node name="Items" type="VBoxContainer" parent="Screen/Main/MainVBox" unique_id=699651744]
+[node name="Items" type="VBoxContainer" parent="Screen/Main" unique_id=699651744]
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
-size_flags_horizontal = 4
 theme_override_constants/separation = 4
 
-[node name="Start" type="Button" parent="Screen/Main/MainVBox/Items" unique_id=1103536866]
+[node name="Start" type="Button" parent="Screen/Main/Items" unique_id=1103536866]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Start"
 
-[node name="Options" type="Button" parent="Screen/Main/MainVBox/Items" unique_id=1155958831]
+[node name="Options" type="Button" parent="Screen/Main/Items" unique_id=1155958831]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Options"
 
-[node name="Quit" type="Button" parent="Screen/Main/MainVBox/Items" unique_id=1514164999]
+[node name="Quit" type="Button" parent="Screen/Main/Items" unique_id=1514164999]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Quit"

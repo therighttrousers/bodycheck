@@ -43,7 +43,7 @@ public partial class CollisionDebug : Node
     private const float CorrectionHalfWidth = 0.5f / Constants.TilePixels;
 
     /// <summary>The view whose world the debug draws into.</summary>
-    private readonly WorldViewportContainer _worldView;
+    private readonly LowResViewportContainer _worldView;
     /// <summary>The action that shows and hides the debug.</summary>
     private readonly InputAction _toggle;
     /// <summary>The node that draws a diamond at each contact point, using one instance per point.</summary>
@@ -68,7 +68,7 @@ public partial class CollisionDebug : Node
     /// The view whose world the debug draws into. Supply the view that contains the world's bodies.
     /// </param>
     /// <param name="debug">The input context whose <c>collisions</c> action shows and hides the debug.</param>
-    public CollisionDebug(WorldViewportContainer worldView, InputContext debug)
+    public CollisionDebug(LowResViewportContainer worldView, InputContext debug)
     {
         _worldView = worldView;
         _toggle = debug.Action("collisions");
@@ -145,8 +145,8 @@ public partial class CollisionDebug : Node
         // Start hidden. Godot turns processing on before _Ready, because _Process is overridden, so turn it off here.
         SetProcess(false);
         // The nodes go in the world, so that they draw in the world's coordinates.
-        _worldView.World.AddChild(_points);
-        _worldView.World.AddChild(_correction);
+        _worldView.Viewport.AddChild(_points);
+        _worldView.Viewport.AddChild(_correction);
     }
 
     /// <summary>Shows or hides the debug when its key is pressed.</summary>
@@ -170,7 +170,7 @@ public partial class CollisionDebug : Node
         // Collect the contact points again on each call, as the bodies move.
         _positions.Clear();
         // Search the CollisionObject3D nodes, since a collision shape works only under one, so this finds every shape.
-        foreach (Node node in _worldView.World.FindChildren("*", nameof(CollisionObject3D), owned: false))
+        foreach (Node node in _worldView.Viewport.FindChildren("*", nameof(CollisionObject3D), owned: false))
         {
             foreach (Node child in node.GetChildren())
             {

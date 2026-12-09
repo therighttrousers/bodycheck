@@ -6,13 +6,14 @@ namespace BodyCheck.Menus;
 
 /// <summary>
 /// The pause menu, which is the root of <c>assets/menus/pause_menu.tscn</c>. Its main page offers Resume, Options and
-/// Quit, and Options opens an <see cref="OptionsMenu"/> in place of the main page. Add the scene to the game's viewport,
-/// and show the menu only in the menu mode. Each time the menu is shown, it starts on its main page with Resume
-/// focused.
+/// Return to Title, and Options opens an <see cref="OptionsMenu"/> in place of the main page. Add the scene to the
+/// game's viewport, and show the menu only in the menu mode. Each time the menu is shown, it starts on its main page
+/// with Resume focused.
 /// </summary>
 /// <remarks>
-/// The scene must contain controls with the unique names <c>Main</c>, <c>Resume</c>, <c>Options</c> and <c>Quit</c>,
-/// and an <see cref="OptionsMenu"/> with the unique name <c>OptionsMenu</c>. The rest of its layout is free to change.
+/// The scene must contain controls with the unique names <c>Main</c>, <c>Resume</c>, <c>Options</c> and
+/// <c>ReturnToTitle</c>, and an <see cref="OptionsMenu"/> with the unique name <c>OptionsMenu</c>. The rest of its
+/// layout is free to change.
 /// </remarks>
 public partial class PauseMenu : CanvasLayer
 {
@@ -24,8 +25,8 @@ public partial class PauseMenu : CanvasLayer
     /// <summary>Raised when the player presses Resume. The menu doesn't close itself.</summary>
     public event Action? ResumePressed;
 
-    /// <summary>Raised when the player presses Quit. The menu doesn't quit the game itself.</summary>
-    public event Action? QuitPressed;
+    /// <summary>Raised when the player presses Return to Title. The menu doesn't leave the game itself.</summary>
+    public event Action? ReturnToTitlePressed;
 
     public override void _Ready()
     {
@@ -40,7 +41,7 @@ public partial class PauseMenu : CanvasLayer
 
         _resume.Pressed += () => ResumePressed?.Invoke();
         _options.Pressed += OpenOptions;
-        GetNode<Button>("%Quit").Pressed += () => QuitPressed?.Invoke();
+        GetNode<Button>("%ReturnToTitle").Pressed += () => ReturnToTitlePressed?.Invoke();
         _optionsMenu.Closed += CloseOptions;
         VisibilityChanged += OnVisibilityChanged;
         OnVisibilityChanged();

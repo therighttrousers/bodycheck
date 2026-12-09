@@ -16,7 +16,7 @@ The interface's text is Fusion Pixel at 12 pixels, proportional, in every langua
 - **One size for every language.** The CJK versions of the font look acceptable at 10 pixels, but are much more readable at 12. One size for every language means that one layout works for all of them.
 - **Dialogue is the exception,** at 10 pixels, because dense prose in 12-pixel Latin script would look too sparse. It is meant to be the only exception.
 
-The title on the main menu is text only as a placeholder. It is the font Bold Type, at 50 pixels, with an outline and a shadow, until a pixel artist draws a title image for each language. (`075 §2.1`)
+The title on the title screen is text only as a placeholder, in `game/assets/title/title_art.tscn`. It is the font Bold Type, at 50 pixels, with an outline and a shadow, until a pixel artist draws a title image for each language. (`075 §2.1`)
 
 At 12 pixels, a line of text is 16 pixels high.
 
@@ -40,7 +40,7 @@ The languages are:
 | Simplified Chinese | `zh_Hans` | `game/assets/translations/zh_Hans.po` | `zh_hans` |
 | Spanish | `es` | `game/assets/translations/es.po` | Latin |
 
-The Spanish translation translates only the title, *Núcleo Botota*, which tests the title font with another language written in Latin script. (`075 §2.2`)
+The Spanish translation translates only the title, *Núcleo Botota*, and the main menu's buttons. The title tests the title font with another language written in Latin script. (`075 §2.2`)
 
 ## Translations
 
@@ -62,7 +62,7 @@ The reload frees each font's old handles in Godot's text server. A `Label` whose
 
 Every version is imported without antialiasing, hinting, subpixel positioning or system fallback, like the dialogue's font. (`074 §2.4`) Without system fallback, a character that the font lacks draws nothing, so a test checks that each locale's menu font has every character of that locale's translations.
 
-The title's font, Bold Type, is imported the same way. It has the characters of ISO 8859-1, which cover most Western European languages, but not `¡`, `¿` or the hyphen. No test checks it, because it is a placeholder. (`075 §2.2`)
+The title's font, Bold Type, is imported the same way. It has the characters of ISO 8859-1, which cover most Western European languages, but not `¡`, `¿` or the hyphen. No test checks it, because it is a placeholder, and it is likely to be used only to make images, such as the title image. (`075 §2.2`)
 
 To add a language:
 
