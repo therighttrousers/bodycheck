@@ -29,6 +29,8 @@ Something a top-level scene uses, which could be built and tested without that s
 
 `Title` is the script of the main scene, the title screen. It shows the title's art, `assets/title/title_art.tscn`, and the main menu over it, in a `LowResViewportContainer` at the game's resolution, 320x240, as `Play` shows the world, so the resolution doesn't change when a game starts (`075 §1.1`). The art is on the world's canvas layer, below a `ColorPass`, so the colour pass quantizes and dithers the art but not the menu (`075 §2.3`). `Title` has its own `GameInput`, with the menu context enabled, so that the menu reads the same input as the pause menu. Start switches to `play.tscn`, and Quit, or closing the window, quits the game.
 
+A top-level scene defers a switch to another one until the press that chose it has been handled. Godot removes the current scene from the tree at once, so otherwise the low-resolution viewport would go on handling the press outside the tree, and log `Condition "!is_inside_tree()" is true` four or five times (`075 §1.4`).
+
 Each top-level scene runs the pending finalizers before it loads what it shows, because the scene it replaces leaves garbage (`Finalizers` in [the root](../architecture.md#what-belongs-to-this-level-itself)).
 
 Godot's own `--scene` option starts another scene in place of the main scene, so `--scene res://scenes/play.tscn` skips the title screen. The command-line arguments that `Play` reads, such as a world's name or `--probe=`, need it (`075 §1.2`).

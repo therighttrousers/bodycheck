@@ -473,10 +473,14 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Switches to the title screen, from the pause menu. Nothing is saved, because the save already stores the last
-    /// save point.
+    /// Switches to the title screen, from the pause menu, once the press that chose it has been handled. Nothing is
+    /// saved, because the save already stores the last save point.
     /// </summary>
-    private void ReturnToTitle() => GetTree().ChangeSceneToFile(TitlePath);
+    /// <remarks>
+    /// Godot removes the current scene from the tree at once, so a change while the game's viewport is still passing on
+    /// the press would leave the viewport handling input outside the tree. Deferred, it happens after the input.
+    /// </remarks>
+    private void ReturnToTitle() => Callable.From(() => GetTree().ChangeSceneToFile(TitlePath)).CallDeferred();
 
     /// <summary>Reports the tile under the mouse, by casting the mouse's ray onto the plane at depth zero.</summary>
     private void ReportMouseTile()

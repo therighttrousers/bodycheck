@@ -56,6 +56,8 @@ Anti-goals:
 
   Decision (Claude, during implementation): `GameModeManager` unpauses the tree and sets the time scale to 1 when it leaves the tree, and `Muffler` disables its filter, since otherwise the title screen would be paused, and its sound muffled.
 
+  Decision (Claude, during implementation, after Neil saw the errors): `Title` and `Play` defer the change of scene with `CallDeferred`. `ChangeSceneToFile` removes the current scene from the tree at once, while the viewport is still passing on the button's press, and the viewport then logged `Condition "!is_inside_tree()" is true` from `is_input_handled` and `_push_unhandled_input_internal`. Deferred, three round trips logged none.
+
 ## 2. Text
 
 - [x] 2.1 What is the title?

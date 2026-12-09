@@ -36,7 +36,9 @@ public partial class Title : Node
         view.Viewport.AddChild(GD.Load<PackedScene>(TitleArtPath).Instantiate());
         view.Viewport.AddChild(new ColorPass());
         var menu = GD.Load<PackedScene>(MainMenuPath).Instantiate<MainMenu>();
-        menu.StartPressed += () => GetTree().ChangeSceneToFile(PlayPath);
+        // Godot removes the current scene from the tree at once, so a change while the viewport is still passing on
+        // the press would leave the viewport handling input outside the tree. Deferred, it happens after the input.
+        menu.StartPressed += () => Callable.From(() => GetTree().ChangeSceneToFile(PlayPath)).CallDeferred();
         menu.QuitPressed += Quit;
         view.Viewport.AddChild(menu);
 
