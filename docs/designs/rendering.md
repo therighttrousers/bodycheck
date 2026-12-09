@@ -28,6 +28,7 @@ Relevant decision records:
 - [069: The map shroud](../decision-records/069-map-shroud.md)
 - [073: The pause menu](../decision-records/073-pause-menu.md)
 - [074: The interface's text, and translating it](../decision-records/074-interface-text-and-translation.md)
+- [075: The title screen](../decision-records/075-title-screen.md)
 
 The image is Mode X with modern lighting. It is 320x240, like a VGA card of the mid-1990s. The image is drawn with shadows, ambient occlusion, reflections and bloom. Its references are Mode X for the image, and Star Fox, Quake and Descent for geometry. (`003`)
 
@@ -73,7 +74,7 @@ A room is visited when the player's centre first enters it. The game's state rec
 
 ## Pipeline
 
-1. **Low resolution:** `WorldViewportContainer` draws the game into its own viewport of 320x240. (`003 §1.1`, `§2.1`) The window's own viewport has the window's size. So anything drawn there, outside the game's viewport, is at full resolution and skips the colour pass, such as the debug overlay. (`008 §2.3`)
+1. **Low resolution:** `WorldViewportContainer` draws the game into its own viewport of 320x240. (`003 §1.1`, `§2.1`) The title screen draws its menu the same way, so the resolution doesn't change when a game starts. (`075 §1.1`) The window's own viewport has the window's size. So anything drawn there, outside the game's viewport, is at full resolution and skips the colour pass, such as the debug overlay. (`008 §2.3`)
 2. **Lighting:** The effects are shadows, ambient occlusion, screen-space reflections, screen-space indirect lighting and glow (Godot's name for bloom). All of them except the indirect lighting were chosen by eye at the target resolution. (`003 §4.2`, `061 §1.2`) The lights and sky come from each room's environment (see [Environments](#environments)). No anti-aliasing is used. (`038 §1.3`)
 3. **Colour pass:** `ColorPass` covers the screen with a rectangle. The rectangle's shader, `game/bodycheck/look/mode_x.gdshader`, reads what is behind it. It writes every pixel back as a palette colour, with dithering. (`003 §3.3`, `004 §2.10`)
 4. **Scaling:** `WorldViewportContainer` scales the image up to the window by the largest integer factor that fits. It samples with nearest-neighbour filtering. The rest of the window is filled with black bars. The window's starting size is 1280x960, a factor of 4.

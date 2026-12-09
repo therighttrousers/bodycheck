@@ -6,7 +6,8 @@ namespace BodyCheck.Look;
 
 /// <summary>
 /// Shows the world at a chosen resolution, scaled up by the largest whole number that fits the window, and centred in
-/// it with black bars around the image. Its pixels stay sharp, because they are drawn with nearest filtering.
+/// it with black bars around the image. A scene without a world, such as the title screen, can show its interface in
+/// one, so that the interface has the same pixels as in play. Its pixels stay sharp, because they are drawn with nearest filtering.
 /// It passes the window's input events to the world, with the mouse position scaled to match, including while the game
 /// is paused, so that the pause menu can receive them. The container processes always, but the viewport in it pauses
 /// with the game, so everything in the world that doesn't set its own process mode pauses too.

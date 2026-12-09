@@ -24,7 +24,7 @@ The game's rules don't belong here.
 
 ### `scenes/`
 
-`scenes/` contains the top-level scenes, which are the ones Godot switches between. Each is named after its script in `bodycheck/scenes/`, in snake case. For now there is `play.tscn`, which is the main scene.
+`scenes/` contains the top-level scenes, which are the ones Godot switches between. Each is named after its script in `bodycheck/scenes/`, in snake case. They are `title.tscn`, the title screen, which is the main scene, and `play.tscn`.
 
 ### `assets/`
 

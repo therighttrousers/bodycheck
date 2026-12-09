@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dxll2ta3t8wun"]
+
+[ext_resource type="Script" uid="uid://bscge7rrfrklu" path="res://bodycheck/scenes/Title.cs" id="1_title"]
+
+[node name="Title" type="Node" unique_id=2007429605]
+script = ExtResource("1_title")

@@ -34,7 +34,10 @@ namespace BodyCheck.Scenes;
 /// the world, configuration, reload, new game, respawn, F1, F2 and debug dialogue keys, and saves the game.
 /// </summary>
 /// <remarks>
-/// <para>The command-line user arguments (after <c>--</c>) are:</para>
+/// <para>
+/// The main scene is the title screen, so these arguments need Godot's <c>--scene res://scenes/play.tscn</c>, which
+/// starts this scene instead. The command-line user arguments (after <c>--</c>) are:
+/// </para>
 /// <list type="bullet">
 /// <item>A bare argument names the world to play, instead of the one in the save.</item>
 /// <item><c>--configuration=&lt;name&gt;</c> picks a configuration.</item>
@@ -154,6 +157,9 @@ public partial class Play : Node
     /// </summary>
     public override void _Ready()
     {
+        // The scene that this one replaced, such as the title screen, leaves garbage whose finalizers could race the
+        // loading of the world.
+        Finalizers.RunPending();
         // The input comes first, so that the children added below can read it.
         AddChild(_input);
         AddChild(_worldView);
@@ -462,10 +468,7 @@ public partial class Play : Node
     /// </summary>
     private void Quit()
     {
-        // Godot can crash at exit if a C# finalizer runs while its .NET shutdown releases the same object
-        // (godotengine/godot#89188), so the finalizers run first.
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
+        Finalizers.RunPending();
         GetTree().Quit();
     }
 

@@ -16,14 +16,14 @@ Content does not belong here. Content means scenes, resources, models, sounds, l
 
 ## Its parts and how they relate
 
-- [**`scenes/`**](scenes/architecture.md) contains the scripts of the top-level scenes, which put the other parts together, and for now the only one is `Play`, which also contains the controls for playtesters.
+- [**`scenes/`**](scenes/architecture.md) contains the scripts of the top-level scenes, which put the other parts together: `Title`, the title screen, and `Play`, which also contains the controls for playtesters.
 - [**`state/`**](state/architecture.md) contains the game's state, which the game owns and Core sees a view of, and the saves of that state.
 - [**`input/`**](input/architecture.md) contains the game's input: the actions of each input context, which the game enables and disables with its mode.
 - [**`modes/`**](modes/architecture.md) contains the game's mode, its pauses and slowdowns, and how each of these sounds.
 - [**`camera/`**](camera/architecture.md) contains the camera, the way it frames the player, and the map of the places its view may be.
 - [**`dialogue/`**](dialogue/architecture.md) contains the presenter for dialogue and the presenter's text box.
 - [**`overlays/`**](overlays/architecture.md) contains what is drawn on top of the world, depending on the mode: the letterbox, the interact prompt and the aim of the phase.
-- [**`menus/`**](menus/architecture.md) contains the pause menu, the options screen, and the controls that set the game's settings.
+- [**`menus/`**](menus/architecture.md) contains the main menu, the pause menu, the options screen, and the controls that set the game's settings.
 - [**`visuals/`**](visuals/architecture.md) contains the asset library and the decorators, which make the world's visuals when a world is built: what Core draws for entities, tiles and environments, and what each environment adds to every room.
 - [**`entities/`**](entities/architecture.md) contains the scripts used in the scenes of entities, which make entities look and sound the way their state and cues say.
 - [**`environments/`**](environments/architecture.md) contains the mixer, which blends the environments of a world, and the layers of the backdrops.
@@ -76,10 +76,10 @@ Each arrow goes from the part that does the using to the part whose code is used
 No part uses `scenes/`.
 
 - `scenes/` uses `camera/`, `environments/`, `modes/`, `overlays/`, `dialogue/` and `debugging/` to assemble a world with its camera, environments, mode, overlays, dialogue box and debug tools.
-- `scenes/` uses `menus/` to show the pause menu in the menu mode, and to resume or quit when the player chooses to.
+- `scenes/` uses `menus/` to show the main menu on the title screen, and the pause menu in the menu mode, and to start, resume or quit when the player chooses to.
 - `scenes/` uses `shroud/` to add the shroud to each world.
-- `scenes/` uses `look/` for the low-resolution view, in which it puts the world, the camera and the in-world overlays, and for the colour pass, stepped animation, the keys that switch the look, and the props of the world named `Look`.
-- `scenes/` uses `input/` to create the game's input, to enable the input contexts that suit each mode, to give the player's controller the user's input, and to read the playtesters' keys.
+- `scenes/` uses `look/` for the low-resolution view, in which it puts the main menu, or the world, the camera and the in-world overlays, and for the colour pass, stepped animation, the keys that switch the look, and the props of the world named `Look`.
+- `scenes/` uses `input/` to create the game's input, to enable the menu's input context on the title screen and the input contexts that suit each mode, to give the player's controller the user's input, and to read the playtesters' keys.
 - `scenes/` uses `visuals/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
 - `scenes/` runs a probe, in the editor's build only, when the command line names one.
 - `camera/` uses `modes/` to hear of mode changes (`GameModeManager.GameModeChanged`), on which it gives the map's camera priority in the map.
