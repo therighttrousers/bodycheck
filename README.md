@@ -57,6 +57,7 @@ If `git pull` causes `dotnet build` to output many errors that end with `(are yo
 ## Less common tasks
 
 - Reinstall Godot: close the editor and run `.\scripts\dev-setup.ps1`
+- Upgrade to a new version of Godot: follow [docs/upgrading-godot.md](docs/upgrading-godot.md)
 - Build for release (into the `.\build` directory): run `.\scripts\build-release.ps1`
 - Fix "weird issues" with asset importing: close the editor, delete the `.\game\.godot\imported` directory, and reopen the editor
   - Example weird issue: CI fails because Godot updates `.import` files, but you can't reproduce it on your machine
