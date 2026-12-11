@@ -22,12 +22,13 @@ Relevant decision records:
 - [067: Comment and doc style](../decision-records/067-comment-style.md)
 - [071: Every engine step follows a played turn](../decision-records/071-every-step-follows-a-played-turn.md)
 - [072: Input across the game's modes](../decision-records/072-input-across-modes.md)
+- [076: Upgrading to Godot 4.8](../decision-records/076-godot-4.8.md)
 
 This doc is the top level of the architecture docs. Every directory that has parts of its own contains an `architecture.md`, which describes that directory and how its parts relate. Such a file also links the parts' `architecture.md` files, so a reader can follow those links down to whatever level they want to work at.
 
 ## Tools
 
-The engine is Godot 4.7.2, the .NET build, and it uses the Forward+ renderer. The language is C#, on .NET 10. The game targets desktop only. `scripts/dev-setup.ps1` installs the engine inside the repository, and the engine isn't on the PATH. Modelling is done in Blender.
+The engine is Godot 4.8, the .NET build, and it uses the Forward+ renderer. The language is C#, on .NET 10. The game targets desktop only. `scripts/dev-setup.ps1` installs the engine inside the repository, and the engine isn't on the PATH. Modelling is done in Blender.
 
 Tests can run only after the project has been fully imported, which `scripts/dev-setup.ps1` does. The full import is needed because, on a project that hasn't been imported, gdUnit4Net's own import ends too early at Dialogue Manager's editor plugin (`044 §1.4`).
 

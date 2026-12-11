@@ -80,7 +80,7 @@ There are two risks. The first is low variety. It is too easy for a world change
 
 ## Architecture
 
-- **Engine:** Godot 4.7.2 (.NET). The language is C# on .NET 10. The target is desktop.
+- **Engine:** Godot 4.8 (.NET). The language is C# on .NET 10. The target is desktop.
 - **Physics:** Godot's 3D physics engine, Jolt. Gameplay is locked to the XY plane. The engine moves the bodies, and the game's rules push them with forces, impulses and motors.
 - **Code:** the game's rules are in the class library `BodyCheck.Core`, which also defines nodes. The scenes are in the Godot project in `game/`, which also defines nodes.
 - **Content:** levels are authored in 2D in LDtk, and turned into 3D when loaded. Models are made in Blender.

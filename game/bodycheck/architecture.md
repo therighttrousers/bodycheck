@@ -3,6 +3,7 @@
 Relevant decision records:
 - [012: Subsystems in `BodyCheck.Core`](../../docs/decision-records/012-core-subsystems.md)
 - [031: Tests in the game's project](../../docs/decision-records/031-tests-in-the-game-project.md)
+- [076: Upgrading to Godot 4.8](../../docs/decision-records/076-godot-4.8.md)
 
 ## What it is
 
@@ -109,7 +110,7 @@ The parts follow the same rules as Core's subsystems, which the root `AGENTS.md`
 The root is the namespace `BodyCheck` itself. It is for things that more than one part needs:
 
 - `CanvasRole` names the canvas layers by the role of what is drawn on them, in drawing order: the world's image, a post-process such as the colour pass, the interface, and debugging. Each canvas layer sets its own layer from its role, so it doesn't depend on what else its viewport contains.
-- `Finalizers.RunPending` collects the garbage and runs the pending finalizers on the main thread. A finalizer that runs on .NET's finalizer thread can release a Godot object's handle while Godot uses it. So the top-level scenes run the pending finalizers before they quit and before they load what they show, since the scene they replace leaves garbage, and the tests run them after freeing a world. Without that, loading the world's environments after the title screen logs `Handle is not initialized` in about half the starts (`075 §1.3`).
+- `Finalizers.RunPending` collects the garbage and runs the pending finalizers on the main thread. A finalizer that runs on .NET's finalizer thread can release a Godot object's handle while Godot uses it. So the top-level scenes run the pending finalizers before they quit and before they load what they show, since the scene they replace leaves garbage, and the tests run them after freeing a world. Without that, loading the world's environments after the title screen logs `Handle is not initialized` in about half the starts (`075 §1.3`). The race is still in Godot 4.8 (`076 §1.1`).
 - `RenderLayer` names the engine's 3D render layers, and its values are flags. What each layer is for, and which of them the map draws, is described in [rendering.md](../../docs/designs/rendering.md#the-map).
 
 A scene is kept in a different directory from its script, outside this one. Top-level scenes are in `game/scenes/`, and a top-level scene's file name is its script's name in snake case. All other scenes are in `game/assets/`, each next to the things it is made of.

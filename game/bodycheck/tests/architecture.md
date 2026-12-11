@@ -2,6 +2,7 @@
 
 Relevant decision records:
 - [031: Tests in the game's project](../../../docs/decision-records/031-tests-in-the-game-project.md)
+- [076: Upgrading to Godot 4.8](../../../docs/decision-records/076-godot-4.8.md)
 
 ## What it is
 
@@ -21,7 +22,7 @@ For marked suites, Godot runs headless at a fixed frame rate, so physics ticks f
 
 A test reads the game's levels by `res://` path to check that its worlds read.
 
-`RoomRun` builds a world from a single room, with the game's asset library, and steps that world with the player's input. Every suite that frees a world calls `RoomRun.FreeAndFinalize`, which frees the world, then runs the pending finalizers with `Finalizers.RunPending`. This is because Godot can crash on exit if a C# finalizer runs while Godot's .NET shutdown is releasing the same objects, a race inside Godot (godotengine/godot#89188, #92076, #123521).
+`RoomRun` builds a world from a single room, with the game's asset library, and steps that world with the player's input. Every suite that frees a world calls `RoomRun.FreeAndFinalize`, which frees the world, then runs the pending finalizers with `Finalizers.RunPending`. This is because Godot can crash on exit if a C# finalizer runs while Godot's .NET shutdown is releasing the same objects, a race inside Godot (godotengine/godot#89188, #92076, #123521). The race is still in Godot 4.8 (`076 §1.1`).
 
 ## Exceptions
 

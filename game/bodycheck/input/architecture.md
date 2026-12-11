@@ -2,6 +2,7 @@
 
 Relevant decision records:
 - [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
+- [076: Upgrading to Godot 4.8](../../../docs/decision-records/076-godot-4.8.md)
 
 ## What it is
 
@@ -49,6 +50,10 @@ When a context is enabled, each of its buttons reads as released until it is rel
 ### Godot's controls
 
 Godot's controls react to the `ui_*` actions, so the menu context sends its actions to Godot as `InputEventAction`s. While `GameInput` is in the tree, the `ui_*` actions have no keys or buttons of their own. Otherwise a focused button would react both to a key and to the action that G.U.I.D.E sends for it, and press twice. The mouse still reaches controls directly. A control can't react to the raw key, because Godot's buttons never accept the `ui_accept` event.
+
+### The fullscreen shortcut
+
+Alt+Enter toggles fullscreen, through Godot's own shortcut. Godot passes the key on, so `GameInput` consumes it before G.U.I.D.E sees it. Otherwise it would also act as Enter, and press the focused button (`076 §1.2`).
 
 ### Ticks
 
