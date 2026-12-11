@@ -283,8 +283,18 @@ public class AssetLibrary : IAssetLibrary
         Node3D root = InstantiateScene(path);
         try
         {
-            return FindMesh(root, Transform3D.Identity)
+            var (instance, transform) = FindMesh(root, Transform3D.Identity)
                 ?? throw new ArgumentException($"The scene {path} has no MeshInstance3D.", nameof(path));
+            // Bake in the material overrides from GeometryInstance3D and MeshInstance3D if they're set.
+            var mesh = (Mesh)instance.Mesh.Duplicate();
+            for (int i = 0; i < mesh.GetSurfaceCount(); i++)
+            {
+                mesh.SurfaceSetMaterial(i,
+                    instance.MaterialOverride ??
+                    instance.GetSurfaceOverrideMaterial(i) ??
+                    mesh.SurfaceGetMaterial(i));
+            }
+            return (mesh, transform);
         }
         finally
         {
@@ -299,11 +309,11 @@ public class AssetLibrary : IAssetLibrary
     /// itself isn't applied, so pass the identity transform for the root. Returns null when there is no mesh. If
     /// <paramref name="node"/> is itself a <see cref="MeshInstance3D"/>, returns <paramref name="accum"/> unchanged.
     /// </summary>
-    private static (Mesh Mesh, Transform3D Transform)? FindMesh(Node3D node, Transform3D accum)
+    private static (MeshInstance3D MeshInstance, Transform3D Transform)? FindMesh(Node3D node, Transform3D accum)
     {
         if (node is MeshInstance3D meshInstance)
         {
-            return (meshInstance.Mesh, accum);
+            return (meshInstance, accum);
         }
         foreach (Node child in node.GetChildren())
         {

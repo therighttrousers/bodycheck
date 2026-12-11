@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://dllsq0hbdarmm"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_lqukq"]
+top_radius = 0.0
+bottom_radius = 0.25
+height = 1.0
+
+[node name="Spikes" type="Node3D" unique_id=2055980920]
+
+[node name="Spike0" type="MeshInstance3D" parent="." unique_id=1842743573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0, -0.25)
+mesh = SubResource("CylinderMesh_lqukq")
+
+[node name="Spike1" type="MeshInstance3D" parent="." unique_id=1740778430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0, 0.25)
+mesh = SubResource("CylinderMesh_lqukq")
+
+[node name="Spike2" type="MeshInstance3D" parent="." unique_id=11866063]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0, -0.25)
+mesh = SubResource("CylinderMesh_lqukq")
+
+[node name="Spike3" type="MeshInstance3D" parent="." unique_id=1298996010]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0, 0.25)
+mesh = SubResource("CylinderMesh_lqukq")

@@ -1,8 +1,31 @@
-[gd_scene format=3 uid="uid://c28bn37gbmd3s"]
+[gd_scene format=3 uid="uid://cugw6m1py82bv"]
 
-[ext_resource type="PackedScene" uid="uid://dkl47dswsy3ao" path="res://assets/tiles/ground/ground.glb" id="1_l3u4y"]
+[ext_resource type="PackedScene" uid="uid://n7v80agh2hgo" path="res://assets/tiles/basic_tile/basic_tile.glb" id="1_5f5xp"]
+[ext_resource type="Texture2D" uid="uid://btjq0q0min4gm" path="res://assets/tiles/ground/ground_albedo.png" id="2_5f5xp"]
 
-[node name="Ground" type="Node3D" unique_id=1971791734]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ovw47"]
+frequency = 0.02
 
-[node name="ground" parent="." unique_id=1666371800 instance=ExtResource("1_l3u4y")]
-transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0)
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ssil7"]
+width = 16
+height = 16
+generate_mipmaps = false
+noise = SubResource("FastNoiseLite_ovw47")
+as_normal_map = true
+bump_strength = 4.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hqso3"]
+albedo_texture = ExtResource("2_5f5xp")
+roughness = 0.8
+normal_enabled = true
+normal_texture = SubResource("NoiseTexture2D_ssil7")
+texture_filter = 2
+
+[node name="Ground" type="Node3D" unique_id=1127311654]
+
+[node name="basic_tile" parent="." unique_id=1242024892 instance=ExtResource("1_5f5xp")]
+
+[node name="Cube" parent="basic_tile" index="0" unique_id=517301097]
+surface_material_override/0 = SubResource("StandardMaterial3D_hqso3")
+
+[editable path="basic_tile"]
