@@ -24,6 +24,9 @@ namespace BodyCheck.Input;
 /// doesn't react to a key and to the action that G.U.I.D.E sends for it. The mouse still reaches controls directly.
 /// Leaving the tree restores G.U.I.D.E's own evaluation and the input map, and disables every context.
 /// </para>
+/// <para>
+/// Godot's shortcut for fullscreen, Alt+Enter, only toggles fullscreen: neither a context nor a control receives it.
+/// </para>
 /// </remarks>
 public partial class GameInput : Node
 {
@@ -104,6 +107,18 @@ public partial class GameInput : Node
         }
         _guide.SetProcess(true);
         InputMap.LoadFromProjectSettings();
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        // The window has already toggled fullscreen, but it passes the key on, and G.U.I.D.E would read it as Enter.
+        // Echoes of Enter are consumed too, because they would press Enter if the player released Alt first. G.U.I.D.E
+        // has no use for echoes.
+        if (@event.IsActionPressed("ui_toggle_fullscreen", exactMatch: true)
+            || @event is InputEventKey { Echo: true, Keycode: Key.Enter })
+        {
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     public override void _PhysicsProcess(double delta)

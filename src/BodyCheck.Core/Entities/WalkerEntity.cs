@@ -76,7 +76,7 @@ public partial class WalkerEntity : Entity
             Joints.Anchor(_grip, nodeA: Support, nodeB: this, groundContact);
         }
         _grip.SetParamX(Generic6DofJoint3D.Param.LinearMotorTargetVelocity, targetSpeed);
-        _grip.SetParamX(Generic6DofJoint3D.Param.LinearMotorForceLimit, maxForce);
+        _grip.SetParamX(Generic6DofJoint3D.Param.LinearDriveForceLimit, maxForce);
         _grip.SetFlagX(Generic6DofJoint3D.Flag.EnableLinearMotor, true);
     }
 

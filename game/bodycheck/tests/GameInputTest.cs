@@ -19,7 +19,7 @@ namespace BodyCheck.Tests;
 public class GameInputTest
 {
     /// <summary>The keys that the tests press, which teardown releases.</summary>
-    private static readonly Key[] Keys = [Key.J, Key.D, Key.A, Key.Left, Key.Ctrl, Key.F5, Key.Space];
+    private static readonly Key[] Keys = [Key.J, Key.D, Key.A, Key.Left, Key.Ctrl, Key.F5, Key.Space, Key.Enter];
 
     private GameInput _input = null!;
     private Button? _button;
@@ -48,13 +48,15 @@ public class GameInputTest
         _input.Free();
     }
 
-    private static void Press(Key key, bool ctrl = false) =>
+    private static void Press(Key key, bool ctrl = false, bool alt = false, bool echo = false) =>
         Godot.Input.ParseInputEvent(new InputEventKey
         {
             PhysicalKeycode = key,
             Keycode = key,
             Pressed = true,
             CtrlPressed = ctrl,
+            AltPressed = alt,
+            Echo = echo,
         });
 
     private static void Release(Key key) =>
@@ -165,6 +167,35 @@ public class GameInputTest
         Release(Key.Space);
         await Ticks(3);
         AssertThat(presses).IsEqual(1);
+    }
+
+    [TestCase]
+    public async Task The_fullscreen_shortcut_does_not_press_a_focused_button()
+    {
+        Window.ModeEnum mode = Tree.Root.Mode;
+        int presses = 0;
+        _button = new Button();
+        _button.Pressed += () => presses++;
+        Tree.Root.AddChild(_button);
+        _button.GrabFocus();
+        _input.Menu.Enabled = true;
+        await Ticks(2);
+
+        Press(Key.Enter, alt: true);
+        await Ticks(3);
+        // Alt is released first, so Enter repeats without it.
+        Press(Key.Enter, echo: true);
+        await Ticks(3);
+        Release(Key.Enter);
+        await Ticks(3);
+        AssertThat(presses).IsEqual(0);
+
+        Press(Key.Enter);
+        await Ticks(3);
+        Release(Key.Enter);
+        await Ticks(3);
+        AssertThat(presses).IsEqual(1);
+        Tree.Root.Mode = mode;
     }
 
     [TestCase]

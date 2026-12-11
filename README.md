@@ -46,11 +46,20 @@ Steps:
 
 ## Common tasks
 
-- Build everything: `dotnet build`
+- Build everything: run `dotnet build`
 - Run the unit tests: build, then run `dotnet test`
 - Build and run the game: run `play.cmd` or double-click it in File Explorer
 - Run the game from Godot's editor: double-click or run `godot-editor.cmd`, then press the `▶` button to build and run
-- Build for release (into the `build` directory): `.\scripts\build-release.ps1`
+- Get the latest `bodycheck` version: run `git pull`, then build and test
+
+If `git pull` causes `dotnet build` to output many errors that end with `(are you missing an assembly reference?)`, that might mean this repo's Godot version has been upgraded. Try reinstalling it. (See below.)
+
+## Less common tasks
+
+- Reinstall Godot: close the editor and run `.\scripts\dev-setup.ps1`
+- Build for release (into the `.\build` directory): run `.\scripts\build-release.ps1`
+- Fix "weird issues" with asset importing: close the editor, delete the `.\game\.godot\imported` directory, and reopen the editor
+  - Example weird issue: CI fails because Godot updates `.import` files, but you can't reproduce it on your machine
 
 ## Godot editor
 

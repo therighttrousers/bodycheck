@@ -416,20 +416,41 @@ public partial class Entity : RigidBody3D
         }
     }
 
+    // The queries' parameters, shapes and results are created once for each body, when first used, and reused. Each
+    // query would otherwise create objects that only a finalizer releases.
+    private SphereShape3D QuerySphere => field ??= new();
+
+    private PhysicsShapeQueryParameters3D SphereQuery => field ??= new() { Shape = QuerySphere, Exclude = [GetRid()] };
+
+    private PhysicsIntersectShapeResult3D SphereResult => field ??= new() { MaxIntersections = 32 };
+
+    private BoxShape3D QueryBox => field ??= new();
+
+    private PhysicsShapeQueryParameters3D BoxQuery => field ??= new() { Shape = QueryBox, Exclude = [GetRid()] };
+
+    private PhysicsCastMotionResult3D BoxCastResult => field ??= new();
+
+    private PhysicsGetRestInfoResult3D BoxRestResult => field ??= new();
+
+    private PhysicsRayQueryParameters3D RayQuery => field ??= new() { Exclude = [GetRid()] };
+
+    private PhysicsIntersectRayResult3D RayResult => field ??= new();
+
     /// <summary>
-    /// Returns the colliders that overlap <paramref name="shape"/> placed at <paramref name="center"/>, not counting
-    /// this body. Requires the body to be in a world.
+    /// Returns the colliders that overlap a sphere of <paramref name="radius"/> at <paramref name="center"/>, not
+    /// counting this body. Requires the body to be in a world.
     /// </summary>
-    public IEnumerable<GodotObject> Overlapping(Shape3D shape, Vector3 center)
+    public IReadOnlyList<GodotObject> Overlapping(float radius, Vector3 center)
     {
-        var query = new PhysicsShapeQueryParameters3D
+        QuerySphere.Radius = radius;
+        SphereQuery.Transform = new Transform3D(Basis.Identity, center);
+        GetWorld3D().DirectSpaceState.IntersectShapeInto(SphereQuery, SphereResult);
+        var colliders = new GodotObject[SphereResult.GetIntersectionCount()];
+        for (int i = 0; i < colliders.Length; i++)
         {
-            Shape = shape,
-            Transform = new Transform3D(Basis.Identity, center),
-            Exclude = [GetRid()],
-        };
-        return GetWorld3D().DirectSpaceState.IntersectShape(query)
-            .Select(result => result["collider"].AsGodotObject());
+            colliders[i] = SphereResult.GetCollider(i);
+        }
+        return colliders;
     }
 
     /// <summary>
@@ -438,13 +459,12 @@ public partial class Entity : RigidBody3D
     /// </summary>
     public (Vector3 Position, GodotObject Collider)? CastRay(Vector3 from, Vector3 to, PhysicsLayer layers)
     {
-        var query = PhysicsRayQueryParameters3D.Create(from, to, (uint)layers, [GetRid()]);
-        var result = GetWorld3D().DirectSpaceState.IntersectRay(query);
-        if (result.Count == 0)
-        {
-            return null;
-        }
-        return ((Vector3)result["position"], result["collider"].AsGodotObject());
+        RayQuery.From = from;
+        RayQuery.To = to;
+        RayQuery.CollisionMask = (uint)layers;
+        return GetWorld3D().DirectSpaceState.IntersectRayInto(RayQuery, RayResult)
+            ? (RayResult.Position, RayResult.Collider)
+            : null;
     }
 
     /// <summary>
@@ -459,16 +479,10 @@ public partial class Entity : RigidBody3D
     /// <param name="direction">Should be a unit vector.</param>
     public float RoomToMove(Vector2 halfSize, Vector3 center, Vector3 direction, float distance, PhysicsLayer layers)
     {
-        var shrunk = new Vector3(2 * (halfSize.X - ContactTolerance), 2 * (halfSize.Y - ContactTolerance), Depth);
-        var query = new PhysicsShapeQueryParameters3D
-        {
-            Shape = new BoxShape3D { Size = shrunk },
-            Transform = new Transform3D(Basis.Identity, center),
-            Motion = (distance + ContactTolerance) * direction,
-            CollisionMask = (uint)layers,
-            Exclude = [GetRid()],
-        };
-        float safe = GetWorld3D().DirectSpaceState.CastMotion(query)[0];
+        var query = ShrunkBoxQuery(halfSize, center, (distance + ContactTolerance) * direction, layers);
+        // The result is written even when the box meets nothing, with a safe fraction of 1.
+        GetWorld3D().DirectSpaceState.CastMotionInto(query, BoxCastResult);
+        float safe = BoxCastResult.SafeFraction;
         // Equal to safe * (distance + ContactTolerance) - ContactTolerance. This form stops the tolerance absorbing a
         // small distance, which matters when safe is near 1.
         return Math.Clamp(safe * distance + (safe - 1.0f) * ContactTolerance, 0, distance);
@@ -482,16 +496,24 @@ public partial class Entity : RigidBody3D
     /// </summary>
     public ContactPoint? GetNearestContact(Vector2 halfSize, Vector3 center, PhysicsLayer layers)
     {
-        var shrunk = new Vector3(2 * (halfSize.X - ContactTolerance), 2 * (halfSize.Y - ContactTolerance), Depth);
-        var query = new PhysicsShapeQueryParameters3D
-        {
-            Shape = new BoxShape3D { Size = shrunk },
-            Transform = new Transform3D(Basis.Identity, center),
-            CollisionMask = (uint)layers,
-            Exclude = [GetRid()],
-        };
-        var dict = GetWorld3D().DirectSpaceState.GetRestInfo(query);
-        return dict.Count == 0 ? null : new ContactPoint(Position: (Vector3)dict["point"], Normal: (Vector3)dict["normal"]);
+        var query = ShrunkBoxQuery(halfSize, center, Vector3.Zero, layers);
+        return GetWorld3D().DirectSpaceState.GetRestInfoInto(query, BoxRestResult)
+            ? new ContactPoint(Position: BoxRestResult.Point, Normal: BoxRestResult.Normal)
+            : null;
+    }
+
+    /// <summary>
+    /// Returns <see cref="BoxQuery"/>, set to a box of <paramref name="halfSize"/> shrunk by
+    /// <see cref="ContactTolerance"/> on each side.
+    /// </summary>
+    private PhysicsShapeQueryParameters3D ShrunkBoxQuery(
+        Vector2 halfSize, Vector3 center, Vector3 motion, PhysicsLayer layers)
+    {
+        QueryBox.Size = new Vector3(2 * (halfSize.X - ContactTolerance), 2 * (halfSize.Y - ContactTolerance), Depth);
+        BoxQuery.Transform = new Transform3D(Basis.Identity, center);
+        BoxQuery.Motion = motion;
+        BoxQuery.CollisionMask = (uint)layers;
+        return BoxQuery;
     }
 
     /// <summary>
@@ -562,7 +584,7 @@ public partial class Entity : RigidBody3D
                 Joints.Anchor(_steadying, nodeA: Support, nodeB: this, Position);
             }
             _steadying.SetParamX(Generic6DofJoint3D.Param.LinearMotorTargetVelocity, 0);
-            _steadying.SetParamX(Generic6DofJoint3D.Param.LinearMotorForceLimit, steadying);
+            _steadying.SetParamX(Generic6DofJoint3D.Param.LinearDriveForceLimit, steadying);
             _steadying.SetFlagX(Generic6DofJoint3D.Flag.EnableLinearMotor, true);
         }
 
@@ -572,8 +594,8 @@ public partial class Entity : RigidBody3D
             // Wraps the tilt to within 45 degrees either way, so that the body levels by the smaller turn.
             float tilt = Mathf.Wrap(Rotation.Z - Support.Rotation.Z, -Quarter / 2, Quarter / 2);
             _steadying.SetParamZ(Generic6DofJoint3D.Param.AngularMotorTargetVelocity, LevelingRate * tilt);
-            _steadying.SetParamZ(Generic6DofJoint3D.Param.AngularMotorForceLimit, torque);
-            _steadying.SetFlagZ(Generic6DofJoint3D.Flag.EnableMotor, true);
+            _steadying.SetParamZ(Generic6DofJoint3D.Param.AngularDriveTorqueLimit, torque);
+            _steadying.SetFlagZ(Generic6DofJoint3D.Flag.EnableAngularMotor, true);
         }
     }
 
@@ -584,7 +606,7 @@ public partial class Entity : RigidBody3D
     protected virtual void DisableMotors()
     {
         _steadying.SetFlagX(Generic6DofJoint3D.Flag.EnableLinearMotor, false);
-        _steadying.SetFlagZ(Generic6DofJoint3D.Flag.EnableMotor, false);
+        _steadying.SetFlagZ(Generic6DofJoint3D.Flag.EnableAngularMotor, false);
     }
 
     /// <summary>

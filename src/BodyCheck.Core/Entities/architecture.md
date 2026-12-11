@@ -19,6 +19,7 @@ Relevant decision records:
 - [056: Scripts for entities](../../../docs/decision-records/056-scripts-for-entities.md)
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
+- [076: Upgrading to Godot 4.8](../../../docs/decision-records/076-godot-4.8.md)
 
 ## What it is
 
@@ -82,10 +83,12 @@ An entity can move through other entities, but not through tiles, immediately (`
 
 Entities query the world through methods that answer as of the engine's last step (`015 §4.1`, `§5.20`, `§5.21`):
 
-- `Overlapping` finds the colliders that overlap a shape.
+- `Overlapping` finds the colliders that overlap a sphere.
 - `RoomToMove` finds how far a box can move before it meets colliders.
 
 Every entity can also cast a ray with `Entity.CastRay`, so that any kind of body can aim a laser (`035 §6.1`).
+
+Each entity creates the objects that its queries use when it first needs them, and reuses them, so that a query leaves no garbage for a finalizer (`076 §2.1`).
 
 ## Controllers
 
