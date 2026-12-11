@@ -25,7 +25,7 @@
     write. Without them the overrides are silently never called. The version is the engine's.
   -->
   <ItemGroup>
-    <PackageReference Include="Godot.SourceGenerators" Version="4.7.2" PrivateAssets="all" />
+    <PackageReference Include="Godot.SourceGenerators" Version="4.8.0" PrivateAssets="all" />
   </ItemGroup>
 
   <PropertyGroup>

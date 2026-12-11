@@ -178,7 +178,7 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
         float radius = entity.HalfSize.Length() + tuning.Reach();
         // Measure from a point ahead of the walker, so that the direction held picks the target.
         Vector2 from = (entity.Position + tuning.InputOffset() * direction).ToVector2();
-        return entity.Overlapping(new SphereShape3D { Radius = radius }, entity.Position)
+        return entity.Overlapping(radius, entity.Position)
             .OfType<Entity>()
             .Where(other => other.Tuning.CanBePhased)
             .MinBy(other => Boxes.Distance(from, other.Position.ToVector2(), other.HalfSize));

@@ -179,7 +179,7 @@ public sealed class JointPlacementProbe : IProbe
             _joint.SetFlagZ(flag, false);
         }
         _joint.SetParamX(Generic6DofJoint3D.Param.LinearMotorTargetVelocity, 1);
-        _joint.SetParamX(Generic6DofJoint3D.Param.LinearMotorForceLimit, 5);
+        _joint.SetParamX(Generic6DofJoint3D.Param.LinearDriveForceLimit, 5);
         _joint.SetFlagX(Generic6DofJoint3D.Flag.EnableLinearMotor, true);
         block.AddChild(_joint);
     }
