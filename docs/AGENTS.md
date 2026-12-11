@@ -2,6 +2,7 @@
 
 - [`designs/`](designs/AGENTS.md) describes **what is true now**: the current design, plus its open questions. Start with [`designs/high-level-design.md`](designs/high-level-design.md).
 - [`decision-records/`](decision-records/AGENTS.md) records **why**: how decisions were reached, which options were rejected, and what was superseded. Read a record when you need the rationale behind part of the design.
+- [`upgrading-godot.md`](upgrading-godot.md) is the process for upgrading to a new version of Godot.
 
 ## When to do what
 
