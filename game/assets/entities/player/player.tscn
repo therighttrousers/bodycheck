@@ -186,11 +186,10 @@ rings = 0
 [node name="Model" parent="." unique_id=1250731866 instance=ExtResource("1_icuvs")]
 transform = Transform3D(1.23, 0, 0, 0, 1.23, 0, 0, 0, 1.23, 0, 0, 0)
 
-[node name="Object_23" parent="Model/Sketchfab_model/466f4e732ab24572a4bcf0fb382e93d7_fbx/Object_2/RootNode/bob_rig/Object_5/Skeleton3D" parent_id_path=PackedInt32Array(1250731866, 43471564) index="0" unique_id=1281018661]
+[node name="Object_23" parent="Model/Sketchfab_model/466f4e732ab24572a4bcf0fb382e93d7_fbx/Object_2/RootNode/bob_rig/Object_5/Skeleton3D" parent_id_path=PackedInt32Array(1250731866, 744617736) index="0" unique_id=972038424]
 surface_material_override/0 = SubResource("StandardMaterial3D_8tra1")
 
-[node name="HeadBone" type="BoneAttachment3D" parent="Model/Sketchfab_model/466f4e732ab24572a4bcf0fb382e93d7_fbx/Object_2/RootNode/bob_rig/Object_5/Skeleton3D" parent_id_path=PackedInt32Array(1250731866, 43471564) index="1" unique_id=1620544221]
-transform = Transform3D(-1, 1.0150991e-11, 3.8968616e-07, 3.8919933e-07, -0.049937714, 0.9987525, 1.9470153e-08, 0.9987521, 0.049937688, -2.8537442e-15, 0.0031358358, 1.2219874)
+[node name="HeadBone" type="BoneAttachment3D" parent="Model/Sketchfab_model/466f4e732ab24572a4bcf0fb382e93d7_fbx/Object_2/RootNode/bob_rig/Object_5/Skeleton3D" parent_id_path=PackedInt32Array(1250731866, 744617736) index="1" unique_id=1620544221]
 bone_name = "head_010"
 bone_idx = 11
 
@@ -203,6 +202,7 @@ tree_root = SubResource("AnimationNodeStateMachine_e8kf8")
 anim_player = NodePath("../Model/AnimationPlayer")
 parameters/Move/TimeScale/scale = 1.0
 parameters/Move/BlendSpace1D/blend_position = 0.0
+parameters/Move/BlendSpace1D/observer = null
 
 [node name="CueSounds" type="Node3D" parent="." unique_id=530044248]
 script = ExtResource("2_512o4")

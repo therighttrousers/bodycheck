@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="GUIDEMappingContext" format=3]
+[gd_resource type="Resource" script_class="GUIDEMappingContext" format=3 uid="uid://kp4baiqnd5je"]
 
-[ext_resource type="Script" path="res://addons/guide/guide_action_mapping.gd" id="1_iar1q"]
-[ext_resource type="Script" path="res://addons/guide/guide_action.gd" id="2_clx36"]
-[ext_resource type="Script" path="res://addons/guide/guide_input_mapping.gd" id="3_18lll"]
-[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_key.gd" id="4_wycmk"]
-[ext_resource type="Script" path="res://addons/guide/modifiers/guide_modifier.gd" id="5_kfpu4"]
-[ext_resource type="Script" path="res://addons/guide/triggers/guide_trigger.gd" id="6_yg7te"]
-[ext_resource type="Script" path="res://addons/guide/inputs/guide_input_joy_button.gd" id="7_pkk1v"]
-[ext_resource type="Script" path="res://addons/guide/guide_mapping_context.gd" id="8_sliru"]
+[ext_resource type="Script" uid="uid://cpplm41b5bt6m" path="res://addons/guide/guide_action_mapping.gd" id="1_iar1q"]
+[ext_resource type="Script" uid="uid://cluhc11vixkf1" path="res://addons/guide/guide_action.gd" id="2_clx36"]
+[ext_resource type="Script" uid="uid://mtx1unc2aqn7" path="res://addons/guide/guide_input_mapping.gd" id="3_18lll"]
+[ext_resource type="Script" uid="uid://cw71o87tvdx3q" path="res://addons/guide/inputs/guide_input_key.gd" id="4_wycmk"]
+[ext_resource type="Script" uid="uid://bl8rjl4oaldje" path="res://addons/guide/modifiers/guide_modifier.gd" id="5_kfpu4"]
+[ext_resource type="Script" uid="uid://x74mnwgr08a7" path="res://addons/guide/triggers/guide_trigger.gd" id="6_yg7te"]
+[ext_resource type="Script" uid="uid://rvttn472ix6v" path="res://addons/guide/inputs/guide_input_joy_button.gd" id="7_pkk1v"]
+[ext_resource type="Script" uid="uid://dsa1dnifd6w32" path="res://addons/guide/guide_mapping_context.gd" id="8_sliru"]
 
 [sub_resource type="Resource" id="Resource_5wkv6"]
 script = ExtResource("2_clx36")
