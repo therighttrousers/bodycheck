@@ -3,7 +3,7 @@ Set-Location "${PSScriptRoot}\.."
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$godotVersion = "4.7.2"
+$godotVersion = "4.8"
 $godotRelease = "stable"
 $godotVersionSlug = "${godotVersion}-${godotRelease}"
 $godotBaseName = "Godot_v${godotVersionSlug}_mono_win64"
