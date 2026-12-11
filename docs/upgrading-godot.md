@@ -33,15 +33,7 @@ The `.json` changelog file is several megabytes, so the agent must filter it bef
 
 1. Open the editor with `godot-editor.cmd`.
 2. Run `Project > Tools > Upgrade Project Files...`.
-3. Close the editor.
-4. Discard the changes to the addons' scenes and resources:
-
-   ```powershell
-   git restore 'game/addons/*.tscn' 'game/addons/*.tres'
-   ```
-
-   The addons' editor scripts run while the editor saves their scenes, so the saved files contain state from your editor, such as the project's name and placeholder icons. This command leaves the changes to the addons' `.import` files, which we commit.
-5. Review the other changes, including `project.godot` and the `.import` files. Commit them if they are benign.
+3. Review the changes, and commit them if they are benign.
 
 ## 5. Test by hand
 
