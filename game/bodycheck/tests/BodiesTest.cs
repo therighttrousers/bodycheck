@@ -538,11 +538,9 @@ public class BodiesTest
     }
 
     /// <summary>
-    /// The player is at the bottom of a one-tile shaft, pressed against its left wall. The hole beside the wall splits
-    /// the tiles beside the player into two boxes, one above the other. The engine gives four contacts for each box the
-    /// player touches, one at each corner of its face, so the wall gives eight contacts and the floor four more. The
-    /// player slides down the wall, so the floor's contacts come last. The player must still report contact with both
-    /// the floor and the wall.
+    /// The player is at the bottom of a one-tile shaft, pressed against its left wall, beside a hole in the tiles. The
+    /// player must report contact with both the floor and the wall. When tiles were boxes, the hole split the wall into
+    /// two boxes, and their contacts crowded out the floor's.
     /// </summary>
     [TestCase]
     public async Task Regression_the_player_is_on_the_ground_against_a_wall_of_several_tile_boxes()
@@ -560,6 +558,60 @@ public class BodiesTest
         await run.Tick(Left, 30);
 
         AssertThat(run.Player.Contacts).IsEqual(Contacts.Floor | Contacts.Left);
+    }
+
+    /// <summary>
+    /// Every combination of a number of ticks spent running toward the wall and a number of ticks then spent holding
+    /// jump. When tiles were boxes, most of them caught the player on a seam.
+    /// </summary>
+    public static IEnumerable<(int, int)> WallJumpTestData =>
+        from runUp in new int[] { 6, 9, 12 }
+        from hold in new int[] { 3, 4, 5, 8, 10 }
+        select (runUp, hold);
+
+    /// <summary>
+    /// The player runs at a wall, jumps, and slides up and down it. Each row of the wall is a different shape on its
+    /// far side, so every tile row of the wall's face is a seam if the tiles are boxes. Nothing may catch the player on
+    /// the wall: it touches no floor or ceiling until it lands.
+    /// </summary>
+    [TestCase]
+    [DataPoint(nameof(WallJumpTestData))]
+    public async Task Regression_the_player_does_not_catch_on_a_wall((int, int) data)
+    {
+        var (runUp, hold) = data;
+
+        RoomRun run = Start(RoomOf(
+            "########",
+            "#....###",
+            "#....#.#",
+            "#....###",
+            "#....#.#",
+            "#....###",
+            "#....#.#",
+            "#....###",
+            "#....#.#",
+            "#P...###",
+            "########"));
+        await run.Tick(Idle, 10);
+        float floor = run.Player.Bottom();
+        var caught = new List<string>();
+        void Check()
+        {
+            Contacts across = run.Player.Contacts & (Contacts.Floor | Contacts.Ceiling);
+            if (across != Contacts.None && run.Player.Bottom() > floor + 0.01f)
+            {
+                caught.Add($"{across} at {run.Player.Bottom() - floor:F3} tiles up");
+            }
+        }
+
+        await run.Tick(Right, runUp);
+        // The jump's first tick still reports the floor it left.
+        await run.Tick(Right with { JumpHeld = true });
+        await run.Tick(Right with { JumpHeld = true }, hold - 1, Check);
+        // Two seconds, enough to land.
+        await run.Tick(Right, 120, Check);
+
+        AssertThat(caught).IsEmpty();
     }
 
     /// <summary>
