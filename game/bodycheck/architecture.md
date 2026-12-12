@@ -24,6 +24,7 @@ Content does not belong here. Content means scenes, resources, models, sounds, l
 - [**`camera/`**](camera/architecture.md) contains the camera, the way it frames the player, and the map of the places its view may be.
 - [**`dialogue/`**](dialogue/architecture.md) contains the presenter for dialogue and the presenter's text box.
 - [**`overlays/`**](overlays/architecture.md) contains what is drawn on top of the world, depending on the mode: the letterbox, the interact prompt and the aim of the phase.
+- [**`hud/`**](hud/architecture.md) contains the heads-up display, the fixed elements drawn over the world while the game is played, such as the save indicator.
 - [**`menus/`**](menus/architecture.md) contains the main menu, the pause menu, the options screen, and the controls that set the game's settings.
 - [**`visuals/`**](visuals/architecture.md) contains the asset library and the decorators, which make the world's visuals when a world is built: what Core draws for entities, tiles and environments, and what each environment adds to every room.
 - [**`entities/`**](entities/architecture.md) contains the scripts used in the scenes of entities, which make entities look and sound the way their state and cues say.
@@ -43,6 +44,7 @@ graph BT
     scenes --> environments
     scenes --> visuals
     scenes --> shroud
+    scenes --> hud
     scenes --> input
     scenes --> look
     scenes --> menus
@@ -64,6 +66,7 @@ graph BT
     shroud --> state
     tests --> camera
     tests --> dialogue
+    tests --> hud
     tests --> input
     tests --> visuals
     tests --> shroud
@@ -79,6 +82,7 @@ No part uses `scenes/`.
 - `scenes/` uses `camera/`, `environments/`, `modes/`, `overlays/`, `dialogue/` and `debugging/` to assemble a world with its camera, environments, mode, overlays, dialogue box and debug tools.
 - `scenes/` uses `menus/` to show the main menu on the title screen, and the pause menu in the menu mode, and to start, resume, return to the title screen or quit when the player chooses to.
 - `scenes/` uses `shroud/` to add the shroud to each world.
+- `scenes/` uses `hud/` to show the HUD over the world, and to show in it that the game has been saved.
 - `scenes/` uses `look/` for the low-resolution view, in which it puts the title's art and the main menu, or the world, the camera and the in-world overlays, and for the colour pass, stepped animation, the keys that switch the look, and the props of the world named `Look`.
 - `scenes/` uses `input/` to create the game's input, to enable the menu's input context on the title screen and the input contexts that suit each mode, to give the player's controller the user's input, and to read the playtesters' keys.
 - `scenes/` uses `visuals/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
@@ -100,6 +104,7 @@ No part uses `scenes/`.
 - `tests/` uses `input/`, a part that it tests.
 - `tests/` uses `visuals/` so that the worlds it builds look the way they do in play.
 - `tests/` uses `shroud/`, a part that it tests.
+- `tests/` uses `hud/`, a part that it tests.
 - `tests/` uses `scripts/` so that it builds the game's worlds the way they are played.
 - `tests/` uses `state/` because those worlds read the state.
 

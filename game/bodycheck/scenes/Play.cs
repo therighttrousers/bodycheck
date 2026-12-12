@@ -12,6 +12,7 @@ using BodyCheck.Core.WorldData;
 using BodyCheck.Debugging;
 using BodyCheck.Dialogue;
 using BodyCheck.Environments;
+using BodyCheck.Hud;
 using BodyCheck.Input;
 using BodyCheck.Visuals;
 using BodyCheck.Look;
@@ -123,6 +124,9 @@ public partial class Play : Node
     private const string TitlePath = "res://scenes/title.tscn";
     private readonly DialogueBox _dialogueBox = new();
     private readonly Letterbox _letterbox = new();
+    /// <summary>The heads-up display, which shows the fixed elements over the world, such as the save indicator.</summary>
+    private readonly HeadsUpDisplay _hud = GD.Load<PackedScene>(HudPath).Instantiate<HeadsUpDisplay>();
+    private const string HudPath = "res://assets/hud/hud.tscn";
     private CollisionDebug _collisions = null!;
     private bool _showMapMarkers;
     private bool _showCameraDebug;
@@ -185,6 +189,7 @@ public partial class Play : Node
         // Closing the window quits through Quit.
         GetTree().AutoAcceptQuit = false;
         _worldView.Viewport.AddChild(_letterbox);
+        _worldView.Viewport.AddChild(_hud);
         _dialogueBox.Input = _input.Dialogue;
         _worldView.Viewport.AddChild(_dialogueBox);
         EnableInput(_gameModeManager.GameMode);
@@ -601,7 +606,8 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Writes the game state to the save slot. If the write fails, it shows an error and the game goes on.
+    /// Writes the game state to the save slot, and shows that it did in the HUD. If the write fails, it shows an error
+    /// and the game goes on.
     /// </summary>
     private void SaveGame()
     {
@@ -610,6 +616,7 @@ public partial class Play : Node
         try
         {
             _saves.Save(Slot, _gameState.ToSave(DateTimeOffset.Now));
+            _hud.ShowSaved();
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
         {

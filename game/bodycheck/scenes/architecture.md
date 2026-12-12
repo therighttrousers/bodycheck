@@ -14,6 +14,7 @@ Relevant decision records:
 - [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
 - [073: The pause menu](../../../docs/decision-records/073-pause-menu.md)
 - [075: The title screen](../../../docs/decision-records/075-title-screen.md)
+- [079: The HUD](../../../docs/decision-records/079-hud.md)
 
 ## What it is
 
@@ -45,7 +46,7 @@ Godot's own `--scene` option starts another scene in place of the main scene, so
 
 `Play`'s first child is the game's `GameInput`. `Play` enables the input contexts that suit each mode, as the mode changes: play while playing, slowing for a phase and phasing, dialogue in a cutscene, and the menu in the menu. It gives the modes context to the mode manager and the dialogue context to the dialogue box, and the debug context to the parts that have debug keys.
 
-The game is drawn in a `LowResViewportContainer`, which is a separate viewport at low resolution. `Play`'s other children are drawn at the window's resolution.
+The game is drawn in a `LowResViewportContainer`, which is a separate viewport at low resolution. The HUD, an instance of `assets/hud/hud.tscn`, is in that viewport, over the world. `Play`'s other children are drawn at the window's resolution.
 
 ### Worlds
 
@@ -86,7 +87,7 @@ The music has no place in the world. It is an `AudioStreamPlayer` in `play.tscn`
 
 `Play` names the save slot that the game is saved in. At the start, `Play` loads the slot's save. If there is no save, a new game starts. If the save can't be read, that is shown as an error, and a new game starts.
 
-The game saves only at save points, apart from the new game of Ctrl+F5. A save point is a change of the current respawn. The save happens once no cutscene is held, so that it never catches a cutscene beat halfway. Quitting writes nothing, because the file already holds the last save point. The new game started by Ctrl+F5 is saved at once. The respawn keys, ';' and "'", save nothing (`065 §2.1`, `§3.1`).
+The game saves only at save points, apart from the new game of Ctrl+F5. A save point is a change of the current respawn. The save happens once no cutscene is held, so that it never catches a cutscene beat halfway. Quitting writes nothing, because the file already holds the last save point. The new game started by Ctrl+F5 is saved at once. The respawn keys, ';' and "'", save nothing (`065 §2.1`, `§3.1`). After each save that is written, `Play` calls the HUD's `ShowSaved`, which shows the save indicator (`079 §2.2`).
 
 ### Probes
 

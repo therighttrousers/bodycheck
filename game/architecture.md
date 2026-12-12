@@ -8,6 +8,7 @@ Relevant decision records:
 - [044: Dialogue](../docs/decision-records/044-dialogue.md)
 - [057: Tile kinds](../docs/decision-records/057-tile-kinds.md)
 - [077: Interface sounds](../docs/decision-records/077-interface-sounds.md)
+- [079: The HUD](../docs/decision-records/079-hud.md)
 
 ## What it is
 
@@ -44,6 +45,10 @@ A model is a wrapper scene around an imported glTF file. A model's origin is at 
 #### `environments/`
 
 `environments/` contains the scene of each room environment, and the things that each environment's backdrop is made from. More is in [rendering.md](../docs/designs/rendering.md#environments).
+
+#### `hud/`
+
+`hud/` contains the HUD's scene, `hud.tscn`, in which an artist lays out the HUD's elements, and the models that those elements show, each in a folder of its own, such as `cassette/`. The scene shows each model's glTF file directly, without a wrapper scene, because the scene itself places the model, lights it and animates it. More is in [`bodycheck/hud/`](bodycheck/hud/architecture.md).
 
 #### `title/`
 

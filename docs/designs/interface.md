@@ -5,8 +5,15 @@ Relevant decision records:
 - [073: The pause menu](../decision-records/073-pause-menu.md)
 - [074: The interface's text, and translating it](../decision-records/074-interface-text-and-translation.md)
 - [075: The title screen](../decision-records/075-title-screen.md)
+- [079: The HUD](../decision-records/079-hud.md)
 
-This doc covers the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
+This doc covers the HUD, the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
+
+## The HUD
+
+The HUD shows fixed elements over the world while the game is played. It is one scene, `game/assets/hud/hud.tscn`, in which an artist lays out its elements in the editor, at 320x240. An animation in the scene decides how each element appears, moves and disappears, so the artist can change these without changing code. (`079 §1.1`, `§2.1`) The colour pass dithers its 3D elements but not its 2D ones, as [rendering.md](rendering.md#pipeline) describes.
+
+Its only element is the save indicator, a spinning cassette tape in the lower-right corner. It is 24x24 pixels. When the game has been saved, the cassette turns about its vertical axis once per second for two seconds. It fades in over the first quarter of a second and fades out over the last three quarters. The game saves at save points ([`Play`](../../game/bodycheck/scenes/architecture.md#saving)), and a save is written all at once, so the indicator shows that a save has happened, not that one is in progress. (`079 §2.2`)
 
 ## Text
 
