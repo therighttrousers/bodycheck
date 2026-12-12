@@ -7,6 +7,7 @@ Relevant decision records:
 - [031: Tests in the game's project](../docs/decision-records/031-tests-in-the-game-project.md)
 - [044: Dialogue](../docs/decision-records/044-dialogue.md)
 - [057: Tile kinds](../docs/decision-records/057-tile-kinds.md)
+- [077: Interface sounds](../docs/decision-records/077-interface-sounds.md)
 
 ## What it is
 
@@ -132,7 +133,7 @@ Another override makes the editor open C# files in VS Code, whose formatting set
 
 ### Bus layout
 
-The audio bus layout, `default_bus_layout.tres`, belongs to this level. It has an `Sfx` bus and a `Music` bus, and both send to `Master`. `Master` has a low-pass filter, which the layout leaves turned off. The game's modes use that filter to muffle sound (`021 §2.2`).
+The audio bus layout, `default_bus_layout.tres`, belongs to this level. The `Sfx` and `Music` buses send to the `Game` bus, which sends to `Master`. The `UI` bus, which the project's settings name as the bus for the interface's sounds, sends to `Master` directly. `Game` has a low-pass filter, which the layout leaves turned off. The game's modes use that filter to muffle every sound but the interface's (`021 §2.2`, `077 §1.2`).
 
 ### Export preset
 
