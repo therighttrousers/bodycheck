@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://cydpjh8yuu0c"]
+
+[ext_resource type="PackedScene" uid="uid://but145nrsagfp" path="res://assets/hud/cassette/cassette.glb" id="1_cassette"]
+
+[node name="SaveIndicator" type="Node3D" unique_id=497859481]
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1823982999]
+transform = Transform3D(0.99711025, -0.075198196, -0.010791087, 0.07298814, 0.90888065, 0.4106199, -0.021070067, -0.41022092, 0.91174275, -0.18670082, 4.4987254, 10)
+projection = 1
+current = true
+size = 7.0
+
+[node name="Light" type="DirectionalLight3D" parent="." unique_id=1869630910]
+transform = Transform3D(0.8253356, 0.3637526, -0.4318624, -2.4596918e-08, 0.7648422, 0.64421767, 0.5646425, -0.5316958, 0.6312515, 0, 6.6067634, 5.116641)
+
+[node name="Cassette" parent="." unique_id=1640068323 instance=ExtResource("1_cassette")]

@@ -1,0 +1,129 @@
+[gd_scene format=3 uid="uid://byilufkll7g2w"]
+
+[ext_resource type="Script" uid="uid://cy5fbq7p18b5x" path="res://bodycheck/hud/HeadsUpDisplay.cs" id="1_hud"]
+[ext_resource type="Script" uid="uid://rpm3uf53ccuo" path="res://bodycheck/hud/HudLayer.cs" id="2_layer"]
+[ext_resource type="PackedScene" uid="uid://cydpjh8yuu0c" path="res://assets/hud/save_indicator.tscn" id="3_save_indicator"]
+
+[sub_resource type="Animation" id="Animation_3tmnp"]
+resource_name = "RESET"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("DitheredHudLayer/SaveIndicatorContainer:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("DitheredHudLayer/SaveIndicatorContainer:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("DitheredHudLayer/SaveIndicatorContainer/SaveIndicatorViewport/SaveIndicator/Cassette:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(0, 0, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_saved"]
+resource_name = "saved"
+length = 2.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("DitheredHudLayer/SaveIndicatorContainer:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("DitheredHudLayer/SaveIndicatorContainer/SaveIndicatorViewport/SaveIndicator/Cassette:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 12.566371, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("DitheredHudLayer/SaveIndicatorContainer:modulate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.25, 1.25, 2),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_hud"]
+_data = {
+&"RESET": SubResource("Animation_3tmnp"),
+&"saved": SubResource("Animation_saved")
+}
+
+[node name="HeadsUpDisplay" type="Node" unique_id=477154702 node_paths=PackedStringArray("Animations", "HideOnStart")]
+script = ExtResource("1_hud")
+Animations = NodePath("AnimationPlayer")
+HideOnStart = [NodePath("DitheredHudLayer/SaveIndicatorContainer")]
+metadata/_custom_type_script = "uid://cy5fbq7p18b5x"
+
+[node name="DitheredHudLayer" type="CanvasLayer" parent="." unique_id=335422417]
+script = ExtResource("2_layer")
+Dithered = true
+
+[node name="SaveIndicatorContainer" type="SubViewportContainer" parent="DitheredHudLayer" unique_id=699899237]
+custom_minimum_size = Vector2(24, 24)
+custom_maximum_size = Vector2(24, 24)
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -32.0
+offset_top = -32.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+stretch = true
+
+[node name="SaveIndicatorViewport" type="SubViewport" parent="DitheredHudLayer/SaveIndicatorContainer" unique_id=1736635297]
+own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(24, 24)
+render_target_update_mode = 4
+
+[node name="SaveIndicator" parent="DitheredHudLayer/SaveIndicatorContainer/SaveIndicatorViewport" unique_id=1083552526 instance=ExtResource("3_save_indicator")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1259043781]
+libraries/ = SubResource("AnimationLibrary_hud")
