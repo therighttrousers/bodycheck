@@ -1,8 +1,30 @@
-[gd_scene format=3 uid="uid://c4u8djgi52onj"]
+[gd_scene format=3 uid="uid://c6i270s5l5xm4"]
 
-[ext_resource type="PackedScene" uid="uid://b7g7prrp3ijnu" path="res://assets/tiles/grass/grass.glb" id="1_fxwsp"]
+[ext_resource type="PackedScene" uid="uid://n7v80agh2hgo" path="res://assets/tiles/basic_tile/basic_tile.glb" id="1_354u8"]
+[ext_resource type="Texture2D" uid="uid://bl2i27g8m648b" path="res://assets/tiles/grass/grass_albedo.png" id="2_354u8"]
 
-[node name="Grass" type="Node3D" unique_id=1820404339]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ovw47"]
+frequency = 0.5
 
-[node name="grass" parent="." unique_id=2107197262 instance=ExtResource("1_fxwsp")]
-transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0)
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ssil7"]
+width = 16
+height = 16
+noise = SubResource("FastNoiseLite_ovw47")
+as_normal_map = true
+bump_strength = 2.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hqso3"]
+albedo_texture = ExtResource("2_354u8")
+roughness = 0.5
+normal_enabled = true
+normal_texture = SubResource("NoiseTexture2D_ssil7")
+texture_filter = 2
+
+[node name="Grass" type="Node3D" unique_id=1127311654]
+
+[node name="basic_tile" parent="." unique_id=1242024892 instance=ExtResource("1_354u8")]
+
+[node name="Cube" parent="basic_tile" index="0" unique_id=517301097]
+surface_material_override/0 = SubResource("StandardMaterial3D_hqso3")
+
+[editable path="basic_tile"]

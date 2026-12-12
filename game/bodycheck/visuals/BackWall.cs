@@ -47,7 +47,7 @@ public partial class BackWall : RoomDecorator
     /// Builds the wall for a room. Returns a node named <c>BackWall</c> that draws the wall's boxes, or null if no
     /// growth reaches a tile. Throws if a growth in <see cref="Growths"/> is null.
     /// </summary>
-    public override Node3D? Decorate(Room room, IAssetLibrary assets)
+    public override Node3D? Decorate(Room room, AssetLibrary assets)
     {
         var wall = new HashSet<Vector2I>();
         foreach (var (i, growth) in Growths.Index())
@@ -69,7 +69,7 @@ public partial class BackWall : RoomDecorator
         foreach (var coord in wall)
         {
             float step = Mathf.Floor(RandomForTile(room, coord, "back_wall_depth") * 4) / 3;
-            // -0.5 must match the depth at which RoomNode starts the room's tile boxes.
+            // -0.5 must match the depth at which Tiles starts the room's front tile boxes.
             float front = -0.5f - Depth - step * Unevenness;
             float rot = Mathf.Floor(RandomForTile(room, coord, "back_wall_rot") * 4) * Mathf.Pi / 2;
             boxes.Add((new Aabb(new Vector3(coord.X, coord.Y, front - thickness), new Vector3(1, 1, thickness)), rot));

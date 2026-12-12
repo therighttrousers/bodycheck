@@ -95,7 +95,7 @@ graph BT
 - `Simulation` to `Controllers`: simulation gives each entity its controller, and gives controllers the world itself as an `IWorldView`.
 - `Simulation` to `Scripts`: simulation gives scripts the world as an `IScriptWorld`. It builds the routes (`047 §2.3`). It builds a runner from its configuration for each control entity that is a trigger or responds to actions, and `PlayerStart` and `Respawn` get none. It resolves each step of a route to the target's runner or to the target body's controller. As a result, `Scripts` knows nothing about the world's data.
 - `Simulation` to `Tasks`: simulation runs the world's tasks on its own scheduler, at a point in the tick that simulation chooses.
-- `Simulation` to `Maths`: simulation uses the distance to a box to choose among interact triggers and to find a respawn within reach (`WorldNode`), and seeded random values for how tiles look (`RoomNode`).
+- `Simulation` to `Maths`: simulation uses the distance to a box to choose among interact triggers and to find a respawn within reach (`WorldNode`).
 
 `Maths` uses no other subsystem.
 

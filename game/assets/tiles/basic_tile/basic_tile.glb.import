@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dkl47dswsy3ao"
-path="res://.godot/imported/ground.glb-82f2d637c1cc81dd0225ce888054d329.scn"
+uid="uid://n7v80agh2hgo"
+path="res://.godot/imported/basic_tile.glb-8f875436ffca56eb98fb6bcd4dddaf60.scn"
 
 [deps]
 
-source_file="res://assets/tiles/ground/ground.glb"
-dest_files=["res://.godot/imported/ground.glb-82f2d637c1cc81dd0225ce888054d329.scn"]
+source_file="res://assets/tiles/basic_tile/basic_tile.glb"
+dest_files=["res://.godot/imported/basic_tile.glb-8f875436ffca56eb98fb6bcd4dddaf60.scn"]
 
 [params]
 

@@ -11,13 +11,13 @@ Relevant decision records:
 
 This directory contains the code that makes the world's visuals when a world is built: the visuals of entities, rooms' tiles and map markers, the scenes of environments, and the decorations of rooms.
 
-`AssetLibrary` is the game's asset library. It implements Core's `IAssetLibrary`. It makes the visual for each kind of entity that has one, and some kinds have none. It also makes the visuals of rooms' tiles and the map markers, and supplies the mesh for each kind of tile, the scene of each room environment and of the map's, and the decoration of each room.
+`AssetLibrary` is the game's asset library. It implements Core's `IAssetLibrary`. It makes the visual for each kind of entity that has one, and some kinds have none. It also makes the visual of each room and the map markers, supplies the mesh for each kind of tile, and makes the scene of each room environment and of the map's environment.
 
 Supplying visuals and tile meshes through `AssetLibrary` means Core has no knowledge of the game's assets (`012 §3.1`, `020 §2.2`).
 
-The decorators are the other half of this directory. A decorator adds things to every room of an environment, and the things it adds are generated procedurally from the room. `RoomDecorator` is the base of all decorators. It is a `Resource`, and a decorator's settings are its exported properties. `RoomDecorations` is a node in an environment's scene, named `Decorations`. It lists the environment's decorators.
+The decorators are the other half of this directory. A room's visual is what its environment's decorators make, including its tiles. A decorator adds things to every room of an environment, and the things it adds are generated procedurally from the room. `RoomDecorator` is the base of all decorators. It is a `Resource`, and a decorator's settings are its exported properties. `RoomDecorations` is a node in an environment's scene, named `Decorations`. It lists the environment's decorators.
 
-`TileMeshes` builds the multimesh that draws one tile mesh in many boxes. `AssetLibrary` uses it for rooms' tiles, and decorators use it for what they build from tiles.
+`TileMeshes` builds the multimesh that draws one tile mesh in many boxes. Decorators use it for rooms' tiles and for what else they build from tiles.
 
 ## What it is not for
 
@@ -37,7 +37,9 @@ The visual of a `Robot`, `Platform` or `Block` is that kind's wrapper scene in `
 
 `AssetLibrary` maps every kind of tile to a wrapper scene in `assets/tiles/` (`057 §3.1`). It builds the mesh for each combination of tile kind and darkening once, and reuses it.
 
-Each layer of a room's tiles of one kind is one multimesh. The back tiles use a darkened mesh, so that they look set back behind the front tiles. The front tiles are on the `InMap` render layer.
+The `Tiles` decorator draws a room's tiles. It draws each kind of tile as two layers: the front tiles, and the back tiles behind them. It chooses each tile's box, and `AssetLibrary` makes the multimesh that draws a layer's boxes. Each tile gets a random depth and is turned by a random quarter-turn, to hide repetition in the art (`020 §2.1`, `057 §2.1`, `§2.3`). Spikes get neither, so that they keep the size and orientation of their mesh. The back tiles use a darkened mesh, so that they look set back behind the front tiles. The front tiles are on the `InMap` render layer.
+
+Since tiles are drawn by a decorator, an environment whose `Decorations` doesn't list a `Tiles` has rooms with invisible tiles.
 
 ### Map markers
 
@@ -51,9 +53,9 @@ A map marker is a see-through box with the size and colour it is given. It is on
 
 Each environment's decorators are in its `Decorations` child, and an environment scene with no `Decorations` has no decorators. `AssetLibrary` reads an environment's decorators the first time a room of that environment is built. It reads them from a copy of the environment's scene, then frees that copy.
 
-`AssetLibrary` puts what each decorator makes for a room under a single node, and `RoomNode` adds that node. It is an error if a scene's `Decorations` isn't a `RoomDecorations`, or if a `RoomDecorations` lists an empty slot (`062 §3.4`).
+`AssetLibrary` puts what each decorator makes for a room under a single node, placed at the room's origin, and the world adds that node. It is an error if a scene's `Decorations` isn't a `RoomDecorations`, or if a `RoomDecorations` lists an empty slot (`062 §3.4`).
 
-`BackWall` is one decorator: it derives from `RoomDecorator` and adds a back wall. Its growths are `BackWallGrowth` resources, which it lists in its `Growths` property.
+`Tiles` and `BackWall` are decorators: each derives from `RoomDecorator`. `BackWall` adds a back wall. Its growths are `BackWallGrowth` resources, which it lists in its `Growths` property.
 
 For environments, including decorations, `BackWall` and `BackWallGrowth`, see [rendering.md](../../../docs/designs/rendering.md#environments).
 
@@ -61,6 +63,6 @@ For environments, including decorations, `BackWall` and `BackWallGrowth`, see [r
 
 A decorator must be pure and deterministic, with the limits below, so that it could run in the editor to preview a room later (`062 §3.6`, `§3.7`).
 
-- Its only inputs are the room, its settings, and the meshes of Core's `IAssetLibrary`. It receives the asset library as an `IAssetLibrary`, and it never uses `AssetLibrary` itself.
+- Its only inputs are the room, its settings, and the meshes and tile visuals that `AssetLibrary` makes.
 - It never depends on the scene tree, on the game's state, or on anything that changes while the game is running.
 - It produces engine nodes, in the room's coordinates.

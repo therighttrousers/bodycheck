@@ -29,7 +29,7 @@ Relevant decision records:
 
 ## What it is
 
-Simulation brings a world to life. `WorldNode` is one world, simulated. It contains the world's tiles and entities. It builds colliders from the tiles, creates the entities where they start, gives each entity its controller, and steps every entity each physics tick. `RoomNode` draws one room's tiles.
+Simulation brings a world to life. `WorldNode` is one world, simulated. It contains the world's tiles and entities. It builds colliders from the tiles, creates the entities where they start, gives each entity its controller, and steps every entity each physics tick. The asset library draws the rooms.
 
 Simulation has no camera, no lights for the scene and no input device of its own, because tests use it as it is. It knows no assets and no devices, because the game supplies visuals through `IAssetLibrary` and supplies the game's mode through `GameModeSource`.
 
@@ -53,7 +53,7 @@ The world builds the tile colliders from the grid's non-empty tiles. It merges t
 
 The doors' stops are another static body, on the `DoorStop` layer. Only doors collide with the `DoorStop` layer, because a door passes through tiles to hide in them (`049 §1.1`).
 
-The world builds a `RoomNode` for each room. A `RoomNode` draws each kind of tile in its room as two layers: the front tiles, and the back tiles behind them. It chooses each tile's box, and the asset library makes the visual that draws a layer's boxes. Each tile is turned by a random quarter-turn, taken from `Rand`, to hide repetition in the art (`020 §2.1`, `057 §2.1`, `§2.3`). The room then adds what the asset library makes for its environment, such as a back wall (`062 §3.4`).
+The world adds a visual for each room, which the asset library makes. The visual contains the room's tiles and whatever else the room's environment adds, such as a back wall. Simulation doesn't know how tiles look, so that the game can change how they are drawn without changing Core (`012 §3.1`, `062 §3.4`).
 
 ## Entities
 
@@ -141,7 +141,7 @@ Each entity has some features in the engine, such as its mass. The world puts th
 
 ## Assets
 
-The world receives an `IAssetLibrary`. The library makes each kind of entity's visual, the visuals of each room's tiles and decoration, and the map markers. It also supplies each kind of tile's mesh, for what else draws tiles. Core doesn't know the game's assets, so the game supplies them through this interface (`012 §3.1`, `020 §2.2`, `062 §3.4`).
+The world receives an `IAssetLibrary`. The library makes each kind of entity's visual, each room's visual, and the map markers. Core doesn't know the game's assets, so the game supplies them through this interface (`012 §3.1`, `020 §2.2`, `062 §3.4`).
 
 ## Map markers
 

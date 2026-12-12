@@ -5,7 +5,7 @@ using Godot;
 namespace BodyCheck.Core.Simulation;
 
 /// <summary>
-/// Supplies the visuals that a <see cref="WorldNode"/> and its rooms build their scenes from. The game implements it,
+/// Supplies the visuals that a <see cref="WorldNode"/> builds its scene from. The game implements it,
 /// since the game owns the scenes and meshes.
 /// </summary>
 /// <remarks>
@@ -41,36 +41,8 @@ public interface IAssetLibrary
     Node3D GetMapMarkerVisual(Vector2 size, Color color);
 
     /// <summary>
-    /// Returns the visual of a room's front tiles of <paramref name="index"/>, which draws one tile in each of
-    /// <paramref name="boxes"/>. The boxes are in the room's coordinates. The room adds the visual as a child.
+    /// Returns the visual of <paramref name="room"/>: its tiles, and whatever else its environment adds, such as a back
+    /// wall. The node is placed at the room's origin, so the world adds it as a child without moving it.
     /// </summary>
-    /// <param name="index">The kind of tile. It isn't <see cref="TileIndex.Empty"/>.</param>
-    /// <param name="boxes">
-    /// The bounds of each tile, and its rotation about the z axis in radians. There is at least one.
-    /// </param>
-    Node3D GetFrontTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes);
-
-    /// <summary>
-    /// Returns the visual of a room's back tiles, which are behind its front tiles. It takes the same arguments as
-    /// <see cref="GetFrontTilesVisual"/>.
-    /// </summary>
-    Node3D GetBackTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes);
-
-    /// <summary>
-    /// Returns the mesh of a tile of <paramref name="index"/>, darkened by <paramref name="darkening"/>, from 0 for
-    /// none to 1 for black, and a transform. The transform fits the mesh to a unit cube centred on the origin, since
-    /// callers scale that cube to each box.
-    /// </summary>
-    /// <remarks>
-    /// Callers share the returned mesh, so they must not change it. Callers apply the transform before the box that
-    /// places the tile.
-    /// </remarks>
-    (Mesh Mesh, Transform3D Transform) GetTileMesh(TileIndex index, float darkening = 0);
-
-    /// <summary>
-    /// Returns what the environment of <paramref name="room"/> adds besides its tiles, such as a back wall, or null if
-    /// it adds nothing. The node is in the room's coordinates, since the room's node is placed at the room's origin.
-    /// The room adds the decoration as a child.
-    /// </summary>
-    Node3D? GetRoomDecoration(Room room);
+    Node3D GetRoomVisual(Room room);
 }

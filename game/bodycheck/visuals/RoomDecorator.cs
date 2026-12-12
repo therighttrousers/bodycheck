@@ -27,7 +27,7 @@ public abstract partial class RoomDecorator : Resource
     /// Positions in the returned node are relative to the room's origin, which is its bottom-left tile, because the
     /// node is added to the room's node.
     /// </remarks>
-    public abstract Node3D? Decorate(Room room, IAssetLibrary assets);
+    public abstract Node3D? Decorate(Room room, AssetLibrary assets);
 
     /// <summary>
     /// Returns a random number from 0 to 1, though rarely exactly 1, for a tile. The number is the same each time for

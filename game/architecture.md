@@ -72,7 +72,7 @@ There is currently `debug.dialogue`, which the debug key 2 presents, `Testing.di
 
 #### `authoring/`
 
-`authoring/` contains things used to make assets and levels, and the game doesn't load them (`057 §3.3`). `ldtk-atlas.png` is the tileset that LDtk uses, and currently also textures the placeholder tile models (`057 §3.2`). `128-color-palette.png` is a scaled-down screenshot of the palette card, and pixel art is meant to be drawn or quantized using it (`057 §3.3`).
+`authoring/` contains things used to make assets and levels, and the game doesn't load them (`057 §3.3`). `ldtk-atlas.png` is the tileset that LDtk uses. `128-color-palette.png` is a scaled-down screenshot of the palette card, and pixel art is meant to be drawn or quantized using it (`057 §3.3`).
 
 #### `inspiration/`
 

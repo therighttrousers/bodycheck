@@ -3,7 +3,12 @@
 [ext_resource type="PackedScene" uid="uid://cj8ogtxwb4141" path="res://assets/environments/dark_cave.tscn" id="1_jrqwf"]
 [ext_resource type="Script" uid="uid://cinvh5rmi56fo" path="res://bodycheck/visuals/RoomDecorator.cs" id="2_i2uor"]
 [ext_resource type="Script" uid="uid://cxklipv1b6xvr" path="res://bodycheck/visuals/BackWallGrowth.cs" id="3_acr2f"]
+[ext_resource type="Script" uid="uid://c8af017c4uavy" path="res://bodycheck/visuals/Tiles.cs" id="3_i2uor"]
 [ext_resource type="Script" uid="uid://wiuaxcv6wsqp" path="res://bodycheck/visuals/BackWall.cs" id="4_xniv2"]
+
+[sub_resource type="Resource" id="Resource_y3pxa"]
+script = ExtResource("3_i2uor")
+metadata/_custom_type_script = "uid://c8af017c4uavy"
 
 [sub_resource type="Resource" id="Resource_ddbav"]
 script = ExtResource("3_acr2f")
@@ -19,4 +24,4 @@ metadata/_custom_type_script = "uid://wiuaxcv6wsqp"
 [node name="OutsideToDarkCave" unique_id=2126432301 instance=ExtResource("1_jrqwf")]
 
 [node name="Decorations" parent="." index="2" unique_id=2132310537]
-Decorators = Array[ExtResource("2_i2uor")]([SubResource("Resource_4vav2")])
+Decorators = Array[ExtResource("2_i2uor")]([SubResource("Resource_y3pxa"), SubResource("Resource_4vav2")])

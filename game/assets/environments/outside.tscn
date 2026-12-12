@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" uid="uid://b81oqgcnfqv7t" path="res://assets/environments/clouds_and_mountains/Clouds04.png" id="7_xkwg1"]
 [ext_resource type="Script" uid="uid://dv2chjk60lpwi" path="res://bodycheck/visuals/RoomDecorations.cs" id="8_w7rti"]
 [ext_resource type="Script" uid="uid://cinvh5rmi56fo" path="res://bodycheck/visuals/RoomDecorator.cs" id="9_4vav2"]
+[ext_resource type="Script" uid="uid://c8af017c4uavy" path="res://bodycheck/visuals/Tiles.cs" id="10_5qpxl"]
 [ext_resource type="Script" uid="uid://wiuaxcv6wsqp" path="res://bodycheck/visuals/BackWall.cs" id="10_ddbav"]
 [ext_resource type="Script" uid="uid://cxklipv1b6xvr" path="res://bodycheck/visuals/BackWallGrowth.cs" id="20_growth"]
 
@@ -90,6 +91,10 @@ albedo_texture = ExtResource("5_julqk")
 material = SubResource("StandardMaterial3D_xu6o7")
 size = Vector2(270, 170)
 
+[sub_resource type="Resource" id="Resource_rq50c"]
+script = ExtResource("10_5qpxl")
+metadata/_custom_type_script = "uid://c8af017c4uavy"
+
 [sub_resource type="Resource" id="Resource_ddbav"]
 script = ExtResource("20_growth")
 Directions = 5
@@ -153,5 +158,5 @@ RepeatY = false
 
 [node name="Decorations" type="Node" parent="." unique_id=319759067]
 script = ExtResource("8_w7rti")
-Decorators = Array[ExtResource("9_4vav2")]([SubResource("Resource_5qpxl")])
+Decorators = Array[ExtResource("9_4vav2")]([SubResource("Resource_rq50c"), SubResource("Resource_5qpxl")])
 metadata/_custom_type_script = "uid://dv2chjk60lpwi"
