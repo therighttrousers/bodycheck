@@ -18,7 +18,8 @@ public class HeadsUpDisplayTest
     /// <summary>
     /// The scene sets <see cref="HeadsUpDisplay.Animations"/>, and the animations include the one that
     /// <see cref="HeadsUpDisplay.ShowSaved"/> plays. Every path in <see cref="HeadsUpDisplay.HideOnStart"/> names an
-    /// element of the scene.
+    /// element of the scene, and every track of every animation names a node of the scene, so renaming or moving a node
+    /// can't silently stop an animation.
     /// </summary>
     [TestCase]
     public void TheSceneHasWhatTheScriptRequires()
@@ -31,6 +32,16 @@ public class HeadsUpDisplayTest
             foreach (CanvasItem item in hud.HideOnStart)
             {
                 AssertObject(item).IsNotNull();
+            }
+            Node root = hud.Animations.GetNode(hud.Animations.RootNode);
+            foreach (StringName name in hud.Animations.GetAnimationList())
+            {
+                Animation animation = hud.Animations.GetAnimation(name);
+                for (int track = 0; track < animation.GetTrackCount(); track++)
+                {
+                    var path = new NodePath(animation.TrackGetPath(track).GetConcatenatedNames());
+                    AssertObject(root.GetNodeOrNull(path)).OverrideFailureMessage($"{name}: {path}").IsNotNull();
+                }
             }
         }
         finally

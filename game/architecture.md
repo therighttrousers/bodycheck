@@ -48,7 +48,7 @@ A model is a wrapper scene around an imported glTF file. A model's origin is at 
 
 #### `hud/`
 
-`hud/` contains the HUD's scene, `hud.tscn`, in which an artist lays out the HUD's elements, and the models that those elements show, each in a folder of its own, such as `cassette/`. The scene shows each model's glTF file directly, without a wrapper scene, because the scene itself places the model, lights it and animates it. More is in [`bodycheck/hud/`](bodycheck/hud/architecture.md).
+`hud/` contains the HUD's scene, `hud.tscn`, in which an artist lays out the HUD's elements. Each 3D element has a scene of its own, such as `save_indicator.tscn`, which contains its camera, its light and its model, and `hud.tscn` places an instance of it in the element's `SubViewport`. The element's scene shows the model's glTF file directly, without a wrapper scene, because the element's scene places the model and lights it. Each model is in a folder of its own, such as `cassette/`. More is in [`bodycheck/hud/`](bodycheck/hud/architecture.md).
 
 #### `title/`
 
