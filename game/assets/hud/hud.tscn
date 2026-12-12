@@ -9,7 +9,7 @@ resource_name = "RESET"
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("DitheredHudLayer/DitheredContainer/SaveIndicatorContainer:visible")
+tracks/0/path = NodePath("DitheredHudLayer/SaveIndicatorContainer:visible")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -21,7 +21,7 @@ tracks/0/keys = {
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("DitheredHudLayer/DitheredContainer/SaveIndicatorContainer:modulate")
+tracks/1/path = NodePath("DitheredHudLayer/SaveIndicatorContainer:modulate")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
@@ -33,7 +33,7 @@ tracks/1/keys = {
 tracks/2/type = "value"
 tracks/2/imported = false
 tracks/2/enabled = true
-tracks/2/path = NodePath("DitheredHudLayer/DitheredContainer/SaveIndicatorContainer/SaveIndicatorViewport/Cassette:rotation")
+tracks/2/path = NodePath("DitheredHudLayer/SaveIndicatorContainer/SaveIndicatorViewport/Cassette:rotation")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
 tracks/2/keys = {
@@ -49,7 +49,7 @@ length = 2.0
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("DitheredHudLayer/DitheredContainer/SaveIndicatorContainer:visible")
+tracks/0/path = NodePath("DitheredHudLayer/SaveIndicatorContainer:visible")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -61,7 +61,7 @@ tracks/0/keys = {
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("DitheredHudLayer/DitheredContainer/SaveIndicatorContainer/SaveIndicatorViewport/Cassette:rotation")
+tracks/1/path = NodePath("DitheredHudLayer/SaveIndicatorContainer/SaveIndicatorViewport/Cassette:rotation")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
@@ -73,7 +73,7 @@ tracks/1/keys = {
 tracks/2/type = "value"
 tracks/2/imported = false
 tracks/2/enabled = true
-tracks/2/path = NodePath("DitheredHudLayer/DitheredContainer/SaveIndicatorContainer:modulate")
+tracks/2/path = NodePath("DitheredHudLayer/SaveIndicatorContainer:modulate")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
 tracks/2/keys = {
@@ -92,25 +92,17 @@ _data = {
 [node name="HeadsUpDisplay" type="Node" unique_id=477154702 node_paths=PackedStringArray("Animations", "HideOnStart")]
 script = ExtResource("1_hud")
 Animations = NodePath("AnimationPlayer")
-HideOnStart = [NodePath("DitheredHudLayer/DitheredContainer/SaveIndicatorContainer")]
+HideOnStart = [NodePath("DitheredHudLayer/SaveIndicatorContainer")]
 metadata/_custom_type_script = "uid://cy5fbq7p18b5x"
 
 [node name="DitheredHudLayer" type="CanvasLayer" parent="." unique_id=335422417]
 script = ExtResource("2_layer")
 Dithered = true
 
-[node name="DitheredContainer" type="Control" parent="DitheredHudLayer" unique_id=1627783965]
-custom_minimum_size = Vector2(320, 240)
-layout_mode = 3
-anchors_preset = 0
-offset_right = 320.0
-offset_bottom = 240.0
-mouse_filter = 2
-
-[node name="SaveIndicatorContainer" type="SubViewportContainer" parent="DitheredHudLayer/DitheredContainer" unique_id=699899237]
+[node name="SaveIndicatorContainer" type="SubViewportContainer" parent="DitheredHudLayer" unique_id=699899237]
 custom_minimum_size = Vector2(24, 24)
 custom_maximum_size = Vector2(24, 24)
-layout_mode = 0
+anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
@@ -124,23 +116,23 @@ grow_vertical = 0
 mouse_filter = 2
 stretch = true
 
-[node name="SaveIndicatorViewport" type="SubViewport" parent="DitheredHudLayer/DitheredContainer/SaveIndicatorContainer" unique_id=1736635297]
+[node name="SaveIndicatorViewport" type="SubViewport" parent="DitheredHudLayer/SaveIndicatorContainer" unique_id=1736635297]
 own_world_3d = true
 transparent_bg = true
 handle_input_locally = false
 size = Vector2i(24, 24)
 render_target_update_mode = 4
 
-[node name="Camera" type="Camera3D" parent="DitheredHudLayer/DitheredContainer/SaveIndicatorContainer/SaveIndicatorViewport" unique_id=1823982999]
+[node name="Camera" type="Camera3D" parent="DitheredHudLayer/SaveIndicatorContainer/SaveIndicatorViewport" unique_id=1823982999]
 transform = Transform3D(1, 0, 0, 0, 0.9659258, 0.258819, 0, -0.258819, 0.9659258, 0, 2.58819, 9.659258)
 projection = 1
 current = true
 size = 9.0
 
-[node name="Light" type="DirectionalLight3D" parent="DitheredHudLayer/DitheredContainer/SaveIndicatorContainer/SaveIndicatorViewport" unique_id=1869630910]
+[node name="Light" type="DirectionalLight3D" parent="DitheredHudLayer/SaveIndicatorContainer/SaveIndicatorViewport" unique_id=1869630910]
 transform = Transform3D(0.8253356, 0.36375266, -0.4318624, 0, 0.7648422, 0.64421767, 0.5646425, -0.5316958, 0.6312515, 0, 0, 0)
 
-[node name="Cassette" parent="DitheredHudLayer/DitheredContainer/SaveIndicatorContainer/SaveIndicatorViewport" unique_id=1640068323 instance=ExtResource("3_cassette")]
+[node name="Cassette" parent="DitheredHudLayer/SaveIndicatorContainer/SaveIndicatorViewport" unique_id=1640068323 instance=ExtResource("3_cassette")]
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1259043781]
 libraries/ = SubResource("AnimationLibrary_hud")

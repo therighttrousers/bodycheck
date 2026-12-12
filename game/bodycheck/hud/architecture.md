@@ -23,6 +23,6 @@ A test checks that the scene sets what the script requires: the animations, each
 
 The scene's elements are in `HudLayer`s, which are canvas layers. A layer's `Dithered` setting decides whether the colour pass dithers its elements. A dithered layer has the `World` role, so it is drawn with the world's image, below the colour pass. An undithered layer has the `Interface` role, so it is drawn above the colour pass. 3D elements belong in a dithered layer, and 2D elements, such as pixel art and text, in an undithered one (`079 §1.1`).
 
-Each layer contains a `Control` that is 320x240, the game's resolution, and the artist anchors the elements in it, as if on the game's screen (`079 §1.4`).
+The artist anchors each element to its layer, so it is placed relative to the game's viewport, whatever the viewport's size. The project's viewport size is 320x240, so the editor shows the layer at the game's resolution, the size of the viewport at low resolution. At full resolution, the viewport has the window's size, so the layout can be tested at other sizes (`079 §1.4`).
 
 A 3D element is a `SubViewportContainer`, whose `SubViewport` has its own 3D world, camera and light, and a transparent background (`079 §1.2`). The container's size is the size of the image in the game's pixels.
