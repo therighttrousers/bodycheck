@@ -12,6 +12,8 @@ public enum TileIndex
     Ground = 1,
     /// <summary>A solid tile drawn as grass.</summary>
     Grass = 2,
+    /// <summary>A solid tile drawn as spikes.</summary>
+    Spikes = 3,
     /// <summary>
     /// The number of tile kinds, counting <see cref="Empty"/>. It is not a tile itself. It must stay last: code loops
     /// over the kinds below it, and the LDtk reader rejects values at or above it.

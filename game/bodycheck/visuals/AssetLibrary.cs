@@ -13,8 +13,9 @@ namespace BodyCheck.Visuals;
 
 /// <summary>
 /// Supplies the visuals for the simulation. Most visuals are scenes under <c>res://assets/</c>, so moving an asset file
-/// means changing its path here. Doors, map markers and the multimeshes of rooms' tiles are built in code, and room
-/// decorators are read from each environment's scene. Tile meshes and decorators are cached, so each is made once.
+/// means changing its path here. Doors and map markers are built in code. Room decorators, which draw rooms' tiles
+/// among other things, are read from each environment's scene. Tile meshes and decorators are cached, so each is made
+/// once.
 /// </summary>
 public class AssetLibrary : IAssetLibrary
 {
@@ -37,6 +38,7 @@ public class AssetLibrary : IAssetLibrary
     {
         [TileIndex.Ground] = "res://assets/tiles/ground.tscn",
         [TileIndex.Grass] = "res://assets/tiles/grass.tscn",
+        [TileIndex.Spikes] = "res://assets/tiles/spikes.tscn",
     };
 
     /// <summary>
@@ -49,9 +51,6 @@ public class AssetLibrary : IAssetLibrary
 
     /// <summary>The opacity of the player's block, which makes it look ghostly.</summary>
     private const float PlayerBlockAlpha = 0.4f;
-
-    /// <summary>How much the back tiles are darkened, so that they look set back behind the front tiles.</summary>
-    private const float BackTileDarkening = 0.4f;
 
     /// <summary>The tile meshes already built, keyed by tile and darkening. Each is built once.</summary>
     private readonly Dictionary<(TileIndex index, float darkening), (Mesh Mesh, Transform3D Transform)> _tiles = [];
@@ -130,39 +129,43 @@ public class AssetLibrary : IAssetLibrary
     /// Creates the visual of a room's front tiles: one multimesh, on <see cref="RenderLayer.InMap"/>. The caller owns
     /// the returned node.
     /// </summary>
-    public Node3D GetFrontTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes)
+    public Node3D GetFrontTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes, float darkening)
     {
-        MultiMeshInstance3D tiles = TileMeshes.BuildTilesMesh(boxes, GetTileMesh(index));
+        MultiMeshInstance3D tiles = TileMeshes.BuildTilesMesh(boxes, GetTileMesh(index, darkening));
         tiles.Layers = (uint)RenderLayer.InMap;
         return tiles;
     }
 
     /// <summary>
-    /// Creates the visual of a room's back tiles: one multimesh of darkened tiles. The caller owns the returned node.
+    /// Creates the visual of a room's back tiles: one multimesh. The caller owns the returned node.
     /// </summary>
-    public Node3D GetBackTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes) =>
-        TileMeshes.BuildTilesMesh(boxes, GetTileMesh(index, BackTileDarkening));
+    public Node3D GetBackTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes, float darkening) =>
+        TileMeshes.BuildTilesMesh(boxes, GetTileMesh(index, darkening));
 
     /// <summary>
-    /// Creates the decoration for a room, or returns null when no decorator decorates it. The caller owns the returned
-    /// node.
+    /// Creates the visual of a room: a node at the room's origin, with a child for each of its environment's decorators
+    /// that adds something. A room's tiles are drawn by its environment's <see cref="Tiles"/> decorator. The caller owns
+    /// the returned node.
     /// </summary>
-    public Node3D? GetRoomDecoration(Room room)
+    public Node3D GetRoomVisual(Room room)
     {
         if (!_decorators.TryGetValue(room.Environment, out var decorators))
         {
             decorators = _decorators[room.Environment] = LoadDecorators(room.Environment);
         }
-        Node3D? decoration = null;
+        Node3D roomVisual = new()
+        {
+            Name = $"Room_{room.Origin.X}_{room.Origin.Y}",
+            Position = new Vector3(room.Origin.X, room.Origin.Y, 0)
+        };
         foreach (var decorator in decorators)
         {
             if (decorator.Decorate(room, this) is { } node)
             {
-                decoration ??= new Node3D { Name = "Decoration" };
-                decoration.AddChild(node);
+                roomVisual.AddChild(node);
             }
         }
-        return decoration;
+        return roomVisual;
     }
 
     /// <summary>

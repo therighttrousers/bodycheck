@@ -177,7 +177,7 @@ public partial class WorldNode : Node3D, IScriptWorld
 
         foreach (var room in world.Rooms)
         {
-            AddChild(new RoomNode(room, assets));
+            AddChild(assets.GetRoomVisual(room));
         }
 
         // The block starts disabled, until the player spawns it, because a disabled body is out of the engine's space

@@ -11,7 +11,7 @@
 	"iid": "0f346a70-bde0-11f1-b046-ebfce3981aaf",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473703,
-	"nextUid": 300,
+	"nextUid": 305,
 	"identifierStyle": "Capitalize",
 	"toc": [{
 		"identifier": "PlayerStart",
@@ -203,7 +203,8 @@
 			"useAsyncRender": false,
 			"intGridValues": [
 				{ "value": 1, "identifier": "Ground", "color": "#C28569", "tile": { "tilesetUid": 276, "x": 0, "y": 0, "w": 16, "h": 16 }, "groupUid": 0 },
-				{ "value": 2, "identifier": "Grass", "color": "#63C74D", "tile": { "tilesetUid": 276, "x": 17, "y": 0, "w": 16, "h": 16 }, "groupUid": 0 }
+				{ "value": 2, "identifier": "Grass", "color": "#63C74D", "tile": { "tilesetUid": 276, "x": 17, "y": 0, "w": 16, "h": 16 }, "groupUid": 0 },
+				{ "value": 3, "identifier": "Spikes", "color": "#BE4A2F", "tile": { "tilesetUid": 276, "x": 34, "y": 0, "w": 16, "h": 16 }, "groupUid": 0 }
 			],
 			"intGridValuesGroups": [],
 			"autoRuleGroups": [
@@ -289,6 +290,51 @@
 							"invalidated": false,
 							"perlinActive": false,
 							"perlinSeed": 4785385,
+							"perlinScale": 0.2,
+							"perlinOctaves": 2
+						}
+					],
+					"usesWizard": true,
+					"requiredBiomeValues": [],
+					"biomeRequirementMode": 0
+				},
+				{
+					"uid": 303,
+					"name": "Spikes",
+					"color": null,
+					"icon": null,
+					"active": true,
+					"isOptional": false,
+					"rules": [
+						{
+							"uid": 304,
+							"active": true,
+							"size": 1,
+							"tileRectsIds": [[2]],
+							"alpha": 1,
+							"chance": 1,
+							"breakOnMatch": true,
+							"pattern": [3],
+							"flipX": false,
+							"flipY": false,
+							"xModulo": 1,
+							"yModulo": 1,
+							"xOffset": 0,
+							"yOffset": 0,
+							"tileXOffset": 0,
+							"tileYOffset": 0,
+							"tileRandomXMin": 0,
+							"tileRandomXMax": 0,
+							"tileRandomYMin": 0,
+							"tileRandomYMax": 0,
+							"checker": "None",
+							"tileMode": "Single",
+							"pivotX": 0,
+							"pivotY": 0,
+							"outOfBoundsValue": 3,
+							"invalidated": false,
+							"perlinActive": false,
+							"perlinSeed": 4461188,
 							"perlinScale": 0.2,
 							"perlinOctaves": 2
 						}
@@ -1632,8 +1678,8 @@
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
-				"opaqueTiles": "1111111111111111111111111111111111111111111111111111111111111111",
-				"averageColors": "f863f080f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000"
+				"opaqueTiles": "1101111111111111111111111111111111111111111111111111111111111111",
+				"averageColors": "f863f0808e52f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000"
 			}
 		}
 	], "enums": [
