@@ -18,6 +18,7 @@ Relevant decision records:
 - [032: Player-only situational friction](../decision-records/032-player-only-situational-friction.md)
 - [033: Corner correction](../decision-records/033-corner-correction.md)
 - [071: Every engine step follows a played turn](../decision-records/071-every-step-follows-a-played-turn.md)
+- [078: Tile colliders as one surface mesh](../decision-records/078-tile-surface-mesh.md)
 
 ## Player movement
 
@@ -89,7 +90,7 @@ No body uses continuous collision detection, because it stopped fast walkers aga
 
 Tiles have friction 0.5 by default (the feature `TileDefaultFriction`). The player's ground coefficient is rough, so that it wins over the tiles' and a block's coefficients, as described below (`027 §1.5`). Bounce is 0 on everything. Drag is the game's own force, not the engine's damping, because the engine's damping gives lower jumps under the same tuning (`005 §2.1`).
 
-All solid tiles are shapes of one static body. Tiles are merged along rows into larger boxes, so that a floor seam cannot catch a sliding body (`001 §1.2`).
+The solid tiles are one static body, whose shape is one concave mesh of the tiles' exposed faces. Each flat wall, floor or ceiling is one rectangle of the mesh, so that no seam can catch a body (`078 §1.2`). A body inside tiles isn't pushed out (`078 §1.3`).
 
 Bodies are on physics layers: tiles on the static layer, blocks on the prop layer, and the player, robots and platforms on the character layer. Doors are on the character layer too, and there is also a door-stop layer. Not every entity collides with all three layers. A door's mask leaves out tiles and includes door stops, which only doors collide with. So, apart from doors and door stops, the layers change nothing about what collides yet. The layers let queries choose what they see. See [Core's physics layers](../../src/BodyCheck.Core/architecture.md#physics-layers).
 

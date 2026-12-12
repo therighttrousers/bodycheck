@@ -26,6 +26,7 @@ Relevant decision records:
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [070: Resetting entities](../../../docs/decision-records/070-resetting-entities.md)
+- [078: Tile colliders as one surface mesh](../../../docs/decision-records/078-tile-surface-mesh.md)
 
 ## What it is
 
@@ -49,7 +50,7 @@ The first check confirms that each dialogue's file exists and contains the dialo
 
 ## Tiles and rooms
 
-The world builds the tile colliders from the grid's non-empty tiles. It merges those tiles into rectangles, and each rectangle becomes one box shape. All tile colliders are one static body (`020 §3.1`).
+The world builds the tile collider from the grid's non-empty tiles. It is one static body with one concave mesh, made of the faces where a solid tile borders an empty tile or the world's edge. Each straight run of faces that point the same way becomes one rectangle, so a flat wall, floor or ceiling has no seam for a body to catch on (`020 §3.1`, `078 §1.2`). The mesh is solid only from outside the tiles, so a body inside tiles isn't pushed out (`078 §1.3`).
 
 The doors' stops are another static body, on the `DoorStop` layer. Only doors collide with the `DoorStop` layer, because a door passes through tiles to hide in them (`049 §1.1`).
 

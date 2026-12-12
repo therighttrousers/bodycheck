@@ -248,6 +248,7 @@ public class DialogueTest
     {
         _run = new RoomRun(RoomRun.RoomOf(
             "#######",
+            "#.....#",
             "#..P..#",
             "#######"));
         _run.Node.GameModeSource = () => GameMode.Cutscene;

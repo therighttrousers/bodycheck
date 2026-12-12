@@ -18,8 +18,8 @@ namespace BodyCheck.Core.Simulation;
 /// gives it what to draw through <see cref="IAssetLibrary"/>, so that Core doesn't know the game's assets.
 /// </summary>
 /// <remarks>
-/// The tile colliders are one static body for the whole world, not one for each room. The engine removes ghost
-/// collisions at the seams between the shapes of one body, but not between bodies.
+/// The tile colliders are one mesh for the whole world, not one for each room, so that no seam between rooms or between
+/// tiles can catch a body.
 /// </remarks>
 public partial class WorldNode : Node3D, IScriptWorld
 {
@@ -157,12 +157,7 @@ public partial class WorldNode : Node3D, IScriptWorld
             PhysicsMaterialOverride = new PhysicsMaterial { Friction = Features.Current.TileDefaultFriction, Bounce = 0 },
             CollisionLayer = (uint)PhysicsLayer.Static,
         };
-        foreach (Rect2I box in TileColliders(World))
-        {
-            var size = new Vector3(box.Size.X, box.Size.Y, Depth);
-            var position = new Vector3(box.Position.X + box.Size.X / 2f, box.Position.Y + box.Size.Y / 2f, 0);
-            _tiles.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = position });
-        }
+        _tiles.AddChild(new CollisionShape3D { Shape = new ConcavePolygonShape3D { Data = TileSurface(World) } });
         AddChild(_tiles);
 
         // The door-stop body is what doors stop against, because a door passes through tiles to hide in them. Nothing
@@ -446,44 +441,83 @@ public partial class WorldNode : Node3D, IScriptWorld
         world.Bodies.OfType<EntityConfig.VerticalDoor>().SelectMany(door => new[] { door.OpenStop, door.CloseStop });
 
     /// <summary>
-    /// Returns boxes that cover the solid tiles of <paramref name="world"/>. A run of tiles extends the box from the
-    /// previous row when both runs span the same columns, so a rectangle of tiles becomes one box.
+    /// Returns the triangles of a mesh made of the exposed faces of the solid tiles of <paramref name="world"/>. A face
+    /// is exposed where a solid tile borders an empty tile or the world's edge. Each straight run of exposed faces that
+    /// point the same way becomes one rectangle, so a flat wall, floor or ceiling has no seams.
     /// </summary>
-    private static List<Rect2I> TileColliders(World world)
+    private static Vector3[] TileSurface(World world)
     {
-        var boxes = new List<Rect2I>();
+        var triangles = new List<Vector3>();
 
-        var below = new Dictionary<(int, int), int>();
-        for (int y = 0; y < world.Size.Y; y++)
+        // The faces on the lines between rows, where line y is between rows y - 1 and y.
+        for (int y = 0; y <= world.Size.Y; y++)
         {
-            var current = new Dictionary<(int, int), int>();
-            for (int x = 0; x < world.Size.X; x++)
+            foreach (var (start, end, side) in Runs(world.Size.X, x => Side(new(x, y - 1), new(x, y))))
             {
-                if (world.GetTileIndex(x, y) == TileIndex.Empty)
-                {
-                    continue;
-                }
-
-                int start = x;
-                while (x + 1 < world.Size.X && world.GetTileIndex(x + 1, y) != TileIndex.Empty)
-                {
-                    x++;
-                }
-
-                if (below.TryGetValue((start, x), out int index))
-                {
-                    boxes[index] = new Rect2I(boxes[index].Position, boxes[index].Size + new Vector2I(0, 1));
-                }
-                else
-                {
-                    index = boxes.Count;
-                    boxes.Add(new Rect2I(start, y, x - start + 1, 1));
-                }
-                current[(start, x)] = index;
+                AddRectangle(new Vector2(start, y), new Vector2(end, y), new Vector3(0, side, 0));
             }
-            below = current;
         }
-        return boxes;
+        // The faces on the lines between columns, where line x is between columns x - 1 and x.
+        for (int x = 0; x <= world.Size.X; x++)
+        {
+            foreach (var (start, end, side) in Runs(world.Size.Y, y => Side(new(x - 1, y), new(x, y))))
+            {
+                AddRectangle(new Vector2(x, start), new Vector2(x, end), new Vector3(side, 0, 0));
+            }
+        }
+        return [.. triangles];
+
+        bool IsSolid(Vector2I cell) =>
+            cell.X >= 0 && cell.Y >= 0 && cell.X < world.Size.X && cell.Y < world.Size.Y
+            && world.GetTileIndex(cell.X, cell.Y) != TileIndex.Empty;
+
+        // Returns which way the face between two neighbouring cells points, along the axis from before to after: 1 if
+        // only before is solid, -1 if only after is solid, and 0 if there is no face.
+        int Side(Vector2I before, Vector2I after) => (IsSolid(before), IsSolid(after)) switch
+        {
+            (true, false) => 1,
+            (false, true) => -1,
+            _ => 0,
+        };
+
+        // Adds the rectangle from a to b, as deep as the world's other colliders, facing along normal.
+        void AddRectangle(Vector2 a, Vector2 b, Vector3 normal)
+        {
+            const float z = Depth / 2;
+            Vector3 aBack = new(a.X, a.Y, -z), aFront = new(a.X, a.Y, z), bBack = new(b.X, b.Y, -z), bFront = new(b.X, b.Y, z);
+            AddTriangle(aBack, aFront, bFront, normal);
+            AddTriangle(aBack, bFront, bBack, normal);
+        }
+
+        // The engine collides with a triangle only from the side where its vertices run clockwise, so the triangle is
+        // wound to be solid from outside the tiles. A body inside the tiles isn't pushed out through the face.
+        void AddTriangle(Vector3 p, Vector3 q, Vector3 r, Vector3 normal)
+        {
+            bool counterClockwise = (q - p).Cross(r - p).Dot(normal) > 0;
+            triangles.AddRange(counterClockwise ? [p, r, q] : [p, q, r]);
+        }
+    }
+
+    /// <summary>
+    /// Returns the runs of equal, nonzero values of <paramref name="sideAt"/> over the indices from 0 to
+    /// <paramref name="length"/>. Each run is its first index, the index after its last, and its value.
+    /// </summary>
+    private static IEnumerable<(int Start, int End, int Side)> Runs(int length, Func<int, int> sideAt)
+    {
+        int i = 0;
+        while (i < length)
+        {
+            int side = sideAt(i);
+            int start = i;
+            while (i < length && sideAt(i) == side)
+            {
+                i++;
+            }
+            if (side != 0)
+            {
+                yield return (start, i, side);
+            }
+        }
     }
 
     /// <summary>The data that the node was built from.</summary>
