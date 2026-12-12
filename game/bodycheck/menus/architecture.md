@@ -6,6 +6,7 @@ Relevant decision records:
 - [074: The interface's text, and translating it](../../../docs/decision-records/074-interface-text-and-translation.md)
 - [075: The title screen](../../../docs/decision-records/075-title-screen.md)
 - [076: Upgrading to Godot 4.8](../../../docs/decision-records/076-godot-4.8.md)
+- [077: Interface sounds](../../../docs/decision-records/077-interface-sounds.md)
 
 ## What it is
 
@@ -31,7 +32,7 @@ Each script finds the nodes it needs by their unique names, which its doc commen
 The options screen's tabs are Appearance, Sound and Controls:
 
 - **Appearance** has a `LanguageOptionButton` and a `FullscreenToggle`. The option button lists English and the locale of each translation, each by its own name, and sets the game's locale. The toggle switches the game's window between fullscreen and windowed, and follows the window's mode when Alt+Enter changes it (`076 §1.2`). It is disabled while the game runs in the editor's Game tab, because Godot ignores changes to the mode of a window embedded there, and its label states that, because the interface has no tooltips.
-- **Sound** has a `BusVolumeSlider` for each of the `Master`, `Music` and `Sfx` buses. A slider sets its bus's volume on a linear scale, and mutes the bus at zero.
+- **Sound** has a `BusVolumeSlider` for each of the `Master`, `Music` and `Sfx` buses. A slider sets its bus's volume on a linear scale, and mutes the bus at zero. The interface's sounds have no slider of their own, so `Master` sets their volume (`077 §2.1`).
 - **Controls** is a placeholder for remapping: a disabled button for each action's keyboard and gamepad binding.
 
 `BusVolumeSlider`, `FullscreenToggle` and `LanguageOptionButton` are global classes, so they can be added in the editor like Godot's own controls. Each sets the engine's own state, and reads it back each time it is shown, so it stores no copy of the setting. Settings aren't saved, so they last until the game quits (`073 §1.4`).

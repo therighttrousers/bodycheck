@@ -11,9 +11,10 @@ namespace BodyCheck.Modes;
 /// <see cref="GameMode.Cutscene"/>.
 /// </summary>
 /// <remarks>
-/// It muffles with the first low-pass filter on the master bus. The filter's cutoff in the audio bus layout is the
-/// cutoff when fully muffled, and its slope sets how sharply it cuts above that cutoff. Without such a filter, the
-/// muffler does nothing, and it warns when it starts.
+/// It muffles with the first low-pass filter on the `Game` bus, which carries every sound but the interface's, so
+/// that menus sound clear. The filter's cutoff in the audio bus layout is the cutoff when fully muffled, and its slope
+/// sets how sharply it cuts above that cutoff. Without such a bus and filter, the muffler does nothing, and it warns
+/// when it starts.
 /// The layout disables the filter so that the editor doesn't muffle sound, and the muffler enables it only while
 /// muffling.
 /// The muffler keeps no muffling state of its own. It sets the cutoff each frame from the game mode and
@@ -32,16 +33,19 @@ public partial class Muffler : Node
     /// </summary>
     private const float SlowdownCurve = 0.5f;
 
-    /// <summary>The index of the master audio bus.</summary>
-    private const int MasterBus = 0;
+    /// <summary>The name of the audio bus that the muffler filters.</summary>
+    private const string GameBus = "Game";
 
     /// <summary>The manager whose mode and slowdown decide how muffled the sound is.</summary>
     private readonly GameModeManager _gameModeManager;
 
-    /// <summary>The master bus's first low-pass filter, or null if the layout has none.</summary>
+    /// <summary>The index of the `Game` bus.</summary>
+    private int _bus;
+
+    /// <summary>The `Game` bus's first low-pass filter, or null if the layout has none.</summary>
     private AudioEffectLowPassFilter? _filter;
 
-    /// <summary>The filter's index on the master bus, for enabling and disabling it.</summary>
+    /// <summary>The filter's index on the `Game` bus, for enabling and disabling it.</summary>
     private int _filterIndex;
 
     /// <summary>The cutoff that the layout sets, which is the cutoff when fully muffled.</summary>
@@ -57,10 +61,12 @@ public partial class Muffler : Node
     {
         // Runs while the tree is paused, so that the sound stays muffled during menus and maps.
         ProcessMode = ProcessModeEnum.Always;
+        _bus = AudioServer.GetBusIndex(GameBus);
         // Reads the cutoff before _Process changes it, because the layout's cutoff is the fully muffled value.
-        for (int i = 0; i < AudioServer.GetBusEffectCount(MasterBus); i++)
+        // The index is -1 if the layout has no such bus.
+        for (int i = 0; _bus >= 0 && i < AudioServer.GetBusEffectCount(_bus); i++)
         {
-            if (AudioServer.GetBusEffect(MasterBus, i) is AudioEffectLowPassFilter filter)
+            if (AudioServer.GetBusEffect(_bus, i) is AudioEffectLowPassFilter filter)
             {
                 _filter = filter;
                 _filterIndex = i;
@@ -68,7 +74,7 @@ public partial class Muffler : Node
                 return;
             }
         }
-        GD.PushWarning("The master bus has no low-pass filter, so sound won't be muffled.");
+        GD.PushWarning($"There is no {GameBus} bus with a low-pass filter, so sound won't be muffled.");
     }
 
     public override void _Process(double delta)
@@ -87,7 +93,7 @@ public partial class Muffler : Node
             _ => 1,
         };
         // Enabled only while muffling, since the layout disables the filter so that the editor doesn't muffle sound.
-        AudioServer.SetBusEffectEnabled(MasterBus, _filterIndex, muffling > 0);
+        AudioServer.SetBusEffectEnabled(_bus, _filterIndex, muffling > 0);
         // The cutoff is interpolated by ratio, since pitch is logarithmic.
         _filter.CutoffHz = OpenCutoff * Mathf.Pow(_closedCutoff / OpenCutoff, muffling);
     }
@@ -102,7 +108,7 @@ public partial class Muffler : Node
         {
             return;
         }
-        AudioServer.SetBusEffectEnabled(MasterBus, _filterIndex, false);
+        AudioServer.SetBusEffectEnabled(_bus, _filterIndex, false);
         _filter.CutoffHz = _closedCutoff;
     }
 }

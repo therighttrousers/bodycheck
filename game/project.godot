@@ -18,6 +18,7 @@ run/max_fps=60
 [audio]
 
 buses/default_bus_layout="uid://is4545waf157"
+buses/gui_theme_bus=&"UI"
 
 [autoload]
 

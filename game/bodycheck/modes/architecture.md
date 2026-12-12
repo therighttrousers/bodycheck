@@ -11,6 +11,7 @@ Relevant decision records:
 - [051: The scripted run at the spawn](../../../docs/decision-records/051-scripted-run-at-the-spawn.md)
 - [071: Every engine step follows a played turn](../../../docs/decision-records/071-every-step-follows-a-played-turn.md)
 - [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
+- [077: Interface sounds](../../../docs/decision-records/077-interface-sounds.md)
 
 ## What it is
 
@@ -72,7 +73,7 @@ A phase being aimed when a cutscene starts is released, unless the script's inpu
 
 ## Muffling
 
-`Muffler` muffles all sounds with the first low-pass filter on the `Master` bus. The bus layout has that filter turned off, and `Muffler` enables it only while muffling. `Muffler` receives `GameModeManager` in its constructor and keeps no muffling state of its own. It sets the filter's cutoff every frame from the game's mode and `GameModeManager`'s slowdown factor, so the sound can't drift from the slowdown.
+`Muffler` muffles every sound but the interface's with the first low-pass filter on the `Game` bus (`077 §1.1`). The bus layout has that filter turned off, and `Muffler` enables it only while muffling. `Muffler` receives `GameModeManager` in its constructor and keeps no muffling state of its own. It sets the filter's cutoff every frame from the game's mode and `GameModeManager`'s slowdown factor, so the sound can't drift from the slowdown.
 
 The filter is open during play and cutscenes. While slowing for a phase, the cutoff drops by octaves as the factor drops, and most of that drop happens early. The filter is closed during a pause of any kind, at the cutoff that the bus layout sets on it (`021 §2.2`, `§2.5`).
 
