@@ -28,7 +28,9 @@
 
 ~ DoorRefusal
 
-{{Speaker.Name}}: Hello, friend. Pleased to meet! Familiar, warm. Welcome!
+{{Speaker.Name}}: Hello, friend. Pleased to meet! Welcome!
+- Who are you?
+    {{Speaker.Name}}: {{Speaker.Name}}. Ask, and I will consider.
 - Why did you close?
     {{Speaker.Name}}: Telemetry attests I have stood shut many years. Are you curious about such times?
     {{Player.Name}}: I'm curious about when you closed behind me.
