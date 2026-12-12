@@ -29,15 +29,15 @@
 ~ DoorRefusal
 
 {{Speaker.Name}}: Hello, friend. Pleased to meet! Familiar, warm. Welcome!
+- Why did you close?
+    {{Speaker.Name}}: Telemetry attests I have stood shut many years. Are you curious about such times?
+    {{Player.Name}}: I'm curious about when you closed behind me.
+    {{Speaker.Name}}: Friend, I did not.
 - Can you open?
     {{Speaker.Name}}: I must not, friend.
     {{Speaker.Name}}: Dangerous robots are here, dangerous humans are there.
     {{Player.Name}}: I'm not dangerous. I'm here to help.
     {{Speaker.Name}}: Indeed, friend.
-- Why did you close?
-    {{Speaker.Name}}: Telemetry attests of my standing shut for many years. Are you curious about such times?
-    {{Player.Name}}: I'm curious about just now, when you closed behind me.
-    {{Speaker.Name}}: Friend, I did not.
 
 => END
 
