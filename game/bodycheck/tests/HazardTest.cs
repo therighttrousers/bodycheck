@@ -115,6 +115,22 @@ public class HazardTest
     }
 
     /// <summary>
+    /// A freeze that ends in the air gives no coyote time, so a jump pressed just before it ends doesn't jump.
+    /// </summary>
+    [TestCase]
+    public async Task A_freeze_that_ends_in_the_air_gives_no_coyote_time()
+    {
+        _run = new RoomRun(RoomRun.RoomOf(Rows));
+        await _run.Tick(RoomRun.Idle, 10);
+        _run.Player.Position += new Vector3(0, 2, 0);
+        Controller.Freeze(0.1f, 0.1f);
+
+        await _run.Tick(RoomRun.Jump, 12);
+        AssertBool(Controller.IsFrozen).IsFalse();
+        AssertFloat(_run.Player.LinearVelocity.Y).IsLessEqual(0);
+    }
+
+    /// <summary>
     /// The player runs back onto the spikes as soon as the freeze ends, while it is still invulnerable. The spikes move
     /// it again, but take no health.
     /// </summary>

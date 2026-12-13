@@ -17,6 +17,10 @@ public sealed class PlayerController : IController<PlayerEntity>
     // for healing.
     private const float StillSpeed = 0.1f;
 
+    // How far, in tiles, under the player's box the end of a freeze looks for ground. It covers how far the engine lets
+    // a resting body float above the ground.
+    private const float GroundReach = 0.05f;
+
     private readonly PlayerEntity _entity;
     private IWorldView _world = null!;
     private readonly PhaseAction _phase;
@@ -33,11 +37,9 @@ public sealed class PlayerController : IController<PlayerEntity>
 
     private Leniency _leniency;
 
-    // The game time left in the freeze and the invulnerability after a move to a hazard respawn, and whether the
-    // player was placed on the ground there.
+    // The game time left in the freeze and in the invulnerability.
     private float _frozenLeft;
     private float _invulnerableLeft;
-    private bool _onGroundAfterFreeze;
 
     // How long, in game time, the player has stood still, less the time that the healing it has had took.
     private float _stillTime;
@@ -68,12 +70,15 @@ public sealed class PlayerController : IController<PlayerEntity>
     public int Health { get; private set; } = Features.Current.PlayerMaxHealth;
 
     /// <summary>
-    /// Whether the player is frozen after a move to a hazard respawn. While it is, the controller reads input and runs
-    /// the leniency timers, but doesn't drive, jump, phase or spawn.
+    /// Whether the player is frozen, as after a world loads or a move to a hazard respawn. While it is, the controller
+    /// reads input and runs the leniency timers, but doesn't drive, jump, phase or spawn.
     /// </summary>
     public bool IsFrozen => _frozenLeft > 0;
 
-    /// <summary>Whether the player is invulnerable after a move to a hazard respawn, so damage takes no health.</summary>
+    /// <summary>
+    /// Whether the player is invulnerable, as after a world loads or a move to a hazard respawn, so damage takes no
+    /// health.
+    /// </summary>
     public bool IsInvulnerable => _invulnerableLeft > 0;
 
     /// <summary>
@@ -93,19 +98,28 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// <summary>
     /// Prepares the player for a move to a hazard respawn, which the caller makes after the entities have stepped. It
     /// cancels any phase aim, ends a jump's thrust, and clears the leniency timers, so that input from before the move
-    /// doesn't carry over. It freezes the body for <see cref="Features.PlayerRespawnFreeze"/> and makes the player
-    /// invulnerable for <see cref="Features.PlayerRespawnInvulnerability"/>. A frozen body touches no tiles, so pass
-    /// whether the player will stand on the ground there in <paramref name="onGround"/>: the end of the freeze then
-    /// gives it coyote time, so that a jump pressed at the end of the freeze isn't lost.
+    /// doesn't carry over. Then it freezes the player for <see cref="Features.PlayerRespawnFreeze"/> and makes it
+    /// invulnerable for <see cref="Features.PlayerRespawnInvulnerability"/>.
     /// </summary>
-    public void Respawned(bool onGround, IDefer defer)
+    public void Respawned(IDefer defer)
     {
         _phase.Cancel(defer);
         _jump.Interrupt();
         _leniency = default;
-        _frozenLeft = Features.Current.PlayerRespawnFreeze;
-        _invulnerableLeft = Features.Current.PlayerRespawnInvulnerability;
-        _onGroundAfterFreeze = onGround;
+        Freeze(Features.Current.PlayerRespawnFreeze, Features.Current.PlayerRespawnInvulnerability);
+    }
+
+    /// <summary>
+    /// Freezes the player's body for <paramref name="freezeTime"/> and makes the player invulnerable for
+    /// <paramref name="invulnerableTime"/>, both in seconds of game time, replacing any freeze or invulnerability
+    /// already under way. A frozen body has no new contacts, so when the freeze ends, the controller checks for ground
+    /// under the player. If there is ground, the player gets coyote time, so that a jump pressed just before the end of
+    /// the freeze jumps just after it.
+    /// </summary>
+    public void Freeze(float freezeTime, float invulnerableTime)
+    {
+        _frozenLeft = freezeTime;
+        _invulnerableLeft = invulnerableTime;
         _stillTime = 0;
         _entity.Freeze = _frozenLeft > 0;
     }
@@ -270,7 +284,7 @@ public sealed class PlayerController : IController<PlayerEntity>
 
     /// <summary>
     /// Counts down the freeze by <paramref name="gameDt"/>. When it ends, unfreezes the body, and gives coyote time if
-    /// the player was placed on the ground, since a frozen body has had no contacts to say so.
+    /// there is ground directly under the player, since a frozen body has had no contacts to report it.
     /// </summary>
     private void Thaw(float gameDt)
     {
@@ -280,7 +294,9 @@ public sealed class PlayerController : IController<PlayerEntity>
             return;
         }
         _entity.Freeze = false;
-        if (_onGroundAfterFreeze)
+        float room = _entity.RoomToMove(
+            _entity.HalfSize, _entity.Position, Vector3.Down, GroundReach, (PhysicsLayer)_entity.CollisionMask);
+        if (room < GroundReach)
         {
             _leniency.GroundTimeLeft = Features.TicksToTime(Features.Current.PlayerCoyoteTicks + 1); // +1 to include this tick
         }

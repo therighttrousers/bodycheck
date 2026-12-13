@@ -1064,11 +1064,8 @@ public partial class WorldNode : Node3D, IScriptWorld
             return;
         }
 
-        EntityConfig respawn = CurrentHazardRespawn;
-        bool onGround = Enumerable.Range(respawn.MapOrigin.X, respawn.MapSize.X)
-            .Any(x => World.GetTileIndex(x, respawn.MapOrigin.Y - 1) != TileIndex.Empty);
-        PlayerController.Respawned(onGround, _defer);
-        Vector3 destination = StartPosition(Player, respawn);
+        PlayerController.Respawned(_defer);
+        Vector3 destination = StartPosition(Player, CurrentHazardRespawn);
         _defer.RunAfterEntitySteps(() =>
         {
             Player.MoveTo(destination);

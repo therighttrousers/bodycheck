@@ -1,6 +1,6 @@
 # 080: Hazard respawns and save points
 
-Status: open. §1, §2, §3, §5 and §6 are settled. Still to be settled: the debug keys (§4), and whether a hazard ever damages an invulnerable player (§3.8).
+Status: open. §1, §2, §3, §5 and §6 are settled, except §3.8, which leans toward hazards damaging an invulnerable player. Still to be settled: the debug keys (§4) and §3.8.
 
 ## Context
 
@@ -158,9 +158,11 @@ Deferred (Neil, 2026-12-12) until the prep PR (§5.2) has landed. Taken up again
 
 - [x] 3.7 Does a hazard move an invulnerable player? Decision (Neil): yes, so that the player can't run across spikes or swim through lava while invulnerable.
 
-- [ ] 3.8 Does a hazard damage an invulnerable player? For now, no, so that invulnerability can be tested. Whether that stays is open.
+- [~] 3.8 Does a hazard damage an invulnerable player? For now, no, so that invulnerability can be tested against a hazard.
 
   A consequence (Claude): a hazard respawn that stands on a hazard would move the player to it again and again. So `World` refuses a hazard respawn whose box has a spike tile directly under it.
+
+  Leaning (Neil): eventually yes, so that invulnerability after a move doesn't protect against hazards. While it does, a player can run from a hazard respawn back onto nearby spikes, again and again, without losing health, unless the hazard respawn is far enough from the spikes that the run outlasts the invulnerability. With 0.5 seconds of invulnerability and 0.25 seconds of freeze, that is 2 tiles. Where a hazard respawn is placed shouldn't depend on these timings, so that a change to them never forces the hazard respawns to be placed again.
 
 - [x] 3.9 Is the player frozen after the move? Decision (Neil): yes, for a shorter time than it is invulnerable, as a form of leniency. Input from before the move may make no sense in the new place, or may make the situation more dangerous. The time is the feature `PlayerRespawnFreeze`, in game time like invulnerability, 0.25 seconds to start with. Freezing also keeps the respawn's visuals in step with the game.
 
@@ -169,7 +171,11 @@ Deferred (Neil, 2026-12-12) until the prep PR (§5.2) has landed. Taken up again
   - The body is frozen with Godot's `Freeze`, as a door is. Gravity stops, and nothing pushes the player.
   - The move clears the leniency timers, as a cutscene does, so that input from before the move doesn't carry over.
   - During the freeze, the controller reads input and runs its leniency timers, but doesn't drive, jump, phase or spawn. When the freeze ends, nothing is reset, so a jump pressed in its last ticks jumps on the first tick after it. Skilled players who act just after the freeze ends get the same result each time (Neil).
-  - A frozen body has no contacts with the tiles, so the player would learn that it is on the ground only a step after the freeze ends, and a buffered jump could miss its coyote time. So the end of the freeze gives the player coyote time if the player was placed on the ground.
+  - A frozen body has no new contacts, so the player would learn that it is on the ground only a step after the freeze ends, and a buffered jump could miss its coyote time. So when the freeze ends, the controller casts the player's box a short way down, and gives the player coyote time if it meets ground. The cast replaces a flag that the move set, which couldn't know about ground other than tiles, and which a freeze from elsewhere couldn't set correctly.
+
+- [x] 3.10 Is the player frozen when the game loads a world? Decision (Neil): yes. After death, the player could move as soon as the world was rebuilt. The player is frozen and invulnerable for the feature `PlayerLoadFreeze`, 0.5 seconds to start with, which may grow when death has an animation or effect.
+
+  How (Claude): the game freezes the player on every load, as on continuing a game or after death, so the freeze belongs to the game's loading and not to building a world. Tests build worlds directly, so they start unfrozen without changing any feature. Probes measure the player from its first tick, so they start unfrozen too. The scripted run at the spawn in `Outside` waits for the freeze to end before it starts, because the frozen player doesn't act on the script's input, and a body frozen from the start may not report that it stands on the ledge.
 
 ## 4. Testing and debugging
 

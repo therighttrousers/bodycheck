@@ -22,7 +22,7 @@ Only designated hazards damage NPCs, such as spikes, pits, lasers and rockets. T
 
 Damage from impact would be more realistic. Hazards are used instead, because they let the author control a room's theme and its solutions, and because they don't reward a player who first smashes all the robots in a room.
 
-The player has 4 units of health, and every build of a world starts it at full health. Health isn't saved (`080 §6.1`, `§6.2`). After standing still for 2 seconds, the player regains a unit each second (`080 §6.3`). At 0 health, the player dies, and the game starts again from the last save (`080 §3.6`). For now, the telemetry is the only display of health (F3).
+The player has 4 units of health, and every build of a world starts it at full health. Health isn't saved (`080 §6.1`, `§6.2`). After standing still for 2 seconds, the player regains a unit each second (`080 §6.3`). At 0 health, the player dies, and the game starts again from the last save (`080 §3.6`). Whenever the game loads a world, the player is frozen and invulnerable for 0.5 seconds (`080 §3.10`). For now, the telemetry is the only display of health (F3).
 
 Spikes are the only hazard so far. They are a tile, and only their top is a hazard. Standing on them costs a unit of health and moves the player to the current hazard respawn (`080 §3.1`, `§3.2`). The move is instant, and it clears the player's velocity and cancels a phase aim. The player is then frozen for 0.25 seconds, so that input from before the move doesn't act in the new place, and invulnerable for 0.5 seconds, so that it can get its bearings. Spikes still move an invulnerable player, but don't damage it (`080 §3.3`, `§3.4`, `§3.7`, `§3.9`).
 
@@ -176,7 +176,7 @@ Collectible ideas are small items related to the story, and NPCs to rescue. Such
 
 ## Open questions
 
-Should a hazard damage an invulnerable player? For now it doesn't, so that invulnerability can be tested in play (`080 §3.8`). Playtesting should also check the tuning of health, healing, the freeze and invulnerability.
+Should a hazard damage an invulnerable player? For now it doesn't, so that invulnerability can be tested in play. The lean is that it eventually will, so that where a hazard respawn is placed never depends on how long invulnerability lasts (`080 §3.8`). Playtesting should also check the tuning of health, healing, the freeze and invulnerability.
 
 Which momentum the player and target should receive from a phase is open. (`015 §3.2`, issue #61) Two options are built, and the feature `PlayerPhaseThrow` selects one. (`015 §3.2`) `Fixed` is the default. The choice is to be made through play. (`015 §3.2`, issue #61)
 
