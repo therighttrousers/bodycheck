@@ -57,7 +57,24 @@
 			"seed": 7074787,
 			"overrideTilesetUid": null,
 			"gridTiles": [],
-			"entityInstances": []
+			"entityInstances": [
+				{
+					"__identifier": "SavePoint",
+					"__grid": [9,10],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#43CCD7",
+					"iid": "7334f1a0-e4f0-11f1-9d39-8b8185a417cc",
+					"width": 16,
+					"height": 32,
+					"defUid": 220,
+					"px": [144,160],
+					"fieldInstances": [],
+					"__worldX": -192,
+					"__worldY": 128
+				}
+			]
 		},
 		{
 			"__identifier": "Entities",
