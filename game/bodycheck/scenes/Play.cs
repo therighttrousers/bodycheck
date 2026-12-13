@@ -154,7 +154,7 @@ public partial class Play : Node
     /// activated again soon after is likely just the player stepping in and out of its reach, so this stops the save
     /// indicator from spinning again and again. Activating another save point always saves.
     /// </summary>
-    private const double SaveCooldown = 30;
+    private const double SaveCooldown = 5;
     /// <summary>
     /// The save point of the last save, or null if there is none, and the world's game time at that save. Building a
     /// world sets it to the save point the world is built at and the world's start, so the activation that a player
