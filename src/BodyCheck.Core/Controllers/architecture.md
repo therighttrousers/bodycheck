@@ -10,6 +10,7 @@ Relevant decision records:
 - [051: The scripted run at the spawn](../../../docs/decision-records/051-scripted-run-at-the-spawn.md)
 - [056: Scripts for entities](../../../docs/decision-records/056-scripts-for-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
+- [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 
 ## What it is
 
@@ -61,6 +62,18 @@ During a cutscene, the player's controller acts on its `ScriptedInput`. A script
 The controller handles the start and end of a cutscene in `GameModeChanged`. On entering a cutscene, it resets its leniency. This stops anything pressed before the cutscene from acting during it. On leaving a cutscene, it resets the scripted input to none. This stops a script from leaving the player running. These resets happen only at the start and end, so a script that runs and jumps the player keeps its own leniency during the cutscene (`050 §1.5`).
 
 The player's leniency stays in the player's controller: coyote time, the buffered press, and the buffered direction for phasing. These stay there because they are leniency for player input, and because coyote time also decides when the player runs with its ground forces.
+
+### Health, the freeze and invulnerability
+
+The player's controller stores the player's `Health`, in whole units. It starts at `PlayerMaxHealth`, 4, with each world, because health belongs to the world and not to the game's state (`080 §6.1`, `§6.2`). `Damage` takes health, down to no less than 0, unless the player is invulnerable. What a hazard does, and what 0 health means, are the world's to decide.
+
+The world calls `Respawned` before it moves the player to a hazard respawn. `Respawned` cancels any phase aim, ends a jump's thrust, and clears the leniency, as a cutscene's start does, so that input from before the move doesn't carry over. It freezes the body with Godot's `Freeze` for `PlayerRespawnFreeze`, and makes the player invulnerable for `PlayerRespawnInvulnerability`, both in game time (`080 §3.4`, `§3.9`).
+
+While frozen, the controller samples input and runs the leniency timers, but doesn't drive, jump, phase or spawn. Nothing is reset when the freeze ends, so a jump pressed in the freeze's last ticks jumps on the first tick after it. A frozen body gets no contacts, so the end of the freeze gives the player coyote time if the world placed it on the ground (`080 §3.9`).
+
+The player heals while it stands still: not frozen, on the ground, with no movement held, and moving less than 0.1 tiles per second relative to what it stands on. After `PlayerHealDelay` of standing still, it regains a unit every `PlayerHealInterval`, until its health is full (`080 §6.3`). A frozen body keeps its contacts from before the freeze, so the freeze doesn't count as standing still.
+
+The controller reports `PlayerHealth`, `PlayerFrozen` and `PlayerInvulnerable` to the telemetry, which F3 shows.
 
 ## Responding to a route's actions
 

@@ -90,6 +90,10 @@ The music has no place in the world. It is an `AudioStreamPlayer` in `play.tscn`
 
 The game saves only at save points, apart from the new game of Ctrl+F5. It saves each time the world raises `SavePointActivated`, even for the save point that is already current, so that what the player did since the last save isn't lost (`080 §2.4`). The save happens once no cutscene is held, so that it never catches a cutscene beat halfway. Quitting writes nothing, because the file already holds the last save point. The new game started by Ctrl+F5 is saved at once. There is a save cooldown, `SaveCooldown`, 5 seconds of game time. Activating the save point of the last save again within it saves nothing, so stepping in and out of a save point's reach doesn't spin the save indicator again and again. Activating another save point always saves. Building a world sets the cooldown as though the world had just been saved at the save point it is built at. So the activation that a player starting at a save point makes saves nothing after a load, F5, a death or the save point keys, ';' and "'" (`065 §2.1`, `§3.1`, `080 §2.6`, `§2.7`). After each save that is written, `Play` calls the HUD's `ShowSaved`, which shows the save indicator (`079 §2.2`).
 
+### Death
+
+When the world raises `PlayerDied`, `Play` starts again from the last save at the start of its next physics tick, not during the world's own tick. It reads the save slot again, as continuing a game does, so that what the player did since the last save is undone, and it builds the save's world at its save point. A save that isn't written yet is dropped. Without saving, as in a probe, it builds the current world again with the game's state as it is (`080 §3.6`).
+
 ### Probes
 
 With `--probe=` followed by a name, `Play` runs that probe instead of playing. Godot must start `play.tscn`, with `--scene`, for `Play` to see the argument. A probe runs with a new game's state, and for a probe the state is neither loaded nor saved. `Play`'s probe code is under `#if TOOLS`, because probes exist only in the editor's build (`031 §2.3`).

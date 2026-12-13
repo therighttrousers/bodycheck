@@ -1,6 +1,6 @@
 # 080: Hazard respawns and save points
 
-Status: open. §1, §2 and §5 are settled. Still to be settled: how the player is moved (§3, deferred), and the debug keys (§4).
+Status: open. §1, §2, §3, §5 and §6 are settled. Still to be settled: the debug keys (§4), and whether a hazard ever damages an invulnerable player (§3.8).
 
 ## Context
 
@@ -123,24 +123,53 @@ Anti-goals:
 
 ## 3. Moving the player
 
-Deferred (Neil, 2026-12-12) until the prep PR (§5.2) has landed.
+Deferred (Neil, 2026-12-12) until the prep PR (§5.2) has landed. Taken up again (2026-12-12) for the PR of §5.1, after the prep PR landed as #300.
 
-- [ ] 3.1 Which hazards send the player to a hazard respawn? Proposed: spikes, lava and pits do; lasers and splash damage don't. Is that decided by the hazard's kind, or by a setting on each hazard? NPCs are never moved; a hazard only damages them.
+- [x] 3.1 Which hazards send the player to a hazard respawn? Proposed: spikes, lava and pits do; lasers and splash damage don't. Is that decided by the hazard's kind, or by a setting on each hazard? NPCs are never moved; a hazard only damages them.
 
-- [ ] 3.2 Is a hazard a tile kind (`057`), an entity, or either? Spikes and lava are part of the terrain, so tiles suit them. A hazard that moves, or that a trigger turns on and off, needs to be an entity.
+  Decision (Neil, from Claude's proposal): in this PR, spikes are the only hazard. They damage the player and move it to the current hazard respawn. NPCs have no health yet, so spikes do nothing to them. Other hazards come later.
 
-- [ ] 3.3 What happens during the move? To be settled:
+- [x] 3.2 Is a hazard a tile kind (`057`), an entity, or either? Spikes and lava are part of the terrain, so tiles suit them. A hazard that moves, or that a trigger turns on and off, needs to be an entity.
+
+  Decision (Neil, from Claude's proposal): spikes are the tile kind `Spikes`, which #294 added. Only a spike tile's top surface is a hazard, because the spikes point up, and contact damage is always shown ([high-level design](../designs/high-level-design.md#no-contact-damage-by-default)). Its sides and bottom are like ground. A player is on spikes when it is on the ground and any tile directly under its box is a spike tile, so one foot on a spike counts. This needs no colliders of its own, which suits the tiles' single surface mesh (`078`).
+
+- [x] 3.3 What happens during the move? To be settled:
 
   - Whether the player's velocity is cleared. (It almost certainly is.)
   - What happens to a block the player carries: it is dropped where the player was, or it comes along.
   - Whether a phase aim and a cutscene are cancelled.
   - Whether the camera cuts or pans, and whether the move takes time, such as a short dissolve out and in (see `081`).
 
-- [ ] 3.4 Is the player protected from damage for a short time after the move? A hazard respawn shouldn't be within reach of a hazard, but a robot's laser could reach one.
+  Decision (Neil, from Claude's proposal): the move is instant, and the camera cuts. The player's velocity is cleared, and a phase aim is cancelled. A carried block is dropped where the player was. The spawned block stays where it is. The dissolve can come with the visuals.
 
-- [ ] 3.5 What if something stands on the hazard respawn? Proposed: the engine pushes the bodies apart, as after a phase.
+- [x] 3.4 Is the player protected from damage for a short time after the move? A hazard respawn shouldn't be within reach of a hazard, but a robot's laser could reach one.
 
-- [ ] 3.6 What if the hazard's damage kills the player? Proposed: death wins. The world is rebuilt from the last save, and there is no hazard respawn.
+  Claude proposed no protection, since nothing else does damage yet. Decision (Neil): the player is invulnerable for a short time after the move. Teleporting breaks the player's sense of continuity, and the player needs a moment to get their bearings. A player in danger from lasers, rockets or falling things then has time to assess the situation before acting. The time is the feature `PlayerRespawnInvulnerability`, 0.5 seconds to start with, separate from any other invulnerability added later.
+
+  It is in game time (Claude, agreed by Neil). It protects against the world's dangers, which slow or stop with the game, during a phase aim's pause or at a `GameplaySpeed` below 1, so it shouldn't run out faster than they do. The leniency timers are in real time, because they are about the player's hands.
+
+- [x] 3.5 What if something stands on the hazard respawn? Proposed: the engine pushes the bodies apart, as after a phase.
+
+  Decision (Neil): as proposed. While the player is frozen (§3.9), only the other body moves, so the player stays where the designer placed the hazard respawn.
+
+- [x] 3.6 What if the hazard's damage kills the player? Proposed: death wins. The world is rebuilt from the last save, and there is no hazard respawn.
+
+  Decision (Neil): as proposed. Death reads the save file again, as Continue does, because it must drop what the player did since the last save, which the game's state in memory contains.
+
+- [x] 3.7 Does a hazard move an invulnerable player? Decision (Neil): yes, so that the player can't run across spikes or swim through lava while invulnerable.
+
+- [ ] 3.8 Does a hazard damage an invulnerable player? For now, no, so that invulnerability can be tested. Whether that stays is open.
+
+  A consequence (Claude): a hazard respawn that stands on a hazard would move the player to it again and again. So `World` refuses a hazard respawn whose box has a spike tile directly under it.
+
+- [x] 3.9 Is the player frozen after the move? Decision (Neil): yes, for a shorter time than it is invulnerable, as a form of leniency. Input from before the move may make no sense in the new place, or may make the situation more dangerous. The time is the feature `PlayerRespawnFreeze`, in game time like invulnerability, 0.25 seconds to start with. Freezing also keeps the respawn's visuals in step with the game.
+
+  How (Claude, agreed by Neil):
+
+  - The body is frozen with Godot's `Freeze`, as a door is. Gravity stops, and nothing pushes the player.
+  - The move clears the leniency timers, as a cutscene does, so that input from before the move doesn't carry over.
+  - During the freeze, the controller reads input and runs its leniency timers, but doesn't drive, jump, phase or spawn. When the freeze ends, nothing is reset, so a jump pressed in its last ticks jumps on the first tick after it. Skilled players who act just after the freeze ends get the same result each time (Neil).
+  - A frozen body has no contacts with the tiles, so the player would learn that it is on the ground only a step after the freeze ends, and a buffered jump could miss its coyote time. So the end of the freeze gives the player coyote time if the player was placed on the ground.
 
 ## 4. Testing and debugging
 
@@ -159,3 +188,11 @@ Deferred (Neil, 2026-12-12) until the prep PR (§5.2) has landed.
   Decision (Neil): the respawn mechanics, with no audio or visuals; those come in the PR after it. The player's health needs no display yet, because it can be copied into the telemetry, which F3 shows.
 
 - [x] 5.2 Before that, a prep PR. Proposed (Neil): LDtk's changes (§1.3, §2.2), the code changes that the game needs to work with them, and the generated triggers (§2.5). Decision (Neil): yes. With the generated triggers, no trigger needs to be laid by hand.
+
+## 6. Health
+
+- [x] 6.1 What is the player's health? Decision (Neil, from Claude's proposal): 4 whole units, as `081 §1.1` leans. A spike costs 1. The telemetry shows it, for F3, until `081` decides how it is shown.
+
+- [x] 6.2 Is health part of the game's state? Decision (Neil): no. It belongs to the world, and every build of a world starts the player at full health, after a death or a load alike.
+
+- [x] 6.3 How does the player heal? Decision (Neil, from Claude's proposal): after standing still for 2 seconds, the player regains 1 unit each second, until health is full. The numbers are features, to be tuned in play.
