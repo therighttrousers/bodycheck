@@ -294,12 +294,6 @@ public sealed record Features
     public float PlayerPhaseReach { get; init; } = 0.165f;
 
     /// <summary>
-    /// How near, in tiles, the player's box must come to a respawn's box for that respawn to become the current one.
-    /// The player starts from the current respawn when the world restarts.
-    /// </summary>
-    public float PlayerRespawnReach { get; init; } = 2;
-
-    /// <summary>
     /// How far, in tiles, from the player's centre to measure from, in the direction held, when choosing a target. The
     /// target is the entity in reach whose box is nearest that point, so holding toward an entity favours it.
     /// </summary>

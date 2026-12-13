@@ -139,9 +139,9 @@ public sealed class Room : IOffsetTileGrid
     /// ground. Any other character that isn't an entity letter is empty, such as <c>.</c>.
     /// </summary>
     /// <remarks>
-    /// <c>P</c> is the player's start, <c>R</c> is a robot, <c>B</c> is a block, <c>S</c> is a respawn point, and
-    /// <c>H</c> is a platform. A <c>P</c>, <c>R</c> or <c>S</c> is one tile wide and two tall, with its bottom-left
-    /// tile at its character. A <c>B</c> is one tile, at its character. A platform is three tiles wide and centred on
+    /// <c>P</c> is the player's start, <c>R</c> is a robot, <c>B</c> is a block, <c>S</c> is a save point, <c>Z</c>
+    /// is a hazard respawn, and <c>H</c> is a platform. A <c>P</c>, <c>R</c>, <c>S</c> or <c>Z</c> is one tile wide
+    /// and two tall, with its bottom-left tile at its character. A <c>B</c> is one tile, at its character. A platform is three tiles wide and centred on
     /// its character, and it moves between the nearest walls on either side of it in its row. Each entity's id is the
     /// room's name, then its character's column and row, counted from the top left. For example, the id of an entity at
     /// column 5 of row 3 in a room named <c>Test</c> is <c>Test 5,3</c>.
@@ -168,7 +168,7 @@ public sealed class Room : IOffsetTileGrid
                     {
                         MapOrigin = mapOrigin,
                         MapSize = new Vector2I(1, 2),
-                        MapColor = new Color("#2CE8F5"),
+                        MapColor = new Color("#2C94F5"),
                         Id = id,
                     },
                     'R' => new EntityConfig.Robot()
@@ -186,11 +186,18 @@ public sealed class Room : IOffsetTileGrid
                         MapColor = new Color("#BE4A2F"),
                         Id = id,
                     },
-                    'S' => new EntityConfig.Respawn()
+                    'S' => new EntityConfig.SavePoint()
                     {
                         MapOrigin = mapOrigin,
                         MapSize = new Vector2I(1, 2),
-                        MapColor = new Color("#4399D7"),
+                        MapColor = new Color("#43CCD7"),
+                        Id = id,
+                    },
+                    'Z' => new EntityConfig.HazardRespawn()
+                    {
+                        MapOrigin = mapOrigin,
+                        MapSize = new Vector2I(1, 2),
+                        MapColor = new Color("#A261FE"),
                         Id = id,
                     },
                     _ => null,

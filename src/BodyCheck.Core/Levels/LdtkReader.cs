@@ -314,7 +314,14 @@ public static class LdtkReader
                 OpenStop = fields.Point("OpenStop", height),
                 CloseStop = fields.Point("CloseStop", height),
             },
-            LdtkEntityName.Respawn => new EntityConfig.Respawn()
+            LdtkEntityName.SavePoint => new EntityConfig.SavePoint()
+            {
+                Id = id,
+                MapOrigin = origin,
+                MapSize = size,
+                MapColor = color,
+            },
+            LdtkEntityName.HazardRespawn => new EntityConfig.HazardRespawn()
             {
                 Id = id,
                 MapOrigin = origin,

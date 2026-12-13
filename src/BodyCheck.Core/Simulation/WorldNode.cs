@@ -109,9 +109,9 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </param>
     /// <param name="assets">Supplies the visuals for the world's player, tiles, rooms, and bodies.</param>
     /// <param name="playerBody">The player's body tuning, or null for <see cref="BodyTuning.Player"/>.</param>
-    /// <param name="respawnId">
-    /// The id of the respawn to start at, or null to start at the player start. The respawn becomes
-    /// <see cref="CurrentRespawn"/>. An id that isn't a respawn in the world is ignored.
+    /// <param name="savePointId">
+    /// The id of the save point to start at, or null to start at the player start. The save point becomes
+    /// <see cref="CurrentSavePoint"/>. An id that isn't a save point in the world is ignored.
     /// </param>
     /// <param name="dialogue">Presents the world's dialogues. Required if the world has any.</param>
     /// <param name="scripts">Supplies the world's scripts. Required if the world has any.</param>
@@ -125,13 +125,13 @@ public partial class WorldNode : Node3D, IScriptWorld
         IGameState gameState,
         IAssetLibrary assets,
         BodyTuning? playerBody = null,
-        string? respawnId = null,
+        string? savePointId = null,
         IDialoguePresenter? dialogue = null,
         IScriptLibrary? scripts = null)
     {
         ValidateDialogues(world, dialogue);
         ValidateScripts(world, scripts);
-        return new WorldNode(world, gameState, assets, playerBody, respawnId, dialogue, scripts);
+        return new WorldNode(world, gameState, assets, playerBody, savePointId, dialogue, scripts);
     }
 
     /// <summary>
@@ -143,13 +143,17 @@ public partial class WorldNode : Node3D, IScriptWorld
         IGameState gameState,
         IAssetLibrary assets,
         BodyTuning? playerBody,
-        string? respawnId,
+        string? savePointId,
         IDialoguePresenter? dialogue,
         IScriptLibrary? scripts)
     {
         World = world;
         GameState = gameState;
-        CurrentRespawn = respawnId is null ? null : world.ConfigsById.GetValueOrDefault(respawnId) as EntityConfig.Respawn;
+        CurrentSavePoint =
+            savePointId is null ? null : world.ConfigsById.GetValueOrDefault(savePointId) as EntityConfig.SavePoint;
+        // Where the player starts is where a hazard moves it back to, until it activates a hazard respawn. So a hazard
+        // respawn missing from a level, or out of the player's way, can't send the player farther back than this.
+        CurrentHazardRespawn = (EntityConfig?)CurrentSavePoint ?? world.PlayerStart;
         ProcessPhysicsPriority = PhysicsPriority;
 
         _tiles = new StaticBody3D
@@ -187,7 +191,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         };
 
         Player = CreatePlayer(assets.GetPlayerVisual(), playerBody ?? BodyTuning.Player);
-        Player.Position = StartPosition(Player, (EntityConfig?)CurrentRespawn ?? world.PlayerStart);
+        Player.Position = StartPosition(Player, CurrentHazardRespawn);
         AddChild(Player);
         // Entities step in the order they were added, so the player steps first and the player block last.
         _entities[Player.Id] = Player;
@@ -202,8 +206,8 @@ public partial class WorldNode : Node3D, IScriptWorld
                 EntityKind.Block => CreateBlock((EntityConfig.Block)config, assets.GetEntityVisual(config)),
                 EntityKind.VerticalDoor => CreateVerticalDoor((EntityConfig.VerticalDoor)config, assets.GetEntityVisual(config)),
 
-                EntityKind.PlayerStart or EntityKind.Respawn or EntityKind.Trigger or EntityKind.Sequence
-                    or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script => throw new UnreachableException($"A {config.Kind} has no body."),
+                EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
+                    or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script => throw new UnreachableException($"A {config.Kind} has no body."),
             };
 
             Debug.Assert(entity.GetType() == EntityClassOf(config.Kind), "EntityClassOf agrees with what is built.");
@@ -298,6 +302,12 @@ public partial class WorldNode : Node3D, IScriptWorld
                     dialogue!, this, lines.File, lines.Title, [.. lines.Entities.Select(id => bodies[id])]),
                 EntityConfig.Script script => new ScriptRunner(
                     scripts!, script.ClassName, [.. script.Entities.Select(id => bodies[id])], this, _runningScripts),
+                EntityConfig.SavePoint savePoint => new Activation(() =>
+                {
+                    CurrentSavePoint = savePoint;
+                    SavePointActivated?.Invoke(savePoint);
+                }),
+                EntityConfig.HazardRespawn hazardRespawn => new Activation(() => CurrentHazardRespawn = hazardRespawn),
                 _ when config.Kind.HasBody => bodies[config.Id].Controller
                     ?? throw new UnreachableException($"A {config.Kind} with no controller responds to an action."),
                 _ => throw new UnreachableException($"A {config.Kind} responds to no action."),
@@ -606,16 +616,24 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// The respawn where the player respawns: the one the player started at, or the one the player last came near. It
-    /// is null until the player starts at a respawn or comes near one.
+    /// The save point that was last activated, or the one the player started at. It is null until the player starts at
+    /// a save point or activates one.
     /// </summary>
-    public EntityConfig.Respawn? CurrentRespawn { get; private set; }
+    public EntityConfig.SavePoint? CurrentSavePoint { get; private set; }
 
     /// <summary>
-    /// Raised with the new respawn when, on a physics tick, the player comes within reach of a respawn that isn't the
-    /// current one. Building the world sets <see cref="CurrentRespawn"/> without raising this.
+    /// Raised with the save point each time a save point is activated, even if it is already the current one, so that
+    /// the game can save each time. Building the world sets <see cref="CurrentSavePoint"/> without raising this. A
+    /// player that starts within a save point's reach activates it in the world's first tick of triggers, though.
     /// </summary>
-    public event Action<EntityConfig.Respawn>? CurrentRespawnChanged;
+    public event Action<EntityConfig.SavePoint>? SavePointActivated;
+
+    /// <summary>
+    /// Where a hazard moves the player back to: the hazard respawn that was last activated, or else where the player
+    /// started, which is a save point or the world's player start. The world contains it and nothing saves it, because
+    /// a load, a death and a restart all build the world again.
+    /// </summary>
+    public EntityConfig CurrentHazardRespawn { get; private set; }
 
     /// <summary>
     /// The runners of the world's triggers, by id. Use a runner to check whether its trigger is on, or to fire it.
@@ -832,8 +850,6 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         _stepped = true;
         FlushRemovals();
-
-        UpdateCurrentRespawn();
     }
 
     /// <summary>
@@ -1012,27 +1028,15 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Makes the nearest respawn within the player's reach the <see cref="CurrentRespawn"/>. Keeps the current respawn
-    /// when no respawn is in reach, and raises <see cref="CurrentRespawnChanged"/> when the respawn changes.
+    /// The action target of a save point or a hazard respawn. It responds only to <see cref="IActionTarget.Activate"/>,
+    /// which calls <paramref name="activate"/> and finishes at once.
     /// </summary>
-    private void UpdateCurrentRespawn()
+    private sealed class Activation(Action activate) : IActionTarget
     {
-        var center = new Vector2(Player.Position.X, Player.Position.Y);
-        EntityConfig.Respawn? nearest = null;
-        float nearestGap = 0;
-        foreach (EntityConfig.Respawn respawn in World.Controls.OfType<EntityConfig.Respawn>())
+        public TickTask Activate(ITick tick)
         {
-            float gap = Boxes.Distance(center, respawn.MapCenter, Player.HalfSize + (Vector2)respawn.MapSize / 2f);
-            if (gap <= Features.Current.PlayerRespawnReach && (nearest is null || gap < nearestGap))
-            {
-                nearest = respawn;
-                nearestGap = gap;
-            }
-        }
-        if (nearest is not null && nearest != CurrentRespawn)
-        {
-            CurrentRespawn = nearest;
-            CurrentRespawnChanged?.Invoke(nearest);
+            activate();
+            return TickTask.Finished;
         }
     }
 

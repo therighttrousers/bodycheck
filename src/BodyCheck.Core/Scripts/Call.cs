@@ -24,6 +24,7 @@ public readonly record struct Call(IActionTarget Target, TriggerAction Action)
         TriggerAction.Open => Target.Open(tick),
         TriggerAction.Close => Target.Close(tick),
         TriggerAction.Run => Target.Run(tick),
+        TriggerAction.Activate => Target.Activate(tick),
         TriggerAction.ToggleShowHide => Target.ToggleShowHide(tick),
         TriggerAction.Show => Target.Show(tick),
         TriggerAction.Hide => Target.Hide(tick),

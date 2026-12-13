@@ -4,8 +4,8 @@ namespace BodyCheck.Core.WorldData;
 
 /// <summary>
 /// The kinds of entity that a world can hold. A kind with a body is among the world's <see cref="World.Bodies"/>. The
-/// other kinds are controls, which have no body. Most controls send or answer requests; <c>PlayerStart</c> and
-/// <c>Respawn</c> do neither.
+/// other kinds are controls, which have no body. Most controls send or answer requests; <c>PlayerStart</c> does
+/// neither.
 /// </summary>
 public enum EntityKind
 {
@@ -14,7 +14,8 @@ public enum EntityKind
     Block,
     VerticalDoor,
     PlayerStart,
-    Respawn,
+    SavePoint,
+    HazardRespawn,
     Trigger,
     Sequence,
     Fanout,
@@ -30,6 +31,7 @@ public static class EntityKinds
     private static readonly TriggerAction[] None = [];
     private static readonly TriggerAction[] Run = [TriggerAction.Run];
     private static readonly TriggerAction[] Show = [TriggerAction.Show];
+    private static readonly TriggerAction[] Activate = [TriggerAction.Activate];
     private static readonly TriggerAction[] OnOff = [
         TriggerAction.ToggleOnOff,
         TriggerAction.TurnOn,
@@ -53,8 +55,9 @@ public static class EntityKinds
         public bool HasBody => kind switch
         {
             EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.VerticalDoor => true,
-            EntityKind.PlayerStart or EntityKind.Respawn or EntityKind.Trigger or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once
-                or EntityKind.Dialogue or EntityKind.Script => false,
+            EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
+                or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script
+                => false,
         };
 
         /// <summary>
@@ -63,8 +66,8 @@ public static class EntityKinds
         /// </summary>
         public IReadOnlyList<TriggerAction> Responses => kind switch
         {
-            EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.PlayerStart or EntityKind.Respawn
-                => None,
+            EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.PlayerStart => None,
+            EntityKind.SavePoint or EntityKind.HazardRespawn => Activate,
             EntityKind.Trigger => OnOff,
             EntityKind.VerticalDoor => OpenClose,
             EntityKind.Sequence or EntityKind.Fanout or EntityKind.Script => Run,
@@ -211,10 +214,22 @@ public abstract record EntityConfig
         public override EntityKind Kind => EntityKind.PlayerStart;
     }
 
-    /// <summary>A point where the player respawns, and where it starts again after a death.</summary>
-    public sealed record Respawn : EntityConfig
+    /// <summary>
+    /// A place where the game is saved when it is activated. A loaded game starts the player at the save point it was
+    /// saved at, and so does a death.
+    /// </summary>
+    public sealed record SavePoint : EntityConfig
     {
-        public override EntityKind Kind => EntityKind.Respawn;
+        public override EntityKind Kind => EntityKind.SavePoint;
+    }
+
+    /// <summary>
+    /// A place that a hazard moves the player back to, once it has been activated, so that the player isn't stuck in
+    /// the hazard. Moving there restores nothing.
+    /// </summary>
+    public sealed record HazardRespawn : EntityConfig
+    {
+        public override EntityKind Kind => EntityKind.HazardRespawn;
     }
 
     /// <summary>A control that makes its <c>Step</c> when something fires it while it is on.</summary>
