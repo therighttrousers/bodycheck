@@ -5,12 +5,17 @@ using Godot;
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
-/// Drives a player's body from its input: run, jump, phase, spawn, and corner correction.
+/// Drives a player's body from its input: run, jump, phase, spawn, and corner correction. It also keeps the player's
+/// health, and the freeze and invulnerability that follow a move to a hazard respawn.
 /// </summary>
 public sealed class PlayerController : IController<PlayerEntity>
 {
     // The stick length below which the held direction counts as no direction.
     private const float DirectionDeadZone = 0.5f;
+
+    // The speed, in tiles per second, relative to what the player stands on, below which the player counts as still
+    // for healing.
+    private const float StillSpeed = 0.1f;
 
     private readonly PlayerEntity _entity;
     private IWorldView _world = null!;
@@ -27,6 +32,15 @@ public sealed class PlayerController : IController<PlayerEntity>
     private RecentInput _recentScriptedInput;
 
     private Leniency _leniency;
+
+    // The game time left in the freeze and the invulnerability after a move to a hazard respawn, and whether the
+    // player was placed on the ground there.
+    private float _frozenLeft;
+    private float _invulnerableLeft;
+    private bool _onGroundAfterFreeze;
+
+    // How long, in game time, the player has stood still, less the time that the healing it has had took.
+    private float _stillTime;
 
     // The state for the air metrics: where the feet were at take-off, and the peak height and time of the current air.
     private bool _inAir;
@@ -46,6 +60,55 @@ public sealed class PlayerController : IController<PlayerEntity>
 
     /// <summary>The player's body that this controller drives.</summary>
     public PlayerEntity Entity => _entity;
+
+    /// <summary>
+    /// The player's health, in whole units, from <see cref="Features.PlayerMaxHealth"/> down to 0. It belongs to the
+    /// world, so every world starts the player with full health.
+    /// </summary>
+    public int Health { get; private set; } = Features.Current.PlayerMaxHealth;
+
+    /// <summary>
+    /// Whether the player is frozen after a move to a hazard respawn. While it is, the controller reads input and runs
+    /// the leniency timers, but doesn't drive, jump, phase or spawn.
+    /// </summary>
+    public bool IsFrozen => _frozenLeft > 0;
+
+    /// <summary>Whether the player is invulnerable after a move to a hazard respawn, so damage takes no health.</summary>
+    public bool IsInvulnerable => _invulnerableLeft > 0;
+
+    /// <summary>
+    /// Takes <paramref name="amount"/> from the player's health, down to no less than 0, unless the player is
+    /// invulnerable. Damage restarts the wait before healing. The caller decides what 0 health means.
+    /// </summary>
+    public void Damage(int amount)
+    {
+        if (IsInvulnerable || amount <= 0)
+        {
+            return;
+        }
+        Health = Math.Max(0, Health - amount);
+        _stillTime = 0;
+    }
+
+    /// <summary>
+    /// Prepares the player for a move to a hazard respawn, which the caller makes after the entities have stepped. It
+    /// cancels any phase aim, ends a jump's thrust, and clears the leniency timers, so that input from before the move
+    /// doesn't carry over. It freezes the body for <see cref="Features.PlayerRespawnFreeze"/> and makes the player
+    /// invulnerable for <see cref="Features.PlayerRespawnInvulnerability"/>. A frozen body touches no tiles, so pass
+    /// whether the player will stand on the ground there in <paramref name="onGround"/>: the end of the freeze then
+    /// gives it coyote time, so that a jump pressed at the end of the freeze isn't lost.
+    /// </summary>
+    public void Respawned(bool onGround, IDefer defer)
+    {
+        _phase.Cancel(defer);
+        _jump.Interrupt();
+        _leniency = default;
+        _frozenLeft = Features.Current.PlayerRespawnFreeze;
+        _invulnerableLeft = Features.Current.PlayerRespawnInvulnerability;
+        _onGroundAfterFreeze = onGround;
+        _stillTime = 0;
+        _entity.Freeze = _frozenLeft > 0;
+    }
 
     /// <summary>
     /// Sets the world that the controller reads the game state, the game mode and the player's block from.
@@ -98,7 +161,8 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// Applies the player's input for one step: phase, spawn, run, jump, and corner correction. Called once per
     /// step, with the game and real delta times. The leniency timers count down in real time, since they are leniency
     /// for player input, so they don't stretch as the game slows down. While paused, <see cref="ApplyPaused"/>
-    /// runs instead, and only the phase direction buffer counts down.
+    /// runs instead, and only the phase direction buffer counts down. While frozen, the leniency timers run but the
+    /// player doesn't act, and nothing is reset when the freeze ends, so a press near its end acts just after it.
     /// </summary>
     public void Apply(float gameDt, float realDt, IDefer defer)
     {
@@ -118,9 +182,16 @@ public sealed class PlayerController : IController<PlayerEntity>
             _leniency.JumpBufferLeft = Features.TicksToTime(Features.Current.PlayerJumpBufferTicks);
         }
 
+        if (IsFrozen)
+        {
+            // The held direction is read, so that its buffer runs through the freeze.
+            DirectionHeld(input, realDt);
+            move = 0;
+            Thaw(gameDt);
+        }
         // An aimed phase, or one thrown this step, replaces running and jumping, but a cancelled one doesn't. The
         // thrown bodies move after every entity has stepped, when the contacts are from before.
-        if (ApplyPhase(input, gameDt, realDt, defer) is PhaseOutcome.Idle or PhaseOutcome.Cancelled)
+        else if (ApplyPhase(input, gameDt, realDt, defer) is PhaseOutcome.Idle or PhaseOutcome.Cancelled)
         {
             if (_world.GameState.Player.CanSpawn)
             {
@@ -147,6 +218,9 @@ public sealed class PlayerController : IController<PlayerEntity>
         _entity.IsJumping = _jump.Thrusting;
         // Face the camera when in the air; otherwise use movement direction.
         _entity.Facing = _entity.IsGrounded ? Math.Sign(move) : 0;
+
+        Heal(move, gameDt);
+        _invulnerableLeft = Math.Max(0, _invulnerableLeft - gameDt);
 
         Report(gameDt);
 
@@ -195,10 +269,57 @@ public sealed class PlayerController : IController<PlayerEntity>
     }
 
     /// <summary>
+    /// Counts down the freeze by <paramref name="gameDt"/>. When it ends, unfreezes the body, and gives coyote time if
+    /// the player was placed on the ground, since a frozen body has had no contacts to say so.
+    /// </summary>
+    private void Thaw(float gameDt)
+    {
+        _frozenLeft = Math.Max(0, _frozenLeft - gameDt);
+        if (_frozenLeft > 0)
+        {
+            return;
+        }
+        _entity.Freeze = false;
+        if (_onGroundAfterFreeze)
+        {
+            _leniency.GroundTimeLeft = Features.TicksToTime(Features.Current.PlayerCoyoteTicks + 1); // +1 to include this tick
+        }
+    }
+
+    /// <summary>
+    /// Heals the player while it stands still: not frozen, on the ground, with no movement held, and not moving
+    /// relative to what it stands on. A frozen body has no new contacts, so its contacts from before the freeze would
+    /// otherwise count. After <see cref="Features.PlayerHealDelay"/> of standing still, it regains a unit of health every
+    /// <see cref="Features.PlayerHealInterval"/>, until its health is full. Moving starts the wait again.
+    /// </summary>
+    private void Heal(float move, float gameDt)
+    {
+        bool still = !IsFrozen
+            && move == 0
+            && _entity.OnGround
+            && (_entity.LinearVelocity - _entity.GroundVelocity).Length() < StillSpeed;
+        if (!still || Health >= Features.Current.PlayerMaxHealth)
+        {
+            _stillTime = 0;
+            return;
+        }
+        _stillTime += gameDt;
+        float interval = Features.Current.PlayerHealInterval;
+        if (_stillTime >= Features.Current.PlayerHealDelay + interval)
+        {
+            Health++;
+            _stillTime -= interval;
+        }
+    }
+
+    /// <summary>
     /// Sends the player's telemetry for this step. It also sends the air metrics when the player lands.
     /// </summary>
     private void Report(float gameDt)
     {
+        Telemetry.Report(Metric.PlayerHealth, Health);
+        Telemetry.Report(Metric.PlayerFrozen, IsFrozen);
+        Telemetry.Report(Metric.PlayerInvulnerable, IsInvulnerable);
         var feet = new Vector2(_entity.Position.X, _entity.Position.Y - _entity.HalfSize.Y);
         var velocity = new Vector2(_entity.LinearVelocity.X, _entity.LinearVelocity.Y);
         Telemetry.Report(Metric.Feet, feet);

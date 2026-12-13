@@ -286,6 +286,35 @@ public sealed record Features
     /// </summary>
     public int PlayerJumpBufferTicks { get; init; } = 4;
 
+    /// <summary>The player's health when full, in whole units. The player starts each world with it.</summary>
+    public int PlayerMaxHealth { get; init; } = 4;
+
+    /// <summary>How much health a spike tile takes from the player, in whole units.</summary>
+    public int SpikeDamage { get; init; } = 1;
+
+    /// <summary>
+    /// How long, in seconds of game time, the player is invulnerable after a hazard moves it to a hazard respawn. It
+    /// gives the player time to get their bearings. It is game time because it protects against the world's dangers,
+    /// which slow and stop with the game. A hazard still moves an invulnerable player, but doesn't damage it.
+    /// </summary>
+    public float PlayerRespawnInvulnerability { get; init; } = 0.5f;
+
+    /// <summary>
+    /// How long, in seconds of game time, the player is frozen after a hazard moves it to a hazard respawn: gravity and
+    /// pushes don't move it, and it doesn't act on input, although its leniency timers still run. Should be no longer
+    /// than <see cref="PlayerRespawnInvulnerability"/>.
+    /// </summary>
+    public float PlayerRespawnFreeze { get; init; } = 0.25f;
+
+    /// <summary>
+    /// How long, in seconds of game time, the player must stand still before it starts to heal. Standing still means
+    /// on the ground, with no movement held, and not moving relative to what it stands on.
+    /// </summary>
+    public float PlayerHealDelay { get; init; } = 2;
+
+    /// <summary>How long, in seconds of game time, the player takes to heal each unit of health once it heals.</summary>
+    public float PlayerHealInterval { get; init; } = 1;
+
     /// <summary>
     /// How far, in tiles, the box of the target (the entity phased through) may be beyond a sphere around the player's
     /// centre that just contains the player's box. The sphere's radius is half the player's diagonal. Should be at

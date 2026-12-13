@@ -35,7 +35,7 @@ public sealed class World
     /// <exception cref="ArgumentException">
     /// Thrown if the rooms are empty, overlap or have negative origins; an entity id is used twice, including the id of
     /// a trigger that the world adds; there isn't exactly
-    /// one player start; a step targets a missing entity or an action that entity doesn't respond to; a script's or
+    /// one player start; a hazard respawn stands on spikes; a step targets a missing entity or an action that entity doesn't respond to; a script's or
     /// dialogue's <c>Entities</c> or a trigger's <c>MovesWith</c> names a missing entity or one with no body; or the
     /// routes loop back on themselves.
     /// </exception>
@@ -106,6 +106,21 @@ public sealed class World
         Bodies = bodies;
         Controls = WithActivationTriggers(name, controls, byId, roomNames);
         ConfigsById = byId;
+
+        // A hazard respawn on spikes would send the player back onto the spikes, again and again.
+        foreach (EntityConfig.HazardRespawn hazardRespawn in Controls.OfType<EntityConfig.HazardRespawn>())
+        {
+            int below = hazardRespawn.MapOrigin.Y - 1;
+            for (int x = hazardRespawn.MapOrigin.X; x < hazardRespawn.MapOrigin.X + hazardRespawn.MapSize.X; x++)
+            {
+                if (GetTileIndex(x, below) == TileIndex.Spikes)
+                {
+                    throw new ArgumentException(
+                        $"In world '{name}', the hazard respawn '{hazardRespawn.Id}' in room "
+                        + $"'{roomNames[hazardRespawn.Id]}' stands on spikes.", nameof(rooms));
+                }
+            }
+        }
 
         int numPlayerStarts = Controls.Count(c => c.Kind == EntityKind.PlayerStart);
         if (numPlayerStarts != 1)
