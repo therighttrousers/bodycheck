@@ -37,12 +37,6 @@ public static class EntityKinds
         TriggerAction.TurnOn,
         TriggerAction.TurnOff
     ];
-    private static readonly TriggerAction[] RunOnOff = [
-        TriggerAction.Run,
-        TriggerAction.ToggleOnOff,
-        TriggerAction.TurnOn,
-        TriggerAction.TurnOff
-    ];
     private static readonly TriggerAction[] OpenClose = [
         TriggerAction.ToggleOpenClose,
         TriggerAction.Open,
@@ -69,9 +63,9 @@ public static class EntityKinds
             EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.PlayerStart => None,
             EntityKind.SavePoint or EntityKind.HazardRespawn => Activate,
             EntityKind.Trigger => OnOff,
-            EntityKind.VerticalDoor => OpenClose,
+            EntityKind.VerticalDoor => [.. OnOff, .. OpenClose],
             EntityKind.Sequence or EntityKind.Fanout or EntityKind.Script => Run,
-            EntityKind.Once => RunOnOff,
+            EntityKind.Once => [.. Run, .. OnOff],
             EntityKind.Dialogue => Show,
         };
     }

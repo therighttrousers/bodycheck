@@ -44,6 +44,8 @@ public sealed class PlatformController : IController<StrainingEntity>
         _length = rangeA.DistanceTo(rangeB);
         _along = (rangeB - rangeA) / _length;
         _across = _along.Orthogonal();
+        // For now, platforms are always on, just to show the face.
+        entity.IsOn = true;
     }
 
     /// <summary>The platform that this controller moves.</summary>

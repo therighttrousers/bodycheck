@@ -12,14 +12,13 @@ namespace BodyCheck.Core.Controllers;
 /// </summary>
 public sealed class VerticalDoorController : IController<StrainingEntity>
 {
-    private readonly StrainingEntity _entity;
     private readonly bool _startsClosed;
     private readonly float _travel;
     private IWorldView _world = null!;
 
-    private const float CloseStrain = 0f;
-    private const float DefaultStrain = 0.3f;
-    private const float OpenStrain = 1f;
+    private const float CloseStrain = 0f; // Smile when closing
+    private const float DefaultStrain = 0.3f; // Serious at rest
+    private const float OpenStrain = 1f; // Frown when opening
 
     /// <param name="entity">The door's entity, which the controller moves.</param>
     /// <param name="startsClosed">
@@ -32,9 +31,10 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
     /// </param>
     public VerticalDoorController(StrainingEntity entity, bool startsClosed, float travel)
     {
-        _entity = entity;
+        Entity = entity;
         _startsClosed = startsClosed;
         _travel = travel;
+        entity.IsOn = false;
         entity.Strain = DefaultStrain;
     }
 
@@ -52,7 +52,7 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
     /// </summary>
     public void RestoreGameState()
     {
-        OpenableAction lastAction = _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id).LastAction;
+        OpenableAction lastAction = State.LastAction;
         if (lastAction != OpenableAction.None)
         {
             float move = lastAction == OpenableAction.Open ? 1 : -1;
@@ -61,33 +61,49 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
     }
 
     /// <summary>The door's entity, which the controller moves.</summary>
-    public StrainingEntity Entity => _entity;
+    public StrainingEntity Entity { get; }
 
-    /// <summary>Does nothing. The door moves only when it is opened or closed.</summary>
+    private IGameState.IDoorState State => _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id);
+
+    /// <summary>Does nothing but update animation members. The door moves only when it is opened or closed.</summary>
     public void Apply(float gameDt, float realDt, IDefer defer)
     {
+        float distance = Maths.Boxes.Distance(
+            _world.Player.Position.ToVector2(),
+            Entity.Position.ToVector2(),
+            _world.Player.HalfSize + Entity.HalfSize);
+        if (distance < Features.Current.DoorAutoTurnOnDistance)
+        {
+            State.IsOn = true;
+        }
+        // Update animations.
+        Entity.IsOn = State.IsOn;
     }
 
     // Queues each open or close behind the one in progress.
-    private readonly ReentrantTask _openCloseReentry = new(Reentry.Queue);
+    private readonly ReentrantTask _reentry = new(Reentry.Queue);
+
+    public TickTask ToggleOnOff(ITick tick) => _reentry.Run(async () => State.IsOn = !State.IsOn);
+    public TickTask TurnOn(ITick tick) => _reentry.Run(async () => State.IsOn = true);
+    public TickTask TurnOff(ITick tick) => _reentry.Run(async () => State.IsOn = false);
 
     /// <summary>
     /// Opens the door if it is closed, and closes it otherwise. Whether the door counts as closed is decided by its
     /// last saved action, or by <c>startsClosed</c> when it has none. Returns a task that finishes when the move ends.
     /// Supply the tick that schedules the move.
     /// </summary>
-    public TickTask ToggleOpenClose(ITick tick) => _openCloseReentry.Run(() =>
+    public TickTask ToggleOpenClose(ITick tick) => _reentry.Run(() =>
     {
-        var lastAction = _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id).LastAction;
+        var lastAction = State.LastAction;
         var closed = lastAction == OpenableAction.None ? _startsClosed : lastAction == OpenableAction.Close;
         return closed ? OpenRun(tick) : CloseRun(tick);
     });
 
     /// <summary>Opens the door, after any move in progress. Returns a task that finishes when the move ends.</summary>
-    public TickTask Open(ITick tick) => _openCloseReentry.Run(() => OpenRun(tick));
+    public TickTask Open(ITick tick) => _reentry.Run(() => OpenRun(tick));
 
     /// <summary>Closes the door, after any move in progress. Returns a task that finishes when the move ends.</summary>
-    public TickTask Close(ITick tick) => _openCloseReentry.Run(() => CloseRun(tick));
+    public TickTask Close(ITick tick) => _reentry.Run(() => CloseRun(tick));
 
     private TickTask OpenRun(ITick tick) => OpenOrClose(tick, 1, OpenableAction.Open, EntityCue.DoorOpened);
     private TickTask CloseRun(ITick tick) => OpenOrClose(tick, -1, OpenableAction.Close, EntityCue.DoorClosed);
@@ -98,7 +114,7 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
     /// </summary>
     private async TickTask OpenOrClose(ITick tick, float move, OpenableAction action, EntityCue cue)
     {
-        _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id).LastAction = action;
+        State.LastAction = action;
 
         // Stop the move when the door stops being live.
         tick = tick.Scoped(Entity.IsLive);
