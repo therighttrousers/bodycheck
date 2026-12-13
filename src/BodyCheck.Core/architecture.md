@@ -93,9 +93,9 @@ graph BT
 - `Simulation` to `WorldData`: simulation builds each entity from the world's data.
 - `Simulation` to `Entities`: simulation steps each entity each tick.
 - `Simulation` to `Controllers`: simulation gives each entity its controller, and gives controllers the world itself as an `IWorldView`.
-- `Simulation` to `Scripts`: simulation gives scripts the world as an `IScriptWorld`. It builds the routes (`047 §2.3`). It builds a runner from its configuration for each control entity that is a trigger or responds to actions, and `PlayerStart` and `Respawn` get none. It resolves each step of a route to the target's runner or to the target body's controller. As a result, `Scripts` knows nothing about the world's data.
+- `Simulation` to `Scripts`: simulation gives scripts the world as an `IScriptWorld`. It builds the routes (`047 §2.3`). It builds a runner from its configuration for each control entity that is a trigger or responds to actions, and `PlayerStart` gets none. It resolves each step of a route to the target's runner or to the target body's controller. As a result, `Scripts` knows nothing about the world's data.
 - `Simulation` to `Tasks`: simulation runs the world's tasks on its own scheduler, at a point in the tick that simulation chooses.
-- `Simulation` to `Maths`: simulation uses the distance to a box to choose among interact triggers and to find a respawn within reach (`WorldNode`).
+- `Simulation` to `Maths`: simulation uses the distance to a box to choose among interact triggers (`WorldNode`).
 
 `Maths` uses no other subsystem.
 
@@ -169,7 +169,7 @@ Code that reports doesn't know what reads, so telemetry places no limit on how t
 
 #### Features
 
-`Features` is a record containing the values that shape gameplay. It includes the tuning of the player's running, jumping, phasing, carrying and spawning, including the choices `PhaseThrow` and `SpawnMotion`. It also includes the tuning of the robots' controllers and the platforms' controllers, the friction of the walkers, and the mass of each kind of body. Further features include the player's corner correction and respawn reach, the doors' thrust and time limit, the tiles' friction, `GameplaySpeed` and the camera values.
+`Features` is a record containing the values that shape gameplay. It includes the tuning of the player's running, jumping, phasing, carrying and spawning, including the choices `PhaseThrow` and `SpawnMotion`. It also includes the tuning of the robots' controllers and the platforms' controllers, the friction of the walkers, and the mass of each kind of body. Further features include the player's corner correction, the doors' thrust and time limit, the tiles' friction, `GameplaySpeed` and the camera values.
 
 The engine friction of the bodies that have one is a feature (`029 §1.1`). Doors and the player have none, and `PlayerGroundFriction` is the walker's ground friction.
 

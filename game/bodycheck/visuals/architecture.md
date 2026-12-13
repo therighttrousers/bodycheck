@@ -31,7 +31,7 @@ The paths below are in the Godot project, `game/`.
 
 The visual of a `Robot`, `Platform` or `Block` is that kind's wrapper scene in `assets/entities/`. The visual of a `VerticalDoor` is a box the size of the door's body. The door's look is built in code, and its sounds are a `CueSounds` with placeholder sounds.
 
-`PlayerStart`, `Respawn`, `Trigger`, `Sequence`, `Fanout`, `Once`, `Dialogue` and `Script` get no visual, so `GetEntityVisual` returns null.
+`PlayerStart`, `SavePoint`, `HazardRespawn`, `Trigger`, `Sequence`, `Fanout`, `Once`, `Dialogue` and `Script` get no visual, so `GetEntityVisual` returns null.
 
 ### Tiles
 

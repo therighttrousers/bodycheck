@@ -70,7 +70,7 @@ Entities sit in two layers. The `Entities` layer contains entities with bodies, 
 
 The kinds are the names in `LdtkEntityName`. Adding an entity to LDtk needs an entry there and a case in `ReadEntity`.
 
-Each world has exactly one `PlayerStart`, which is a control entity in the `Control` layer. LDtk enforces where an entity may lie, not the reader. Each entity definition in `main.ldtk` has an "allow out of bounds" setting, which lets an entity lie outside its level so that it can be placed out of the way. `Trigger`, `Sequence`, `Fanout`, `Once`, `Dialogue` and `Script` have it on. `PlayerStart` and `Respawn` have it off, so they must lie inside their level.
+Each world has exactly one `PlayerStart`, which is a control entity in the `Control` layer. LDtk enforces where an entity may lie, not the reader. Each entity definition in `main.ldtk` has an "allow out of bounds" setting, which lets an entity lie outside its level so that it can be placed out of the way. `Trigger`, `Sequence`, `Fanout`, `Once`, `Dialogue` and `Script` have it on. `PlayerStart`, `SavePoint` and `HazardRespawn` have it off, so they must lie inside their level.
 
 Each entity keeps its `iid` as its id (`045 §1.1`). LDtk keeps an iid the same when the entity moves and when other levels change, so game state keyed by the id survives edits to the levels.
 

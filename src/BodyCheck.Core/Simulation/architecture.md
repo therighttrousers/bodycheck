@@ -27,6 +27,7 @@ Relevant decision records:
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [070: Resetting entities](../../../docs/decision-records/070-resetting-entities.md)
 - [078: Tile colliders as one surface mesh](../../../docs/decision-records/078-tile-surface-mesh.md)
+- [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 
 ## What it is
 
@@ -76,7 +77,7 @@ At the end of each tick, played or paused, the world removes what has been marke
 
 ### The player
 
-The world builds the player. No configuration describes the player. Its id is `player`, which is `Constants.PlayerId`, so it is the same player in every world. Its look comes from the asset library. It starts at the current respawn, or else at the world's `PlayerStart`. It is the first of the world's entities, so it is stepped first, and `EntitiesOf` leaves it out (`065 §1.3`).
+The world builds the player. No configuration describes the player. Its id is `player`, which is `Constants.PlayerId`, so it is the same player in every world. Its look comes from the asset library. It starts at the save point that the world is built at, or else at the world's `PlayerStart`. It is the first of the world's entities, so it is stepped first, and `EntitiesOf` leaves it out (`065 §1.3`).
 
 ### The player's block
 
@@ -122,7 +123,9 @@ Each runner is built after its targets, which is possible because the world has 
 
 A `Dialogue`'s runner presents the dialogue through the `IDialoguePresenter` that the world receives. A world needs an `IDialoguePresenter` only if it has dialogues. A `Script`'s runner makes its script with the `IScriptLibrary` that the world receives, and a world needs an `IScriptLibrary` only if it has scripts. A script runs among the world's `RunningScripts`, and it receives the world as its `IScriptWorld`.
 
-A `Respawn` responds to no action, because its `Responses` is empty. `World`, the world's data, refuses a route whose target doesn't respond to its action when the world is made, so no route reaches a `Respawn`. `BuildRoutes` relies on that check rather than making it. A `Respawn` still becomes current by reach, as the nearest respawn within the player's reach (`047 §2.4`).
+The target of a `SavePoint` or a `HazardRespawn` is an `Activation`, which responds only to `Activate` and finishes at once. Activating a save point makes it `CurrentSavePoint` and raises `SavePointActivated`, even if it was current already, so that the game saves each time (`080 §2.4`). Activating a hazard respawn makes it `CurrentHazardRespawn`. What they change is the world's, so their targets are part of the world rather than runners in Scripts.
+
+`CurrentHazardRespawn` starts as where the player starts: the save point that the world is built at, or the `PlayerStart`. So a level with a hazard respawn missing can send the player no farther back than that. The world contains it, and nothing saves it, because a load, a death and a restart all build the world again (`080 §1.4`, `§1.5`). A player that starts at a save point starts within its trigger, so it activates the save point in the world's first tick of triggers, and the game saves (`080 §2.6`).
 
 ## What scripts and controllers see
 
@@ -146,7 +149,7 @@ The world receives an `IAssetLibrary`. The library makes each kind of entity's v
 
 ## Map markers
 
-`WorldNode.MapMarkers` draws a box where each entity starts. Each box has the size and colour of the entity's box in LDtk. The markers are for comparing the world with its map. They show in the map. They also show entities with no body, such as respawns and the other control entities. A trigger's marker is its area (`048 §1.8`).
+`WorldNode.MapMarkers` draws a box where each entity starts. Each box has the size and colour of the entity's box in LDtk. The markers are for comparing the world with its map. They show in the map. They also show entities with no body, such as save points and the other control entities, including the triggers that the world's data adds. A trigger's marker is its area (`048 §1.8`).
 
 ## Open questions
 
