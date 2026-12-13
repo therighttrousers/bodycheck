@@ -37,17 +37,12 @@ public static class EntityKinds
         TriggerAction.TurnOn,
         TriggerAction.TurnOff
     ];
-    private static readonly TriggerAction[] RunOnOff = [
-        TriggerAction.Run,
-        TriggerAction.ToggleOnOff,
-        TriggerAction.TurnOn,
-        TriggerAction.TurnOff
-    ];
     private static readonly TriggerAction[] OpenClose = [
         TriggerAction.ToggleOpenClose,
         TriggerAction.Open,
         TriggerAction.Close
     ];
+    private static readonly TriggerAction[] Once = [.. Run, .. OnOff];
 
     extension(EntityKind kind)
     {
@@ -71,7 +66,7 @@ public static class EntityKinds
             EntityKind.Trigger => OnOff,
             EntityKind.VerticalDoor => OpenClose,
             EntityKind.Sequence or EntityKind.Fanout or EntityKind.Script => Run,
-            EntityKind.Once => RunOnOff,
+            EntityKind.Once => Once,
             EntityKind.Dialogue => Show,
         };
     }

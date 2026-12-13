@@ -387,8 +387,9 @@ public partial class WorldNode : Node3D, IScriptWorld
     private static Type EntityClassOf(EntityKind kind) => kind switch
     {
         EntityKind.Robot => typeof(RobotEntity),
-        EntityKind.Platform => typeof(PlatformEntity),
-        EntityKind.Block or EntityKind.VerticalDoor => typeof(Entity),
+        EntityKind.Platform => typeof(StrainingEntity),
+        EntityKind.VerticalDoor => typeof(StrainingEntity),
+        EntityKind.Block => typeof(Entity),
         _ => throw new ArgumentException($"A {kind} has no body.", nameof(kind)),
     };
 
@@ -408,7 +409,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>Creates a robot with a <see cref="RobotController"/>.</summary>
-    private RobotEntity CreateRobot(EntityConfig.Robot config, Node3D? visual)
+    private static RobotEntity CreateRobot(EntityConfig.Robot config, Node3D? visual)
     {
         var robot = new RobotEntity(config.Id, BodyTuning.Robot, visual);
         robot.Controller = new RobotController(robot);
@@ -416,9 +417,9 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>Creates a platform that moves between the two ends of its range.</summary>
-    private static PlatformEntity CreatePlatform(EntityConfig.Platform config, Node3D? visual)
+    private static StrainingEntity CreatePlatform(EntityConfig.Platform config, Node3D? visual)
     {
-        var platform = new PlatformEntity(config.Id, BodyTuning.Platform(config.MapSize), visual);
+        var platform = new StrainingEntity(config.Id, BodyTuning.Platform(config.MapSize), visual);
         // The range ends are cells, so the platform moves between the centres of those cells.
         var cellMiddle = new Vector2(0.5f, 0.5f);
         platform.Controller = new PlatformController(platform, config.RangeA + cellMiddle, config.RangeB + cellMiddle);
@@ -432,11 +433,11 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>Creates a vertical door, which its controller moves between its stops.</summary>
-    private static Entity CreateVerticalDoor(EntityConfig.VerticalDoor config, Node3D? visual)
+    private static StrainingEntity CreateVerticalDoor(EntityConfig.VerticalDoor config, Node3D? visual)
     {
         // Frozen, so that physics leaves the door to its controller. The door can travel the distance between its
         // stops, less its own height.
-        var door = new Entity(config.Id, BodyTuning.VerticalDoor(config.MapSize), visual) { Freeze = true };
+        var door = new StrainingEntity(config.Id, BodyTuning.VerticalDoor(config.MapSize), visual) { Freeze = true };
         door.Controller = new VerticalDoorController(
             door,
             startsClosed: config.StartsClosed(),

@@ -9,6 +9,7 @@ Relevant decision records:
 - [063: World state, and talking to entities](../decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../decision-records/065-persisted-game-state.md)
 - [074: The interface's text, and translating it](../decision-records/074-interface-text-and-translation.md)
+- [081: Faces on doors](../decision-records/081-door-faces.md)
 
 This doc covers how dialogue is written, shown and translated. What the characters say is covered in [story.md](story.md#dialogue). How the code is organized is covered in [`game/bodycheck/dialogue/`](../../game/bodycheck/dialogue/architecture.md).
 
@@ -34,9 +35,11 @@ While the `Dialogue` is presented, the dialogue file can see the following throu
 - **`Act(entity, action)`**: asks an entity to perform an action. (`063 §3.3`)
 - **The game's state**, which includes **`Player`**, whose `Name` is `B-CON`, and **`Voice`**. Examples: `{{Player.Name}}: I'm here to help.` and `{{Voice.Name}}: Please.` (`063 §3.2`, `§3.6`)
 
-Each entity in `Entities` and `Speaker` is that entity's state, as the game's state contains it. That state has a `Name`, such as `Gate`. If the level gives the entity no name, `Name` is the kind's name, such as `Door`. It has a `KindName`, such as `Door`, and the kind's own state. For example, a door's `LastAction` is `"Open"` or `"Close"`, or `"None"` if nothing has asked the door to open or close since the game started. (`063 §1.5`, `§3.2`)
+Each entity in `Entities` and `Speaker` is that entity's state, as the game's state contains it. That state has a `Name`, such as `Gate`. If the level gives the entity no name, `Name` is the kind's name, such as `Door`. It has a `KindName`, such as `Door`, and the kind's own state. For example, a door's `LastAction` is `"Open"` or `"Close"`, or `"None"` if nothing has asked the door to open or close since the game started, and its `IsOn` states whether it is on. (`063 §1.5`, `§3.2`)
 
 A line can be spoken by an entity by name, such as `{{Speaker.Name}}: Hello.` A line can also branch on the entity's state, such as `if Speaker.LastAction == "None"` (`063 §1.5`, `§3.2`)
+
+A door that is off doesn't speak, but the game doesn't enforce that. A door's dialogue is set off by a trigger, and a door turns on only when the player comes within `DoorAutoTurnOnDistance` of it. So a door's dialogue whose trigger extends beyond that distance guards itself with `if Speaker.IsOn`. (`081 §3.1`)
 
 The dialogue names the action to `Act` by the name of a `TriggerAction`. For example: `$> Act(Speaker, "Open")`. `$>` waits until the action has finished, so in the example the next line comes once the door is open. `$>>` does not wait. (`063 §3.3`)
 
@@ -122,4 +125,8 @@ Text in C# is marked where it is written. It is either marked with `Translatable
   - A translation parser plugin that finds marked strings in C# files.
   - Getting LDtk's names into the POT isn't built, though LDtk now has some.
   - The Interact prompt as the up arrow's glyph plus a translated label, replacing the single image it is now.
+- Whether the game, rather than each dialogue, keeps a door that is off from speaking. It is to be decided when being off means more than hiding the face. The options:
+  - The dialogue's `Show` finishes at once while its speaker is off, as a trigger that is off isn't set off. A `Once` that leads to the dialogue would be used up with nothing said.
+  - The dialogue waits until its speaker is on, as opening is to wait. It must wait before it requests the cutscene, or the player would be held out of range for ever.
+  - Building the world fails when a dialogue's trigger isn't entirely within `DoorAutoTurnOnDistance` of its speaker. That ties checking the levels to a feature that can change while the game runs.
 - Garble tags are checked only when their line is shown. A test could check the tags of every dialogue file, as a test could also check translation keys.

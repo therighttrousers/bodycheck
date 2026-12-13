@@ -30,6 +30,7 @@ Relevant decision records:
 - [074: The interface's text, and translating it](../decision-records/074-interface-text-and-translation.md)
 - [075: The title screen](../decision-records/075-title-screen.md)
 - [079: The HUD](../decision-records/079-hud.md)
+- [081: Faces on doors](../decision-records/081-door-faces.md)
 
 The image is Mode X with modern lighting. It is 320x240, like a VGA card of the mid-1990s. The image is drawn with shadows, ambient occlusion, reflections and bloom. Its references are Mode X for the image, and Star Fox, Quake and Descent for geometry. (`003`)
 
@@ -122,7 +123,7 @@ A post-import script, `nearest_textures_import.gd`, gives imported models neares
 
 ## Animation steps
 
-`AnimationStepper` advances all animations 10 times per second of real time, and each step advances them by the game time that has passed. It steps in real time so that slow motion doesn't make the animations choppier. (`038 §4.1`) See [models.md](models.md#animation).
+`AnimationStepper` advances animations 10 times per second of real time, and each step advances them by the game time that has passed. It steps in real time so that slow motion doesn't make the animations choppier. (`038 §4.1`) A mixer in the group `unstepped_animation` advances every frame instead. The face display's tree is in it, because a lit display isn't a stored pose. (`081 §2.1`, `§2.2`) See [models.md](models.md#animation).
 
 ## Palette
 

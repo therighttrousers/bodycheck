@@ -148,6 +148,12 @@
 								"layerIid": "4529bdd1-bde0-11f1-a170-8da63fa8c4f7",
 								"levelIid": "4529bdd0-bde0-11f1-a170-3b125b576337",
 								"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+							},
+							{
+								"entityIid": "15858bf0-e4f0-11f1-9d39-3fcc594fd3e4",
+								"layerIid": "4529bdd1-bde0-11f1-a170-8da63fa8c4f7",
+								"levelIid": "4529bdd0-bde0-11f1-a170-3b125b576337",
+								"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
 							}
 						], "__tile": null, "defUid": 252, "realEditorValues": [ {
 							"id": "V_String",
@@ -158,8 +164,11 @@
 						}, {
 							"id": "V_String",
 							"params": ["6dd71b30-bde0-11f1-8bc9-1d7d6df2ad5c"]
+						}, {
+							"id": "V_String",
+							"params": ["15858bf0-e4f0-11f1-9d39-3fcc594fd3e4"]
 						} ] },
-						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "Show", "Close", "TurnOn" ], "__tile": null, "defUid": 253, "realEditorValues": [ {
+						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "Show", "Close", "TurnOn", "Activate" ], "__tile": null, "defUid": 253, "realEditorValues": [ {
 							"id": "V_String",
 							"params": ["Show"]
 						}, {
@@ -168,6 +177,9 @@
 						}, {
 							"id": "V_String",
 							"params": ["TurnOn"]
+						}, {
+							"id": "V_String",
+							"params": ["Activate"]
 						} ] }
 					],
 					"__worldX": 64,
@@ -411,19 +423,19 @@
 				},
 				{
 					"__identifier": "SavePoint",
-					"__grid": [16,12],
+					"__grid": [6,10],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
 					"__smartColor": "#43CCD7",
-					"iid": "4d040f10-e4f0-11f1-972d-d7c2108cf745",
+					"iid": "15858bf0-e4f0-11f1-9d39-3fcc594fd3e4",
 					"width": 16,
 					"height": 32,
 					"defUid": 220,
-					"px": [256,192],
+					"px": [96,160],
 					"fieldInstances": [],
-					"__worldX": 240,
-					"__worldY": 160
+					"__worldX": 80,
+					"__worldY": 128
 				}
 			]
 		},

@@ -59,6 +59,10 @@ enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://add
 
 import/blender/enabled=false
 
+[global_group]
+
+unstepped_animation="AnimationMixers (players and trees) that run at their full framerate instead of being stepped manually at a lower framerate."
+
 [importer_defaults]
 
 scene={

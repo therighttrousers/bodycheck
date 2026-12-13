@@ -552,6 +552,12 @@ public sealed record Features
     #endregion
 
     #region Doors
+    /// <summary>
+    /// The distance, in tiles, between player and door at which the door automatically turns on, measured between
+    /// bounding box surfaces.
+    /// </summary>
+    public float DoorAutoTurnOnDistance { get; init; } = 4;
+
     /// <summary>The mass of a door for each tile that it covers.</summary>
     public float DoorMassPerTile { get; init; } = 2;
 

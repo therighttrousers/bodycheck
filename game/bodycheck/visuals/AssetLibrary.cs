@@ -229,8 +229,8 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a vertical door of a given height. The height should be at least 2.
-    /// The sounds for its open and close cues are placeholders.
+    /// Creates the visual for a vertical door of a given height. The height should be at least 2 to leave room for
+    /// the face. The sounds for its open and close cues are placeholders.
     /// </summary>
     private static Node3D InstantiateDoor(float height)
     {
@@ -238,7 +238,7 @@ public class AssetLibrary : IAssetLibrary
         var bottom = model.GetNode<MeshInstance3D>("Model/Bottom");
         var middle = model.GetNode<Node3D>("Model/Middle");
         var top = model.GetNode<MeshInstance3D>("Model/Top");
-        float middleHeight = MathF.Max(0, height - 2);
+        float middleHeight = MathF.Max(0, height - 1);
         bottom.Position = bottom.Position with { Y = -0.5f - middleHeight / 2 };
         top.Position = top.Position with { Y = 0.5f + middleHeight / 2 };
         middle.Scale = middle.Scale with { Y = middleHeight };

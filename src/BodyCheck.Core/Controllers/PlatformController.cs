@@ -9,12 +9,12 @@ namespace BodyCheck.Core.Controllers;
 /// Moves a platform back and forth between two ends of a straight path, and confines it to that path. Call
 /// <see cref="Apply"/> once per step. The platform thrusts three ways: against gravity, cancelling its own weight;
 /// along the path, toward the end it is heading for; and across the path, back onto it. The last two are capped, so a
-/// heavy enough load overpowers them. It publishes <see cref="PlatformEntity.Strain"/>, the share of its thrust limit
+/// heavy enough load overpowers them. It publishes <see cref="StrainingEntity.Strain"/>, the share of its thrust limit
 /// that goes to fighting something, such as a load that pushes it off its line or resists the drive.
 /// </summary>
-public sealed class PlatformController : IController<PlatformEntity>
+public sealed class PlatformController : IController<StrainingEntity>
 {
-    private readonly PlatformEntity _entity;
+    private readonly StrainingEntity _entity;
     private readonly Vector2 _rangeA;
     private readonly Vector2 _rangeB;
     private readonly float _length;
@@ -36,7 +36,7 @@ public sealed class PlatformController : IController<PlatformEntity>
     /// <paramref name="rangeB"/>. Supply two different points, since the direction of the path comes from them. The
     /// platform starts toward <paramref name="rangeB"/>.
     /// </summary>
-    public PlatformController(PlatformEntity entity, Vector2 rangeA, Vector2 rangeB)
+    public PlatformController(StrainingEntity entity, Vector2 rangeA, Vector2 rangeB)
     {
         _entity = entity;
         _rangeA = rangeA;
@@ -44,10 +44,12 @@ public sealed class PlatformController : IController<PlatformEntity>
         _length = rangeA.DistanceTo(rangeB);
         _along = (rangeB - rangeA) / _length;
         _across = _along.Orthogonal();
+        // For now, platforms are always on, just to show the face.
+        entity.IsOn = true;
     }
 
     /// <summary>The platform that this controller moves.</summary>
-    public PlatformEntity Entity => _entity;
+    public StrainingEntity Entity => _entity;
 
     /// <summary>
     /// Drives the platform toward its current end, and reverses it at each end and at a stall between the ends. Call
