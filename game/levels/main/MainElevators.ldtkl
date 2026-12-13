@@ -56,22 +56,6 @@
 			"gridTiles": [],
 			"entityInstances": [
 				{
-					"__identifier": "Respawn",
-					"__grid": [3,12],
-					"__pivot": [0,0],
-					"__tags": ["Control"],
-					"__tile": null,
-					"__smartColor": "#4399D7",
-					"iid": "e9dad090-bde0-11f1-a244-5d2cf75732df",
-					"width": 16,
-					"height": 32,
-					"defUid": 220,
-					"px": [48,192],
-					"fieldInstances": [],
-					"__worldX": 352,
-					"__worldY": 160
-				},
-				{
 					"__identifier": "Trigger",
 					"__grid": [5,13],
 					"__pivot": [0,0],
@@ -156,6 +140,22 @@
 					],
 					"__worldX": 384,
 					"__worldY": 144
+				},
+				{
+					"__identifier": "HazardRespawn",
+					"__grid": [3,12],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#A261FE",
+					"iid": "4dd5abf0-e4f0-11f1-a8ab-ab80d21b753c",
+					"width": 16,
+					"height": 32,
+					"defUid": 305,
+					"px": [48,192],
+					"fieldInstances": [],
+					"__worldX": 352,
+					"__worldY": 160
 				}
 			]
 		},

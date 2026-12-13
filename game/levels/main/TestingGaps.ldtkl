@@ -56,12 +56,12 @@
 			"gridTiles": [],
 			"entityInstances": [
 				{
-					"__identifier": "Respawn",
+					"__identifier": "SavePoint",
 					"__grid": [48,6],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
-					"__smartColor": "#4399D7",
+					"__smartColor": "#43CCD7",
 					"iid": "672e47a0-bde0-11f1-9446-1f3936f6cb0e",
 					"width": 16,
 					"height": 32,
