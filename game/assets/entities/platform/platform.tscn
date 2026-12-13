@@ -8,6 +8,6 @@
 [node name="Model" parent="." unique_id=1132809182 instance=ExtResource("1_model")]
 
 [node name="FaceDisplay" parent="." unique_id=362639237 instance=ExtResource("2_uuum7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.031, 0.51)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.031, 0.5)
 
 [editable path="Model"]
