@@ -5,12 +5,17 @@ using Godot;
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
-/// Drives a player's body from its input: run, jump, phase, spawn, and corner correction.
+/// Drives a player's body from its input: run, jump, phase, spawn, and corner correction. It also owns the player's
+/// <see cref="Health"/>, and freezes the player for a time after a load or a hazard.
 /// </summary>
 public sealed class PlayerController : IController<PlayerEntity>
 {
     // The stick length below which the held direction counts as no direction.
     private const float DirectionDeadZone = 0.5f;
+
+    // The speed, in tiles per second, relative to what the player stands on, below which the player counts as still
+    // for healing.
+    private const float StillSpeed = 0.1f;
 
     private readonly PlayerEntity _entity;
     private IWorldView _world = null!;
@@ -19,6 +24,7 @@ public sealed class PlayerController : IController<PlayerEntity>
     private readonly JumpAction _jump;
     private readonly SpawnAction _spawn;
     private readonly CornerCorrectionAction _cornerCorrection;
+    private readonly FreezeAction _freeze;
 
     // Both sources are sampled on every tick the controller applies, whatever the game's mode, so that each one's
     // presses are of its own input. A button the user holds through a cutscene is no new press when it ends, and a
@@ -42,10 +48,45 @@ public sealed class PlayerController : IController<PlayerEntity>
         _jump = new JumpAction(entity, JumpTuning.Player);
         _spawn = new SpawnAction(entity, SpawnTuning.Player);
         _cornerCorrection = new CornerCorrectionAction(entity, CornerCorrectionTuning.Player);
+        _freeze = new FreezeAction(entity);
     }
 
     /// <summary>The player's body that this controller drives.</summary>
     public PlayerEntity Entity => _entity;
+
+    /// <summary>
+    /// The player's health. It belongs to the world, so every world starts the player with full health. The player
+    /// heals while it stands still: on the ground, with no movement held, and not moving relative to what it stands on.
+    /// A freeze on the ground counts. The world decides what damages the player and what 0 health means.
+    /// </summary>
+    public Health Health { get; } = new(HealthTuning.Player);
+
+    /// <summary>
+    /// Prepares the player for a move to a hazard respawn, which the caller makes after the entities have stepped. It
+    /// cancels any phase aim, ends a jump's thrust, and clears the leniency timers, so that input from before the move
+    /// doesn't carry over. Then it freezes the player for <see cref="Features.PlayerRespawnFreeze"/> and makes it
+    /// invulnerable for <see cref="Features.PlayerRespawnInvulnerability"/>.
+    /// </summary>
+    public void Respawned(IDefer defer)
+    {
+        _phase.Cancel(defer);
+        _jump.Interrupt();
+        _leniency = default;
+        _freeze.StartAfterMove(Features.Current.PlayerRespawnFreeze, defer);
+        Health.Protect(Features.Current.PlayerRespawnInvulnerability);
+    }
+
+    /// <summary>
+    /// Freezes the player's body for <paramref name="freezeTime"/> and makes the player invulnerable for
+    /// <paramref name="invulnerableTime"/>, both in seconds of game time, replacing any freeze or invulnerability
+    /// already under way. While the player is frozen, the controller reads input and runs the leniency timers, but
+    /// doesn't drive, jump, phase or spawn. Don't call it for a player that something is about to move.
+    /// </summary>
+    public void Freeze(float freezeTime, float invulnerableTime)
+    {
+        _freeze.Start(freezeTime);
+        Health.Protect(invulnerableTime);
+    }
 
     /// <summary>
     /// Sets the world that the controller reads the game state, the game mode and the player's block from.
@@ -98,7 +139,8 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// Applies the player's input for one step: phase, spawn, run, jump, and corner correction. Called once per
     /// step, with the game and real delta times. The leniency timers count down in real time, since they are leniency
     /// for player input, so they don't stretch as the game slows down. While paused, <see cref="ApplyPaused"/>
-    /// runs instead, and only the phase direction buffer counts down.
+    /// runs instead, and only the phase direction buffer counts down. While frozen, the leniency timers run but the
+    /// player doesn't act, and nothing is reset when the freeze ends, so a press near its end acts just after it.
     /// </summary>
     public void Apply(float gameDt, float realDt, IDefer defer)
     {
@@ -118,9 +160,15 @@ public sealed class PlayerController : IController<PlayerEntity>
             _leniency.JumpBufferLeft = Features.TicksToTime(Features.Current.PlayerJumpBufferTicks);
         }
 
+        if (_freeze.Apply(gameDt))
+        {
+            // The held direction is read, so that its buffer runs through the freeze.
+            DirectionHeld(input, realDt);
+            move = 0;
+        }
         // An aimed phase, or one thrown this step, replaces running and jumping, but a cancelled one doesn't. The
         // thrown bodies move after every entity has stepped, when the contacts are from before.
-        if (ApplyPhase(input, gameDt, realDt, defer) is PhaseOutcome.Idle or PhaseOutcome.Cancelled)
+        else if (ApplyPhase(input, gameDt, realDt, defer) is PhaseOutcome.Idle or PhaseOutcome.Cancelled)
         {
             if (_world.GameState.Player.CanSpawn)
             {
@@ -147,6 +195,11 @@ public sealed class PlayerController : IController<PlayerEntity>
         _entity.IsJumping = _jump.Thrusting;
         // Face the camera when in the air; otherwise use movement direction.
         _entity.Facing = _entity.IsGrounded ? Math.Sign(move) : 0;
+
+        bool still = move == 0
+            && _entity.OnGround
+            && (_entity.LinearVelocity - _entity.GroundVelocity).Length() < StillSpeed;
+        Health.Update(still, gameDt);
 
         Report(gameDt);
 
@@ -199,6 +252,9 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// </summary>
     private void Report(float gameDt)
     {
+        Telemetry.Report(Metric.PlayerHealth, Health.Value);
+        Telemetry.Report(Metric.PlayerFrozen, _freeze.IsFrozen);
+        Telemetry.Report(Metric.PlayerInvulnerable, Health.IsInvulnerable);
         var feet = new Vector2(_entity.Position.X, _entity.Position.Y - _entity.HalfSize.Y);
         var velocity = new Vector2(_entity.LinearVelocity.X, _entity.LinearVelocity.Y);
         Telemetry.Report(Metric.Feet, feet);

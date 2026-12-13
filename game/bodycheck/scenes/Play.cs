@@ -161,6 +161,11 @@ public partial class Play : Node
     /// starting at a save point makes doesn't save the game that was just loaded.
     /// </summary>
     private (string? SavePointId, double Time) _lastSave;
+    /// <summary>
+    /// Whether the player has died and the game should start again from the save. The world raises the death during
+    /// its tick, and the world is replaced at the start of the next physics tick, not during its own.
+    /// </summary>
+    private bool _deathPending;
     private readonly PhaseAimMarker _phaseAimMarker = new();
     private readonly InteractPrompt _interactPrompt = new();
 #if TOOLS
@@ -303,6 +308,11 @@ public partial class Play : Node
             return;
         }
 #endif
+
+        if (_deathPending)
+        {
+            Die();
+        }
 
         // The save waits until no cutscene is held, so that it never catches a cutscene's beat halfway.
         if (_savePending && _world.CutsceneOptions is null)
@@ -542,6 +552,12 @@ public partial class Play : Node
             dialogue: _dialogueBox,
             scripts: new ScriptLibrary());
         _world.PlayerController.UserInputSource = old?.PlayerController.UserInputSource;
+        // At a save point, the freeze gives the player time to see where they are. At the PlayerStart, the player runs
+        // in from where the world starts it, so it isn't frozen.
+        if (_world.CurrentSavePoint is not null)
+        {
+            _world.PlayerController.Freeze(Features.Current.PlayerLoadFreeze, Features.Current.PlayerLoadFreeze);
+        }
         _world.GameModeSource = () => _gameModeManager.GameMode;
         _world.MapMarkers.Visible = _showMapMarkers;
         _lastSave = (_world.CurrentSavePoint?.Id, _world.Tick.Time);
@@ -560,6 +576,7 @@ public partial class Play : Node
             _savePending = _saving;
             ShowTitle();
         };
+        built.PlayerDied += () => _deathPending = true;
         // The look props belong only to the Look world.
         if (world.Name == LookWorldName)
         {
@@ -605,6 +622,25 @@ public partial class Play : Node
         }
         _gameState.SetSavePointId(_world.World.Name, savePoints[Mathf.PosMod(current + step, savePoints.Length)].Id);
         LoadWorld(_worldIndex);
+    }
+
+    /// <summary>
+    /// Starts again from the last save after the player dies, so that what the player did since that save is undone. It
+    /// reads the save slot again, as continuing a game does, and builds the save's world at its save point. A save not
+    /// yet written is dropped. Without saving, as in a probe, it builds the current world again with the game's state
+    /// as it is.
+    /// </summary>
+    private void Die()
+    {
+        _deathPending = false;
+        _savePending = false;
+        if (!_saving)
+        {
+            LoadWorld(_worldIndex);
+            return;
+        }
+        _gameState = LoadGame();
+        LoadWorld(Math.Max(IndexOf(_worlds.Select(world => world.Name), _gameState.WorldName), 0));
     }
 
     /// <summary>

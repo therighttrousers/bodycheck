@@ -629,6 +629,12 @@ public partial class WorldNode : Node3D, IScriptWorld
     public event Action<EntityConfig.SavePoint>? SavePointActivated;
 
     /// <summary>
+    /// Raised once when the player's health reaches 0. The world goes on running, with the player at 0 health and
+    /// unharmed by more damage, until the game replaces the world.
+    /// </summary>
+    public event Action? PlayerDied;
+
+    /// <summary>
     /// Where a hazard moves the player back to: the hazard respawn that was last activated, or else where the player
     /// started, which is a save point or the world's player start. The world contains it and nothing saves it, because
     /// a load, a death and a restart all build the world again.
@@ -821,6 +827,12 @@ public partial class WorldNode : Node3D, IScriptWorld
             if (ControllersEnabled)
             {
                 NotifyGameModeChanged();
+            }
+            // Hazards are applied before the entities step, so that the player's controller acts on the outcome this
+            // tick. Like triggers, they start on the second tick, the first with contacts.
+            if (ControllersEnabled && _stepped)
+            {
+                ApplyHazards();
             }
             foreach (Entity entity in _entities.Values)
             {
@@ -1025,6 +1037,59 @@ public partial class WorldNode : Node3D, IScriptWorld
         /// tick.
         /// </summary>
         public bool ContainedPlayer { get; set; }
+    }
+
+    /// <summary>
+    /// How far, in tiles, the bottom of a body's box may be from the top of a row of tiles for the body to count as
+    /// standing on them. It covers how far the engine lets a resting body sink in or float above.
+    /// </summary>
+    private const float StandingTolerance = 0.05f;
+
+    /// <summary>
+    /// Damages the player if it stands on spikes, by <see cref="Features.SpikeDamage"/>. If its health reaches 0,
+    /// raises <see cref="PlayerDied"/>. Otherwise moves it to <see cref="CurrentHazardRespawn"/>, after the entities
+    /// have stepped, where it is frozen and invulnerable for a time. An invulnerable player is moved too, so that it
+    /// can't cross spikes, but takes no damage. A dead player is left alone.
+    /// </summary>
+    private void ApplyHazards()
+    {
+        if (PlayerController.Health.Value == 0 || !Player.OnGround || !TilesUnder(Player).Contains(TileIndex.Spikes))
+        {
+            return;
+        }
+        PlayerController.Health.Damage(Features.Current.SpikeDamage);
+        if (PlayerController.Health.Value == 0)
+        {
+            PlayerDied?.Invoke();
+            return;
+        }
+
+        PlayerController.Respawned(_defer);
+        Vector3 destination = StartPosition(Player, CurrentHazardRespawn);
+        _defer.RunAfterEntitySteps(() =>
+        {
+            Player.MoveTo(destination);
+            Player.LinearVelocity = Vector3.Zero;
+            Player.AngularVelocity = Vector3.Zero;
+        });
+    }
+
+    /// <summary>
+    /// Returns the tiles directly under <paramref name="entity"/>'s box, one for each column that the box spans, when
+    /// the bottom of the box is level with the tops of a row of tiles, within <see cref="StandingTolerance"/>.
+    /// Otherwise returns none. A box that only touches a column at its edge doesn't span it.
+    /// </summary>
+    private IEnumerable<TileIndex> TilesUnder(Entity entity)
+    {
+        float bottom = entity.Position.Y - entity.HalfSize.Y;
+        int top = (int)MathF.Round(bottom);
+        if (MathF.Abs(bottom - top) > StandingTolerance)
+        {
+            return [];
+        }
+        int first = (int)MathF.Floor(entity.Position.X - entity.HalfSize.X + Entity.ContactTolerance);
+        int last = (int)MathF.Floor(entity.Position.X + entity.HalfSize.X - Entity.ContactTolerance);
+        return Enumerable.Range(first, last - first + 1).Select(x => World.GetTileIndex(x, top - 1));
     }
 
     /// <summary>

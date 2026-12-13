@@ -10,6 +10,7 @@ Relevant decision records:
 - [025: Platforms that move along any line](../decision-records/025-platforms-on-any-line.md)
 - [030: Gameplay speed](../decision-records/030-gameplay-speed.md)
 - [071: Every engine step follows a played turn](../decision-records/071-every-step-follows-a-played-turn.md)
+- [080: Hazard respawns and save points](../decision-records/080-hazard-respawns-and-save-points.md)
 
 The doc covers abilities and changes to the world. They are listed in the order in which the player encounters them.
 
@@ -20,6 +21,12 @@ The player never deals damage directly, because the player is a robot for mainte
 Only designated hazards damage NPCs, such as spikes, pits, lasers and rockets. The player either moves NPCs into a hazard or turns the hazard on them. Bodies take no damage from hitting tiles or each other, at any force.
 
 Damage from impact would be more realistic. Hazards are used instead, because they let the author control a room's theme and its solutions, and because they don't reward a player who first smashes all the robots in a room.
+
+The player has 4 units of health, and every build of a world starts it at full health. Health isn't saved (`080 §6.1`, `§6.2`). After standing still for 2 seconds, the player regains a unit each second (`080 §6.3`). At 0 health, the player dies, and the game starts again from the last save (`080 §3.6`). When the game loads a world at a save point, the player is frozen and invulnerable for 0.5 seconds. At the `PlayerStart`, the player isn't frozen, so that it seems to run in from offscreen (`080 §3.10`). For now, the telemetry is the only display of health (F3).
+
+Spikes are the only hazard so far. They are a tile, and only their top is a hazard. Standing on them costs a unit of health and moves the player to the current hazard respawn (`080 §3.1`, `§3.2`). The move is instant, and it clears the player's velocity and cancels a phase aim. The player is then frozen for 0.25 seconds, so that input from before the move doesn't act in the new place, and invulnerable for 0.5 seconds, so that it can get its bearings. Spikes still move an invulnerable player, but don't damage it (`080 §3.3`, `§3.4`, `§3.7`, `§3.9`).
+
+A hazard respawn is a control entity, placed in LDtk near the choke points that approach hazards, before sequences of hazards that are all or nothing, and in puzzles that contain hazards. The player activates one by coming within 2 tiles of it, from the side or above, or a route activates it. Building a world makes its save point, or else its `PlayerStart`, the current hazard respawn. A save point is a separate control entity, and isn't a hazard respawn (`080 §1`, `§2`).
 
 ## Starter abilities
 
@@ -168,6 +175,8 @@ A downward thrust is an ability idea. Its input would be a new button or key, or
 Collectible ideas are small items related to the story, and NPCs to rescue. Such NPCs could be the player's size, with the player able to rescue their main circuit boards. Another collectible idea is options for reskinning. The idea is that one or a few of the skins affect gameplay. Two such skins are posed as questions: a reflective skin that bounces lasers, and a skin that makes the player heavier. A wearable fedora is also a collectible idea.
 
 ## Open questions
+
+Should a hazard damage an invulnerable player? For now it doesn't, so that invulnerability can be tested in play. The lean is that it eventually will, so that where a hazard respawn is placed never depends on how long invulnerability lasts (`080 §3.8`). Playtesting should also check the tuning of health, healing, the freeze and invulnerability.
 
 Which momentum the player and target should receive from a phase is open. (`015 §3.2`, issue #61) Two options are built, and the feature `PlayerPhaseThrow` selects one. (`015 §3.2`) `Fixed` is the default. The choice is to be made through play. (`015 §3.2`, issue #61)
 

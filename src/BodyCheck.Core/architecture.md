@@ -169,7 +169,7 @@ Code that reports doesn't know what reads, so telemetry places no limit on how t
 
 #### Features
 
-`Features` is a record containing the values that shape gameplay. It includes the tuning of the player's running, jumping, phasing, carrying and spawning, including the choices `PhaseThrow` and `SpawnMotion`. It also includes the tuning of the robots' controllers and the platforms' controllers, the friction of the walkers, and the mass of each kind of body. Further features include the player's corner correction, the doors' thrust and time limit, the tiles' friction, `GameplaySpeed` and the camera values.
+`Features` is a record containing the values that shape gameplay. It includes the tuning of the player's running, jumping, phasing, carrying and spawning, including the choices `PhaseThrow` and `SpawnMotion`. It also includes the tuning of the robots' controllers and the platforms' controllers, the friction of the walkers, and the mass of each kind of body. Further features include the player's corner correction, its health, healing and the freeze and invulnerability after a hazard, the spikes' damage, the doors' thrust and time limit, the tiles' friction, `GameplaySpeed` and the camera values.
 
 The engine friction of the bodies that have one is a feature (`029 §1.1`). Doors and the player have none, and `PlayerGroundFriction` is the walker's ground friction.
 

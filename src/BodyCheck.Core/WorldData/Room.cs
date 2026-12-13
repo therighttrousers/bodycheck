@@ -136,7 +136,7 @@ public sealed class Room : IOffsetTileGrid
 
     /// <summary>
     /// Creates a room from text, with one character per tile or entity. The first line is the top row. <c>#</c> is
-    /// ground. Any other character that isn't an entity letter is empty, such as <c>.</c>.
+    /// ground, and <c>^</c> is spikes. Any other character that isn't an entity letter is empty, such as <c>.</c>.
     /// </summary>
     /// <remarks>
     /// <c>P</c> is the player's start, <c>R</c> is a robot, <c>B</c> is a block, <c>S</c> is a save point, <c>Z</c>

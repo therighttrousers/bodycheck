@@ -93,5 +93,6 @@ common/physics_jitter_fix=0
 jolt_physics_3d/simulation/penetration_slop=0.0
 jolt_physics_3d/simulation/continuous_cd_max_penetration=0.0
 jolt_physics_3d/collisions/collision_margin_fraction=0.005
+jolt_physics_3d/simulation/generate_all_kinematic_contacts=true
 3d/default_gravity=28.125
 common/physics_interpolation=true

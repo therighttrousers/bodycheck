@@ -224,6 +224,13 @@ public class WorldTest
     }
 
     [TestCase]
+    public void Refuses_a_hazard_respawn_that_stands_on_spikes()
+    {
+        var e = Exceptions.Thrown<ArgumentException>(() => new World(Room.FromText("Test", "....\nZ..P\n^###")));
+        AssertString(e.Message).StartsWith("In world 'Test', the hazard respawn 'Test 0,1' in room 'Test' stands on spikes.");
+    }
+
+    [TestCase]
     public void Refuses_an_entity_with_the_id_of_an_added_trigger() =>
         AssertThrown(() => WorldOf(Player, SavePoint, Dialogue with { Id = "save_trigger" }))
             .IsInstanceOf<ArgumentException>();
