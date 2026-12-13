@@ -34,7 +34,7 @@ While the `Dialogue` is presented, the dialogue file can see the following throu
 - **`Act(entity, action)`**: asks an entity to perform an action. (`063 §3.3`)
 - **The game's state**, which includes **`Player`**, whose `Name` is `B-CON`, and **`Voice`**. Examples: `{{Player.Name}}: I'm here to help.` and `{{Voice.Name}}: Please.` (`063 §3.2`, `§3.6`)
 
-Each entity in `Entities` and `Speaker` is that entity's state, as the game's state contains it. That state has a `Name`, such as `Gate`. If the level gives the entity no name, `Name` is the kind's name, such as `Door`. It has a `KindName`, such as `Door`, and the kind's own state. For example, a door's `LastAction` is `"Open"` or `"Close"`, or `"None"` if nothing has asked the door to open or close since the game started. (`063 §1.5`, `§3.2`)
+Each entity in `Entities` and `Speaker` is that entity's state, as the game's state contains it. That state has a `Name`, such as `Gate`. If the level gives the entity no name, `Name` is the kind's name, such as `Door`. It has a `KindName`, such as `Door`, and the kind's own state. For example, a door's `LastAction` is `"Open"` or `"Close"`, or `"None"` if nothing has asked the door to open or close since the game started, and its `IsOn` states whether it is on. (`063 §1.5`, `§3.2`)
 
 A line can be spoken by an entity by name, such as `{{Speaker.Name}}: Hello.` A line can also branch on the entity's state, such as `if Speaker.LastAction == "None"` (`063 §1.5`, `§3.2`)
 

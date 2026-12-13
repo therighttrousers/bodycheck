@@ -553,8 +553,8 @@ public sealed record Features
 
     #region Doors
     /// <summary>
-    /// The distance between player and door at which the door automatically turns on, measured between bounding box
-    /// surfaces.
+    /// The distance, in tiles, between player and door at which the door automatically turns on, measured between
+    /// bounding box surfaces.
     /// </summary>
     public float DoorAutoTurnOnDistance { get; init; } = 4;
 

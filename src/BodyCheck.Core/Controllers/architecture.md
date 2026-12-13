@@ -30,6 +30,8 @@ The player's controller receives the user's input directly, not through the `IWo
 
 There are controllers for the player, for robots, for platforms and for doors. Each controller is constructed with its entity.
 
+A door is off until the player first comes within `DoorAutoTurnOnDistance` of it, measured between their boxes. It then turns on, and stays on. For now, being on changes only whether the door shows its face. A platform is always on.
+
 ## Actions
 
 An action is something a controller makes its entity do, which a different controller could also make its own entity do. An action is an object. It is constructed with its entity and any fixed things it works with, and it contains its own state. Its controller calls it on each tick where the action applies. Phasing, running, jumping, spawning, corner correction, freezing and the laser are all actions of this form.
@@ -91,6 +93,8 @@ A controller should never use both ways to respond to actions from routes. If an
 ## Restoring game state
 
 At the start of a world's tick, each controller's `RestoreGameState` method is called to restore its entity to the same state as it was in when the game state was last saved - or at least, to a similar state. This should be done in a way that minimizes entity interactions.
+
+A door copies whether it is on to its entity earlier, in `Ready`, because its face's animation tree can step before the world's first tick. The world readies its controllers before it enters the scene tree, so the tree sees the saved value from its first step.
 
 Doors replay the last action they did (open or close), if any, but use `MoveAndCollide` instead of applying forces (which would take multiple ticks) or calling `Open` or `Close` (which would take multiple ticks and play sounds). Doors might not end up in exactly the same state as when the game state was saved; for example, a block can keep a door from entirely closing.
 

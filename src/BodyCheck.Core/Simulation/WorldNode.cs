@@ -409,7 +409,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>Creates a robot with a <see cref="RobotController"/>.</summary>
-    private RobotEntity CreateRobot(EntityConfig.Robot config, Node3D? visual)
+    private static RobotEntity CreateRobot(EntityConfig.Robot config, Node3D? visual)
     {
         var robot = new RobotEntity(config.Id, BodyTuning.Robot, visual);
         robot.Controller = new RobotController(robot);
@@ -433,7 +433,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>Creates a vertical door, which its controller moves between its stops.</summary>
-    private static Entity CreateVerticalDoor(EntityConfig.VerticalDoor config, Node3D? visual)
+    private static StrainingEntity CreateVerticalDoor(EntityConfig.VerticalDoor config, Node3D? visual)
     {
         // Frozen, so that physics leaves the door to its controller. The door can travel the distance between its
         // stops, less its own height.

@@ -34,14 +34,20 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
         Entity = entity;
         _startsClosed = startsClosed;
         _travel = travel;
-        entity.IsOn = false;
         entity.Strain = DefaultStrain;
     }
 
     /// <summary>
-    /// Sets the world that the door reads its saved state from.
+    /// Stores the world that the door reads its saved state from, and shows the face if the saved state says the door
+    /// is on.
     /// </summary>
-    public void Ready(IWorldView world) => _world = world;
+    public void Ready(IWorldView world)
+    {
+        _world = world;
+        // The world readies its controllers before it enters the scene tree, so the face's animation tree sees the
+        // saved value from its first step. A door that is already on then shows its face without playing turn_on.
+        Entity.IsOn = State.IsOn;
+    }
 
     /// <summary>
     /// Moves the door to the position that its last saved action set, without playing the move. The world calls this
@@ -65,9 +71,11 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
 
     private IGameState.IDoorState State => _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id);
 
-    /// <summary>Does nothing but update animation members. The door moves only when it is opened or closed.</summary>
+    /// <summary>Turns the door on if the player gets near, and keeps animation members updated.</summary>
     public void Apply(float gameDt, float realDt, IDefer defer)
     {
+        // Important: This method must not interfere with running async tasks that are opening or closing the door.
+
         float distance = Maths.Boxes.Distance(
             _world.Player.Position.ToVector2(),
             Entity.Position.ToVector2(),
@@ -82,10 +90,6 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
 
     // Queues each open or close behind the one in progress.
     private readonly ReentrantTask _reentry = new(Reentry.Queue);
-
-    public TickTask ToggleOnOff(ITick tick) => _reentry.Run(async () => State.IsOn = !State.IsOn);
-    public TickTask TurnOn(ITick tick) => _reentry.Run(async () => State.IsOn = true);
-    public TickTask TurnOff(ITick tick) => _reentry.Run(async () => State.IsOn = false);
 
     /// <summary>
     /// Opens the door if it is closed, and closes it otherwise. Whether the door counts as closed is decided by its

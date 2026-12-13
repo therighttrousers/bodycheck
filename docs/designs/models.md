@@ -42,7 +42,7 @@ The art is `platform_traces.png`, an emission map at the game's resolution. The 
 
 The platform's material is `platform_body.tres`. It replaces the glTF's material through the `.glb`'s import settings, because Godot ignores a glTF's nearest filtering. The body's colour and the glow are set in that material, not in the `.blend`. The material's `emission` must be black, because the material adds the map to it.
 
-The face is made of `Eyes`, `MouthSmile`, `MouthStraight` and `MouthFrown`, which are quads just in front of the front face. The mouth is changed by showing one mouth and hiding the others. A quad's edges run through an empty margin of its art. On the caps and center, the art repeats one column past each end in the atlas, for the seams between those parts. The margin and the repeated column were both for MSAA, which dimmed lit pixels on mesh edges (`037 §4.7`). The game no longer uses MSAA (`038 §1.3`), but the platform's art still follows these two rules.
+The face is the shared face display, described under [Animation](#animation). It is made of `Eyes`, `MouthSmile`, `MouthStraight` and `MouthFrown`, which are quads just in front of the front face. The mouth is changed by showing one mouth and hiding the others. A quad's edges run through an empty margin of its art. On the caps and center, the art repeats one column past each end in the atlas, for the seams between those parts. The margin and the repeated column were both for MSAA, which dimmed lit pixels on mesh edges (`037 §4.7`). The game no longer uses MSAA (`038 §1.3`), but the platform's art still follows these two rules.
 
 ## A model made in Blender
 
@@ -100,17 +100,28 @@ Transitions between the states of the tree's state machine are expressions, such
 | `GroundSpeed` | Speed along X relative to what it stands on, in tiles per second, signed. | The entity |
 | `OnGround` | Whether touching the ground this tick. | The entity |
 
-A platform publishes the property in this table for the tree:
+A platform and a door publish the properties in this table for the tree of their face:
 
 | Property | Meaning | Set by |
 |---|---|---|
-| `Strain` | How hard it works against what pushes it around, from 0 to 1, its most, smoothed. Moving itself along its line doesn't count, nor does a load that carries it the way it is going (`037 §3.4`). On a platform 3 tiles wide the player gives about 0.3, or 0.05 going down, a block about 0.5, and anything that stops it 1. | The controller |
+| `IsOn` | Whether it is on. The face shows only while it is on. A platform is always on. A door is off until the player first comes within `DoorAutoTurnOnDistance` of it, and the game state saves whether it is on. | The controller |
+| `Strain` | How hard it works against what pushes it around, from 0 to 1, its most, smoothed. Moving itself along its line doesn't count, nor does a load that carries it the way it is going (`037 §3.4`). On a platform 3 tiles wide the player gives about 0.3, or 0.05 going down, a block about 0.5, and anything that stops it 1. A door gives 0 while it closes, 1 while it opens, and 0.3 at rest. | The controller |
 
 Code sets some tree parameters each tick, because a blend space and a time scale receive a number, not an expression. `parameters/Move/BlendSpace1D/blend_position` is set to the absolute ground speed, in tiles per second. `parameters/Move/TimeScale/scale` is set to the same absolute ground speed, but clamped to at most 30. This lets a clip with a custom timeline of length `n`, stretched, play one cycle per `n` tiles. A model whose tree lacks such a parameter ignores it. A misspelt parameter name is also ignored, silently. A misspelt name in an expression is an error.
 
 Bob is the model of the player and the robots. Bob's tree is a state machine with `Idle`, `Move`, `Jump` and `InAir`. `Move` is a blend space of idle at 0 tiles per second, walk at 0.05 and at 3, and run at 6, followed by a time scale.
 
-The platform's tree is a state machine with `smile`, `straight` and `frown`. Their clips show one mouth and hide the others. The platform's `AnimationPlayer` is in the wrapper scene, because the `.glb` has no animations. The platform shows straight when `Strain` is above 0.15, and it frowns when `Strain` is above 0.4. Transitions are immediate, and they pass through `straight`. The controller smooths `Strain`, because the tree looks at it only when animations step, so a one-tick spike would usually go unseen. A spike, such as when the player lands on a platform or jumps off it, still makes a frown that lasts a moment (`038 §4.2`).
+The face is a scene of its own, `entities/shared/face_display.tscn`, which the platform's and the door's wrapper scenes contain. It contains the face's tree and its `AnimationPlayer`, because neither `.glb` has animations. The tree is a state machine with `turn_off`, `turn_on`, `smile`, `straight` and `frown`:
+
+- `turn_off` hides the face at once. Every state moves to it when `IsOn` is false.
+- `turn_on` flickers the face on over 1.5 seconds, frowning, because starting up takes effort. It then moves to `straight`, and the change of expression shows that the entity now has a will of its own.
+- From `Start`, the tree moves to `straight` if `IsOn` is true, and to `turn_off` otherwise. So an entity that is already on when its world is built shows its face without flickering. For this, the controller sets `IsOn` from the game state in `Ready`, which runs before the world enters the scene tree, and so before the tree's first step.
+- `turn_off` must stay instant while an entity that is off passes through it from `Start`, or every door that is off would play it whenever its world is built.
+- The mouth clips show one mouth and hide the others. The face shows straight when `Strain` is above 0.15, and it frowns when `Strain` is above 0.4. Transitions between mouths are immediate, and they pass through `straight`.
+
+The flicker in `turn_on` is keyed every 1/30 of a second, which is finer than the steps, so while stepping is on each turn-on shows a different few of its flashes.
+
+The platform's controller smooths `Strain`, because the tree looks at it only when animations step, so a one-tick spike would usually go unseen. A spike, such as when the player lands on a platform or jumps off it, still makes a frown that lasts a moment (`038 §4.2`).
 
 The import setting `animation/import_rest_as_RESET` is on for animated models. The editor plays the tree while the scene is open, and without a `RESET` animation it would save whatever pose it was showing into the wrapper scene.
 
@@ -158,6 +169,7 @@ The game's tests load the same wrapper scenes as the game does, because the test
 
 ## Open questions
 
+- Whether the face display is exempt from stepped animation, so that its flicker shows as keyed, and how a tree is marked as exempt.
 - Whether game-resolution art with nearest filtering is the style, as on the platform, or only suits the front face (`037 §4.3`).
 - Whether a model's size belongs in its import settings or in its wrapper scene, as with Bob, which is imported at 0.85.
 - A walker's walk is wrong at very low speeds, such as the player's when a tunnel has knocked a block off its head (`019 §6.4`).
