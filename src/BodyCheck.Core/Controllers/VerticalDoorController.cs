@@ -10,18 +10,33 @@ namespace BodyCheck.Core.Controllers;
 /// close actions. The door is frozen unless an action is moving it. An action unfreezes it, thrusts it until it
 /// stops, against its stop or whatever it meets, and freezes it again. The door then counts as opened or closed.
 /// </summary>
-/// <param name="entity">The door's entity, which the controller moves.</param>
-/// <param name="startsClosed">
-/// Whether the door starts nearer its close stop than its open stop. That decides only what its first toggle does. The
-/// door stays where the world's data puts it, which may be between its stops.
-/// </param>
-/// <param name="travel">
-/// How far, in tiles, the door moves at most from one stop to the other. It is used only to restore the door's
-/// position, which stops early at whatever is in the way. Should be positive.
-/// </param>
-public sealed class VerticalDoorController(Entity entity, bool startsClosed, float travel) : IController<Entity>
+public sealed class VerticalDoorController : IController<StrainingEntity>
 {
+    private readonly StrainingEntity _entity;
+    private readonly bool _startsClosed;
+    private readonly float _travel;
     private IWorldView _world = null!;
+
+    private const float CloseStrain = 0f;
+    private const float DefaultStrain = 0.3f;
+    private const float OpenStrain = 1f;
+
+    /// <param name="entity">The door's entity, which the controller moves.</param>
+    /// <param name="startsClosed">
+    /// Whether the door starts nearer its close stop than its open stop. That decides only what its first toggle does. The
+    /// door stays where the world's data puts it, which may be between its stops.
+    /// </param>
+    /// <param name="travel">
+    /// How far, in tiles, the door moves at most from one stop to the other. It is used only to restore the door's
+    /// position, which stops early at whatever is in the way. Should be positive.
+    /// </param>
+    public VerticalDoorController(StrainingEntity entity, bool startsClosed, float travel)
+    {
+        _entity = entity;
+        _startsClosed = startsClosed;
+        _travel = travel;
+        entity.Strain = DefaultStrain;
+    }
 
     /// <summary>
     /// Sets the world that the door reads its saved state from.
@@ -41,12 +56,12 @@ public sealed class VerticalDoorController(Entity entity, bool startsClosed, flo
         if (lastAction != OpenableAction.None)
         {
             float move = lastAction == OpenableAction.Open ? 1 : -1;
-            Entity.MoveAndCollide(new Vector3(0, move * travel, 0));
+            Entity.MoveAndCollide(new Vector3(0, move * _travel, 0));
         }
     }
 
     /// <summary>The door's entity, which the controller moves.</summary>
-    public Entity Entity { get; } = entity;
+    public StrainingEntity Entity => _entity;
 
     /// <summary>Does nothing. The door moves only when it is opened or closed.</summary>
     public void Apply(float gameDt, float realDt, IDefer defer)
@@ -64,7 +79,7 @@ public sealed class VerticalDoorController(Entity entity, bool startsClosed, flo
     public TickTask ToggleOpenClose(ITick tick) => _openCloseReentry.Run(() =>
     {
         var lastAction = _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id).LastAction;
-        var closed = lastAction == OpenableAction.None ? startsClosed : lastAction == OpenableAction.Close;
+        var closed = lastAction == OpenableAction.None ? _startsClosed : lastAction == OpenableAction.Close;
         return closed ? OpenRun(tick) : CloseRun(tick);
     });
 
@@ -96,6 +111,7 @@ public sealed class VerticalDoorController(Entity entity, bool startsClosed, flo
         Entity.Freeze = false;
 
         bool hadNonzeroVelocity = false;
+        Entity.Strain = action == OpenableAction.Open ? OpenStrain : CloseStrain;
         try
         {
             while (totalTime < Features.Current.DoorMaxOpenOrCloseTime)
@@ -124,6 +140,7 @@ public sealed class VerticalDoorController(Entity entity, bool startsClosed, flo
         {
             Entity.ConstantForce = Vector3.Zero;
             Entity.Freeze = true;
+            Entity.Strain = DefaultStrain;
         }
 
         // Play the cue only if the door moved, so that a door that never moves stays silent.

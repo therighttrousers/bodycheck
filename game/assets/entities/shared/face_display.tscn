@@ -1,0 +1,283 @@
+[gd_scene format=3 uid="uid://dvu0afuj1ph17"]
+
+[ext_resource type="Texture2D" uid="uid://bbkiu07462idp" path="res://assets/entities/shared/face_display/face_display.png" id="1_sld6f"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_r27dd"]
+blend_mode = 1
+shading_mode = 0
+albedo_texture = ExtResource("1_sld6f")
+uv1_scale = Vector3(1, 0.25, 1)
+uv1_offset = Vector3(0, 0.031, 0)
+texture_filter = 0
+grow_amount = -0.395
+
+[sub_resource type="QuadMesh" id="QuadMesh_ts7x6"]
+material = SubResource("StandardMaterial3D_r27dd")
+size = Vector2(0.75, 0.25)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wf8bm"]
+blend_mode = 1
+shading_mode = 0
+albedo_texture = ExtResource("1_sld6f")
+uv1_scale = Vector3(1, 0.188, 1)
+uv1_offset = Vector3(0, 0.344, 0)
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="QuadMesh_l016e"]
+material = SubResource("StandardMaterial3D_wf8bm")
+size = Vector2(0.75, 0.188)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vb8dh"]
+blend_mode = 1
+shading_mode = 0
+albedo_texture = ExtResource("1_sld6f")
+uv1_scale = Vector3(1, 0.188, 1)
+uv1_offset = Vector3(0, 0.594, 0)
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="QuadMesh_b00j3"]
+material = SubResource("StandardMaterial3D_vb8dh")
+size = Vector2(0.75, 0.188)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4v3h8"]
+blend_mode = 1
+shading_mode = 0
+albedo_texture = ExtResource("1_sld6f")
+uv1_scale = Vector3(1, 0.188, 1)
+uv1_offset = Vector3(0, 0.781, 0)
+texture_filter = 0
+
+[sub_resource type="QuadMesh" id="QuadMesh_1xmyp"]
+material = SubResource("StandardMaterial3D_4v3h8")
+size = Vector2(0.75, 0.188)
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lwqlv"]
+animation = &"frown"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4tl4b"]
+animation = &"smile"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_uxgws"]
+animation = &"straight"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_mkl5w"]
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_rmdkr"]
+advance_mode = 2
+advance_expression = "Strain <= 0.4"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_on2u8"]
+advance_mode = 2
+advance_expression = "Strain <= 0.15"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_rg3oi"]
+advance_mode = 2
+advance_expression = "Strain > 0.4"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_7etum"]
+advance_mode = 2
+advance_expression = "Strain > 0.15"
+
+[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_sld6f"]
+states/End/position = Vector2(199.52002, 232)
+states/frown/node = SubResource("AnimationNodeAnimation_lwqlv")
+states/frown/position = Vector2(650.80005, 97.52959)
+states/smile/node = SubResource("AnimationNodeAnimation_4tl4b")
+states/smile/position = Vector2(350.8, 96)
+states/straight/node = SubResource("AnimationNodeAnimation_uxgws")
+states/straight/position = Vector2(499.60004, 95.29599)
+transitions = ["Start", "smile", SubResource("AnimationNodeStateMachineTransition_mkl5w"), "frown", "straight", SubResource("AnimationNodeStateMachineTransition_rmdkr"), "straight", "smile", SubResource("AnimationNodeStateMachineTransition_on2u8"), "straight", "frown", SubResource("AnimationNodeStateMachineTransition_rg3oi"), "smile", "straight", SubResource("AnimationNodeStateMachineTransition_7etum")]
+
+[sub_resource type="Animation" id="Animation_t0tga"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/MouthFrown:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/MouthSmile:visible")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/MouthStraight:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="Animation" id="Animation_h7aai"]
+resource_name = "frown"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/MouthFrown:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/MouthSmile:visible")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/MouthStraight:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="Animation" id="Animation_qdjcu"]
+resource_name = "smile"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/MouthSmile:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/MouthFrown:visible")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/MouthStraight:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="Animation" id="Animation_mjasc"]
+resource_name = "straight"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/MouthStraight:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/MouthFrown:visible")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/MouthSmile:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_ws1wt"]
+_data = {
+&"RESET": SubResource("Animation_t0tga"),
+&"frown": SubResource("Animation_h7aai"),
+&"smile": SubResource("Animation_qdjcu"),
+&"straight": SubResource("Animation_mjasc")
+}
+
+[node name="FaceDisplay" type="Node3D" unique_id=362639237]
+
+[node name="Model" type="Node3D" parent="." unique_id=1024528944]
+
+[node name="Eyes" type="MeshInstance3D" parent="Model" unique_id=1588906483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
+mesh = SubResource("QuadMesh_ts7x6")
+
+[node name="MouthFrown" type="MeshInstance3D" parent="Model" unique_id=280897902]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.094, 0)
+visible = false
+mesh = SubResource("QuadMesh_l016e")
+
+[node name="MouthSmile" type="MeshInstance3D" parent="Model" unique_id=1265717187]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.094, 0)
+mesh = SubResource("QuadMesh_b00j3")
+
+[node name="MouthStraight" type="MeshInstance3D" parent="Model" unique_id=757617790]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.094, 0)
+visible = false
+mesh = SubResource("QuadMesh_1xmyp")
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=379804227]
+tree_root = SubResource("AnimationNodeStateMachine_sld6f")
+anim_player = NodePath("../AnimationPlayer")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1492073862]
+libraries/ = SubResource("AnimationLibrary_ws1wt")

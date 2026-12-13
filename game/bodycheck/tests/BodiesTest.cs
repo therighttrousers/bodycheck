@@ -356,7 +356,7 @@ public class BodiesTest
         };
         Room text = RoomOf(rows);
         RoomRun run = Start(new Room("Test", default, TileGrid.FromText(rows), [.. text.EntityConfigs, platform]));
-        var entity = (PlatformEntity)run.Node.EntitiesOf(EntityKind.Platform).Single();
+        var entity = (StrainingEntity)run.Node.EntitiesOf(EntityKind.Platform).Single();
 
         // One second to settle before measuring.
         await run.Tick(Idle, 60);
@@ -406,7 +406,7 @@ public class BodiesTest
             "#....................#",
             "#.P..................#",
             new string('#', 22)));
-        var platform = (PlatformEntity)run.Node.EntitiesOf(EntityKind.Platform).Single();
+        var platform = (StrainingEntity)run.Node.EntitiesOf(EntityKind.Platform).Single();
 
         // Ninety ticks is 1.5 seconds, many times PlatformStrainTime, so the smoothed strain has settled.
         await run.Tick(Idle, 90);
