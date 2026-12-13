@@ -9,6 +9,7 @@ Relevant decision records:
 - [037: Resizable platforms, and a first try at the game's style](../decision-records/037-resizable-platforms-and-first-style.md)
 - [038: Vertices on a grid, for the jitter of mid-1990s 3D](../decision-records/038-vertex-grid.md)
 - [057: Tile kinds](../decision-records/057-tile-kinds.md)
+- [081: Faces on doors](../decision-records/081-door-faces.md)
 
 This doc covers what the game requires of a 3D model, and how code and art meet in a model. The models now in the game are placeholders.
 
@@ -85,7 +86,7 @@ A walker turns its model about the vertical axis at a fixed rate. It turns towar
 
 ## Animation
 
-Animations advance 10 times per second of real time, all together, and each pose is shown until the next step (`038 §4.1`). Bodies still move smoothly, so a clip does not need much precision. A cross-fade of 0.1 seconds or less does not show. A tree sees its expressions and parameters only at these steps, so a condition that lasts one tick will usually be missed. Key 3 turns the stepping off, for comparison.
+Animations advance 10 times per second of real time, all together, and each pose is shown until the next step (`038 §4.1`). Bodies still move smoothly, so a clip does not need much precision. A cross-fade of 0.1 seconds or less does not show. A tree sees its expressions and parameters only at these steps, so a condition that lasts one tick will usually be missed. Key 3 turns the stepping off, for comparison. A mixer that its scene puts in the group `unstepped_animation` is exempt from the steps, and advances every frame (`081 §2.2`). The group is a global group in the project's settings, so the editor's Groups dock offers it in every scene.
 
 Godot plays a model's animations with two nodes. The `AnimationPlayer` is made by the importer from the glTF's animations, and it contains the clips, such as `bob_rig|walk`. The `AnimationTree` is added by the artist to the wrapper scene's root. The tree decides which clips play and how they mix. It is built in the editor's AnimationTree panel and saved in the wrapper scene, and the game finds it by its name, `AnimationTree`. The tree is the interface between code and art (`006 §4`).
 
@@ -119,9 +120,9 @@ The face is a scene of its own, `entities/shared/face_display.tscn`, which the p
 - `turn_off` must stay instant while an entity that is off passes through it from `Start`, or every door that is off would play it whenever its world is built.
 - The mouth clips show one mouth and hide the others. The face shows straight when `Strain` is above 0.15, and it frowns when `Strain` is above 0.4. Transitions between mouths are immediate, and they pass through `straight`.
 
-The flicker in `turn_on` is keyed every 1/30 of a second, which is finer than the steps, so while stepping is on each turn-on shows a different few of its flashes.
+The face's tree is in the group `unstepped_animation`, because its flicker in `turn_on` is keyed every 1/30 of a second, which is finer than the steps (`081 §2.1`).
 
-The platform's controller smooths `Strain`, because the tree looks at it only when animations step, so a one-tick spike would usually go unseen. A spike, such as when the player lands on a platform or jumps off it, still makes a frown that lasts a moment (`038 §4.2`).
+The platform's controller smooths `Strain`, so that a one-tick spike makes a frown long enough to see, not a single frame. The smoothing began when the face was stepped, and a stepped tree would usually miss a one-tick spike (`038 §4.2`). A spike, such as when the player lands on a platform or jumps off it, still makes a frown that lasts a moment.
 
 The import setting `animation/import_rest_as_RESET` is on for animated models. The editor plays the tree while the scene is open, and without a `RESET` animation it would save whatever pose it was showing into the wrapper scene.
 
@@ -169,7 +170,6 @@ The game's tests load the same wrapper scenes as the game does, because the test
 
 ## Open questions
 
-- Whether the face display is exempt from stepped animation, so that its flicker shows as keyed, and how a tree is marked as exempt.
 - Whether game-resolution art with nearest filtering is the style, as on the platform, or only suits the front face (`037 §4.3`).
 - Whether a model's size belongs in its import settings or in its wrapper scene, as with Bob, which is imported at 0.85.
 - A walker's walk is wrong at very low speeds, such as the player's when a tunnel has knocked a block off its head (`019 §6.4`).

@@ -405,7 +405,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.094, 0)
 visible = false
 mesh = SubResource("QuadMesh_1xmyp")
 
-[node name="AnimationTree" type="AnimationTree" parent="." unique_id=379804227]
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=379804227 groups=["unstepped_animation"]]
 tree_root = SubResource("AnimationNodeStateMachine_sld6f")
 anim_player = NodePath("../AnimationPlayer")
 
