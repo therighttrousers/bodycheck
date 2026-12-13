@@ -229,7 +229,7 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a vertical door of a given height. The height should be at least 3 to leave room for
+    /// Creates the visual for a vertical door of a given height. The height should be at least 2 to leave room for
     /// the face. The sounds for its open and close cues are placeholders.
     /// </summary>
     private static Node3D InstantiateDoor(float height)
