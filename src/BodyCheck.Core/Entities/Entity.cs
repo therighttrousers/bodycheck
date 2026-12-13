@@ -174,7 +174,7 @@ public partial class Entity : RigidBody3D
             {
                 if (trees.Count > 1)
                 {
-                    GD.PushWarning($"Visual node {visual.Name} has more than one AnimationTree; choosing the first.");
+                    GD.PushWarning($"Entity visual {visual.Name} has more than one AnimationTree; choosing the first.");
                 }
                 AnimationTree = (AnimationTree)trees[0];
                 AnimationTree.AdvanceExpressionBaseNode = AnimationTree.GetPathTo(this);
