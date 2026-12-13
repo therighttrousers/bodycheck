@@ -67,7 +67,7 @@ namespace BodyCheck.Scenes;
 /// <para>
 /// The worlds are those in the LDtk project, in its order. The game continues the save in its slot, or starts a new
 /// game in the first world if there is no save. It saves each time a save point is activated, once no cutscene is
-/// held. The game is drawn in a <see cref="LowResViewportContainer"/> at low resolution, and the overlays
+/// held, unless that save point was the last saved and it is within the save cooldown. The game is drawn in a <see cref="LowResViewportContainer"/> at low resolution, and the overlays
 /// over it at the window's full resolution. The <see cref="LookSwitches"/> change how the view looks. A configuration
 /// sets the <see cref="Features"/>, and the defaults configuration is used unless one is named. An error in the levels
 /// or a configuration file is shown, and play goes on with the old worlds or features.
@@ -149,6 +149,18 @@ public partial class Play : Node
     /// (<c>WorldNode.CutsceneOptions</c> is null).
     /// </summary>
     private bool _savePending;
+    /// <summary>
+    /// How long, in seconds of game time, activating the save point of the last save saves nothing. A save point
+    /// activated again soon after is likely just the player stepping in and out of its reach, so this stops the save
+    /// indicator from spinning again and again. Activating another save point always saves.
+    /// </summary>
+    private const double SaveCooldown = 30;
+    /// <summary>
+    /// The save point of the last save, or null if there is none, and the world's game time at that save. Building a
+    /// world sets it to the save point the world is built at and the world's start, so the activation that a player
+    /// starting at a save point makes doesn't save the game that was just loaded.
+    /// </summary>
+    private (string? SavePointId, double Time) _lastSave;
     private readonly PhaseAimMarker _phaseAimMarker = new();
     private readonly InteractPrompt _interactPrompt = new();
 #if TOOLS
@@ -262,7 +274,7 @@ public partial class Play : Node
         }
 
         // Saving is turned on here. A player that starts within reach of a save point activates it in the world's first
-        // tick of triggers, so a load at a save point saves again then.
+        // tick of triggers, but the save cooldown, which building the world sets, stops that from saving.
         _saving = true;
         _gameState = LoadGame();
         // A world named on the command line wins over the one in the save.
@@ -532,10 +544,18 @@ public partial class Play : Node
         _world.PlayerController.UserInputSource = old?.PlayerController.UserInputSource;
         _world.GameModeSource = () => _gameModeManager.GameMode;
         _world.MapMarkers.Visible = _showMapMarkers;
-        // An activated save point is recorded in the game state. It is saved at the first physics tick with no cutscene
-        // held, when saving is on.
-        _world.SavePointActivated += savePoint =>
+        _lastSave = (_world.CurrentSavePoint?.Id, _world.Tick.Time);
+        // An activated save point is recorded in the game state, unless it is the save point of the last save and the
+        // cooldown hasn't passed. It is saved at the first physics tick with no cutscene held, when saving is on.
+        WorldNode built = _world;
+        built.SavePointActivated += savePoint =>
         {
+            double now = built.Tick.Time;
+            if (savePoint.Id == _lastSave.SavePointId && now - _lastSave.Time < SaveCooldown)
+            {
+                return;
+            }
+            _lastSave = (savePoint.Id, now);
             _gameState.SetSavePointId(world.Name, savePoint.Id);
             _savePending = _saving;
             ShowTitle();

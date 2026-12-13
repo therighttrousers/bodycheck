@@ -1,6 +1,6 @@
 # 080: Hazard respawns and save points
 
-Status: open. §1, §2.1–2.5, §2.8 and §5 are settled, and §2.6 is being tried in play. Still to be settled: a cooldown on saving (§2.7), how the player is moved (§3, deferred), and the debug keys (§4).
+Status: open. §1, §2 and §5 are settled. Still to be settled: how the player is moved (§3, deferred), and the debug keys (§4).
 
 ## Context
 
@@ -101,7 +101,7 @@ Anti-goals:
 
   Decision (Neil): as proposed, with Claude's details. The square corners lose nothing, since nothing relied on the round ones. Generating the triggers in `World` is better than in `WorldNode`, where Neil first thought of it: it rewrites the control entities before anything interprets them, as a macro expands. The extra entry in each save is accepted.
 
-- [ ] 2.6 A player that starts inside a trigger sets it off at the first poll (`048 §1.5`). So building a world at a save point activates the save point at once, and writes a save, after every load, death and restart. Options:
+- [x] 2.6 A player that starts inside a trigger sets it off at the first poll (`048 §1.5`). So building a world at a save point activates the save point at once, and writes a save, after every load, death and restart. Options:
 
   - (a) Accept it. The save contains what was loaded, apart from the time, and the cassette that spins confirms where the player is.
   - (b) The game doesn't write a save in the first tick of a world.
@@ -111,9 +111,15 @@ Anti-goals:
 
   Tentative (Neil): (a), to see how it looks in play.
 
-- [ ] 2.7 Does saving need a cooldown? A touch is an entry into the area, so a player who stays inside writes one save. A player who stands on the edge of the area, or jumps in and out of it, writes one each time. Leaning (Claude): no cooldown until play shows the need.
+  Decision (Neil): neither. Building a world sets the save cooldown of §2.7, as though the world had just been saved at the save point it is built at. So the activation at the start saves nothing.
+
+- [x] 2.7 Does saving need a cooldown? A touch is an entry into the area, so a player who stays inside writes one save. A player who stands on the edge of the area, or jumps in and out of it, writes one each time. Leaning (Claude): no cooldown until play shows the need.
+
+  Decision (Neil): a cooldown, to try in play. A player who can keep the save indicator spinning by stepping in and out of a save point's reach sees behind the curtain, which breaks immersion. The game stores one cooldown: the save point of the last save, and the game time of that save. Activating that save point again within the cooldown saves nothing. Activating any other save point saves at once. Claude chose 30 seconds of game time, a constant in `Play`, to be tuned in play.
 
 - [x] 2.8 Where does the reach come from? It was the feature `PlayerRespawnReach`, a `float`. Decision (Claude, during implementation): a constant, `World.ActivationReach`, an `int`. The trigger's box is whole tiles, so the reach is too. `Play` reads the worlds before it puts a configuration into effect, and switching configurations doesn't read them again, so a feature would give the generated triggers the reach of whichever configuration was in effect when the levels were last read. No configuration changed it.
+
+- [x] 2.9 Where is the bottom of the trigger? Seeing the generated triggers in the game, Neil noticed that a player could activate a save point from below it, which seemed wrong. Decision (Neil): the trigger's bottom is the entity's bottom. Its box grows by the reach to the left, the right and above, but not below.
 
 ## 3. Moving the player
 

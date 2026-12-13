@@ -196,7 +196,7 @@ public class SaveTest
         Directory.CreateDirectory(_directory);
         File.WriteAllText(Path.Combine(_directory, SaveStore.DefaultSlot + ".json"), """
             { "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00",
-              "WorldName": null, "RespawnIds": {},
+              "WorldName": null, "SavePointIds": {},
               // A comment, and a trailing comma, as in a file edited by hand.
               "Entities": { "player": { "Kind": "Player", "CanPhase": false }, "door": { "Kind": "Door" }, }, }
             """);
@@ -219,7 +219,7 @@ public class SaveTest
         Directory.CreateDirectory(_directory);
         File.WriteAllText(Path.Combine(_directory, SaveStore.DefaultSlot + ".json"), """
             { "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00",
-              "Gone": 1, "RespawnIds": {}, "Story": { "TheCall": { "Gone": true } },
+              "Gone": 1, "SavePointIds": {}, "Story": { "TheCall": { "Gone": true } },
               "Entities": { "door": { "Kind": "Door", "LastAction": "Open", "Gone": [] } } }
             """);
 
@@ -234,10 +234,10 @@ public class SaveTest
     /// game starts new.
     /// </summary>
     [TestCase("{")]
-    [TestCase("""{ "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00", "RespawnIds": {}, "Entities": { "t": { "Kind": "Switch" } } }""")]
+    [TestCase("""{ "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00", "SavePointIds": {}, "Entities": { "t": { "Kind": "Switch" } } }""")]
     [TestCase("null")]
     [TestCase("""{ "Version": 1 }""")]
-    [TestCase("""{ "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00", "RespawnIds": {}, "Entities": { "d": { "Kind": "Door", "LastAction": 1 } } }""")]
+    [TestCase("""{ "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00", "SavePointIds": {}, "Entities": { "d": { "Kind": "Door", "LastAction": 1 } } }""")]
     public void A_save_that_cant_be_read_is_kept_aside_so_that_the_next_game_starts_new(string text)
     {
         Directory.CreateDirectory(_directory);

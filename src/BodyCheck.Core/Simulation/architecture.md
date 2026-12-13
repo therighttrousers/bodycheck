@@ -125,7 +125,7 @@ A `Dialogue`'s runner presents the dialogue through the `IDialoguePresenter` tha
 
 The target of a `SavePoint` or a `HazardRespawn` is an `Activation`, which responds only to `Activate` and finishes at once. Activating a save point makes it `CurrentSavePoint` and raises `SavePointActivated`, even if it was current already, so that the game saves each time (`080 §2.4`). Activating a hazard respawn makes it `CurrentHazardRespawn`. What they change is the world's, so their targets are part of the world rather than runners in Scripts.
 
-`CurrentHazardRespawn` starts as where the player starts: the save point that the world is built at, or the `PlayerStart`. So a level with a hazard respawn missing can send the player no farther back than that. The world contains it, and nothing saves it, because a load, a death and a restart all build the world again (`080 §1.4`, `§1.5`). A player that starts at a save point starts within its trigger, so it activates the save point in the world's first tick of triggers, and the game saves (`080 §2.6`).
+`CurrentHazardRespawn` starts as where the player starts: the save point that the world is built at, or the `PlayerStart`. So a level with a hazard respawn missing can send the player no farther back than that. The world contains it, and nothing saves it, because a load, a death and a restart all build the world again (`080 §1.4`, `§1.5`). A player that starts at a save point starts within its trigger, so it activates the save point in the world's first tick of triggers. Whether that saves is the game's decision (`080 §2.6`).
 
 ## What scripts and controllers see
 

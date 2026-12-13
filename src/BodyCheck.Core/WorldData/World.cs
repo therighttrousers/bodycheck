@@ -11,14 +11,15 @@ namespace BodyCheck.Core.WorldData;
 /// <remarks>
 /// The constructor also adds a trigger for each save point and hazard respawn that no route activates. The trigger's id
 /// is the entity's id followed by <c>_trigger</c>. The player sets it off by touch, and it activates the entity. Its box
-/// is the entity's box grown by <see cref="ActivationReach"/> on every side, and it has the entity's colour. So routes
+/// is the entity's box grown by <see cref="ActivationReach"/> to the left, the right and above, and its bottom is the
+/// entity's bottom, so the player can't activate the entity from below. It has the entity's colour. So routes
 /// are the only way to activate either kind, and the debug views show where the player activates each one.
 /// </remarks>
 public sealed class World
 {
     /// <summary>
-    /// How near, in tiles, the player's box must come to the box of a save point or a hazard respawn to activate it,
-    /// when no route activates it. It is whole tiles because it grows a box, and a box is whole tiles.
+    /// How near, in tiles, the player's box must come to the box of a save point or a hazard respawn, from the side or
+    /// from above, to activate it when no route activates it. It is whole tiles because it grows a box, and a box is whole tiles.
     /// </summary>
     public const int ActivationReach = 2;
 
@@ -204,8 +205,8 @@ public sealed class World
                 var trigger = new EntityConfig.Trigger
                 {
                     Id = $"{config.Id}_trigger",
-                    MapOrigin = config.MapOrigin - new Vector2I(ActivationReach, ActivationReach),
-                    MapSize = config.MapSize + new Vector2I(2 * ActivationReach, 2 * ActivationReach),
+                    MapOrigin = config.MapOrigin - new Vector2I(ActivationReach, 0),
+                    MapSize = config.MapSize + new Vector2I(2 * ActivationReach, ActivationReach),
                     MapColor = config.MapColor,
                     Step = new Step(config.Id, TriggerAction.Activate),
                     StartsOn = true,

@@ -204,7 +204,8 @@ public class WorldTest
     };
 
     /// <summary>
-    /// The save point gets a trigger, just after it, that activates it when the player comes within reach. The hazard
+    /// The save point gets a trigger, just after it, that activates it when the player comes within reach from the side
+    /// or above, so the trigger's bottom is the save point's. The hazard
     /// respawn gets none, because a route already activates it.
     /// </summary>
     [TestCase]
@@ -217,7 +218,7 @@ public class WorldTest
         var added = (EntityConfig.Trigger)world.ConfigsById["save_trigger"];
         int reach = World.ActivationReach;
         AssertThat((added.MapOrigin, added.MapSize, added.MapColor))
-            .IsEqual((new Vector2I(1 - reach, -reach), new Vector2I(1 + 2 * reach, 2 + 2 * reach), Colors.Cyan));
+            .IsEqual((new Vector2I(1 - reach, 0), new Vector2I(1 + 2 * reach, 2 + reach), Colors.Cyan));
         AssertThat((added.Step, added.StartsOn, added.FiredBy))
             .IsEqual((new Step("save", TriggerAction.Activate), true, TriggerFiredBy.Touch));
     }
