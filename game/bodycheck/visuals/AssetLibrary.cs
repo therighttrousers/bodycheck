@@ -49,6 +49,9 @@ public class AssetLibrary : IAssetLibrary
     /// <summary>The scene for a platform. Its width is set in code, by <see cref="InstantiatePlatform"/>.</summary>
     private const string PlatformPath = "res://assets/entities/platform/platform.tscn";
 
+    /// <summary>The scene for a door. Its height is set in code, by <see cref="InstantiateDoor"/>.</summary>
+    private const string DoorPath = "res://assets/entities/door/door.tscn";
+
     /// <summary>The opacity of the player's block, which makes it look ghostly.</summary>
     private const float PlayerBlockAlpha = 0.4f;
 
@@ -67,7 +70,7 @@ public class AssetLibrary : IAssetLibrary
         EntityKind.Robot => InstantiateScene("res://assets/entities/robot/robot.tscn"),
         EntityKind.Platform => InstantiatePlatform(2 * BodyTuning.Platform(config.MapSize).HalfSize.X),
         EntityKind.Block => InstantiateScene(BlockPath),
-        EntityKind.VerticalDoor => InstantiateDoor(config),
+        EntityKind.VerticalDoor => InstantiateDoor(config.MapSize.Y),
         EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
             or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script
             => null,
@@ -226,19 +229,25 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a vertical door: a <see cref="Box"/> the size of the door's body, its
-    /// <c>MapSize</c>, drawn opaque. The sounds for its open and close cues are placeholders.
+    /// Creates the visual for a vertical door of a given height. The height should be at least 2.
+    /// The sounds for its open and close cues are placeholders.
     /// </summary>
-    private Node3D InstantiateDoor(EntityConfig config)
+    private static Node3D InstantiateDoor(float height)
     {
-        var door = new Node3D();
-        door.AddChild(Box(config.MapSize, config.MapColor, alpha: 1));
+        var model = InstantiateScene(DoorPath);
+        var bottom = model.GetNode<MeshInstance3D>("Model/Bottom");
+        var middle = model.GetNode<Node3D>("Model/Middle");
+        var top = model.GetNode<MeshInstance3D>("Model/Top");
+        float middleHeight = MathF.Max(0, height - 2);
+        bottom.Position = bottom.Position with { Y = -0.5f - middleHeight / 2 };
+        top.Position = top.Position with { Y = 0.5f + middleHeight / 2 };
+        middle.Scale = middle.Scale with { Y = middleHeight };
         // CueSounds finds each sound by its name, so the sounds are named by their cues.
         var sounds = new CueSounds();
         sounds.AddChild(CueSound(EntityCue.DoorOpened, "res://assets/entities/door/sounds/door_open.wav"));
         sounds.AddChild(CueSound(EntityCue.DoorClosed, "res://assets/entities/door/sounds/door_close.wav"));
-        door.AddChild(sounds);
-        return door;
+        model.AddChild(sounds);
+        return model;
     }
 
     /// <summary>
