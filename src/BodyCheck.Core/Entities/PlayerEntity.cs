@@ -21,6 +21,10 @@ public partial class PlayerEntity : WalkerEntity
     public PlayerEntity(string id, BodyTuning tuning, Node3D? visual = null)
         : base(id, tuning, visual)
     {
+        // A frozen player is still on the ground, as the controller, the animation and scripts see it, because a frozen
+        // kinematic body has contacts with the tiles while the project's Jolt setting generate_all_kinematic_contacts
+        // is on. A frozen static body has none.
+        FreezeMode = FreezeModeEnum.Kinematic;
     }
 
     /// <summary>

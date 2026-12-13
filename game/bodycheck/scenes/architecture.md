@@ -92,7 +92,7 @@ The game saves only at save points, apart from the new game of Ctrl+F5. It saves
 
 ### The load freeze
 
-When `Play` loads a world, it freezes the player and makes it invulnerable for `PlayerLoadFreeze`, so that the player sees where they are before they can move. A probe starts the player unfrozen, because it measures the player from its first tick (`080 §3.10`).
+When `Play` loads a world at a save point, it freezes the player and makes it invulnerable for `PlayerLoadFreeze`, so that the player sees where they are before they can move. A player that starts at the `PlayerStart` isn't frozen, so that at the start of the game it seems to run in from offscreen (`080 §3.10`).
 
 ### Death
 

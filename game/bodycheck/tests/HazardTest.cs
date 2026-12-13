@@ -79,14 +79,17 @@ public class HazardTest
         AssertInt(Controller.Health).IsEqual(Features.Current.PlayerMaxHealth - Features.Current.SpikeDamage);
         AssertString(_run.Node.CurrentHazardRespawn.Id).IsEqual("Test 4,3");
         AssertFloat(_run.Player.Position.X).IsEqualApprox(4.5f, 0.01f);
-        AssertThat(_run.Player.LinearVelocity).IsEqual(Vector3.Zero);
         AssertBool(Controller.IsFrozen).IsTrue();
         AssertBool(Controller.IsInvulnerable).IsTrue();
 
-        // Held input doesn't move a frozen player.
+        // Held input doesn't move a frozen player, which is on the ground. The velocity is checked a tick after the
+        // move, because in the step that freezes the body, the engine reports the move as a velocity, although it
+        // moves nothing with it.
         await _run.Tick(RoomRun.Right, FreezeTicks - 2);
         AssertFloat(_run.Player.Position.X).IsEqualApprox(4.5f, 0.01f);
+        AssertThat(_run.Player.LinearVelocity).IsEqual(Vector3.Zero);
         AssertBool(Controller.IsFrozen).IsTrue();
+        AssertBool(_run.Player.OnGround).IsTrue();
 
         await _run.Tick(RoomRun.Idle, 4);
         AssertBool(Controller.IsFrozen).IsFalse();
@@ -112,6 +115,20 @@ public class HazardTest
         await _run.Tick(new PlayerInput(0, 0, true), 6);
         AssertBool(Controller.IsFrozen).IsFalse();
         AssertFloat(_run.Player.Position.Y).IsGreater(floor + 0.2f);
+    }
+
+    /// <summary>
+    /// A player frozen as its world loads is on the ground from the first tick with contacts, as an unfrozen one is, so
+    /// it doesn't look as if it falls.
+    /// </summary>
+    [TestCase]
+    public async Task A_player_frozen_as_its_world_loads_is_on_the_ground()
+    {
+        _run = new RoomRun(RoomRun.RoomOf(Rows));
+        Controller.Freeze(0.5f, 0.5f);
+        await _run.Tick(RoomRun.Idle, 2);
+        AssertBool(Controller.IsFrozen).IsTrue();
+        AssertBool(_run.Player.OnGround).IsTrue();
     }
 
     /// <summary>
@@ -174,8 +191,8 @@ public class HazardTest
     }
 
     /// <summary>
-    /// After standing still for the heal delay, the player heals one unit for each heal interval. The freeze doesn't
-    /// count as standing still, since a frozen body isn't on the ground.
+    /// After standing still for the heal delay, the player heals one unit for each heal interval. A freeze on the ground
+    /// counts as standing still.
     /// </summary>
     [TestCase]
     public async Task Standing_still_heals_the_player_after_a_delay()
@@ -187,7 +204,7 @@ public class HazardTest
         float interval = Features.Current.PlayerHealInterval;
         static int Ticks(float seconds) => (int)MathF.Round(seconds * Engine.PhysicsTicksPerSecond);
 
-        await _run.Tick(RoomRun.Idle, FreezeTicks + Ticks(delay + interval) - 10);
+        await _run.Tick(RoomRun.Idle, Ticks(delay + interval) - 10);
         AssertInt(Controller.Health).IsEqual(health);
         await _run.Tick(RoomRun.Idle, 20);
         AssertInt(Controller.Health).IsEqual(health + 1);

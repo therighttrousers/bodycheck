@@ -17,10 +17,6 @@ public sealed class PlayerController : IController<PlayerEntity>
     // for healing.
     private const float StillSpeed = 0.1f;
 
-    // How far, in tiles, under the player's box the end of a freeze looks for ground. It covers how far the engine lets
-    // a resting body float above the ground.
-    private const float GroundReach = 0.05f;
-
     private readonly PlayerEntity _entity;
     private IWorldView _world = null!;
     private readonly PhaseAction _phase;
@@ -106,22 +102,30 @@ public sealed class PlayerController : IController<PlayerEntity>
         _phase.Cancel(defer);
         _jump.Interrupt();
         _leniency = default;
-        Freeze(Features.Current.PlayerRespawnFreeze, Features.Current.PlayerRespawnInvulnerability);
+        StartFreeze(Features.Current.PlayerRespawnFreeze, Features.Current.PlayerRespawnInvulnerability);
+        // The engine moves a frozen, kinematic body to a new place over a step, with the velocity that takes, which
+        // would fling what it meets on the way. So the body freezes after the step that moves it.
+        defer.RunAfterPhysicsStep(() => _entity.Freeze = IsFrozen);
     }
 
     /// <summary>
     /// Freezes the player's body for <paramref name="freezeTime"/> and makes the player invulnerable for
     /// <paramref name="invulnerableTime"/>, both in seconds of game time, replacing any freeze or invulnerability
-    /// already under way. A frozen body has no new contacts, so when the freeze ends, the controller checks for ground
-    /// under the player. If there is ground, the player gets coyote time, so that a jump pressed just before the end of
-    /// the freeze jumps just after it.
+    /// already under way. Don't call it for a player that something is about to move: the move would fling what the
+    /// frozen body meets.
     /// </summary>
     public void Freeze(float freezeTime, float invulnerableTime)
+    {
+        StartFreeze(freezeTime, invulnerableTime);
+        _entity.Freeze = IsFrozen;
+    }
+
+    /// <summary>Starts the freeze and the invulnerability, and leaves freezing the body to the caller.</summary>
+    private void StartFreeze(float freezeTime, float invulnerableTime)
     {
         _frozenLeft = freezeTime;
         _invulnerableLeft = invulnerableTime;
         _stillTime = 0;
-        _entity.Freeze = _frozenLeft > 0;
     }
 
     /// <summary>
@@ -282,36 +286,21 @@ public sealed class PlayerController : IController<PlayerEntity>
         }
     }
 
-    /// <summary>
-    /// Counts down the freeze by <paramref name="gameDt"/>. When it ends, unfreezes the body, and gives coyote time if
-    /// there is ground directly under the player, since a frozen body has had no contacts to report it.
-    /// </summary>
+    /// <summary>Counts down the freeze by <paramref name="gameDt"/>, and unfreezes the body when it ends.</summary>
     private void Thaw(float gameDt)
     {
         _frozenLeft = Math.Max(0, _frozenLeft - gameDt);
-        if (_frozenLeft > 0)
-        {
-            return;
-        }
-        _entity.Freeze = false;
-        float room = _entity.RoomToMove(
-            _entity.HalfSize, _entity.Position, Vector3.Down, GroundReach, (PhysicsLayer)_entity.CollisionMask);
-        if (room < GroundReach)
-        {
-            _leniency.GroundTimeLeft = Features.TicksToTime(Features.Current.PlayerCoyoteTicks + 1); // +1 to include this tick
-        }
+        _entity.Freeze = IsFrozen;
     }
 
     /// <summary>
-    /// Heals the player while it stands still: not frozen, on the ground, with no movement held, and not moving
-    /// relative to what it stands on. A frozen body has no new contacts, so its contacts from before the freeze would
-    /// otherwise count. After <see cref="Features.PlayerHealDelay"/> of standing still, it regains a unit of health every
+    /// Heals the player while it stands still: on the ground, with no movement held, and not moving relative to what it
+    /// stands on. A freeze on the ground counts. After <see cref="Features.PlayerHealDelay"/> of standing still, it regains a unit of health every
     /// <see cref="Features.PlayerHealInterval"/>, until its health is full. Moving starts the wait again.
     /// </summary>
     private void Heal(float move, float gameDt)
     {
-        bool still = !IsFrozen
-            && move == 0
+        bool still = move == 0
             && _entity.OnGround
             && (_entity.LinearVelocity - _entity.GroundVelocity).Length() < StillSpeed;
         if (!still || Health >= Features.Current.PlayerMaxHealth)

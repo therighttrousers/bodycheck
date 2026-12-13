@@ -307,8 +307,8 @@ public sealed record Features
     public float PlayerRespawnFreeze { get; init; } = 0.25f;
 
     /// <summary>
-    /// How long, in seconds of game time, the player is frozen and invulnerable after the game loads a world, as on
-    /// continuing a game or after the player dies. It gives the player time to see where they are before they can move.
+    /// How long, in seconds of game time, the player is frozen and invulnerable after the game loads a world at a save
+    /// point, as on continuing a game or after the player dies. A player that starts at the PlayerStart isn't frozen. It gives the player time to see where they are before they can move.
     /// </summary>
     public float PlayerLoadFreeze { get; init; } = 0.5f;
 

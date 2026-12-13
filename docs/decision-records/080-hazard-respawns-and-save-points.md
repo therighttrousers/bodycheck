@@ -152,6 +152,8 @@ Deferred (Neil, 2026-12-12) until the prep PR (§5.2) has landed. Taken up again
 
   Decision (Neil): as proposed. While the player is frozen (§3.9), only the other body moves, so the player stays where the designer placed the hazard respawn.
 
+  Found later (Claude): the engine doesn't push them apart. In a test, a block whose box lay inside the player's box stayed there, with the player frozen as a static or a kinematic body, and after the freeze ended. How to separate them is still to be found.
+
 - [x] 3.6 What if the hazard's damage kills the player? Proposed: death wins. The world is rebuilt from the last save, and there is no hazard respawn.
 
   Decision (Neil): as proposed. Death reads the save file again, as Continue does, because it must drop what the player did since the last save, which the game's state in memory contains.
@@ -168,14 +170,15 @@ Deferred (Neil, 2026-12-12) until the prep PR (§5.2) has landed. Taken up again
 
   How (Claude, agreed by Neil):
 
-  - The body is frozen with Godot's `Freeze`, as a door is. Gravity stops, and nothing pushes the player.
+  - The body is frozen with Godot's `Freeze`, as a kinematic body. Gravity stops, and nothing pushes the player. A frozen static body, Godot's default, has no contacts with the tiles, so the player would seem to be in the air throughout the freeze: it would animate as falling, and a script that waits while the player is on the ground would stop waiting at once. A frozen kinematic body has contacts with the tiles while the project's Jolt setting `generate_all_kinematic_contacts` is on, so the player is on the ground while it is frozen there.
+  - The body freezes after the physics step that moves it. Otherwise the engine moves the frozen body there over a step, as a kinematic body moves, with a velocity that would fling what it meets on the way. In the step that freezes the body, the engine still reports the move as a velocity, although it moves nothing with it.
   - The move clears the leniency timers, as a cutscene does, so that input from before the move doesn't carry over.
   - During the freeze, the controller reads input and runs its leniency timers, but doesn't drive, jump, phase or spawn. When the freeze ends, nothing is reset, so a jump pressed in its last ticks jumps on the first tick after it. Skilled players who act just after the freeze ends get the same result each time (Neil).
-  - A frozen body has no new contacts, so the player would learn that it is on the ground only a step after the freeze ends, and a buffered jump could miss its coyote time. So when the freeze ends, the controller casts the player's box a short way down, and gives the player coyote time if it meets ground. The cast replaces a flag that the move set, which couldn't know about ground other than tiles, and which a freeze from elsewhere couldn't set correctly.
+  - The frozen player is on the ground, so coyote time is renewed throughout the freeze, and a jump buffered at its end doesn't miss it. A freeze on the ground counts as standing still for healing (§6.3).
 
-- [x] 3.10 Is the player frozen when the game loads a world? Decision (Neil): yes. After death, the player could move as soon as the world was rebuilt. The player is frozen and invulnerable for the feature `PlayerLoadFreeze`, 0.5 seconds to start with, which may grow when death has an animation or effect.
+- [x] 3.10 Is the player frozen when the game loads a world? Decision (Neil): yes, when the player starts at a save point. After death, the player could move as soon as the world was rebuilt. The player is frozen and invulnerable for the feature `PlayerLoadFreeze`, 0.5 seconds to start with, which may grow when death has an animation or effect. A player that starts at the `PlayerStart` isn't frozen, because at the start of the game it should look as if it runs in from offscreen.
 
-  How (Claude): the game freezes the player on every load, as on continuing a game or after death, so the freeze belongs to the game's loading and not to building a world. Tests build worlds directly, so they start unfrozen without changing any feature. Probes measure the player from its first tick, so they start unfrozen too. The scripted run at the spawn in `Outside` waits for the freeze to end before it starts, because the frozen player doesn't act on the script's input, and a body frozen from the start may not report that it stands on the ledge.
+  How (Claude): the game freezes the player when it loads a world, as on continuing a game or after death, so the freeze belongs to the game's loading and not to building a world. Tests build worlds directly, and probes start at a `PlayerStart`, so neither starts frozen.
 
 ## 4. Testing and debugging
 

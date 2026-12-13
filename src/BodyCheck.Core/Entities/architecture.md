@@ -20,6 +20,7 @@ Relevant decision records:
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [076: Upgrading to Godot 4.8](../../../docs/decision-records/076-godot-4.8.md)
+- [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 
 ## What it is
 
@@ -94,7 +95,7 @@ Each entity creates the objects that its queries use when it first needs them, a
 
 Any entity may have a controller, but a block has none. A controller moves its entity with forces, impulses, a walker's traction, and actions it defers, such as moving the body to a new place (`005 §3.6`, `034 §1.3`).
 
-The vertical door's controller also freezes and unfreezes its entity, and moves it directly when restoring its state.
+The vertical door's controller also freezes and unfreezes its entity, and moves it directly when restoring its state. The player's controller freezes the player for a time after a load or a hazard. The player freezes as a kinematic body, not a static one as a door does, so that it keeps its contacts with the tiles (`080 §3.9`).
 
 The player and the NPCs use the same interface, `IController<TEntity>`. A controller is built with its entity, typed as the kind of body it needs, so giving a controller the wrong kind of body doesn't compile. A controller controls only the entity it was built with, and setting `Entity.Controller` to a controller built for another entity throws (`034 §1.1`, `§1.4`).
 

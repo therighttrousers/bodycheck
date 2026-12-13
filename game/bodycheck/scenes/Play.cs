@@ -268,13 +268,7 @@ public partial class Play : Node
         if (probeName is not null)
         {
 #if TOOLS
-            // A probe measures the player from its first tick, so the player starts unfrozen.
-            _probe = Probe.Start(probeName, world =>
-            {
-                WorldNode loaded = LoadWorld(world);
-                loaded.PlayerController.Freeze(0, 0);
-                return loaded;
-            });
+            _probe = Probe.Start(probeName, world => LoadWorld(world));
             _gameModeManager.World = null;
             return;
 #else
@@ -558,7 +552,12 @@ public partial class Play : Node
             dialogue: _dialogueBox,
             scripts: new ScriptLibrary());
         _world.PlayerController.UserInputSource = old?.PlayerController.UserInputSource;
-        _world.PlayerController.Freeze(Features.Current.PlayerLoadFreeze, Features.Current.PlayerLoadFreeze);
+        // At a save point, the freeze gives the player time to see where they are. At the PlayerStart, the player runs
+        // in from where the world starts it, so it isn't frozen.
+        if (_world.CurrentSavePoint is not null)
+        {
+            _world.PlayerController.Freeze(Features.Current.PlayerLoadFreeze, Features.Current.PlayerLoadFreeze);
+        }
         _world.GameModeSource = () => _gameModeManager.GameMode;
         _world.MapMarkers.Visible = _showMapMarkers;
         _lastSave = (_world.CurrentSavePoint?.Id, _world.Tick.Time);
