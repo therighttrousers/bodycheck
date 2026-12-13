@@ -103,12 +103,12 @@ public class SaveTest
     {
         World world = WorldWithDoor();
         var state = new GameState(world) { WorldName = world.Name };
-        // Set what the save must carry: a door opened, a trigger switched off, a respawn, a player who cannot phase,
+        // Set what the save must carry: a door opened, a trigger switched off, a save point, a player who cannot phase,
         // and the story's beat, `InnerDoorWontCloseReason`.
         IGameState core = state;
         core.GetEntity<IGameState.IDoorState>("door").LastAction = OpenableAction.Open;
         core.GetEntity<IGameState.ISwitchState>("trigger").IsOn = false;
-        state.SetRespawnId(world.Name, "respawn");
+        state.SetSavePointId(world.Name, "save-point");
         state.Player.CanPhase = false;
         state.Story.TheCall.InnerDoorWontCloseReason = 2;
         SaveData saved = state.ToSave(DateTimeOffset.Now);
@@ -130,7 +130,7 @@ public class SaveTest
 
         AssertThat(loaded.Started).IsEqual(state.Started);
         AssertThat(loaded.WorldName).IsEqual(world.Name);
-        AssertThat(loaded.GetRespawnId(world.Name)).IsEqual("respawn");
+        AssertThat(loaded.GetSavePointId(world.Name)).IsEqual("save-point");
         AssertThat(loaded.Player.CanPhase).IsFalse();
         AssertThat(loaded.Story.TheCall.InnerDoorWontCloseReason).IsEqual(2);
         AssertThat(loaded.GetEntity<DoorState>("door").LastAction).IsEqual("Open");
