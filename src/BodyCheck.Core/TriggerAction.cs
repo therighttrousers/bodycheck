@@ -22,6 +22,11 @@ public enum TriggerAction
 
     /// <summary>Runs the target: a script, or the steps of a sequence, a fanout or a once.</summary>
     Run,
+    /// <summary>
+    /// Activates the target: a save point saves the game, and a hazard respawn becomes the place that hazards move the
+    /// player back to.
+    /// </summary>
+    Activate,
 
     /// <summary>Shows the target if it's hidden, or hides it if it's shown.</summary>
     ToggleShowHide,

@@ -1,0 +1,161 @@
+# 080: Hazard respawns and save points
+
+Status: open. §1, §2 and §5 are settled. Still to be settled: how the player is moved (§3, deferred), and the debug keys (§4).
+
+## Context
+
+The inciting event (2026-12-12) was carving a first piece out of issue #137, damage and health. Some hazards, such as spikes, lava and pits, leave the player where the hazard can hurt it again on the next tick, or in a place it can't climb out of.
+
+Neil's design (2026-12-12):
+
+- A hazard of such a kind damages the player and also moves it to the last `HazardRespawn` that was activated, so that the player doesn't get stuck in a loop of damage. The move doesn't reset the game's state.
+- Hazard respawns are placed in LDtk near choke points that approach hazards, before sequences of all-or-nothing hazards, and in puzzles that contain hazards.
+- Triggers will eventually target hazard respawns, for fine control over when each is activated.
+- The current hazard respawn is stored in the game state. Before any hazard respawn is activated, it is the world's `PlayerStart`. With hazard respawns placed well, whether it is saved doesn't matter much.
+- Control entities save the game when the player comes near them, or when a trigger that targets them fires.
+- A save point is not a hazard respawn.
+
+The `Respawn` control entity was meant for hazards at first. It became a save point instead. The current respawn is the nearest one within `PlayerRespawnReach` of the player (2 tiles, box to box). A change of the current respawn writes a save. A world is built with the player at the current respawn, which is where a loaded game, F5, `;` and `'` start. No route can target a `Respawn`, because it responds to no action.
+
+Goals:
+
+- A hazard never traps the player in a loop of damage.
+- The level designer controls where the player returns to after a hazard, and when that place changes.
+
+Anti-goals:
+
+- Restoring anything on a hazard respawn. Death restores the world from the last save. A hazard respawn only moves the player.
+
+## 1. The entities
+
+- [x] 1.1 Is a save point also a hazard respawn? Decision (Neil): no. They are separate kinds, placed separately. A designer who wants both at one place places both there.
+
+- [x] 1.2 Where does a hazard send the player before any hazard respawn has been activated? Decision (Neil): to the world's `PlayerStart`.
+
+- [x] 1.3 What are the two kinds called? `Respawn` now means a save point, so keeping that name would mislead. Options:
+
+  - (a) `SavePoint` and `HazardRespawn`. The existing `Respawn` is renamed `SavePoint`, and its instances in `main.ldtk` remain save points.
+  - (b) `Save` and `HazardRespawn`.
+
+  Decision (Neil): (a). The design docs already call them save points, and "save" alone reads as a verb beside the actions. None of the existing `Respawn` entities was placed with hazards in mind. Neil renamed `Respawn` to `SavePoint` in LDtk, and added a `HazardRespawn` control entity.
+
+- [x] 1.4 Is the current hazard respawn saved? Options:
+
+  - (a) Yes, by world, beside the current save point of each world.
+  - (b) No. A loaded game starts with the world's `PlayerStart` as its hazard respawn.
+  - (c) When a world is built, its current hazard respawn is where the player starts: the save point that the world is built at, or the `PlayerStart` if there is none.
+
+  Under (a), a game loaded at a save point has the hazard respawn that was current when it was saved, which may be behind the save point. Under (b), it is the `PlayerStart`, which may be much farther behind. Either way, the level design needs a rule: between a save point and the first hazard after it, the player passes a hazard respawn.
+
+  Decision (Neil): (c), as well as the rule. It limits the harm when a level breaks the rule: when someone forgets to place a hazard respawn, makes its trigger too small, misreads the default area that activates it, or changes the level's geometry around one and leaves a gap. This is the one way in which a save point serves as a hazard respawn.
+
+- [x] 1.5 Under 1.4 (c), does the game state still contain the current hazard respawn? Every build of a world sets it, and a load, a death and a restart all build the world, so a saved value would never be read. Leaning (Claude): no. The world contains it, as `WorldNode` contains the current respawn now, and nothing saves it.
+
+  Decision (Neil): no, as the leaning says.
+
+## 2. Activating
+
+- [x] 2.1 Until triggers target hazard respawns, how does the player activate one? Options:
+
+  - (a) By reach, as a `Respawn` is now: the nearest one within `PlayerRespawnReach`.
+  - (b) By touch: the player's box overlaps the hazard respawn's box.
+
+  (a) is the same rule as save points. (b) lets the designer see the area that activates it, which is the box, but then the box doesn't mark where the player appears.
+
+  Decision (Neil): neither. A trigger that is generated when the world is built replaces activation by reach, for hazard respawns and save points alike (§2.5).
+
+- [x] 2.2 Which action does a route send to activate a hazard respawn, or to save at a save point? Actions are named for their effect (`066`). Options:
+
+  - (a) `TurnOn`. It would turn the others off as a side effect, and `TurnOff` and `ToggleOnOff` would mean nothing to these kinds.
+  - (b) `Run`, which "runs the target". Saving is something done, but activating a hazard respawn isn't.
+  - (c) A new action, `Activate`, for both kinds. Activating a save point saves the game at it; activating a hazard respawn makes it the current one.
+
+  Leaning (Claude): (c). One action covers both kinds and names what it does.
+
+  Decision (Neil): (c). A world change may one day make a hazard respawn a bad idea, or a good one, so turning one on and off is kept free for that. `Run` would be free, but it fits poorly, and fit wins. Neil added `Activate` to LDtk's `TriggerAction`.
+
+- [x] 2.3 Does a hazard respawn that a route targets still activate by reach? The fine control Neil wants needs reach to be off for some. Options:
+
+  - (a) One that any route targets activates only through routes.
+  - (b) A setting on the entity in LDtk, such as `ActivatedByReach`, which is on by default.
+
+  (a) has nothing to set, but the behaviour depends on something that isn't visible on the entity. (b) is explicit, and allows both at once.
+
+  Decision (Neil): (a), for routes whose action is `Activate`. Under §2.5, that means a hazard respawn or a save point gets no generated trigger when a route activates it.
+
+- [x] 2.4 When does a save point save? A save is now written only when the current respawn changes. So a player who reaches save point A, opens a door, and returns to A writes no save, and quitting loses the open door. Options:
+
+  - (a) Each time the player comes within reach after having been out of reach, and each time a route activates it.
+  - (b) Only when the current save point changes, as now, and each time a route activates it.
+
+  Leaning (Claude): (a).
+
+  Decision (Neil): (a). It spares players a bad surprise, and it makes saving easier to test, since a tester no longer runs between two save points. Whether saving needs a cooldown is open (§2.7).
+
+- [x] 2.5 How is a hazard respawn or a save point activated when no route activates it? Proposed (Neil): building the world generates a `Trigger` for it, with the ID `"{id}_trigger"`, set off by `Touch`, whose step activates it. This makes routes the only way to activate either kind, and F2 shows a generated trigger as it shows any other, so testers and designers can see where the player must be to activate each one. Details (Claude), to be settled:
+
+  - Its area is the entity's box grown by the reach (§2.8) on every side. A player box within that distance of the entity's box overlaps it, as before, except at the corners, which are square instead of round.
+  - It starts on, and doesn't move.
+  - It is generated where the world's data is made, in `World`, so that worlds read from LDtk and worlds made from text in tests both get it. `World` already checks every route, so it already knows which entities a route activates.
+  - The game state creates a `SwitchState` for it, as for every trigger, so a save contains one more entry for each. Its ID comes from the entity's, so the entry is stable.
+
+  Decision (Neil): as proposed, with Claude's details. The square corners lose nothing, since nothing relied on the round ones. Generating the triggers in `World` is better than in `WorldNode`, where Neil first thought of it: it rewrites the control entities before anything interprets them, as a macro expands. The extra entry in each save is accepted.
+
+- [x] 2.6 A player that starts inside a trigger sets it off at the first poll (`048 §1.5`). So building a world at a save point activates the save point at once, and writes a save, after every load, death and restart. Options:
+
+  - (a) Accept it. The save contains what was loaded, apart from the time, and the cassette that spins confirms where the player is.
+  - (b) The game doesn't write a save in the first tick of a world.
+  - (c) Activating the save point that is already current writes no save. This contradicts §2.4.
+
+  Leaning (Claude): (a), unless the cassette after every death is annoying in play.
+
+  Tentative (Neil): (a), to see how it looks in play.
+
+  Decision (Neil): neither. Building a world sets the save cooldown of §2.7, as though the world had just been saved at the save point it is built at. So the activation at the start saves nothing.
+
+- [x] 2.7 Does saving need a cooldown? A touch is an entry into the area, so a player who stays inside writes one save. A player who stands on the edge of the area, or jumps in and out of it, writes one each time. Leaning (Claude): no cooldown until play shows the need.
+
+  Decision (Neil): a cooldown, to try in play. A player who can keep the save indicator spinning by stepping in and out of a save point's reach sees behind the curtain, which breaks immersion. The game stores one cooldown: the save point of the last save, and the game time of that save. Activating that save point again within the cooldown saves nothing. Activating any other save point saves at once. Claude chose 30 seconds of game time, a constant in `Play`, to be tuned in play. Neil shortened it to 5 seconds: a lot can happen in 30 seconds, and a player could feel that the game hadn't recorded their progress. 5 seconds is conservatively short, but long enough that the player is unlikely to find the trigger's boundaries by accident.
+
+- [x] 2.8 Where does the reach come from? It was the feature `PlayerRespawnReach`, a `float`. Decision (Claude, during implementation): a constant, `World.ActivationReach`, an `int`. The trigger's box is whole tiles, so the reach is too. `Play` reads the worlds before it puts a configuration into effect, and switching configurations doesn't read them again, so a feature would give the generated triggers the reach of whichever configuration was in effect when the levels were last read. No configuration changed it.
+
+- [x] 2.9 Where is the bottom of the trigger? Seeing the generated triggers in the game, Neil noticed that a player could activate a save point from below it, which seemed wrong. Decision (Neil): the trigger's bottom is the entity's bottom. Its box grows by the reach to the left, the right and above, but not below.
+
+## 3. Moving the player
+
+Deferred (Neil, 2026-12-12) until the prep PR (§5.2) has landed.
+
+- [ ] 3.1 Which hazards send the player to a hazard respawn? Proposed: spikes, lava and pits do; lasers and splash damage don't. Is that decided by the hazard's kind, or by a setting on each hazard? NPCs are never moved; a hazard only damages them.
+
+- [ ] 3.2 Is a hazard a tile kind (`057`), an entity, or either? Spikes and lava are part of the terrain, so tiles suit them. A hazard that moves, or that a trigger turns on and off, needs to be an entity.
+
+- [ ] 3.3 What happens during the move? To be settled:
+
+  - Whether the player's velocity is cleared. (It almost certainly is.)
+  - What happens to a block the player carries: it is dropped where the player was, or it comes along.
+  - Whether a phase aim and a cutscene are cancelled.
+  - Whether the camera cuts or pans, and whether the move takes time, such as a short dissolve out and in (see `081`).
+
+- [ ] 3.4 Is the player protected from damage for a short time after the move? A hazard respawn shouldn't be within reach of a hazard, but a robot's laser could reach one.
+
+- [ ] 3.5 What if something stands on the hazard respawn? Proposed: the engine pushes the bodies apart, as after a phase.
+
+- [ ] 3.6 What if the hazard's damage kills the player? Proposed: death wins. The world is rebuilt from the last save, and there is no hazard respawn.
+
+## 4. Testing and debugging
+
+- [ ] 4.1 What do F5, `;` and `'` restart at? Proposed: save points, as now with respawns, since a restart builds the world as a loaded game does. The current hazard respawn could be drawn by the map markers.
+
+## 5. The first piece
+
+- [x] 5.1 What does the first piece of #137 build? Options:
+
+  - (a) Save points and hazard respawns, with one hazard, such as spikes, that only moves the player. No health yet.
+  - (b) (a), and health and damage for the player, with a placeholder display.
+  - (c) Health and damage for all entities first, and respawns after.
+
+  Leaning (Claude): (a). It can be played and tested by itself, and it doesn't change the physics. Health then lands on respawns that work, and `081` has time to settle how health is shown.
+
+  Decision (Neil): the respawn mechanics, with no audio or visuals; those come in the PR after it. The player's health needs no display yet, because it can be copied into the telemetry, which F3 shows.
+
+- [x] 5.2 Before that, a prep PR. Proposed (Neil): LDtk's changes (§1.3, §2.2), the code changes that the game needs to work with them, and the generated triggers (§2.5). Decision (Neil): yes. With the generated triggers, no trigger needs to be laid by hand.

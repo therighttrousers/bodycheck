@@ -15,6 +15,7 @@ Relevant decision records:
 - [073: The pause menu](../../../docs/decision-records/073-pause-menu.md)
 - [075: The title screen](../../../docs/decision-records/075-title-screen.md)
 - [079: The HUD](../../../docs/decision-records/079-hud.md)
+- [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 
 ## What it is
 
@@ -38,7 +39,7 @@ Godot's own `--scene` option starts another scene in place of the main scene, so
 
 ## `Play`
 
-`Play` is the script of the play scene. It reads the levels and configurations, loads and switches between worlds, handles the world, configuration, reload, new game, respawn, F1, F2 and debug dialogue keys, and saves the game. All of these keys are actions of the debug input context. Other keys have their own parts. `GameModeManager` handles the menu and map keys. `DebugOverlay` and `CollisionDebug` handle F3 and F4. `LookSwitches` handles the look keys.
+`Play` is the script of the play scene. It reads the levels and configurations, loads and switches between worlds, handles the world, configuration, reload, new game, save point, F1, F2 and debug dialogue keys, and saves the game. All of these keys are actions of the debug input context. Other keys have their own parts. `GameModeManager` handles the menu and map keys. `DebugOverlay` and `CollisionDebug` handle F3 and F4. `LookSwitches` handles the look keys.
 
 ### Composition
 
@@ -87,7 +88,7 @@ The music has no place in the world. It is an `AudioStreamPlayer` in `play.tscn`
 
 `Play` names the save slot that the game is saved in. At the start, `Play` loads the slot's save. If there is no save, a new game starts. If the save can't be read, that is shown as an error, and a new game starts.
 
-The game saves only at save points, apart from the new game of Ctrl+F5. A save point is a change of the current respawn. The save happens once no cutscene is held, so that it never catches a cutscene beat halfway. Quitting writes nothing, because the file already holds the last save point. The new game started by Ctrl+F5 is saved at once. The respawn keys, ';' and "'", save nothing (`065 §2.1`, `§3.1`). After each save that is written, `Play` calls the HUD's `ShowSaved`, which shows the save indicator (`079 §2.2`).
+The game saves only at save points, apart from the new game of Ctrl+F5. It saves each time the world raises `SavePointActivated`, even for the save point that is already current, so that what the player did since the last save isn't lost (`080 §2.4`). The save happens once no cutscene is held, so that it never catches a cutscene beat halfway. Quitting writes nothing, because the file already holds the last save point. The new game started by Ctrl+F5 is saved at once. There is a save cooldown, `SaveCooldown`, 5 seconds of game time. Activating the save point of the last save again within it saves nothing, so stepping in and out of a save point's reach doesn't spin the save indicator again and again. Activating another save point always saves. Building a world sets the cooldown as though the world had just been saved at the save point it is built at. So the activation that a player starting at a save point makes saves nothing after a load, F5, a death or the save point keys, ';' and "'" (`065 §2.1`, `§3.1`, `080 §2.6`, `§2.7`). After each save that is written, `Play` calls the HUD's `ShowSaved`, which shows the save indicator (`079 §2.2`).
 
 ### Probes
 
@@ -99,11 +100,11 @@ A playtester plays from a clone of the repository. The playtester starts the gam
 
 A *configuration* is a set of features. A configuration is either the defaults or a JSONC file in `game/configurations/`. JSONC is JSON with comments and trailing commas. A configuration from a file is named after the file, and the file names only the features that it changes. `Play` plays with one configuration: the defaults, unless the command line names another with `--configuration=`. The '[' and ']' keys switch between configurations without restarting the world. Each configuration file is read at the time it is switched to. The window's title names the world and the configuration.
 
-F5 reads the LDtk project and the list of configurations again, puts the current configuration into effect again, and restarts the current world. It keeps the current world and configuration by name. After F5, the player is at the world's current respawn. The current respawn is the last one the player came within 2 tiles of, measured box to box. That distance is the feature `PlayerRespawnReach`. The ';' and "'" keys restart the world at its previous and next respawn, in the order of the world's levels.
+F5 reads the LDtk project and the list of configurations again, puts the current configuration into effect again, and restarts the current world. It keeps the current world and configuration by name. After F5, the player is at the world's current save point, the one last activated. The ';' and "'" keys restart the world at its previous and next save point, in the order of the world's levels.
 
-The game's state remembers each world's current respawn by its LDtk `iid`. The `iid` survives edits to the map. If the remembered respawn is gone, the player starts at the world's `PlayerStart` (`024 §5.1`).
+The game's state remembers each world's current save point by its LDtk `iid`. The `iid` survives edits to the map. If the remembered save point is gone, the player starts at the world's `PlayerStart` (`024 §5.1`).
 
-F5 and the respawn keys each keep the game's state, and so does switching worlds. As a result, a restart is like what a respawn will be.
+F5 and the save point keys each keep the game's state, and so does switching worlds. As a result, a restart is like a death will be.
 
 Ctrl+F5 does what F5 does, but with a new game's state. This is like a browser's hard refresh. A new game's state has no world in it yet, so Ctrl+F5 starts in the first world, `Main`, and its new game is saved (`065 §4.1`).
 

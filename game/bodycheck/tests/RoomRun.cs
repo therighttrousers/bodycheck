@@ -41,8 +41,8 @@ public sealed class RoomRun
     /// Builds a world for <paramref name="room"/> and adds it to the scene tree. The controllers run unless
     /// <paramref name="controllersEnabled"/> is false.
     /// </summary>
-    /// <param name="respawnId">
-    /// The respawn that the player starts at, as <see cref="WorldNode.Build"/> receives it.
+    /// <param name="savePointId">
+    /// The save point that the player starts at, as <see cref="WorldNode.Build"/> receives it.
     /// </param>
     /// <param name="scripts">
     /// The scripts that the room's Script entities run, as <see cref="WorldNode.Build"/> receives them.
@@ -54,14 +54,14 @@ public sealed class RoomRun
     public RoomRun(
         Room room,
         bool controllersEnabled = true,
-        string? respawnId = null,
+        string? savePointId = null,
         IScriptLibrary? scripts = null,
         GameState? state = null)
     {
         var world = new World(room);
         State = state ?? new GameState();
         State.Populate(world);
-        Node = WorldNode.Build(world, State, new AssetLibrary(), respawnId: respawnId, scripts: scripts);
+        Node = WorldNode.Build(world, State, new AssetLibrary(), savePointId: savePointId, scripts: scripts);
         Node.PlayerController.UserInputSource = () => _input;
         Node.ControllersEnabled = controllersEnabled;
         Tree.Root.AddChild(Node);

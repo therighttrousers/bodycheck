@@ -56,12 +56,12 @@
 			"gridTiles": [],
 			"entityInstances": [
 				{
-					"__identifier": "Respawn",
+					"__identifier": "SavePoint",
 					"__grid": [2,9],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
-					"__smartColor": "#4399D7",
+					"__smartColor": "#43CCD7",
 					"iid": "61a88bb0-bde0-11f1-a830-7db17e6a7dd2",
 					"width": 16,
 					"height": 32,
@@ -72,12 +72,12 @@
 					"__worldY": -48
 				},
 				{
-					"__identifier": "Respawn",
+					"__identifier": "SavePoint",
 					"__grid": [35,9],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
-					"__smartColor": "#4399D7",
+					"__smartColor": "#43CCD7",
 					"iid": "1a540bf0-bde0-11f1-a259-eb59ae110329",
 					"width": 16,
 					"height": 32,

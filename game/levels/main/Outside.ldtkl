@@ -414,12 +414,12 @@
 					"__worldY": 96
 				},
 				{
-					"__identifier": "Respawn",
+					"__identifier": "SavePoint",
 					"__grid": [18,13],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
-					"__smartColor": "#4399D7",
+					"__smartColor": "#43CCD7",
 					"iid": "0d6f6570-bde0-11f1-a244-e182aabdee93",
 					"width": 16,
 					"height": 32,
@@ -435,7 +435,7 @@
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
-					"__smartColor": "#2CE8F5",
+					"__smartColor": "#2C94F5",
 					"iid": "17d79620-e4f0-11f1-81b2-53832c5719b4",
 					"width": 16,
 					"height": 32,
