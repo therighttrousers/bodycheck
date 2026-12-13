@@ -1053,12 +1053,12 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </summary>
     private void ApplyHazards()
     {
-        if (PlayerController.Health == 0 || !Player.OnGround || !TilesUnder(Player).Contains(TileIndex.Spikes))
+        if (PlayerController.Health.Value == 0 || !Player.OnGround || !TilesUnder(Player).Contains(TileIndex.Spikes))
         {
             return;
         }
-        PlayerController.Damage(Features.Current.SpikeDamage);
-        if (PlayerController.Health == 0)
+        PlayerController.Health.Damage(Features.Current.SpikeDamage);
+        if (PlayerController.Health.Value == 0)
         {
             PlayerDied?.Invoke();
             return;

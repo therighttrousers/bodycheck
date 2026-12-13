@@ -59,11 +59,11 @@ public class HazardTest
     /// <summary>Runs right until the player's health drops below full, for at most 3 seconds.</summary>
     private async Task RunOntoSpikes()
     {
-        for (int i = 0; i < 180 && Controller.Health == Features.Current.PlayerMaxHealth; i++)
+        for (int i = 0; i < 180 && Controller.Health.Value == Features.Current.PlayerMaxHealth; i++)
         {
             await _run!.Tick(RoomRun.Right, 1);
         }
-        AssertInt(Controller.Health).IsLess(Features.Current.PlayerMaxHealth);
+        AssertInt(Controller.Health.Value).IsLess(Features.Current.PlayerMaxHealth);
     }
 
     /// <summary>The number of ticks that a freeze lasts, counting the tick of the move.</summary>
@@ -76,11 +76,11 @@ public class HazardTest
         _run = new RoomRun(RoomRun.RoomOf(Rows));
         await RunOntoSpikes();
 
-        AssertInt(Controller.Health).IsEqual(Features.Current.PlayerMaxHealth - Features.Current.SpikeDamage);
+        AssertInt(Controller.Health.Value).IsEqual(Features.Current.PlayerMaxHealth - Features.Current.SpikeDamage);
         AssertString(_run.Node.CurrentHazardRespawn.Id).IsEqual("Test 4,3");
         AssertFloat(_run.Player.Position.X).IsEqualApprox(4.5f, 0.01f);
-        AssertBool(Controller.IsFrozen).IsTrue();
-        AssertBool(Controller.IsInvulnerable).IsTrue();
+        AssertBool(_run.Player.Freeze).IsTrue();
+        AssertBool(Controller.Health.IsInvulnerable).IsTrue();
 
         // Held input doesn't move a frozen player, which is on the ground. The velocity is checked a tick after the
         // move, because in the step that freezes the body, the engine reports the move as a velocity, although it
@@ -88,11 +88,11 @@ public class HazardTest
         await _run.Tick(RoomRun.Right, FreezeTicks - 2);
         AssertFloat(_run.Player.Position.X).IsEqualApprox(4.5f, 0.01f);
         AssertThat(_run.Player.LinearVelocity).IsEqual(Vector3.Zero);
-        AssertBool(Controller.IsFrozen).IsTrue();
+        AssertBool(_run.Player.Freeze).IsTrue();
         AssertBool(_run.Player.OnGround).IsTrue();
 
         await _run.Tick(RoomRun.Idle, 4);
-        AssertBool(Controller.IsFrozen).IsFalse();
+        AssertBool(_run.Player.Freeze).IsFalse();
     }
 
     /// <summary>
@@ -108,12 +108,12 @@ public class HazardTest
 
         // The move's tick is the freeze's first, so after this the freeze has two ticks left.
         await _run.Tick(RoomRun.Idle, FreezeTicks - 3);
-        AssertBool(Controller.IsFrozen).IsTrue();
+        AssertBool(_run.Player.Freeze).IsTrue();
         await _run.Tick(new PlayerInput(0, 0, true), 2);
         AssertFloat(_run.Player.Position.Y).IsEqualApprox(floor, 0.01f);
 
         await _run.Tick(new PlayerInput(0, 0, true), 6);
-        AssertBool(Controller.IsFrozen).IsFalse();
+        AssertBool(_run.Player.Freeze).IsFalse();
         AssertFloat(_run.Player.Position.Y).IsGreater(floor + 0.2f);
     }
 
@@ -127,7 +127,7 @@ public class HazardTest
         _run = new RoomRun(RoomRun.RoomOf(Rows));
         Controller.Freeze(0.5f, 0.5f);
         await _run.Tick(RoomRun.Idle, 2);
-        AssertBool(Controller.IsFrozen).IsTrue();
+        AssertBool(_run.Player.Freeze).IsTrue();
         AssertBool(_run.Player.OnGround).IsTrue();
     }
 
@@ -143,7 +143,7 @@ public class HazardTest
         Controller.Freeze(0.1f, 0.1f);
 
         await _run.Tick(RoomRun.Jump, 12);
-        AssertBool(Controller.IsFrozen).IsFalse();
+        AssertBool(_run.Player.Freeze).IsFalse();
         AssertFloat(_run.Player.LinearVelocity.Y).IsLessEqual(0);
     }
 
@@ -156,13 +156,13 @@ public class HazardTest
     {
         _run = new RoomRun(RoomRun.RoomOf(NextToSpikes));
         await RunOntoSpikes();
-        int health = Controller.Health;
+        int health = Controller.Health.Value;
 
         bool movedAgain = false;
         for (int i = 0; i < 60 && !movedAgain; i++)
         {
             float x = _run.Player.Position.X;
-            bool wasInvulnerable = Controller.IsInvulnerable;
+            bool wasInvulnerable = Controller.Health.IsInvulnerable;
             await _run.Tick(RoomRun.Right, 1);
             if (_run.Player.Position.X < x - 0.05f)
             {
@@ -171,7 +171,7 @@ public class HazardTest
             }
         }
         AssertBool(movedAgain).IsTrue();
-        AssertInt(Controller.Health).IsEqual(health);
+        AssertInt(Controller.Health.Value).IsEqual(health);
     }
 
     [TestCase]
@@ -185,9 +185,9 @@ public class HazardTest
         await RunOntoSpikes();
         await _run.Tick(RoomRun.Idle, 10);
 
-        AssertInt(Controller.Health).IsEqual(0);
+        AssertInt(Controller.Health.Value).IsEqual(0);
         AssertInt(deaths).IsEqual(1);
-        AssertBool(Controller.IsFrozen).IsFalse();
+        AssertBool(_run.Player.Freeze).IsFalse();
     }
 
     /// <summary>
@@ -199,14 +199,14 @@ public class HazardTest
     {
         _run = new RoomRun(RoomRun.RoomOf(Rows));
         await RunOntoSpikes();
-        int health = Controller.Health;
+        int health = Controller.Health.Value;
         float delay = Features.Current.PlayerHealDelay;
         float interval = Features.Current.PlayerHealInterval;
         static int Ticks(float seconds) => (int)MathF.Round(seconds * Engine.PhysicsTicksPerSecond);
 
         await _run.Tick(RoomRun.Idle, Ticks(delay + interval) - 10);
-        AssertInt(Controller.Health).IsEqual(health);
+        AssertInt(Controller.Health.Value).IsEqual(health);
         await _run.Tick(RoomRun.Idle, 20);
-        AssertInt(Controller.Health).IsEqual(health + 1);
+        AssertInt(Controller.Health.Value).IsEqual(health + 1);
     }
 }

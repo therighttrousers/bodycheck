@@ -32,7 +32,7 @@ There are controllers for the player, for robots, for platforms and for doors. E
 
 ## Actions
 
-An action is something a controller makes its entity do, which a different controller could also make its own entity do. An action is an object. It is constructed with its entity and any fixed things it works with, and it contains its own state. Its controller calls it on each tick where the action applies. Phasing, running, jumping, spawning, corner correction and the laser are all actions of this form.
+An action is something a controller makes its entity do, which a different controller could also make its own entity do. An action is an object. It is constructed with its entity and any fixed things it works with, and it contains its own state. Its controller calls it on each tick where the action applies. Phasing, running, jumping, spawning, corner correction, freezing and the laser are all actions of this form.
 
 An action receives intent rather than direct input, such as whether phase is held and which direction. The intent may differ from the input at that moment, such as a phase direction released a moment ago (`050 §1.5`). Actions should have no knowledge of the game's mode, to allow scripts drive actions in cutscenes.
 
@@ -41,6 +41,7 @@ Actions return values that allow controllers to correctly respond to them and co
 - `RunAction` returns a velocity change and whether the body slips.
 - `JumpAction` returns a velocity change.
 - `LaserAction` returns a `Laser`.
+- `FreezeAction` returns whether the body was frozen in the tick, so that the controller can skip its other actions.
 - `SpawnAction` and `CornerCorrectionAction` return nothing.
 
 Each controller decides how its actions interact. That includes which action wins on a given tick, and how one action's outcome affects another. The controller affects the other action by calling a verb that action offers, not by touching its timers. For example, a phase ends a jump by way of `JumpAction.Interrupt`.
@@ -48,6 +49,8 @@ Each controller decides how its actions interact. That includes which action win
 An action is constructed with its tuning. A tuning is a record of functions that take no arguments. When applicable, each tuning function should read a feature from `Features.Current`. (Counterexamples: `AirDriveForce` and `AirBrakeForce` in `RunTuning.Robot` return 0 because robots don't currently have air control.) This lets each controller tune an action with its own features. For example, `PhaseTuning.Player` tunes the player's phasing (`035 §3.1`).
 
 A behaviour has the same form as an action, but decides *intent* instead of *action* (`035 §10.1`, `§10.3`).
+
+`Health` also has the form of an action, with a `HealthTuning`, but it is state with rules, not something the entity does: damage takes health, invulnerability stops damage for a time, and standing still heals. Its owner decides what standing still means and what 0 health means, so any controller whose entity can be damaged can use it.
 
 ### Input and cutscenes
 
@@ -65,13 +68,13 @@ The player's leniency stays in the player's controller: coyote time, the buffere
 
 ### Health, the freeze and invulnerability
 
-The player's controller stores the player's `Health`, in whole units. It starts at `PlayerMaxHealth`, 4, with each world, because health belongs to the world and not to the game's state (`080 §6.1`, `§6.2`). `Damage` takes health, down to no less than 0, unless the player is invulnerable. What a hazard does, and what 0 health means, are the world's to decide.
+The player's controller owns the player's `Health`, 4 units when full. It is built with the controller, so every world starts the player at full health, because health belongs to the world and not to the game's state (`080 §6.1`, `§6.2`). What a hazard does, and what 0 health means, are the world's to decide. The world damages the player through `Health` itself.
 
-`Freeze` freezes the body with Godot's `Freeze` and makes the player invulnerable, each for a time in game seconds. The game calls it when it loads a world at a save point, with `PlayerLoadFreeze` (`080 §3.10`). The world calls `Respawned` before it moves the player to a hazard respawn. `Respawned` cancels any phase aim, ends a jump's thrust, and clears the leniency, as a cutscene's start does, so that input from before the move doesn't carry over. Then it starts a freeze for `PlayerRespawnFreeze` and invulnerability for `PlayerRespawnInvulnerability`. It freezes the body after the physics step that moves it, because the engine moves a frozen body over a step, with a velocity that would fling what it meets on the way (`080 §3.4`, `§3.9`).
+The controller's `Freeze` starts its `FreezeAction` and makes the player invulnerable through `Health`, each for a time in game seconds. The game calls it when it loads a world at a save point, with `PlayerLoadFreeze` (`080 §3.10`). The world calls `Respawned` before it moves the player to a hazard respawn. `Respawned` cancels any phase aim, ends a jump's thrust, and clears the leniency, as a cutscene's start does, so that input from before the move doesn't carry over. Then it starts a freeze for `PlayerRespawnFreeze` with `StartAfterMove`, which freezes the body after the physics step that moves it, and invulnerability for `PlayerRespawnInvulnerability` (`080 §3.4`, `§3.9`).
 
-While frozen, the controller samples input and runs the leniency timers, but doesn't drive, jump, phase or spawn. Nothing is reset when the freeze ends, so a jump pressed in the freeze's last ticks jumps on the first tick after it. The player's body freezes as a kinematic body, which has contacts with the tiles, so a frozen player on the ground is on the ground for the controller, the animation and scripts, and its coyote time is renewed throughout the freeze (`080 §3.9`).
+`FreezeAction` freezes its body as a kinematic body, which has contacts with the tiles, so a frozen player on the ground is on the ground for the controller, the animation and scripts. While frozen, the controller samples input and runs the leniency timers, but doesn't drive, jump, phase or spawn. Its coyote time is renewed throughout the freeze, and nothing is reset when the freeze ends, so a jump pressed in the freeze's last ticks jumps on the first tick after it (`080 §3.9`).
 
-The player heals while it stands still: on the ground, with no movement held, and moving less than 0.1 tiles per second relative to what it stands on. A freeze on the ground counts. After `PlayerHealDelay` of standing still, it regains a unit every `PlayerHealInterval`, until its health is full (`080 §6.3`).
+The player stands still, for healing, when it is on the ground, with no movement held, and moving less than 0.1 tiles per second relative to what it stands on. A freeze on the ground counts. After `PlayerHealDelay` of standing still, it regains a unit every `PlayerHealInterval`, until its health is full (`080 §6.3`).
 
 The controller reports `PlayerHealth`, `PlayerFrozen` and `PlayerInvulnerable` to the telemetry, which F3 shows.
 
