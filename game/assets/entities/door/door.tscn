@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://df5n8iir1ddgo"]
+
+[ext_resource type="PackedScene" uid="uid://c74oyf70ncnp" path="res://assets/entities/door/model/door.glb" id="1_y02jf"]
+
+[node name="Door" type="Node3D" unique_id=642139528]
+
+[node name="Model" parent="." unique_id=439238122 instance=ExtResource("1_y02jf")]
+
+[editable path="Model"]
