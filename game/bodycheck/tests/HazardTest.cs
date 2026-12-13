@@ -1,0 +1,179 @@
+using System;
+using System.Threading.Tasks;
+
+using BodyCheck.Core;
+using BodyCheck.Core.Controllers;
+using BodyCheck.Core.WorldData;
+
+using GdUnit4;
+
+using Godot;
+
+using static GdUnit4.Assertions;
+
+namespace BodyCheck.Tests;
+
+/// <summary>
+/// Spikes damage the player and move it to the current hazard respawn, where it is frozen and invulnerable for a time.
+/// At 0 health the player dies, and standing still heals it.
+/// </summary>
+[TestSuite]
+[RequireGodotRuntime]
+public class HazardTest
+{
+    /// <summary>
+    /// A room with a hazard respawn 3 tiles to the right of the player start, and spikes in the floor 5 tiles further
+    /// on. Running right activates the hazard respawn, then lands on the spikes. The hazard respawn's id is "Test 4,3".
+    /// </summary>
+    private static readonly string[] Rows =
+    [
+        "##################",
+        "#................#",
+        "#................#",
+        "#P..Z............#",
+        "#########^^^######",
+    ];
+
+    /// <summary>The same room with the hazard respawn just left of the spikes.</summary>
+    private static readonly string[] NextToSpikes =
+    [
+        "##################",
+        "#................#",
+        "#................#",
+        "#P.......Z.......#",
+        "##########^^^#####",
+    ];
+
+    private RoomRun? _run;
+
+    [AfterTest]
+    public void TearDown()
+    {
+        _run?.Free();
+        _run = null;
+        Features.Reset();
+    }
+
+    private PlayerController Controller => _run!.Node.PlayerController;
+
+    /// <summary>Runs right until the player's health drops below full, for at most 3 seconds.</summary>
+    private async Task RunOntoSpikes()
+    {
+        for (int i = 0; i < 180 && Controller.Health == Features.Current.PlayerMaxHealth; i++)
+        {
+            await _run!.Tick(RoomRun.Right, 1);
+        }
+        AssertInt(Controller.Health).IsLess(Features.Current.PlayerMaxHealth);
+    }
+
+    /// <summary>The number of ticks that a freeze lasts, counting the tick of the move.</summary>
+    private static int FreezeTicks =>
+        (int)MathF.Ceiling(Features.Current.PlayerRespawnFreeze * Engine.PhysicsTicksPerSecond - 0.001f);
+
+    [TestCase]
+    public async Task Spikes_damage_the_player_and_move_it_to_the_hazard_respawn_frozen_and_invulnerable()
+    {
+        _run = new RoomRun(RoomRun.RoomOf(Rows));
+        await RunOntoSpikes();
+
+        AssertInt(Controller.Health).IsEqual(Features.Current.PlayerMaxHealth - Features.Current.SpikeDamage);
+        AssertString(_run.Node.CurrentHazardRespawn.Id).IsEqual("Test 4,3");
+        AssertFloat(_run.Player.Position.X).IsEqualApprox(4.5f, 0.01f);
+        AssertThat(_run.Player.LinearVelocity).IsEqual(Vector3.Zero);
+        AssertBool(Controller.IsFrozen).IsTrue();
+        AssertBool(Controller.IsInvulnerable).IsTrue();
+
+        // Held input doesn't move a frozen player.
+        await _run.Tick(RoomRun.Right, FreezeTicks - 2);
+        AssertFloat(_run.Player.Position.X).IsEqualApprox(4.5f, 0.01f);
+        AssertBool(Controller.IsFrozen).IsTrue();
+
+        await _run.Tick(RoomRun.Idle, 4);
+        AssertBool(Controller.IsFrozen).IsFalse();
+    }
+
+    /// <summary>
+    /// A jump pressed in the last ticks of the freeze is buffered, and jumps on the first tick after the freeze, since
+    /// the end of the freeze gives the player coyote time.
+    /// </summary>
+    [TestCase]
+    public async Task A_jump_pressed_just_before_the_freeze_ends_jumps_just_after_it()
+    {
+        _run = new RoomRun(RoomRun.RoomOf(Rows));
+        await RunOntoSpikes();
+        float floor = _run.Player.Position.Y;
+
+        // The move's tick is the freeze's first, so after this the freeze has two ticks left.
+        await _run.Tick(RoomRun.Idle, FreezeTicks - 3);
+        AssertBool(Controller.IsFrozen).IsTrue();
+        await _run.Tick(new PlayerInput(0, 0, true), 2);
+        AssertFloat(_run.Player.Position.Y).IsEqualApprox(floor, 0.01f);
+
+        await _run.Tick(new PlayerInput(0, 0, true), 6);
+        AssertBool(Controller.IsFrozen).IsFalse();
+        AssertFloat(_run.Player.Position.Y).IsGreater(floor + 0.2f);
+    }
+
+    /// <summary>
+    /// The player runs back onto the spikes as soon as the freeze ends, while it is still invulnerable. The spikes move
+    /// it again, but take no health.
+    /// </summary>
+    [TestCase]
+    public async Task Spikes_move_an_invulnerable_player_without_damaging_it()
+    {
+        _run = new RoomRun(RoomRun.RoomOf(NextToSpikes));
+        await RunOntoSpikes();
+        int health = Controller.Health;
+
+        bool movedAgain = false;
+        for (int i = 0; i < 60 && !movedAgain; i++)
+        {
+            float x = _run.Player.Position.X;
+            bool wasInvulnerable = Controller.IsInvulnerable;
+            await _run.Tick(RoomRun.Right, 1);
+            if (_run.Player.Position.X < x - 0.05f)
+            {
+                movedAgain = true;
+                AssertBool(wasInvulnerable).IsTrue();
+            }
+        }
+        AssertBool(movedAgain).IsTrue();
+        AssertInt(Controller.Health).IsEqual(health);
+    }
+
+    [TestCase]
+    public async Task The_player_dies_when_its_health_reaches_0()
+    {
+        Features.Set(Features.Current with { PlayerMaxHealth = 1 });
+        _run = new RoomRun(RoomRun.RoomOf(Rows));
+        int deaths = 0;
+        _run.Node.PlayerDied += () => deaths++;
+
+        await RunOntoSpikes();
+        await _run.Tick(RoomRun.Idle, 10);
+
+        AssertInt(Controller.Health).IsEqual(0);
+        AssertInt(deaths).IsEqual(1);
+        AssertBool(Controller.IsFrozen).IsFalse();
+    }
+
+    /// <summary>
+    /// After standing still for the heal delay, the player heals one unit for each heal interval. The freeze doesn't
+    /// count as standing still, since a frozen body isn't on the ground.
+    /// </summary>
+    [TestCase]
+    public async Task Standing_still_heals_the_player_after_a_delay()
+    {
+        _run = new RoomRun(RoomRun.RoomOf(Rows));
+        await RunOntoSpikes();
+        int health = Controller.Health;
+        float delay = Features.Current.PlayerHealDelay;
+        float interval = Features.Current.PlayerHealInterval;
+        static int Ticks(float seconds) => (int)MathF.Round(seconds * Engine.PhysicsTicksPerSecond);
+
+        await _run.Tick(RoomRun.Idle, FreezeTicks + Ticks(delay + interval) - 10);
+        AssertInt(Controller.Health).IsEqual(health);
+        await _run.Tick(RoomRun.Idle, 20);
+        AssertInt(Controller.Health).IsEqual(health + 1);
+    }
+}
