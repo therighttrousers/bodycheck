@@ -155,7 +155,7 @@ input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_24raa")])
 
 [sub_resource type="Resource" id="Resource_n086i"]
 script = ExtResource("2_tc611")
-name = &"previous_respawn"
+name = &"previous_save_point"
 
 [sub_resource type="Resource" id="Resource_c2s84"]
 script = ExtResource("4_ewtjj")
@@ -173,7 +173,7 @@ input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_scpgi")])
 
 [sub_resource type="Resource" id="Resource_davlb"]
 script = ExtResource("2_tc611")
-name = &"next_respawn"
+name = &"next_save_point"
 
 [sub_resource type="Resource" id="Resource_pn4ua"]
 script = ExtResource("4_ewtjj")

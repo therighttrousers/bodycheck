@@ -51,8 +51,13 @@ public sealed record SaveData
     /// </summary>
     public StoryState Story { get; set; } = new();
 
-    /// <summary>The respawn ID of each world, keyed by world name.</summary>
-    public required IReadOnlyDictionary<string, string> RespawnIds { get; init; }
+    /// <summary>The ID of each world's current save point, keyed by world name.</summary>
+    /// <remarks>
+    /// Its name in the file is <c>RespawnIds</c>, which it had before save points had their name. A save without it is
+    /// moved aside, so the old name keeps the saves written before the rename.
+    /// </remarks>
+    [JsonPropertyName("RespawnIds")]
+    public required IReadOnlyDictionary<string, string> SavePointIds { get; init; }
 
     /// <summary>
     /// The saved data of each entity that has state of its own, keyed by entity ID. Contains the player under

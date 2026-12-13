@@ -68,8 +68,9 @@ public class AssetLibrary : IAssetLibrary
         EntityKind.Platform => InstantiatePlatform(2 * BodyTuning.Platform(config.MapSize).HalfSize.X),
         EntityKind.Block => InstantiateScene(BlockPath),
         EntityKind.VerticalDoor => InstantiateDoor(config),
-        EntityKind.PlayerStart or EntityKind.Respawn or EntityKind.Trigger or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once
-            or EntityKind.Dialogue or EntityKind.Script => null,
+        EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
+            or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script
+            => null,
     };
 
     /// <summary>Creates the player's visual. The caller owns the returned node.</summary>

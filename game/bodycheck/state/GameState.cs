@@ -29,8 +29,8 @@ public sealed partial class GameState : RefCounted, IGameState
     /// </summary>
     private readonly Dictionary<string, EntityState> _entitiesByName = [];
 
-    /// <summary>The respawn ID of each world, keyed by world name.</summary>
-    private readonly Dictionary<string, string> _respawnIds = [];
+    /// <summary>The ID of each world's current save point, keyed by world name.</summary>
+    private readonly Dictionary<string, string> _savePointIds = [];
 
     /// <summary>The names of the rooms the player has visited.</summary>
     private readonly HashSet<string> _visitedRooms = [];
@@ -61,9 +61,9 @@ public sealed partial class GameState : RefCounted, IGameState
     {
         WorldName = save.WorldName;
         _visitedRooms.UnionWith(save.VisitedRooms);
-        foreach ((string worldName, string respawnId) in save.RespawnIds)
+        foreach ((string worldName, string savePointId) in save.SavePointIds)
         {
-            _respawnIds[worldName] = respawnId;
+            _savePointIds[worldName] = savePointId;
         }
         // Keep the data of the other entities until Populate creates them. The player was passed to the constructor
         // above.
@@ -112,7 +112,7 @@ public sealed partial class GameState : RefCounted, IGameState
             Saved = saved,
             WorldName = WorldName,
             Story = Story,
-            RespawnIds = new Dictionary<string, string>(_respawnIds),
+            SavePointIds = new Dictionary<string, string>(_savePointIds),
             Entities = entities,
             VisitedRooms = [.. _visitedRooms.Order(StringComparer.Ordinal)],
         };
@@ -195,13 +195,15 @@ public sealed partial class GameState : RefCounted, IGameState
     public void VisitRoom(string roomName) => _visitedRooms.Add(roomName);
 
     /// <summary>
-    /// Gets the respawn ID for <paramref name="worldName"/>, or null if none has been set. Null means the player starts
-    /// at the world's <c>PlayerStart</c>.
+    /// Gets the ID of the current save point of <paramref name="worldName"/>, or null if none has been set. Null means
+    /// the player starts at the world's <c>PlayerStart</c>.
     /// </summary>
-    public string? GetRespawnId(string worldName) => _respawnIds.GetValueOrDefault(worldName);
+    public string? GetSavePointId(string worldName) => _savePointIds.GetValueOrDefault(worldName);
 
-    /// <summary>Sets the respawn ID for <paramref name="worldName"/>, replacing any earlier one.</summary>
-    public void SetRespawnId(string worldName, string respawnId) => _respawnIds[worldName] = respawnId;
+    /// <summary>
+    /// Sets the ID of the current save point of <paramref name="worldName"/>, replacing any earlier one.
+    /// </summary>
+    public void SetSavePointId(string worldName, string savePointId) => _savePointIds[worldName] = savePointId;
 
     // The player's kind name, which is also its name, kept untranslated here. It is marked for translation because
     // "B-CON" sounds like "beacon" in English, so translators may need to change it.
