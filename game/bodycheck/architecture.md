@@ -68,6 +68,7 @@ graph BT
     tests --> dialogue
     tests --> hud
     tests --> input
+    tests --> look
     tests --> visuals
     tests --> shroud
     tests --> modes
@@ -105,6 +106,7 @@ No part uses `scenes/`.
 - `tests/` uses `visuals/` so that the worlds it builds look the way they do in play.
 - `tests/` uses `shroud/`, a part that it tests.
 - `tests/` uses `hud/`, a part that it tests.
+- `tests/` uses `look/` to test the task that awaits a fault of the monitor's signal.
 - `tests/` uses `scripts/` so that it builds the game's worlds the way they are played.
 - `tests/` uses `state/` because those worlds read the state.
 
@@ -116,6 +118,7 @@ The root is the namespace `BodyCheck` itself. It is for things that more than on
 
 - `CanvasRole` names the canvas layers by the role of what is drawn on them, in drawing order: the world's image, a post-process such as the colour pass, the interface, and debugging. Each canvas layer sets its own layer from its role, so it doesn't depend on what else its viewport contains.
 - `Finalizers.RunPending` collects the garbage and runs the pending finalizers on the main thread. A finalizer that runs on .NET's finalizer thread can release a Godot object's handle while Godot uses it. So the top-level scenes run the pending finalizers before they quit and before they load what they show, since the scene they replace leaves garbage, and the tests run them after freeing a world. Without that, loading the world's environments after the title screen logs `Handle is not initialized` in about half the starts (`075 §1.3`). The race is still in Godot 4.8 (`076 §1.1`).
+- `RealTimeScheduler` is a node that runs tasks on real time, including while the game is paused, for sequences outside a world, such as a transition between screens. A world runs its own tasks on its own tick. When the node leaves the tree, its tasks unwind. A task may remove it from the tree, such as by changing the scene, so the node stops its scheduler after the run in which that happens.
 - `RenderLayer` names the engine's 3D render layers, and its values are flags. What each layer is for, and which of them the map draws, is described in [rendering.md](../../docs/designs/rendering.md#the-map).
 
 A scene is kept in a different directory from its script, outside this one. Top-level scenes are in `game/scenes/`, and a top-level scene's file name is its script's name in snake case. All other scenes are in `game/assets/`, each next to the things it is made of.

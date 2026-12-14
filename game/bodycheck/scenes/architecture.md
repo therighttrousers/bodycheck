@@ -16,6 +16,7 @@ Relevant decision records:
 - [075: The title screen](../../../docs/decision-records/075-title-screen.md)
 - [079: The HUD](../../../docs/decision-records/079-hud.md)
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
+- [083: Showing damage and health](../../../docs/decision-records/083-showing-damage-and-health.md)
 
 ## What it is
 
@@ -29,9 +30,9 @@ Something a top-level scene uses, which could be built and tested without that s
 
 ## `Title`
 
-`Title` is the script of the main scene, the title screen. It shows the title's art, `assets/title/title_art.tscn`, and the main menu over it, in a `LowResViewportContainer` at the game's resolution, 320x240, as `Play` shows the world, so the resolution doesn't change when a game starts (`075 §1.1`). The art is on the world's canvas layer, below a `ColorPass`, so the colour pass quantizes and dithers the art but not the menu (`075 §2.3`). `Title` has its own `GameInput`, with the menu context enabled, so that the menu reads the same input as the pause menu. Start switches to `play.tscn`, and Quit, or closing the window, quits the game.
+`Title` is the script of the main scene, the title screen. It shows the title's art, `assets/title/title_art.tscn`, and the main menu over it, in a `LowResViewportContainer` at the game's resolution, 320x240, as `Play` shows the world, so the resolution doesn't change when a game starts (`075 §1.1`). The art is on the world's canvas layer, below a `ColorPass`, so the colour pass quantizes and dithers the art but not the menu (`075 §2.3`). `Title` has its own `GameInput`, with the menu context enabled, so that the menu reads the same input as the pause menu. Start plays the death's fault on a `MonitorSignal` of the title's view, and switches to `play.tscn` once the fault has latched on its line. The start is a task on a `RealTimeScheduler`, which awaits the fault. While the fault plays, the menu takes no presses. The play scene doesn't continue the fault: a saved game shows the recovery's fault, as every load does, and a new game shows none (`083 §5.7`). Quit, or closing the window, quits the game.
 
-A top-level scene defers a switch to another one until the press that chose it has been handled. Godot removes the current scene from the tree at once, so otherwise the low-resolution viewport would go on handling the press outside the tree, and log `Condition "!is_inside_tree()" is true` four or five times (`075 §1.4`).
+A top-level scene switches to another one only after the press that chose it has been handled, either by deferring the switch or, as on Start, by switching in a later frame. Godot removes the current scene from the tree at once, so otherwise the low-resolution viewport would go on handling the press outside the tree, and log `Condition "!is_inside_tree()" is true` four or five times (`075 §1.4`).
 
 Each top-level scene runs the pending finalizers before it loads what it shows, because the scene it replaces leaves garbage (`Finalizers` in [the root](../architecture.md#what-belongs-to-this-level-itself)).
 
