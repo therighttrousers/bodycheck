@@ -81,12 +81,12 @@ public class HazardTest
         AssertInt(Controller.Health.Value).IsEqual(Features.Current.PlayerMaxHealth - Features.Current.SpikeDamage);
         AssertString(_run.Node.CurrentHazardRespawn.Id).IsEqual("Test 4,3");
         AssertFloat(_run.Player.Position.X).IsEqualApprox(4.5f, 0.01f);
-        AssertBool(_run.Player.Freeze).IsTrue();
         AssertBool(Controller.Health.IsInvulnerable).IsTrue();
+        // The body freezes after the engine's step that moves it, so the move is a teleport, with no velocity.
+        AssertBool(_run.Player.Freeze).IsFalse();
+        AssertThat(_run.Player.LinearVelocity).IsEqualApprox(Vector3.Zero, new Vector3(0.01f, 0.01f, 0.01f));
 
-        // Held input doesn't move a frozen player, which is on the ground. The velocity is checked a tick after the
-        // move, because in the step that freezes the body, the engine reports the move as a velocity, although it
-        // moves nothing with it.
+        // Held input doesn't move a frozen player, which is on the ground.
         await _run.Tick(RoomRun.Right, FreezeTicks - 2);
         AssertFloat(_run.Player.Position.X).IsEqualApprox(4.5f, 0.01f);
         AssertThat(_run.Player.LinearVelocity).IsEqual(Vector3.Zero);
@@ -174,6 +174,36 @@ public class HazardTest
         }
         AssertBool(movedAgain).IsTrue();
         AssertInt(Controller.Health.Value).IsEqual(health);
+    }
+
+    /// <summary>
+    /// A block that the player pushes as it lands on the spikes stays behind when the player moves to the hazard
+    /// respawn. The block starts on the spikes, and the player drops beside it, pushing it left, toward the hazard
+    /// respawn.
+    /// </summary>
+    [TestCase]
+    public async Task A_block_the_player_pushes_stays_behind_when_the_player_moves()
+    {
+        string[] rows =
+        [
+            "#................#",
+            "#................#",
+            "#.P..............#",
+            "#.Z......B.......#",
+            "########^^^^######",
+        ];
+        _run = new RoomRun(RoomRun.RoomOf(rows));
+        Entity block = _run.Node.EntitiesOf(EntityKind.Block).Single();
+        await _run.Tick(RoomRun.Idle, 30);
+        _run.Player.Position = new Vector3(10.7f, 2.2f, 0);
+        for (int i = 0; i < 60 && Controller.Health.Value == Features.Current.PlayerMaxHealth; i++)
+        {
+            await _run.Tick(RoomRun.Left, 1);
+        }
+        AssertFloat(_run.Player.Position.X).IsEqualApprox(2.5f, 0.01f);
+
+        await _run.Tick(RoomRun.Idle, 10);
+        AssertFloat(block.Position.X).IsBetween(9, 9.5f);
     }
 
     [TestCase]
