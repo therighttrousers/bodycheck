@@ -13,7 +13,7 @@ namespace BodyCheck.Look;
 /// since the fault started, given the pins that the fault may drop. The signal is clean again after the duration,
 /// unless the fault <see cref="Holds"/>.
 /// </summary>
-/// <param name="Name">The fault's name, for choosing among candidates by eye.</param>
+/// <param name="Name">The fault's name, which the window's title shows when the fault is chosen by a key.</param>
 /// <param name="Duration">How long the fault lasts, in seconds of real time.</param>
 /// <param name="StateAt">The signal's state at a time since the fault started.</param>
 public sealed record SignalFault(string Name, float Duration, Func<float, Pins, SignalState> StateAt)
@@ -25,63 +25,72 @@ public sealed record SignalFault(string Name, float Duration, Func<float, Pins, 
     public bool Holds { get; init; }
 
     /// <summary>
-    /// The candidates for the fault of each event, to choose from by eye, and one that shows what the shader can do. A
-    /// dropped pin means a respawn, so the faults for damage drop none. A colour pin never flickers: once it drops, it
+    /// The fault of a hazard respawn: one pin drops, with jitter that is strongest as the contact moves. It lasts as
+    /// long as the player is invulnerable, and it is made again on each read, so that it follows the current features.
+    /// </summary>
+    public static SignalFault HazardRespawn => new("hazard respawn", HazardRespawnDuration, (t, pins) => new SignalState
+    {
+        Channels = pins.Dropped(t >= 0.05f, false),
+        Jitter = t < 0.1f ? 0.02f : 0.006f,
+    });
+
+    /// <summary>
+    /// The fault of death, before the move: horizontal hold is lost and a pin drops, then the picture collapses to a
+    /// bright line in the colour of the one pin left. It holds, so the line stays while the player moves to the
+    /// respawn, until <see cref="Recovery"/> continues it.
+    /// </summary>
+    public static SignalFault Death { get; } = new("death", 0.5f, (t, pins) => new SignalState
+    {
+        Channels = pins.Dropped(t >= 0.1f, t >= 0.4f),
+        Shear = 5 * Mathf.SmoothStep(0, 0.2f, t) * (1 - Ramp(t, 0.35f, 0.45f)),
+        Jitter = t < 0.45f ? 0.02f : 0,
+        Height = 1 - 0.995f * Mathf.SmoothStep(0.35f, 0.5f, t),
+        // The beam's energy is spread over less of the screen as the picture collapses, so the line is bright.
+        Brightness = 1 + 3 * Ramp(t, 0.35f, 0.5f),
+    })
+    { Holds = true };
+
+    /// <summary>
+    /// The fault of the recovery after death, or after loading a saved game: the picture expands from a line and
+    /// settles, and the pins come back one at a time through jitter.
+    /// </summary>
+    public static SignalFault Recovery { get; } = new("recovery", 0.7f, (t, pins) => new SignalState
+    {
+        Channels = pins.Dropped(t < 0.35f, t < 0.5f),
+        Height = 0.005f + 0.995f * Mathf.SmoothStep(0, 0.2f, t) + Settle(t, 0.2f, 0.05f, 5, 8),
+        Brightness = 1 + 3 * (1 - Mathf.SmoothStep(0, 0.15f, t)),
+        Roll = Settle(t, 0.05f, 0.1f, 3, 6),
+        Jitter = 0.015f * (1 - Ramp(t, 0.4f, 0.7f)),
+    });
+
+    /// <summary>
+    /// The fault of damage that doesn't move the player: a short, mild degauss, which mustn't distract a player in the
+    /// middle of something difficult for long. A dropped pin means a respawn, so it drops none.
+    /// </summary>
+    public static SignalFault Damage { get; } = new("damage", 0.25f, (t, pins) => Degauss(t, 0.25f, 1 / 4f));
+
+    /// <summary>
+    /// Everything at once: tearing, interference, colours separating, two rolls, ringing and both pins. Too much for
+    /// play, but it shows what the shader can do, and may suit the end of the credits or a transition between menus.
+    /// </summary>
+    public static SignalFault Meltdown { get; } = new("meltdown", 1.2f, (t, pins) => new SignalState
+    {
+        Channels = pins.Dropped(t >= 0.05f, t >= 0.4f),
+        Jitter = 0.02f * (1 - Ramp(t, 0.8f, 1.1f)),
+        Shear = 6 * Mathf.SmoothStep(0, 0.2f, t) * (1 - Ramp(t, 0.4f, 0.45f)),
+        Roll = 2 * Mathf.SmoothStep(0.3f, 0.8f, t) + Settle(t, 0.8f, 0.06f, 5, 8),
+        Ghost = 0.5f * (1 - Ramp(t, 0.8f, 1.2f)),
+        RedOffset = new Vector2(0.012f, 0.005f) * (1 - Mathf.SmoothStep(0.8f, 1.0f, t)),
+        BlueOffset = new Vector2(-0.012f, -0.005f) * (1 - Mathf.SmoothStep(0.8f, 1.0f, t)),
+        Streaks = 0.15f * (1 - Ramp(t, 0.6f, 0.8f)),
+    });
+
+    /// <summary>
+    /// Every named fault, for <see cref="LookSwitches"/> to play by eye. A colour pin never flickers: once it drops, it
     /// stays dropped until the fault ends or recovers, because flicker over the whole screen is what most affects
     /// photosensitive players. The list is made again on each read, so that durations follow the current features.
     /// </summary>
-    public static IReadOnlyList<SignalFault> Candidates =>
-    [
-        // A hazard respawn: one pin drops, with jitter that is strongest as the contact moves. It lasts as long as the
-        // player is invulnerable.
-        new("hazard respawn", HazardRespawnDuration, (t, pins) => new SignalState
-        {
-            Channels = pins.Dropped(t >= 0.05f, false),
-            Jitter = t < 0.1f ? 0.02f : 0.006f,
-        }),
-
-        // Death, before the move: horizontal hold is lost and a pin drops, then the picture collapses to a bright line
-        // in the colour of the one pin left. The line stays while the player moves to the respawn.
-        new("death", 0.5f, (t, pins) => new SignalState
-        {
-            Channels = pins.Dropped(t >= 0.1f, t >= 0.4f),
-            Shear = 5 * Mathf.SmoothStep(0, 0.2f, t) * (1 - Ramp(t, 0.35f, 0.45f)),
-            Jitter = t < 0.45f ? 0.02f : 0,
-            Height = 1 - 0.995f * Mathf.SmoothStep(0.35f, 0.5f, t),
-            // The beam's energy is spread over less of the screen as the picture collapses, so the line is bright.
-            Brightness = 1 + 3 * Ramp(t, 0.35f, 0.5f),
-        })
-        { Holds = true },
-
-        // The recovery after death, or after loading a saved game: the picture expands from a line and settles, and
-        // the pins come back one at a time through jitter.
-        new("recovery", 0.7f, (t, pins) => new SignalState
-        {
-            Channels = pins.Dropped(t < 0.35f, t < 0.5f),
-            Height = 0.005f + 0.995f * Mathf.SmoothStep(0, 0.2f, t) + Settle(t, 0.2f, 0.05f, 5, 8),
-            Brightness = 1 + 3 * (1 - Mathf.SmoothStep(0, 0.15f, t)),
-            Roll = Settle(t, 0.05f, 0.1f, 3, 6),
-            Jitter = 0.015f * (1 - Ramp(t, 0.4f, 0.7f)),
-        }),
-
-        // Damage that doesn't move the player: a short, mild degauss, which mustn't distract a player in the middle of
-        // something difficult for long.
-        new("damage", 0.25f, (t, pins) => Degauss(t, 0.25f, 1 / 4f)),
-
-        // Everything at once: tearing, interference, colours separating, two rolls, ringing and both pins. Too much to
-        // use, but it shows what the shader can do.
-        new("meltdown", 1.2f, (t, pins) => new SignalState
-        {
-            Channels = pins.Dropped(t >= 0.05f, t >= 0.4f),
-            Jitter = 0.02f * (1 - Ramp(t, 0.8f, 1.1f)),
-            Shear = 6 * Mathf.SmoothStep(0, 0.2f, t) * (1 - Ramp(t, 0.4f, 0.45f)),
-            Roll = 2 * Mathf.SmoothStep(0.3f, 0.8f, t) + Settle(t, 0.8f, 0.06f, 5, 8),
-            Ghost = 0.5f * (1 - Ramp(t, 0.8f, 1.2f)),
-            RedOffset = new Vector2(0.012f, 0.005f) * (1 - Mathf.SmoothStep(0.8f, 1.0f, t)),
-            BlueOffset = new Vector2(-0.012f, -0.005f) * (1 - Mathf.SmoothStep(0.8f, 1.0f, t)),
-            Streaks = 0.15f * (1 - Ramp(t, 0.6f, 0.8f)),
-        }),
-    ];
+    public static IReadOnlyList<SignalFault> All => [HazardRespawn, Death, Recovery, Damage, Meltdown];
 
     /// <summary>
     /// The state of the sustained fault for continuous damage, such as a beam burning the player: a degauss that

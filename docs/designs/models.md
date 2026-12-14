@@ -134,7 +134,7 @@ A controller raises an `EntityCue` on its entity when something happens to the e
 
 To give cues sounds, add a `CueSounds` node to the wrapper scene. Under it, add one `AudioStreamPlayer3D` per cue, named after the cue. Each is on the `Sfx` bus. The 3D player makes the sound come from where the character is. A cue with no player plays nothing, and a misspelt name also plays nothing, silently.
 
-The cues on the player are `Jumped`, `PhaseBegan`, `PhaseThrown`, `PhaseCancelled` and `SpawnCancelled`. `DoorOpened` and `DoorClosed` are raised on a door.
+The cues on the player are `Jumped`, `PhaseBegan`, `PhaseThrown`, `PhaseCancelled`, `SpawnCancelled`, `Damaged` and `HazardRespawned`. `Damaged` is raised when damage takes health, on any entity with health. `HazardRespawned` is raised only on the player, when a hazard moves it to the hazard respawn (`083 §5.1`). `DoorOpened` and `DoorClosed` are raised on a door.
 
 A cue says *when* something happens, on the tick it happens. An audio track in a clip says *where in a motion* a sound happens. A track plays only when the animation tree reaches that clip, which may be late, or never, after a transition's blend. So a sound that marks an event, such as a jump, is a cue. A sound that follows a motion is a track. Examples of a track:
 

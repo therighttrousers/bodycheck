@@ -4,6 +4,7 @@ using System.Linq;
 
 using BodyCheck.Camera;
 using BodyCheck.Core;
+using BodyCheck.Core.Entities;
 using BodyCheck.Core.Levels;
 using BodyCheck.Core.Scripts;
 using BodyCheck.Core.Simulation;
@@ -115,6 +116,8 @@ public partial class Play : Node
     private WorldNode _world = null!;
     private CameraRig _cameraRig = null!;
     private LookSwitches _look = null!;
+    /// <summary>The signal to the monitor, which shows a fault for each of the player's cues that has one.</summary>
+    private MonitorSignal _monitorSignal = null!;
     private readonly LowResViewportContainer _worldView = new();
     private DebugOverlay _debugOverlay = null!;
     private readonly ErrorOverlay _errorOverlay = new();
@@ -577,6 +580,13 @@ public partial class Play : Node
             ShowTitle();
         };
         built.PlayerDied += () => _deathPending = true;
+        built.Player.CueRaised += cue =>
+        {
+            if (FaultFor(cue) is { } fault)
+            {
+                _monitorSignal.Play(fault);
+            }
+        };
         // The look props belong only to the Look world.
         if (world.Name == LookWorldName)
         {
@@ -720,10 +730,10 @@ public partial class Play : Node
         var animationStepper = new AnimationStepper();
         AddChild(animationStepper);
 
-        var monitorSignal = new MonitorSignal(_worldView);
-        AddChild(monitorSignal);
+        _monitorSignal = new MonitorSignal(_worldView);
+        AddChild(_monitorSignal);
 
-        _look = new LookSwitches(_worldView, colorPass, animationStepper, monitorSignal, _input.Debug);
+        _look = new LookSwitches(_worldView, colorPass, animationStepper, _monitorSignal, _input.Debug);
         AddChild(_look);
 
         _look.Changed += ShowTitle;
@@ -740,6 +750,20 @@ public partial class Play : Node
         _input.Dialogue.Enabled = mode == GameMode.Cutscene;
         _input.Menu.Enabled = mode == GameMode.Menu;
     }
+
+    /// <summary>
+    /// Returns the fault that the monitor's signal shows when the player raises <paramref name="cue"/>, or null for none.
+    /// It has no default branch, so a new cue doesn't compile until it is given a fault or null here.
+    /// </summary>
+    private static SignalFault? FaultFor(EntityCue cue) => cue switch
+    {
+        EntityCue.Damaged => SignalFault.Damage,
+        EntityCue.HazardRespawned => SignalFault.HazardRespawn,
+        EntityCue.Jumped or EntityCue.PhaseBegan or EntityCue.PhaseThrown or EntityCue.PhaseCancelled
+            or EntityCue.SpawnCancelled => null,
+        // These are never raised on the player.
+        EntityCue.Spawned or EntityCue.DoorOpened or EntityCue.DoorClosed => null,
+    };
 
     /// <summary>Whether the debug context's action named <paramref name="action"/> was pressed on this tick.</summary>
     private bool Pressed(string action) => _input.Debug.Action(action).JustPressed;

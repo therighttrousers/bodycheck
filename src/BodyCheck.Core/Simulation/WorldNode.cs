@@ -1058,7 +1058,10 @@ public partial class WorldNode : Node3D, IScriptWorld
         {
             return;
         }
-        PlayerController.Health.Damage(Features.Current.SpikeDamage);
+        if (PlayerController.Health.Damage(Features.Current.SpikeDamage))
+        {
+            Player.RaiseCue(EntityCue.Damaged);
+        }
         if (PlayerController.Health.Value == 0)
         {
             PlayerDied?.Invoke();

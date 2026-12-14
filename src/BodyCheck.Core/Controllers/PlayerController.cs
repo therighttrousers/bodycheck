@@ -67,7 +67,8 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// cancels any phase aim, ends a jump's thrust, and clears the leniency timers, so that input from before the move
     /// doesn't carry over. It also forgets the player's movement, which happened somewhere else, so that it doesn't
     /// delay healing. Then it freezes the player for <see cref="Features.PlayerRespawnFreeze"/> and makes it
-    /// invulnerable for <see cref="Features.PlayerRespawnInvulnerability"/>.
+    /// invulnerable for <see cref="Features.PlayerRespawnInvulnerability"/>, and raises
+    /// <see cref="EntityCue.HazardRespawned"/>.
     /// </summary>
     public void Respawned(IDefer defer)
     {
@@ -77,6 +78,7 @@ public sealed class PlayerController : IController<PlayerEntity>
         _smoothedGroundSpeed = 0;
         _freeze.StartAfterMove(Features.Current.PlayerRespawnFreeze, defer);
         Health.Protect(Features.Current.PlayerRespawnInvulnerability);
+        _entity.RaiseCue(EntityCue.HazardRespawned);
     }
 
     /// <summary>

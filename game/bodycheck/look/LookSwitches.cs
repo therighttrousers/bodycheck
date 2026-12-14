@@ -21,7 +21,7 @@ namespace BodyCheck.Look;
 /// <item>7 and 8: lower and raise the lightness spread.</item>
 /// <item>9 and 0: lower and raise the chroma spread.</item>
 /// <item>Minus: play the chosen signal fault again.</item>
-/// <item>Equals: choose the next signal fault of <see cref="SignalFault.Candidates"/>, and play it.</item>
+/// <item>Equals: choose the next signal fault of <see cref="SignalFault.All"/>, and play it.</item>
 /// <item>Backslash, held: show the sustained fault, as continuous damage would for as long as it is held.</item>
 /// </list>
 /// </remarks>
@@ -42,7 +42,7 @@ public partial class LookSwitches : Node
     private bool _lowRes = true;
     private bool _dither = true;
     private bool _stepAnimations = true;
-    /// <summary>The index of the chosen fault in <see cref="SignalFault.Candidates"/>.</summary>
+    /// <summary>The index of the chosen fault in <see cref="SignalFault.All"/>.</summary>
     private int _fault;
     /// <summary>How long <see cref="_sustain"/> has been held, in seconds of game time. 0 while it isn't held.</summary>
     private float _sustainTime;
@@ -81,7 +81,7 @@ public partial class LookSwitches : Node
             (debug.Action("look_fault_again"), PlayFault),
             (debug.Action("look_fault_next"), () =>
             {
-                _fault = (_fault + 1) % SignalFault.Candidates.Count;
+                _fault = (_fault + 1) % SignalFault.All.Count;
                 PlayFault();
             }),
         ];
@@ -106,7 +106,7 @@ public partial class LookSwitches : Node
                 _colorPass.Visible
                     ? (_dither ? $"dither {_colorPass.LightnessSpread:0.00}/{_colorPass.ChromaSpread:0.000}" : "no dither")
                     : "full colour",
-                $"fault {SignalFault.Candidates[_fault].Name}",
+                $"fault {SignalFault.All[_fault].Name}",
             };
             return string.Join(", ", parts);
         }
@@ -150,7 +150,7 @@ public partial class LookSwitches : Node
     }
 
     /// <summary>Plays the chosen fault on the monitor's signal.</summary>
-    private void PlayFault() => _monitorSignal.Play(SignalFault.Candidates[_fault]);
+    private void PlayFault() => _monitorSignal.Play(SignalFault.All[_fault]);
 
     /// <summary>
     /// Applies the current settings to the world, the colour pass and the animation stepper, then logs the look and

@@ -148,3 +148,17 @@ Two things are shown: damage, an event that lasts an instant, and health, a stat
 ## 4. Healing
 
 - [ ] 4.1 How does the player know that healing has started, how far it has got, and that it has finished? Candidates: the battery appears and fills cell by cell; the eyes brighten a step at a time; a tone rises; a chime and a flash of the eyes when health is full.
+
+## 5. How the simulation tells the game
+
+- [x] 5.1 How does the game learn that the player was damaged or moved to a hazard respawn? Before this, `WorldNode.ApplyHazards` raised only `PlayerDied`. Options:
+
+  - (a) More events on `WorldNode`, beside `PlayerDied`.
+  - (b) An interface that the simulation declares and the game implements, as `IAssetLibrary` is, with a method for each thing that happens.
+  - (c) More `EntityCue`s, raised on the player and read by the game as `CueSounds` reads them.
+
+  Decision (Neil, 2026-12-14): (c). Damage and a hazard respawn happen to an entity, so they are cues, and the same cues can give the player its sounds. An interface suits assets, which the game must supply, but a reaction to a cue may be nothing, and one interface would gather unrelated reactions into one implementation. The game maps each cue to a fault in a `switch` expression with no default branch, so the compiler requires a decision for every cue. `Damaged` can be raised on any entity with health. `HazardRespawned` is raised only on the player.
+
+- [x] 5.2 Continuous damage is state that the game reads every frame, not a cue, because something that lasts as long as a stage is driven by the stage (`035 §6.1`). Nothing deals continuous damage yet.
+
+- [x] 5.3 Death and loading a saved game need no new signal, because the game already rebuilds the world for both. The faults for them, and freezing the world while "death" plays, are left for a later change.

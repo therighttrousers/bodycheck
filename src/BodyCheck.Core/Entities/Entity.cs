@@ -52,6 +52,12 @@ public enum EntityCue
 
     /// <summary>The door finished closing.</summary>
     DoorClosed,
+
+    /// <summary>Damage took health from the entity.</summary>
+    Damaged,
+
+    /// <summary>A hazard is moving the player to the current hazard respawn. Raised only on the player.</summary>
+    HazardRespawned,
 }
 
 /// <summary>

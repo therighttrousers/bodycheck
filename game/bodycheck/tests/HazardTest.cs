@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -95,6 +96,29 @@ public class HazardTest
 
         await _run.Tick(RoomRun.Idle, 4);
         AssertBool(_run.Player.Freeze).IsFalse();
+    }
+
+    /// <summary>
+    /// Spikes raise <see cref="EntityCue.Damaged"/> and then <see cref="EntityCue.HazardRespawned"/> on the player, once
+    /// each, so that the game shows the respawn's fault in place of the damage's.
+    /// </summary>
+    [TestCase]
+    public async Task Spikes_raise_the_damaged_cue_then_the_hazard_respawned_cue()
+    {
+        _run = new RoomRun(RoomRun.RoomOf(Rows));
+        var cues = new List<EntityCue>();
+        _run.Player.CueRaised += cue =>
+        {
+            if (cue is EntityCue.Damaged or EntityCue.HazardRespawned)
+            {
+                cues.Add(cue);
+            }
+        };
+
+        await RunOntoSpikes();
+        await _run.Tick(RoomRun.Idle, 1);
+
+        AssertArray(cues).ContainsExactly(EntityCue.Damaged, EntityCue.HazardRespawned);
     }
 
     /// <summary>

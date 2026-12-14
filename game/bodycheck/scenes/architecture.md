@@ -96,6 +96,8 @@ When `Play` loads a world at a save point, it freezes the player and makes it in
 
 ### Death
 
+`Play` subscribes to the cues of each world's player, and plays the fault of the monitor's signal that `FaultFor` returns for each cue, if any ([rendering.md](../../../docs/designs/rendering.md#pipeline)). `FaultFor` has no default branch, so a new cue doesn't compile until it is given a fault or none (`083 §5.1`).
+
 When the world raises `PlayerDied`, `Play` starts again from the last save at the start of its next physics tick, not during the world's own tick. It reads the save slot again, as continuing a game does, so that what the player did since the last save is undone, and it builds the save's world at its save point. A save that isn't written yet is dropped. Without saving, as in a probe, it builds the current world again with the game's state as it is (`080 §3.6`).
 
 ### Probes
