@@ -636,6 +636,19 @@ public partial class WorldNode : Node3D, IScriptWorld
     public event Action? PlayerDied;
 
     /// <summary>
+    /// Raised each time damage takes health from the player, including the damage that brings it to 0, before
+    /// <see cref="PlayerDied"/>. Damage to an invulnerable player takes no health, so it doesn't raise this.
+    /// </summary>
+    public event Action? PlayerDamaged;
+
+    /// <summary>
+    /// Raised each time a hazard moves the player to <see cref="CurrentHazardRespawn"/>, on the tick of the hazard,
+    /// before the move, which happens after the entities step. Raised after <see cref="PlayerDamaged"/> when the hazard
+    /// also damages the player.
+    /// </summary>
+    public event Action? PlayerHazardRespawned;
+
+    /// <summary>
     /// Where a hazard moves the player back to: the hazard respawn that was last activated, or else where the player
     /// started, which is a save point or the world's player start. The world contains it and nothing saves it, because
     /// a load, a death and a restart all build the world again.
@@ -1047,9 +1060,10 @@ public partial class WorldNode : Node3D, IScriptWorld
     private const float StandingTolerance = 0.05f;
 
     /// <summary>
-    /// Damages the player if it stands on spikes, by <see cref="Features.SpikeDamage"/>. If its health reaches 0,
-    /// raises <see cref="PlayerDied"/>. Otherwise moves it to <see cref="CurrentHazardRespawn"/>, after the entities
-    /// have stepped, where it is frozen and invulnerable for a time. An invulnerable player is moved too, so that it
+    /// Damages the player if it stands on spikes, by <see cref="Features.SpikeDamage"/>, and raises
+    /// <see cref="PlayerDamaged"/> if that took health. If its health reaches 0, raises <see cref="PlayerDied"/>.
+    /// Otherwise raises <see cref="PlayerHazardRespawned"/> and moves it to <see cref="CurrentHazardRespawn"/>, after
+    /// the entities have stepped, where it is frozen and invulnerable for a time. An invulnerable player is moved too, so that it
     /// can't cross spikes, but takes no damage. A dead player is left alone.
     /// </summary>
     private void ApplyHazards()
@@ -1060,7 +1074,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         if (PlayerController.Health.Damage(Features.Current.SpikeDamage))
         {
-            Player.RaiseCue(EntityCue.Damaged);
+            PlayerDamaged?.Invoke();
         }
         if (PlayerController.Health.Value == 0)
         {
@@ -1069,6 +1083,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
 
         PlayerController.Respawned(_defer);
+        PlayerHazardRespawned?.Invoke();
         Vector3 destination = StartPosition(Player, CurrentHazardRespawn);
         _defer.RunAfterEntitySteps(() =>
         {

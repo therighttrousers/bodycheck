@@ -151,7 +151,7 @@ Two things are shown: damage, an event that lasts an instant, and health, a stat
 
 ## 5. How the simulation tells the game
 
-- [x] 5.1 How does the game learn that the player was damaged or moved to a hazard respawn? Before this, `WorldNode.ApplyHazards` raised only `PlayerDied`. Options:
+- [x] 5.1 (Changed by 5.4.) How does the game learn that the player was damaged or moved to a hazard respawn? Before this, `WorldNode.ApplyHazards` raised only `PlayerDied`. Options:
 
   - (a) More events on `WorldNode`, beside `PlayerDied`.
   - (b) An interface that the simulation declares and the game implements, as `IAssetLibrary` is, with a method for each thing that happens.
@@ -162,3 +162,7 @@ Two things are shown: damage, an event that lasts an instant, and health, a stat
 - [x] 5.2 Continuous damage is state that the game reads every frame, not a cue, because something that lasts as long as a stage is driven by the stage (`035 §6.1`). Nothing deals continuous damage yet.
 
 - [x] 5.3 Death and loading a saved game need no new signal, because the game already rebuilds the world for both. The faults for them, and freezing the world while "death" plays, are left for a later change.
+
+- [x] 5.4 Which moments are cues, and which are events on the world? With 5.1 built, every cue on the player reached both the player's `CueSounds` and the game's mapping to faults, and each filtered out what it didn't present. Neil (2026-12-14): a cue such as `HazardRespawned` reaches `CueSounds` although no sound in the player's scene will ever answer it, and sounds that go with a fault belong with `MonitorSignal`.
+
+  Decision (Neil): moments are split by who presents them. A cue names a moment that the entity's own scene presents, such as a sound or particles from the body, and it can apply to any entity. A moment that only the game reacts to is an event on `WorldNode`, beside `PlayerDied`: `PlayerDamaged` and `PlayerHazardRespawned`. The cues `Damaged` and `HazardRespawned` are removed. A `Damaged` cue will return when the body has a sound or particles for damage. How an entity's scene receives its cues, and how `CueSounds` finds a cue's sound, are issue #311.

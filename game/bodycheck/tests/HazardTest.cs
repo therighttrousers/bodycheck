@@ -99,26 +99,21 @@ public class HazardTest
     }
 
     /// <summary>
-    /// Spikes raise <see cref="EntityCue.Damaged"/> and then <see cref="EntityCue.HazardRespawned"/> on the player, once
-    /// each, so that the game shows the respawn's fault in place of the damage's.
+    /// Spikes raise the world's <c>PlayerDamaged</c> and then <c>PlayerHazardRespawned</c>, once each, so that the game
+    /// shows the respawn's fault in place of the damage's.
     /// </summary>
     [TestCase]
-    public async Task Spikes_raise_the_damaged_cue_then_the_hazard_respawned_cue()
+    public async Task Spikes_raise_player_damaged_then_player_hazard_respawned()
     {
         _run = new RoomRun(RoomRun.RoomOf(Rows));
-        var cues = new List<EntityCue>();
-        _run.Player.CueRaised += cue =>
-        {
-            if (cue is EntityCue.Damaged or EntityCue.HazardRespawned)
-            {
-                cues.Add(cue);
-            }
-        };
+        var events = new List<string>();
+        _run.Node.PlayerDamaged += () => events.Add("damaged");
+        _run.Node.PlayerHazardRespawned += () => events.Add("respawned");
 
         await RunOntoSpikes();
         await _run.Tick(RoomRun.Idle, 1);
 
-        AssertArray(cues).ContainsExactly(EntityCue.Damaged, EntityCue.HazardRespawned);
+        AssertArray(events).ContainsExactly("damaged", "respawned");
     }
 
     /// <summary>
