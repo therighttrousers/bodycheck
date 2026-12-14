@@ -1,6 +1,6 @@
-# 081: Showing damage and health
+# 083: Showing damage and health
 
-Status: open. Nothing is settled yet.
+Status: open. The signal faults for damage, hazard respawns, death and loading a saved game are settled (§2). Still open: what health is (§1), how a hit shows on the body (2.1), where the strength of the sustained fault comes from (2.17), and how health and healing show (§3, §4).
 
 ## Context
 
@@ -38,6 +38,91 @@ Two things are shown: damage, an event that lasts an instant, and health, a stat
   Leaning (Claude): sparks and a flash, with a pop. That is two ways visually and one aurally, all of them on the body that was hit, so they work for NPCs too.
 
 - [ ] 2.2 How is the move to a hazard respawn shown (`080 §3.3`)? Candidates: the player breaks up into dither and disappears, the camera cuts, and the player forms again from dither at the hazard respawn. The dither is already part of the look, so this costs little art.
+
+  The effect has two jobs: to tell the player that something bad happened, and to distract the player from the discontinuity of the move so that it is easier to accept.
+
+- [~] 2.3 A fault of the hardware that the game pretends to run on, over the whole screen, at the hazard respawn. Neil (2026-12-13) proposed a fault in the VGA cable. The colour pass is already named for VGA's Mode X, so the fault is in the fiction's own hardware. A loose VGA cable shows faults that a player of the 1990s will recognise:
+
+  - A colour pin (1 to 3) loses contact, and the picture loses its red, green or blue.
+  - Horizontal sync (pin 13) is lost, and the scanlines shift sideways and tear into slanted bands.
+  - Vertical sync (pin 14) is lost, and the picture rolls, with the black bar of the blanking interval rolling through it, until the monitor locks again.
+  - A poor cable rings, and a faint copy of the picture appears a few pixels to the right.
+
+  Neil: almost any full-screen effect that is moderately large disrupts visual processing enough to cover the move. It needn't hide the move completely to work.
+
+  Players will see it often, so it must be short, and it must still read as a sign of damage once the joke is familiar.
+
+- [x] 2.4 Where is the fault applied? After everything in the game's viewport, including the HUD and the menus, at the window's resolution. It simulates the monitor's signal, so the palette's limit of 256 colours doesn't apply to it, and its shifts needn't be whole pixels of the game's image. Neil (2026-12-13): "The 256-color rule doesn't apply to simulating the hardware it was running on."
+
+- [x] 2.5 The fault runs in real time, not game time, so a pause doesn't freeze it partway through.
+
+- [x] 2.6 A colour pin doesn't flicker. It drops partway through the fault and stays dropped until the fault ends; a second pin may drop after an interval. Flicker over the whole screen is the part most likely to affect photosensitive players. Neil remembers that in practice a pin flickered only while the cable was jiggled.
+
+- [ ] 2.7 Which faults, in which combination and order? A debug key triggers each of several candidates, from realistic to over the top, to choose from by eye. The fault isn't yet connected to hazards.
+
+  Neil's reactions to the first seven candidates (2026-12-13):
+
+  - Dropped pins alone suit a hazard respawn. Only one pin should drop, or two close together: two drops spaced 0.25 seconds apart look deliberate. A little more jitter helps.
+  - A full vertical roll, with the picture wrapping around, is too disorienting, alone or with other faults. A milder loss of vertical sync is worth keeping for combinations: the picture drifts slowly by an eighth to a quarter of the screen, then snaps back at the end.
+  - Lost horizontal hold is very disruptive but not disorienting. It should be part of the respawn after death.
+  - The jitter of "bad contact" suits a hazard respawn, without its roll.
+  - "Unplugged" is over the top, but may suit the respawn after death.
+  - A shorter, milder degauss suits damage that doesn't move the player, perhaps with jitter and streaks of interference.
+  - "Meltdown" shows what the shader can do, but is too much to use.
+
+  Neil likes that every fault is the same shader with different parameters, because it makes each fault easy to tune.
+
+- [ ] 2.8 Faults for every respawn, not only the hazard respawn. Neil (2026-12-13): the first frames of a world are janky. For example, the robots are in T-poses for a frame or two. A fault at the first spawn, and at the respawn after death, would cover them. So the candidates are grouped by event:
+
+  - Damage that doesn't move the player: a short, mild degauss.
+  - A hazard respawn: one dropped pin, or two close together, with jitter, and perhaps a slow vertical drift.
+  - The respawn after death: lost horizontal hold, perhaps leading into "unplugged".
+  - The first spawn in a world: the monitor locking onto a new signal. The picture starts black, appears torn, and settles.
+
+  Neil's reactions to the candidates for each event (2026-12-13):
+
+  - "Hazard: one pin" is an excellent hazard respawn. Two pins are too many for one.
+  - The slow drift of "hazard: drift" is close to the loss of vertical sync that Neil remembers. It belongs with the hazard respawn, because the fault after death already stretches the picture.
+  - "Death" is right for the respawn after death, but it should start before the move: see 2.11.
+  - "Damage" still has too much degauss, and its streaks of interference are distracting.
+  - "First spawn" doesn't suit a restored game. The start of a new game needs no fault, because it will pan down onto the world from a sunset.
+
+- [~] 2.9 The hazard respawn drops one pin, with jitter, perhaps with the slow vertical drift. It lasts `PlayerRespawnInvulnerability`, so that it shows how long the player is invulnerable. The fault runs in real time and the invulnerability in game time, so the fault lasts the invulnerability divided by `GameplaySpeed`.
+
+- [x] 2.10 A dropped pin means a respawn. Damage that doesn't move the player drops no pin.
+
+- [~] 2.11 The fault at death is in two parts, with the move between them. Neil (2026-12-13): the player dies, and the monitor fails while showing where the player died, with the player frozen in place (a death pose can come later). Horizontal hold is lost, a pin drops, and the picture collapses to a horizontal line. The line stays while the player moves to the respawn. Then the picture expands from the line, and the pins come back one at a time through jitter, showing the player somewhere safe. The second part, the recovery, also suits loading a saved game, where nothing precedes it. The first part's last state stays on the screen until the second part plays, and the second part drops the same pins.
+
+- [x] 2.12 How strong is the fault for damage? Candidates: the degauss at a third of the strength of "damage", with small streaks; or at a quarter of it, with no streaks.
+
+  Neil (2026-12-14): a third, with streaks, is too much. A quarter, without streaks, may be strong enough, but 0.35 seconds is too long. The next candidate lasts 0.25 seconds. Damage needs to be felt, but the player is often in the middle of something difficult, so the fault mustn't distract for long.
+
+  Settled (2026-12-14): "damage", the degauss at a quarter of the strength, for 0.25 seconds. Neil expects to tune it.
+
+- [x] 2.13 The hazard respawn is "hazard respawn": one pin, with jitter, for as long as the player is invulnerable. The slow vertical drift was close, but Neil liked it less than he hoped. Neil first kept its candidate, so that the simulator could still show a loss of vertical sync, then dropped it (2026-12-14), because nothing will use it. The shader still rolls the picture, as "meltdown" shows.
+
+- [x] 2.14 The fault at death is "death" then "recovery" (2.11). "Recovery" is also the fault at loading a saved game.
+
+- [x] 2.15 "Meltdown" stays, as a showcase of the shader. Neil: it may suit the end of the credits, or a transition between menus.
+
+- [x] 2.16 Continuous damage, such as a laser burning the player, needs a fault that plays for as long as the damage lasts, and that may grow stronger the longer it lasts. Options:
+
+  - (a) Play the short fault for damage again at each hit. The damage arrives in intervals, so the fault pulses.
+  - (b) A sustained fault: the game sets its strength on every tick while the damage lasts, and the fault dies away over a quarter of a second once the strength falls to zero. Its strength may grow with the time since the damage started.
+
+  Leaning (Claude): (b). A pulse at every interval of a beam would be distracting, and the strength gives one place to tune how much continuous damage is felt.
+
+  Settled (2026-12-14): (b). The first try at it is the "damage" degauss without its fade, at a strength the game sets on every tick, from 0 to 1. A quarter looks like "damage". Toward full strength, the jitter grows and short streaks of interference appear. The fault dies away from full strength in a quarter of a second. A debug key shows it while held, with a strength that grows from a quarter to full over 3 seconds.
+
+  Neil's tuning (2026-12-14): near full strength the fault is too severe. Capping the strength at 0.5 was easier than scaling down every part of the fault. The strength grows from 0.25 to 0.5 over `RobotLaserFireTime`, the time that a robot's laser fires, the streaks fade in between 0.4 and 0.5, and the wobble is a third of what it was.
+
+- [ ] 2.17 Health is whole units (`080`), and a hit costs at least one, but the sustained fault grows with continuous damage. Options (Neil, 2026-12-14):
+
+  - (a) Track the time under continuous damage apart from health. The fault's strength comes from that time, and health still falls a unit at a time, such as one for each interval that a beam touches (1.1 a).
+  - (b) Make health continuous.
+  - (c) Divide health into more units, so that a beam can cost a unit more often.
+
+  Leaning (Claude): (a). It keeps every display of health exact, as 1.1 argues, and the fault needs only the time under damage, not health. (b) and (c) change health for the sake of one display.
 
 ## 3. Health
 

@@ -706,7 +706,8 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Adds the colour pass, the animation stepper, and the look switches, which change how the view looks.
+    /// Adds the colour pass, the animation stepper, the monitor's signal, and the look switches, which change how the
+    /// view looks.
     /// </summary>
     private void AddLook()
     {
@@ -719,7 +720,10 @@ public partial class Play : Node
         var animationStepper = new AnimationStepper();
         AddChild(animationStepper);
 
-        _look = new LookSwitches(_worldView, colorPass, animationStepper, _input.Debug);
+        var monitorSignal = new MonitorSignal(_worldView);
+        AddChild(monitorSignal);
+
+        _look = new LookSwitches(_worldView, colorPass, animationStepper, monitorSignal, _input.Debug);
         AddChild(_look);
 
         _look.Changed += ShowTitle;
