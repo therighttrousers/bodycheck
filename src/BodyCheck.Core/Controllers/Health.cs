@@ -44,14 +44,16 @@ public sealed class Health(HealthTuning tuning)
     /// Takes <paramref name="amount"/> from the health, down to no less than 0, unless the body is invulnerable. Damage
     /// restarts the wait before healing.
     /// </summary>
-    public void Damage(int amount)
+    /// <returns>Whether the damage reduced the health, so that the owner can announce it.</returns>
+    public bool Damage(int amount)
     {
-        if (IsInvulnerable || amount <= 0)
+        if (IsInvulnerable || amount <= 0 || Value == 0)
         {
-            return;
+            return false;
         }
         Value = Math.Max(0, Value - amount);
         _stillTime = 0;
+        return true;
     }
 
     /// <summary>

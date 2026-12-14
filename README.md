@@ -112,6 +112,9 @@ Rendering switches:
 - 6: the palette, in place of the game, on or off
 - 7 and 8: the dither's lightness spread, down and up
 - 9 and 0: the dither's chroma spread, down and up
+- '-': play the chosen signal fault again, a simulated fault in the VGA cable
+- '=': choose the next signal fault, and play it
+- '\\', held: the sustained signal fault of continuous damage, growing stronger the longer it is held
 
 The window's title shows the rendering switches' state.
 

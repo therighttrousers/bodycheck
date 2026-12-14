@@ -405,7 +405,61 @@ script = ExtResource("1_y0o1y")
 action = SubResource("Resource_kr2wv")
 input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_6vdpt")])
 
+[sub_resource type="Resource" id="Resource_fa1ta"]
+script = ExtResource("2_tc611")
+name = &"look_fault_again"
+
+[sub_resource type="Resource" id="Resource_fa1tk"]
+script = ExtResource("4_ewtjj")
+key = 45
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_fa1tm"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_fa1tk")
+
+[sub_resource type="Resource" id="Resource_fa1tp"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_fa1ta")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_fa1tm")])
+
+[sub_resource type="Resource" id="Resource_fa2ta"]
+script = ExtResource("2_tc611")
+name = &"look_fault_next"
+
+[sub_resource type="Resource" id="Resource_fa2tk"]
+script = ExtResource("4_ewtjj")
+key = 61
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_fa2tm"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_fa2tk")
+
+[sub_resource type="Resource" id="Resource_fa2tp"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_fa2ta")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_fa2tm")])
+
+[sub_resource type="Resource" id="Resource_fa3ta"]
+script = ExtResource("2_tc611")
+name = &"look_fault_sustain"
+
+[sub_resource type="Resource" id="Resource_fa3tk"]
+script = ExtResource("4_ewtjj")
+key = 92
+allow_additional_modifiers = false
+
+[sub_resource type="Resource" id="Resource_fa3tm"]
+script = ExtResource("3_tfihi")
+input = SubResource("Resource_fa3tk")
+
+[sub_resource type="Resource" id="Resource_fa3tp"]
+script = ExtResource("1_y0o1y")
+action = SubResource("Resource_fa3ta")
+input_mappings = Array[ExtResource("3_tfihi")]([SubResource("Resource_fa3tm")])
+
 [resource]
 script = ExtResource("7_1rwbd")
 display_name = "Debug"
-mappings = Array[ExtResource("1_y0o1y")]([SubResource("Resource_w2u32"), SubResource("Resource_gak1a"), SubResource("Resource_f45hw"), SubResource("Resource_w6lsu"), SubResource("Resource_obop0"), SubResource("Resource_tysr2"), SubResource("Resource_cn7jg"), SubResource("Resource_4i5nu"), SubResource("Resource_ckdf1"), SubResource("Resource_0f770"), SubResource("Resource_6fe26"), SubResource("Resource_1epwq"), SubResource("Resource_3ulxp"), SubResource("Resource_iw1m1"), SubResource("Resource_d28v6"), SubResource("Resource_y666x"), SubResource("Resource_okgg1"), SubResource("Resource_0e7a7"), SubResource("Resource_k11nq"), SubResource("Resource_5kjwv"), SubResource("Resource_j2ng7"), SubResource("Resource_07q11")])
+mappings = Array[ExtResource("1_y0o1y")]([SubResource("Resource_w2u32"), SubResource("Resource_gak1a"), SubResource("Resource_f45hw"), SubResource("Resource_w6lsu"), SubResource("Resource_obop0"), SubResource("Resource_tysr2"), SubResource("Resource_cn7jg"), SubResource("Resource_4i5nu"), SubResource("Resource_ckdf1"), SubResource("Resource_0f770"), SubResource("Resource_6fe26"), SubResource("Resource_1epwq"), SubResource("Resource_3ulxp"), SubResource("Resource_iw1m1"), SubResource("Resource_d28v6"), SubResource("Resource_y666x"), SubResource("Resource_okgg1"), SubResource("Resource_0e7a7"), SubResource("Resource_k11nq"), SubResource("Resource_5kjwv"), SubResource("Resource_j2ng7"), SubResource("Resource_07q11"), SubResource("Resource_fa1tp"), SubResource("Resource_fa2tp"), SubResource("Resource_fa3tp")])
