@@ -29,6 +29,8 @@ public interface IActionTarget
     /// Runs the target's script, or the steps of a sequence, fanout or once, as <see cref="TriggerAction.Run"/> does.
     /// </summary>
     TickTask Run(ITick tick) => ThrowActionNotSupported(nameof(Run));
+    /// <summary>Activates the target, as <see cref="TriggerAction.Activate"/> does.</summary>
+    TickTask Activate(ITick tick) => ThrowActionNotSupported(nameof(Activate));
     TickTask ToggleShowHide(ITick tick) => ThrowActionNotSupported(nameof(ToggleShowHide));
     /// <summary>Shows the entity. Includes showing dialogue.</summary>
     TickTask Show(ITick tick) => ThrowActionNotSupported(nameof(Show));

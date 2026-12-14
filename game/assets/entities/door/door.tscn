@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://df5n8iir1ddgo"]
+
+[ext_resource type="PackedScene" uid="uid://c74oyf70ncnp" path="res://assets/entities/door/model/door.glb" id="1_y02jf"]
+[ext_resource type="PackedScene" uid="uid://dvu0afuj1ph17" path="res://assets/entities/shared/face_display.tscn" id="2_vj1jh"]
+
+[node name="Door" type="Node3D" unique_id=642139528]
+
+[node name="Model" parent="." unique_id=439238122 instance=ExtResource("1_y02jf")]
+
+[node name="FaceDisplay" parent="." unique_id=1024528944 instance=ExtResource("2_vj1jh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.4)
+
+[editable path="Model"]

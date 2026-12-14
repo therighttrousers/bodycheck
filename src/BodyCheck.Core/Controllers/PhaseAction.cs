@@ -113,6 +113,24 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
         AimReleased = !held;
     }
 
+    /// <summary>
+    /// Cancels the aim at once, as a release with no direction does, with the cancel's cooldown and cue, and restores
+    /// gravity after the physics step. Does nothing when there is no aim. Use it when something outside the phase ends
+    /// it, such as a hazard that moves the walker.
+    /// </summary>
+    public void Cancel(IDefer defer)
+    {
+        if (Aim is null)
+        {
+            return;
+        }
+        _cooldownLeft = tuning.CancelCooldownTime();
+        entity.RaiseCue(EntityCue.PhaseCancelled);
+        Aim.Stop(defer);
+        Aim = null;
+        AimReleased = false;
+    }
+
     private PhaseOutcome Step(bool held, Vector3 direction, float gameDt, IDefer defer)
     {
         // Start aiming only when the button is held, the cooldown is over, and a target is in reach.

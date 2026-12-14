@@ -103,12 +103,12 @@ public class SaveTest
     {
         World world = WorldWithDoor();
         var state = new GameState(world) { WorldName = world.Name };
-        // Set what the save must carry: a door opened, a trigger switched off, a respawn, a player who cannot phase,
+        // Set what the save must carry: a door opened, a trigger switched off, a save point, a player who cannot phase,
         // and the story's beat, `InnerDoorWontCloseReason`.
         IGameState core = state;
         core.GetEntity<IGameState.IDoorState>("door").LastAction = OpenableAction.Open;
         core.GetEntity<IGameState.ISwitchState>("trigger").IsOn = false;
-        state.SetRespawnId(world.Name, "respawn");
+        state.SetSavePointId(world.Name, "save-point");
         state.Player.CanPhase = false;
         state.Story.TheCall.InnerDoorWontCloseReason = 2;
         SaveData saved = state.ToSave(DateTimeOffset.Now);
@@ -130,7 +130,7 @@ public class SaveTest
 
         AssertThat(loaded.Started).IsEqual(state.Started);
         AssertThat(loaded.WorldName).IsEqual(world.Name);
-        AssertThat(loaded.GetRespawnId(world.Name)).IsEqual("respawn");
+        AssertThat(loaded.GetSavePointId(world.Name)).IsEqual("save-point");
         AssertThat(loaded.Player.CanPhase).IsFalse();
         AssertThat(loaded.Story.TheCall.InnerDoorWontCloseReason).IsEqual(2);
         AssertThat(loaded.GetEntity<DoorState>("door").LastAction).IsEqual("Open");
@@ -196,7 +196,7 @@ public class SaveTest
         Directory.CreateDirectory(_directory);
         File.WriteAllText(Path.Combine(_directory, SaveStore.DefaultSlot + ".json"), """
             { "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00",
-              "WorldName": null, "RespawnIds": {},
+              "WorldName": null, "SavePointIds": {},
               // A comment, and a trailing comma, as in a file edited by hand.
               "Entities": { "player": { "Kind": "Player", "CanPhase": false }, "door": { "Kind": "Door" }, }, }
             """);
@@ -219,7 +219,7 @@ public class SaveTest
         Directory.CreateDirectory(_directory);
         File.WriteAllText(Path.Combine(_directory, SaveStore.DefaultSlot + ".json"), """
             { "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00",
-              "Gone": 1, "RespawnIds": {}, "Story": { "TheCall": { "Gone": true } },
+              "Gone": 1, "SavePointIds": {}, "Story": { "TheCall": { "Gone": true } },
               "Entities": { "door": { "Kind": "Door", "LastAction": "Open", "Gone": [] } } }
             """);
 
@@ -234,10 +234,10 @@ public class SaveTest
     /// game starts new.
     /// </summary>
     [TestCase("{")]
-    [TestCase("""{ "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00", "RespawnIds": {}, "Entities": { "t": { "Kind": "Switch" } } }""")]
+    [TestCase("""{ "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00", "SavePointIds": {}, "Entities": { "t": { "Kind": "Switch" } } }""")]
     [TestCase("null")]
     [TestCase("""{ "Version": 1 }""")]
-    [TestCase("""{ "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00", "RespawnIds": {}, "Entities": { "d": { "Kind": "Door", "LastAction": 1 } } }""")]
+    [TestCase("""{ "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00", "SavePointIds": {}, "Entities": { "d": { "Kind": "Door", "LastAction": 1 } } }""")]
     public void A_save_that_cant_be_read_is_kept_aside_so_that_the_next_game_starts_new(string text)
     {
         Directory.CreateDirectory(_directory);

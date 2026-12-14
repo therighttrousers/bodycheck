@@ -10,6 +10,7 @@ Relevant decision records:
 - [051: The scripted run at the spawn](../../../docs/decision-records/051-scripted-run-at-the-spawn.md)
 - [056: Scripts for entities](../../../docs/decision-records/056-scripts-for-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
+- [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 
 ## What it is
 
@@ -29,9 +30,11 @@ The player's controller receives the user's input directly, not through the `IWo
 
 There are controllers for the player, for robots, for platforms and for doors. Each controller is constructed with its entity.
 
+A door is off until the player first comes within `DoorAutoTurnOnDistance` of it, measured between their boxes. It then turns on, and stays on. For now, being on changes only whether the door shows its face. A platform is always on.
+
 ## Actions
 
-An action is something a controller makes its entity do, which a different controller could also make its own entity do. An action is an object. It is constructed with its entity and any fixed things it works with, and it contains its own state. Its controller calls it on each tick where the action applies. Phasing, running, jumping, spawning, corner correction and the laser are all actions of this form.
+An action is something a controller makes its entity do, which a different controller could also make its own entity do. An action is an object. It is constructed with its entity and any fixed things it works with, and it contains its own state. Its controller calls it on each tick where the action applies. Phasing, running, jumping, spawning, corner correction, freezing and the laser are all actions of this form.
 
 An action receives intent rather than direct input, such as whether phase is held and which direction. The intent may differ from the input at that moment, such as a phase direction released a moment ago (`050 §1.5`). Actions should have no knowledge of the game's mode, to allow scripts drive actions in cutscenes.
 
@@ -40,6 +43,7 @@ Actions return values that allow controllers to correctly respond to them and co
 - `RunAction` returns a velocity change and whether the body slips.
 - `JumpAction` returns a velocity change.
 - `LaserAction` returns a `Laser`.
+- `FreezeAction` returns whether the body was frozen in the tick, so that the controller can skip its other actions.
 - `SpawnAction` and `CornerCorrectionAction` return nothing.
 
 Each controller decides how its actions interact. That includes which action wins on a given tick, and how one action's outcome affects another. The controller affects the other action by calling a verb that action offers, not by touching its timers. For example, a phase ends a jump by way of `JumpAction.Interrupt`.
@@ -47,6 +51,8 @@ Each controller decides how its actions interact. That includes which action win
 An action is constructed with its tuning. A tuning is a record of functions that take no arguments. When applicable, each tuning function should read a feature from `Features.Current`. (Counterexamples: `AirDriveForce` and `AirBrakeForce` in `RunTuning.Robot` return 0 because robots don't currently have air control.) This lets each controller tune an action with its own features. For example, `PhaseTuning.Player` tunes the player's phasing (`035 §3.1`).
 
 A behaviour has the same form as an action, but decides *intent* instead of *action* (`035 §10.1`, `§10.3`).
+
+`Health` also has the form of an action, with a `HealthTuning`, but it is state with rules, not something the entity does: damage takes health, invulnerability stops damage for a time, and standing still heals. Its owner decides what standing still means and what 0 health means, so any controller whose entity can be damaged can use it.
 
 ### Input and cutscenes
 
@@ -62,6 +68,24 @@ The controller handles the start and end of a cutscene in `GameModeChanged`. On 
 
 The player's leniency stays in the player's controller: coyote time, the buffered press, and the buffered direction for phasing. These stay there because they are leniency for player input, and because coyote time also decides when the player runs with its ground forces.
 
+### Health, the freeze and invulnerability
+
+The player's controller owns the player's `Health`, 4 units when full. It is built with the controller, so every world starts the player at full health, because health belongs to the world and not to the game's state (`080 §6.1`, `§6.2`). What a hazard does, and what 0 health means, are the world's to decide. The world damages the player through `Health` itself.
+
+The controller's `Freeze` starts its `FreezeAction` and makes the player invulnerable through `Health`, each for a time in game seconds. The game calls it when it loads a world at a save point, with `PlayerLoadFreeze` (`080 §3.10`). The world calls `Respawned` before it moves the player to a hazard respawn. `Respawned` cancels any phase aim, ends a jump's thrust, and clears the leniency, as a cutscene's start does, so that input from before the move doesn't carry over. It also clears the smoothed speed for healing, because movement before the move happened somewhere else. Then it starts a freeze for `PlayerRespawnFreeze` with `StartAfterMove`, which freezes the body after the physics step that moves it, and invulnerability for `PlayerRespawnInvulnerability` (`080 §3.4`, `§3.9`).
+
+`FreezeAction` freezes its body as a kinematic body, which has contacts with the tiles, so a frozen player on the ground is on the ground for the controller, the animation and scripts. While frozen, the controller samples input and runs the leniency timers, but doesn't drive, jump, phase or spawn. Its coyote time is renewed throughout the freeze, and nothing is reset when the freeze ends, so a jump pressed in the freeze's last ticks jumps on the first tick after it (`080 §3.9`).
+
+The player stands still, for healing, when three things are true (`082 §2`):
+
+- **It doesn't mean to move:** no direction held, no jump held or buffered, and no phase held while it can phase. Intent counts at once, because the player chose it.
+- **It is grounded,** as coyote time decides, so that a tick in the air that the player didn't choose doesn't count as moving.
+- **Its smoothed speed is under `PlayerStillSpeed`,** 0.1 tiles per second. The speed is relative to what it stands on, and smoothed exponentially over `PlayerStillSmoothTime`, 0.25 seconds, which measures how far the player moved over about that time. A jolt of a tick, such as a platform bumping a wall, passes, and a steady slide doesn't. A frozen player's speed counts as 0, and the smoothed speed is left unchanged in the air.
+
+A freeze on the ground counts as standing still. Any step that isn't still restarts the wait. After `PlayerHealDelay` of standing still, it regains a unit every `PlayerHealInterval`, until its health is full (`080 §6.3`).
+
+The controller reports `PlayerHealth`, `PlayerFrozen` and `PlayerInvulnerable` to the telemetry, which F3 shows.
+
 ## Responding to a route's actions
 
 A route can ask actions of an entity, such as a door's `Close`. A controller has two possible ways to respond to them. Both run something that lasts several ticks. The choice between them depends on what changes the entity's state over time (`046 §1.8`).
@@ -75,6 +99,8 @@ A controller should never use both ways to respond to actions from routes. If an
 ## Restoring game state
 
 At the start of a world's tick, each controller's `RestoreGameState` method is called to restore its entity to the same state as it was in when the game state was last saved - or at least, to a similar state. This should be done in a way that minimizes entity interactions.
+
+A door copies whether it is on to its entity earlier, in `Ready`, because its face's animation tree can step before the world's first tick. The world readies its controllers before it enters the scene tree, so the tree sees the saved value from its first step.
 
 Doors replay the last action they did (open or close), if any, but use `MoveAndCollide` instead of applying forces (which would take multiple ticks) or calling `Open` or `Close` (which would take multiple ticks and play sounds). Doors might not end up in exactly the same state as when the game state was saved; for example, a block can keep a door from entirely closing.
 

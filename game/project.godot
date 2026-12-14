@@ -59,6 +59,10 @@ enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://add
 
 import/blender/enabled=false
 
+[global_group]
+
+unstepped_animation="AnimationMixers (players and trees) that run at their full framerate instead of being stepped manually at a lower framerate."
+
 [importer_defaults]
 
 scene={
@@ -90,6 +94,7 @@ locale/translations_pot_files=PackedStringArray("res://assets/dialogue/debug.dia
 
 common/physics_jitter_fix=0
 3d/physics_engine="Jolt Physics"
+jolt_physics_3d/simulation/generate_all_kinematic_contacts=true
 jolt_physics_3d/simulation/penetration_slop=0.0
 jolt_physics_3d/simulation/continuous_cd_max_penetration=0.0
 jolt_physics_3d/collisions/collision_margin_fraction=0.005

@@ -32,7 +32,7 @@ namespace BodyCheck.Scenes;
 
 /// <summary>
 /// The top-level scene of the game. It reads the levels and configurations, loads and switches between worlds, handles
-/// the world, configuration, reload, new game, respawn, F1, F2 and debug dialogue keys, and saves the game.
+/// the world, configuration, reload, new game, save point, F1, F2 and debug dialogue keys, and saves the game.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -52,9 +52,9 @@ namespace BodyCheck.Scenes;
 /// <item><c>,</c> and <c>.</c> load the previous and next world.</item>
 /// <item><c>[</c> and <c>]</c> switch to the previous and next configuration, without restarting the world.</item>
 /// <item>F5 rereads the LDtk project and the configuration list, and restarts the world with the game's state as it
-/// is, at the world's current respawn.</item>
+/// is, at the world's current save point.</item>
 /// <item>Ctrl+F5 starts a new game and saves it.</item>
-/// <item><c>;</c> and <c>'</c> restart the world at the previous and next respawn, in the order of the world's
+/// <item><c>;</c> and <c>'</c> restart the world at the previous and next save point, in the order of the world's
 /// levels.</item>
 /// <item>F1 toggles the camera's debug drawing, and F2 the map markers, for the current world and each world loaded
 /// after.</item>
@@ -66,8 +66,8 @@ namespace BodyCheck.Scenes;
 /// </list>
 /// <para>
 /// The worlds are those in the LDtk project, in its order. The game continues the save in its slot, or starts a new
-/// game in the first world if there is no save. It saves when the current respawn changes (a save point), once no
-/// cutscene is held. The game is drawn in a <see cref="LowResViewportContainer"/> at low resolution, and the overlays
+/// game in the first world if there is no save. It saves each time a save point is activated, once no cutscene is
+/// held, unless that save point was the last saved and it is within the save cooldown. The game is drawn in a <see cref="LowResViewportContainer"/> at low resolution, and the overlays
 /// over it at the window's full resolution. The <see cref="LookSwitches"/> change how the view looks. A configuration
 /// sets the <see cref="Features"/>, and the defaults configuration is used unless one is named. An error in the levels
 /// or a configuration file is shown, and play goes on with the old worlds or features.
@@ -133,7 +133,7 @@ public partial class Play : Node
     private CameraDebug _cameraDebug = null!;
     /// <summary>
     /// The game's state, which every built world is given. Only a new game (Ctrl+F5) or loading the save at the start
-    /// replaces it. Switching worlds, reloading and cycling respawns keep it.
+    /// replaces it. Switching worlds, reloading and cycling save points keep it.
     /// </summary>
     private GameState _gameState = new();
     private readonly SaveStore _saves = new(SaveStore.GameDirectory);
@@ -144,11 +144,28 @@ public partial class Play : Node
     /// </summary>
     private bool _saving;
     /// <summary>
-    /// Whether a save point was reached and the game should be saved. Only a change of the current respawn sets it, and
-    /// only while saving is on. The save happens at the first physics tick with no cutscene held
+    /// Whether a save point was activated and the game should be saved. Only an activation sets it, and only while
+    /// saving is on. The save happens at the first physics tick with no cutscene held
     /// (<c>WorldNode.CutsceneOptions</c> is null).
     /// </summary>
     private bool _savePending;
+    /// <summary>
+    /// How long, in seconds of game time, activating the save point of the last save saves nothing. A save point
+    /// activated again soon after is likely just the player stepping in and out of its reach, so this stops the save
+    /// indicator from spinning again and again. Activating another save point always saves.
+    /// </summary>
+    private const double SaveCooldown = 5;
+    /// <summary>
+    /// The save point of the last save, or null if there is none, and the world's game time at that save. Building a
+    /// world sets it to the save point the world is built at and the world's start, so the activation that a player
+    /// starting at a save point makes doesn't save the game that was just loaded.
+    /// </summary>
+    private (string? SavePointId, double Time) _lastSave;
+    /// <summary>
+    /// Whether the player has died and the game should start again from the save. The world raises the death during
+    /// its tick, and the world is replaced at the start of the next physics tick, not during its own.
+    /// </summary>
+    private bool _deathPending;
     private readonly PhaseAimMarker _phaseAimMarker = new();
     private readonly InteractPrompt _interactPrompt = new();
 #if TOOLS
@@ -261,8 +278,8 @@ public partial class Play : Node
 #endif
         }
 
-        // Saving is turned on here. Building a world sets its respawn without raising CurrentRespawnChanged, so loading
-        // never marks a save pending.
+        // Saving is turned on here. A player that starts within reach of a save point activates it in the world's first
+        // tick of triggers, but the save cooldown, which building the world sets, stops that from saving.
         _saving = true;
         _gameState = LoadGame();
         // A world named on the command line wins over the one in the save.
@@ -291,6 +308,11 @@ public partial class Play : Node
             return;
         }
 #endif
+
+        if (_deathPending)
+        {
+            Die();
+        }
 
         // The save waits until no cutscene is held, so that it never catches a cutscene's beat halfway.
         if (_savePending && _world.CutsceneOptions is null)
@@ -331,13 +353,13 @@ public partial class Play : Node
                 SaveGame();
             }
         }
-        else if (Pressed("next_respawn"))
+        else if (Pressed("next_save_point"))
         {
-            CycleRespawn(1);
+            CycleSavePoint(1);
         }
-        else if (Pressed("previous_respawn"))
+        else if (Pressed("previous_save_point"))
         {
-            CycleRespawn(-1);
+            CycleSavePoint(-1);
         }
         else if (Pressed("camera_debug"))
         {
@@ -369,7 +391,7 @@ public partial class Play : Node
 
     /// <summary>
     /// Reads the files again and reloads the current configuration and world, so that edits to the files take effect.
-    /// The game's state is kept, and the player restarts at the world's current respawn. The world and the
+    /// The game's state is kept, and the player restarts at the world's current save point. The world and the
     /// configuration are found again by name, ignoring case, and the first one is used if its name is gone.
     /// </summary>
     private void Reload()
@@ -509,7 +531,7 @@ public partial class Play : Node
     /// <summary>
     /// Builds <paramref name="world"/> as the current world and replaces the previous one. The new world's player keeps
     /// the input source of the previous one, and the map markers and camera debug keep their visibility. The game's
-    /// state is populated from the world first, and the world is built at its current respawn from that state. The
+    /// state is populated from the world first, and the world is built at its current save point from that state. The
     /// camera follows the new player.
     /// </summary>
     /// <param name="world">The world to build.</param>
@@ -526,20 +548,35 @@ public partial class Play : Node
             world,
             _gameState,
             _assets,
-            respawnId: _gameState.GetRespawnId(world.Name),
+            savePointId: _gameState.GetSavePointId(world.Name),
             dialogue: _dialogueBox,
             scripts: new ScriptLibrary());
         _world.PlayerController.UserInputSource = old?.PlayerController.UserInputSource;
+        // At a save point, the freeze gives the player time to see where they are. At the PlayerStart, the player runs
+        // in from where the world starts it, so it isn't frozen.
+        if (_world.CurrentSavePoint is not null)
+        {
+            _world.PlayerController.Freeze(Features.Current.PlayerLoadFreeze, Features.Current.PlayerLoadFreeze);
+        }
         _world.GameModeSource = () => _gameModeManager.GameMode;
         _world.MapMarkers.Visible = _showMapMarkers;
-        // A new respawn point is recorded in the game state. It is saved at the first physics tick with no cutscene
-        // held, when saving is on.
-        _world.CurrentRespawnChanged += respawn =>
+        _lastSave = (_world.CurrentSavePoint?.Id, _world.Tick.Time);
+        // An activated save point is recorded in the game state, unless it is the save point of the last save and the
+        // cooldown hasn't passed. It is saved at the first physics tick with no cutscene held, when saving is on.
+        WorldNode built = _world;
+        built.SavePointActivated += savePoint =>
         {
-            _gameState.SetRespawnId(world.Name, respawn.Id);
+            double now = built.Tick.Time;
+            if (savePoint.Id == _lastSave.SavePointId && now - _lastSave.Time < SaveCooldown)
+            {
+                return;
+            }
+            _lastSave = (savePoint.Id, now);
+            _gameState.SetSavePointId(world.Name, savePoint.Id);
             _savePending = _saving;
             ShowTitle();
         };
+        built.PlayerDied += () => _deathPending = true;
         // The look props belong only to the Look world.
         if (world.Name == LookWorldName)
         {
@@ -565,26 +602,45 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Moves to the respawn point <paramref name="step"/> places along from the current one, in the order of the
-    /// world's levels, wrapping around. With no current respawn point, a step forward goes to the first and a step back
-    /// to the last. A world without respawn points is left unchanged. Otherwise the current world is rebuilt with the
+    /// Moves to the save point <paramref name="step"/> places along from the current one, in the order of the world's
+    /// levels, wrapping around. With no current save point, a step forward goes to the first and a step back to the
+    /// last. A world without save points is left unchanged. Otherwise the current world is rebuilt with the
     /// game's state as it is. This doesn't reread the files, unlike <c>Reload</c>.
     /// </summary>
-    /// <param name="step">The number of respawn points to move. It may be negative.</param>
-    private void CycleRespawn(int step)
+    /// <param name="step">The number of save points to move. It may be negative.</param>
+    private void CycleSavePoint(int step)
     {
-        EntityConfig.Respawn[] respawns = [.. _world.World.Controls.OfType<EntityConfig.Respawn>()];
-        if (respawns.Length == 0)
+        EntityConfig.SavePoint[] savePoints = [.. _world.World.Controls.OfType<EntityConfig.SavePoint>()];
+        if (savePoints.Length == 0)
         {
             return;
         }
-        int current = IndexOf(respawns.Select(respawn => respawn.Id), _world.CurrentRespawn?.Id ?? "");
+        int current = IndexOf(savePoints.Select(savePoint => savePoint.Id), _world.CurrentSavePoint?.Id ?? "");
         if (current < 0 && step < 0)
         {
             current = 0;
         }
-        _gameState.SetRespawnId(_world.World.Name, respawns[Mathf.PosMod(current + step, respawns.Length)].Id);
+        _gameState.SetSavePointId(_world.World.Name, savePoints[Mathf.PosMod(current + step, savePoints.Length)].Id);
         LoadWorld(_worldIndex);
+    }
+
+    /// <summary>
+    /// Starts again from the last save after the player dies, so that what the player did since that save is undone. It
+    /// reads the save slot again, as continuing a game does, and builds the save's world at its save point. A save not
+    /// yet written is dropped. Without saving, as in a probe, it builds the current world again with the game's state
+    /// as it is.
+    /// </summary>
+    private void Die()
+    {
+        _deathPending = false;
+        _savePending = false;
+        if (!_saving)
+        {
+            LoadWorld(_worldIndex);
+            return;
+        }
+        _gameState = LoadGame();
+        LoadWorld(Math.Max(IndexOf(_worlds.Select(world => world.Name), _gameState.WorldName), 0));
     }
 
     /// <summary>
@@ -633,20 +689,20 @@ public partial class Play : Node
         return file.GetAsText();
     }
 
-    /// <summary>Shows the world, respawn, configuration and look in the window's title.</summary>
+    /// <summary>Shows the world, save point, configuration and look in the window's title.</summary>
     private void ShowTitle() => GetWindow().Title =
-        $"Body Check: {_world.World.Name}{RespawnTitle()}, with {_configurations[_configurationIndex]} ({_look.Summary})";
+        $"Body Check: {_world.World.Name}{SavePointTitle()}, with {_configurations[_configurationIndex]} ({_look.Summary})";
 
-    /// <summary>Describes the current respawn point for the title.</summary>
+    /// <summary>Describes the current save point for the title.</summary>
     /// <returns>
-    /// The respawn's position in the world, or an empty string if no respawn point is current, such as before the
-    /// player starts at or comes near one, or when the world has none.
+    /// The save point's position in the world, or an empty string if no save point is current, such as before the
+    /// player starts at or activates one, or when the world has none.
     /// </returns>
-    private string RespawnTitle()
+    private string SavePointTitle()
     {
-        EntityConfig.Respawn[] respawns = [.. _world.World.Controls.OfType<EntityConfig.Respawn>()];
-        int current = IndexOf(respawns.Select(respawn => respawn.Id), _world.CurrentRespawn?.Id ?? "");
-        return current < 0 ? "" : $" at respawn {current + 1} of {respawns.Length}";
+        EntityConfig.SavePoint[] savePoints = [.. _world.World.Controls.OfType<EntityConfig.SavePoint>()];
+        int current = IndexOf(savePoints.Select(savePoint => savePoint.Id), _world.CurrentSavePoint?.Id ?? "");
+        return current < 0 ? "" : $" at save point {current + 1} of {savePoints.Length}";
     }
 
     /// <summary>

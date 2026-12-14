@@ -68,6 +68,11 @@ public interface IGameState
     interface IDoorState : IEntityState
     {
         /// <summary>
+        /// Whether the door is on, which currently determines only whether its face shows.
+        /// </summary>
+        bool IsOn { get; set; }
+
+        /// <summary>
         /// The last action asked of the door. It is set when the door starts to open or close, so that toggling
         /// reverses what was asked, even if something blocked the door. It says what was asked, not whether the door is
         /// open. It is <see cref="OpenableAction.None"/> if nothing has been asked since the game started. Restore the

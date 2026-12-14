@@ -185,6 +185,56 @@ public class WorldTest
                 Sequence(new Step("once", TriggerAction.Run))))
             .IsInstanceOf<ArgumentException>();
 
+    /// <summary>A save point in column 1, one tile wide and two high.</summary>
+    private static EntityConfig.SavePoint SavePoint => new()
+    {
+        Id = "save",
+        MapOrigin = new Vector2I(1, 0),
+        MapSize = new Vector2I(1, 2),
+        MapColor = Colors.Cyan,
+    };
+
+    /// <summary>A hazard respawn in column 2, one tile wide and two high.</summary>
+    private static EntityConfig.HazardRespawn HazardRespawn => new()
+    {
+        Id = "hazard",
+        MapOrigin = new Vector2I(2, 0),
+        MapSize = new Vector2I(1, 2),
+        MapColor = Colors.Purple,
+    };
+
+    /// <summary>
+    /// The save point gets a trigger, just after it, that activates it when the player comes within reach from the side
+    /// or above, so the trigger's bottom is the save point's. The hazard
+    /// respawn gets none, because a route already activates it.
+    /// </summary>
+    [TestCase]
+    public void Adds_a_trigger_for_each_save_point_and_hazard_respawn_that_no_route_activates()
+    {
+        World world = WorldOf(Player, SavePoint, HazardRespawn, Trigger("hazard", TriggerAction.Activate));
+
+        AssertArray(world.Controls.Select(config => config.Id))
+            .ContainsExactly("player-start", "save", "save_trigger", "hazard", "trigger");
+        var added = (EntityConfig.Trigger)world.ConfigsById["save_trigger"];
+        int reach = World.ActivationReach;
+        AssertThat((added.MapOrigin, added.MapSize, added.MapColor))
+            .IsEqual((new Vector2I(1 - reach, 0), new Vector2I(1 + 2 * reach, 2 + reach), Colors.Cyan));
+        AssertThat((added.Step, added.StartsOn, added.FiredBy))
+            .IsEqual((new Step("save", TriggerAction.Activate), true, TriggerFiredBy.Touch));
+    }
+
+    [TestCase]
+    public void Refuses_a_hazard_respawn_that_stands_on_spikes()
+    {
+        var e = Exceptions.Thrown<ArgumentException>(() => new World(Room.FromText("Test", "....\nZ..P\n^###")));
+        AssertString(e.Message).StartsWith("In world 'Test', the hazard respawn 'Test 0,1' in room 'Test' stands on spikes.");
+    }
+
+    [TestCase]
+    public void Refuses_an_entity_with_the_id_of_an_added_trigger() =>
+        AssertThrown(() => WorldOf(Player, SavePoint, Dialogue with { Id = "save_trigger" }))
+            .IsInstanceOf<ArgumentException>();
+
     [TestCase]
     public void Refuses_two_entities_with_one_id() =>
         AssertThrown(() => WorldOf(Player, Dialogue, Dialogue)).IsInstanceOf<ArgumentException>();

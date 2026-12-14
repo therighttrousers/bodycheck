@@ -8,8 +8,21 @@ namespace BodyCheck.Core.WorldData;
 /// A world of rooms that sit on one grid of tiles, with the entities of all its rooms. The constructor checks the whole
 /// world, so any world that exists is valid.
 /// </summary>
+/// <remarks>
+/// The constructor also adds a trigger for each save point and hazard respawn that no route activates. The trigger's id
+/// is the entity's id followed by <c>_trigger</c>. The player sets it off by touch, and it activates the entity. Its box
+/// is the entity's box grown by <see cref="ActivationReach"/> to the left, the right and above, and its bottom is the
+/// entity's bottom, so the player can't activate the entity from below. It has the entity's colour. So routes
+/// are the only way to activate either kind, and the debug views show where the player activates each one.
+/// </remarks>
 public sealed class World
 {
+    /// <summary>
+    /// How near, in tiles, the player's box must come to the box of a save point or a hazard respawn, from the side or
+    /// from above, to activate it when no route activates it. It is whole tiles because it grows a box, and a box is whole tiles.
+    /// </summary>
+    public const int ActivationReach = 2;
+
     private readonly TileGrid _tiles;
     private readonly bool[,] _cameraBoundary;
 
@@ -20,8 +33,9 @@ public sealed class World
     /// <param name="name">The world's <see cref="Name"/>.</param>
     /// <param name="rooms">The rooms. There must be at least one.</param>
     /// <exception cref="ArgumentException">
-    /// Thrown if the rooms are empty, overlap or have negative origins; an entity id is used twice; there isn't exactly
-    /// one player start; a step targets a missing entity or an action that entity doesn't respond to; a script's or
+    /// Thrown if the rooms are empty, overlap or have negative origins; an entity id is used twice, including the id of
+    /// a trigger that the world adds; there isn't exactly
+    /// one player start; a hazard respawn stands on spikes; a step targets a missing entity or an action that entity doesn't respond to; a script's or
     /// dialogue's <c>Entities</c> or a trigger's <c>MovesWith</c> names a missing entity or one with no body; or the
     /// routes loop back on themselves.
     /// </exception>
@@ -90,8 +104,23 @@ public sealed class World
             }
         }
         Bodies = bodies;
-        Controls = controls;
+        Controls = WithActivationTriggers(name, controls, byId, roomNames);
         ConfigsById = byId;
+
+        // A hazard respawn on spikes would send the player back onto the spikes, again and again.
+        foreach (EntityConfig.HazardRespawn hazardRespawn in Controls.OfType<EntityConfig.HazardRespawn>())
+        {
+            int below = hazardRespawn.MapOrigin.Y - 1;
+            for (int x = hazardRespawn.MapOrigin.X; x < hazardRespawn.MapOrigin.X + hazardRespawn.MapSize.X; x++)
+            {
+                if (GetTileIndex(x, below) == TileIndex.Spikes)
+                {
+                    throw new ArgumentException(
+                        $"In world '{name}', the hazard respawn '{hazardRespawn.Id}' in room "
+                        + $"'{roomNames[hazardRespawn.Id]}' stands on spikes.", nameof(rooms));
+                }
+            }
+        }
 
         int numPlayerStarts = Controls.Count(c => c.Kind == EntityKind.PlayerStart);
         if (numPlayerStarts != 1)
@@ -164,6 +193,54 @@ public sealed class World
         }
     }
 
+    /// <summary>
+    /// Returns <paramref name="controls"/> with a trigger that activates each save point and hazard respawn that no
+    /// route activates, placed just after the entity, so that the triggers keep the order of their rooms. Adds each
+    /// trigger to <paramref name="byId"/>, and records it in the entity's room in <paramref name="roomNames"/>.
+    /// </summary>
+    /// <exception cref="ArgumentException">Thrown if a trigger's id is already an entity's.</exception>
+    private static List<EntityConfig> WithActivationTriggers(
+        string name,
+        List<EntityConfig> controls,
+        Dictionary<string, EntityConfig> byId,
+        Dictionary<string, string> roomNames)
+    {
+        // A target that isn't in the world, or doesn't respond to Activate, is refused when the routes are checked.
+        var activatedByRoutes = controls
+            .SelectMany(StepsOf)
+            .Where(step => step.Action == TriggerAction.Activate)
+            .Select(step => step.TargetId)
+            .ToHashSet();
+        var expanded = new List<EntityConfig>(controls.Count);
+        foreach (EntityConfig config in controls)
+        {
+            expanded.Add(config);
+            if (config.Kind is EntityKind.SavePoint or EntityKind.HazardRespawn && !activatedByRoutes.Contains(config.Id))
+            {
+                var trigger = new EntityConfig.Trigger
+                {
+                    Id = $"{config.Id}_trigger",
+                    MapOrigin = config.MapOrigin - new Vector2I(ActivationReach, 0),
+                    MapSize = config.MapSize + new Vector2I(2 * ActivationReach, ActivationReach),
+                    MapColor = config.MapColor,
+                    Step = new Step(config.Id, TriggerAction.Activate),
+                    StartsOn = true,
+                    FiredBy = TriggerFiredBy.Touch,
+                };
+                if (!byId.TryAdd(trigger.Id, trigger))
+                {
+                    throw new ArgumentException(
+                        $"In world '{name}', a {byId[trigger.Id].Kind} in room '{roomNames[trigger.Id]}' has the id "
+                        + $"'{trigger.Id}' of the trigger that activates the {config.Kind} in room "
+                        + $"'{roomNames[config.Id]}'.", "rooms");
+                }
+                roomNames[trigger.Id] = roomNames[config.Id];
+                expanded.Add(trigger);
+            }
+        }
+        return expanded;
+    }
+
     /// <summary>The ids of the bodies that a script or dialogue is given, or none for other entities.</summary>
     private static IReadOnlyList<string> EntitiesGiven(EntityConfig config) => config switch
     {
@@ -225,8 +302,8 @@ public sealed class World
     public World(Room room) : this(room.Name, [room]) { }
 
     /// <summary>
-    /// The world's name. Error messages use it. The game finds worlds by it, and its state keeps the current world and
-    /// each world's respawn under it.
+    /// The world's name. Error messages use it. The game finds worlds by it, and its state stores the current world and
+    /// each world's save point under it.
     /// </summary>
     public string Name { get; }
 
@@ -271,7 +348,8 @@ public sealed class World
 
     /// <summary>
     /// The entities that have no body, such as triggers and the player's start, in world coordinates. They are in the
-    /// same order as <see cref="Bodies"/>, so whatever goes through them each tick does so in a known order.
+    /// same order as <see cref="Bodies"/>, so whatever goes through them each tick does so in a known order. They include
+    /// the triggers that the world adds, each just after the entity it activates.
     /// </summary>
     public IReadOnlyList<EntityConfig> Controls { get; }
 

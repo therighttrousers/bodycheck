@@ -59,6 +59,13 @@ public enum Metric
 
     /// <summary>The tile under the mouse pointer.</summary>
     MouseTile,
+
+    /// <summary>The player's health, in whole units.</summary>
+    PlayerHealth,
+    /// <summary>Whether the player is frozen after a move to a hazard respawn.</summary>
+    PlayerFrozen,
+    /// <summary>Whether the player is invulnerable after a move to a hazard respawn.</summary>
+    PlayerInvulnerable,
 }
 
 /// <summary>

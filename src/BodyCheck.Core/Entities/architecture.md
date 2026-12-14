@@ -20,6 +20,7 @@ Relevant decision records:
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [076: Upgrading to Godot 4.8](../../../docs/decision-records/076-godot-4.8.md)
+- [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 
 ## What it is
 
@@ -56,8 +57,8 @@ Subclasses are kinds of body. Each one adds to what can move it or what it shows
 - `WalkerEntity`: its controller drives it with `ApplyTraction` (`005 §3.8`, `032 §3.1`, `§3.3`).
 - `PlayerEntity`: a `WalkerEntity` whose controller can make it slip with `SlipAfterEntitySteps`, and whose friction changes with what it touches and does (`005 §3.8`, `032 §3.1`, `§3.3`).
 - `RobotEntity`: a `WalkerEntity` with a laser, described below.
-- `PlatformEntity`: adds a value, which its controller sets, for how hard the platform is working. Its model's face shows that value.
-- A block and a vertical door are plain `Entity` objects, with no subclass.
+- `StrainingEntity`: adds two values, which its controller sets, for its face: whether it is on, and how hard it is working. Platforms and vertical doors are `StrainingEntity` objects.
+- A block is a plain `Entity` object, with no subclass.
 
 ## Motors and friction
 
@@ -94,7 +95,7 @@ Each entity creates the objects that its queries use when it first needs them, a
 
 Any entity may have a controller, but a block has none. A controller moves its entity with forces, impulses, a walker's traction, and actions it defers, such as moving the body to a new place (`005 §3.6`, `034 §1.3`).
 
-The vertical door's controller also freezes and unfreezes its entity, and moves it directly when restoring its state.
+The vertical door's controller also freezes and unfreezes its entity, and moves it directly when restoring its state. The player's controller freezes the player for a time after a load or a hazard, with a `FreezeAction`. It freezes the player as a kinematic body, not a static one as a door does, so that the player keeps its contacts with the tiles (`080 §3.9`).
 
 The player and the NPCs use the same interface, `IController<TEntity>`. A controller is built with its entity, typed as the kind of body it needs, so giving a controller the wrong kind of body doesn't compile. A controller controls only the entity it was built with, and setting `Entity.Controller` to a controller built for another entity throws (`034 §1.1`, `§1.4`).
 
@@ -116,11 +117,11 @@ It is called for every change, including a phase's slowdown and pause, so a cont
 
 ### The game's state
 
-`IWorldView.GameState` is an `IGameState`, which is Core's view of the state that the game owns. It contains only what the rules read or change (`063 §1.1`, `§1.2`). Examples are the player's abilities, which the player's controller checks, and each door's `LastAction`. A door's controller sets `LastAction` when it starts opening or closing, and it toggles based on `LastAction`.
+`IWorldView.GameState` is an `IGameState`, which is Core's view of the state that the game owns. It contains only what the rules read or change (`063 §1.1`, `§1.2`). Examples are the player's abilities, which the player's controller checks, and each door's `LastAction` and `IsOn`. A door's controller sets `LastAction` when it starts opening or closing, and it toggles based on `LastAction`. It sets `IsOn` when the player first comes near.
 
 The game populates the state before the world is built, so Core only looks up an entity's state by id, with `GetEntity` as the state type for its kind, such as `IDoorState`, and never creates one (`063 §1.4`, `§1.9`). A controller reads the game state when it needs it, as it does with the world.
 
-Each piece of state that Core writes has one writer: the controller or runner of its entity, which sets it through Core's view. A door's controller writes its `LastAction`, and the runner of a trigger or `Once` writes its switch. Core's view only reads the player's abilities. The game's view reads a door's and a switch's state only, but it can set the player's abilities (`063 §1.6`).
+Each piece of state that Core writes has one writer: the controller or runner of its entity, which sets it through Core's view. A door's controller writes its `LastAction` and `IsOn`, and the runner of a trigger or `Once` writes its switch. Core's view only reads the player's abilities. The game's view reads a door's and a switch's state only, but it can set the player's abilities (`063 §1.6`).
 
 ### Actions
 

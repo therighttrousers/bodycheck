@@ -192,20 +192,22 @@ public class LdtkReaderTest
     }
 
     /// <summary>
-    /// A respawn is read with its iid as its Id, and its box as a tile position and size. Its pivot is at the bottom
-    /// middle.
+    /// A save point and a hazard respawn are each read with their iid as their Id, and their box as a tile position and
+    /// size. Their pivot is at the bottom middle.
     /// </summary>
-    [TestCase]
-    public void Reads_a_respawn_in_the_control_layer_identified_by_its_iid()
+    [TestCase("SavePoint", EntityKind.SavePoint)]
+    [TestCase("HazardRespawn", EntityKind.HazardRespawn)]
+    public void Reads_a_save_point_or_hazard_respawn_identified_by_its_iid(string identifier, EntityKind kind)
     {
-        const string respawn = """
-            { "__identifier": "Respawn", "__pivot": [0.5, 1], "px": [40, 240], "width": 16, "height": 32,
-              "__smartColor": "#4399D7", "iid": "a1b2", "fieldInstances": [] }
+        string entity = $$"""
+            { "__identifier": "{{identifier}}", "__pivot": [0.5, 1], "px": [40, 240], "width": 16, "height": 32,
+              "__smartColor": "#43CCD7", "iid": "a1b2", "fieldInstances": [] }
             """;
-        World world = ReadOne(Project(Level(0, 0, PlayerStart, control: respawn)));
+        World world = ReadOne(Project(Level(0, 0, PlayerStart, control: entity)));
 
-        var read = world.Controls.OfType<EntityConfig.Respawn>().Single();
-        AssertThat((read.Id, read.MapOrigin, read.MapSize)).IsEqual(("a1b2", new Vector2I(2, 0), new Vector2I(1, 2)));
+        var read = world.ConfigsById["a1b2"];
+        AssertThat((read.Kind, read.MapOrigin, read.MapSize))
+            .IsEqual((kind, new Vector2I(2, 0), new Vector2I(1, 2)));
     }
 
     /// <summary>
@@ -348,10 +350,10 @@ public class LdtkReaderTest
     }
 
     /// <summary>
-    /// A respawn control with the given iid and a Name field whose JSON value is name, which may be null.
+    /// A save point with the given iid and a Name field whose JSON value is name, which may be null.
     /// </summary>
-    private static string NamedRespawn(string iid, string name) =>
-        Control("Respawn", iid, $$"""{ "__identifier": "Name", "__value": {{name}} }""");
+    private static string NamedSavePoint(string iid, string name) =>
+        Control("SavePoint", iid, $$"""{ "__identifier": "Name", "__value": {{name}} }""");
 
     /// <summary>
     /// A Name field gives the entity its name. A null Name, or no Name field, leaves the entity unnamed.
@@ -360,7 +362,7 @@ public class LdtkReaderTest
     public void Reads_an_entitys_name_if_it_has_one()
     {
         World world = ReadOne(Project(
-            Level(0, 0, PlayerStart, control: $"{NamedRespawn("gate", "\"Gate\"")}, {NamedRespawn("other", "null")}")));
+            Level(0, 0, PlayerStart, control: $"{NamedSavePoint("gate", "\"Gate\"")}, {NamedSavePoint("other", "null")}")));
 
         AssertThat(world.ConfigsById["gate"].Name).IsEqual("Gate");
         AssertThat(world.ConfigsById["other"].Name).IsNull();
@@ -376,8 +378,8 @@ public class LdtkReaderTest
     {
         var e = Thrown<InvalidDataException>(() => LdtkReader.ReadWorlds("test.ldtk", Project(
         [
-            ("First", Level(0, 0, PlayerStart, control: NamedRespawn("a", "\"Gate\""))),
-            ("Second", Level(0, 0, PlayerStart, control: NamedRespawn("b", "\"Gate\""))),
+            ("First", Level(0, 0, PlayerStart, control: NamedSavePoint("a", "\"Gate\""))),
+            ("Second", Level(0, 0, PlayerStart, control: NamedSavePoint("b", "\"Gate\""))),
         ])));
         AssertThat(e.Message).StartsWith("test.ldtk: ").Contains("'Gate'");
     }
@@ -389,7 +391,7 @@ public class LdtkReaderTest
     public void Rejects_a_blank_name_or_one_with_white_space_at_an_end(string name)
     {
         var e = Thrown<InvalidDataException>(
-            () => ReadOne(Project(Level(0, 0, PlayerStart, control: NamedRespawn("gate", name)))));
+            () => ReadOne(Project(Level(0, 0, PlayerStart, control: NamedSavePoint("gate", name)))));
         AssertThat(e.Message).StartsWith("test.ldtk: ");
     }
 

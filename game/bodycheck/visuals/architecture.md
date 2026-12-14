@@ -29,9 +29,9 @@ The paths below are in the Godot project, `game/`.
 
 ### Entities
 
-The visual of a `Robot`, `Platform` or `Block` is that kind's wrapper scene in `assets/entities/`. The visual of a `VerticalDoor` is a box the size of the door's body. The door's look is built in code, and its sounds are a `CueSounds` with placeholder sounds.
+The visual of a `Robot`, `Platform`, `Block` or `VerticalDoor` is that kind's wrapper scene in `assets/entities/`. The platform's and the door's scenes contain the shared face display, `assets/entities/shared/face_display.tscn`. `AssetLibrary` stretches the door's model to the door's height in code, and gives the door a `CueSounds` with placeholder sounds.
 
-`PlayerStart`, `Respawn`, `Trigger`, `Sequence`, `Fanout`, `Once`, `Dialogue` and `Script` get no visual, so `GetEntityVisual` returns null.
+`PlayerStart`, `SavePoint`, `HazardRespawn`, `Trigger`, `Sequence`, `Fanout`, `Once`, `Dialogue` and `Script` get no visual, so `GetEntityVisual` returns null.
 
 ### Tiles
 

@@ -10,23 +10,44 @@ namespace BodyCheck.Core.Controllers;
 /// close actions. The door is frozen unless an action is moving it. An action unfreezes it, thrusts it until it
 /// stops, against its stop or whatever it meets, and freezes it again. The door then counts as opened or closed.
 /// </summary>
-/// <param name="entity">The door's entity, which the controller moves.</param>
-/// <param name="startsClosed">
-/// Whether the door starts nearer its close stop than its open stop. That decides only what its first toggle does. The
-/// door stays where the world's data puts it, which may be between its stops.
-/// </param>
-/// <param name="travel">
-/// How far, in tiles, the door moves at most from one stop to the other. It is used only to restore the door's
-/// position, which stops early at whatever is in the way. Should be positive.
-/// </param>
-public sealed class VerticalDoorController(Entity entity, bool startsClosed, float travel) : IController<Entity>
+public sealed class VerticalDoorController : IController<StrainingEntity>
 {
+    private readonly bool _startsClosed;
+    private readonly float _travel;
     private IWorldView _world = null!;
 
+    private const float CloseStrain = 0f; // Smile when closing
+    private const float DefaultStrain = 0.3f; // Serious at rest
+    private const float OpenStrain = 1f; // Frown when opening
+
+    /// <param name="entity">The door's entity, which the controller moves.</param>
+    /// <param name="startsClosed">
+    /// Whether the door starts nearer its close stop than its open stop. That decides only what its first toggle does. The
+    /// door stays where the world's data puts it, which may be between its stops.
+    /// </param>
+    /// <param name="travel">
+    /// How far, in tiles, the door moves at most from one stop to the other. It is used only to restore the door's
+    /// position, which stops early at whatever is in the way. Should be positive.
+    /// </param>
+    public VerticalDoorController(StrainingEntity entity, bool startsClosed, float travel)
+    {
+        Entity = entity;
+        _startsClosed = startsClosed;
+        _travel = travel;
+        entity.Strain = DefaultStrain;
+    }
+
     /// <summary>
-    /// Sets the world that the door reads its saved state from.
+    /// Stores the world that the door reads its saved state from, and shows the face if the saved state says the door
+    /// is on.
     /// </summary>
-    public void Ready(IWorldView world) => _world = world;
+    public void Ready(IWorldView world)
+    {
+        _world = world;
+        // The world readies its controllers before it enters the scene tree, so the face's animation tree sees the
+        // saved value from its first step. A door that is already on then shows its face without playing turn_on.
+        Entity.IsOn = State.IsOn;
+    }
 
     /// <summary>
     /// Moves the door to the position that its last saved action set, without playing the move. The world calls this
@@ -37,42 +58,56 @@ public sealed class VerticalDoorController(Entity entity, bool startsClosed, flo
     /// </summary>
     public void RestoreGameState()
     {
-        OpenableAction lastAction = _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id).LastAction;
+        OpenableAction lastAction = State.LastAction;
         if (lastAction != OpenableAction.None)
         {
             float move = lastAction == OpenableAction.Open ? 1 : -1;
-            Entity.MoveAndCollide(new Vector3(0, move * travel, 0));
+            Entity.MoveAndCollide(new Vector3(0, move * _travel, 0));
         }
     }
 
     /// <summary>The door's entity, which the controller moves.</summary>
-    public Entity Entity { get; } = entity;
+    public StrainingEntity Entity { get; }
 
-    /// <summary>Does nothing. The door moves only when it is opened or closed.</summary>
+    private IGameState.IDoorState State => _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id);
+
+    /// <summary>Turns the door on if the player gets near, and keeps animation members updated.</summary>
     public void Apply(float gameDt, float realDt, IDefer defer)
     {
+        // Important: This method must not interfere with running async tasks that are opening or closing the door.
+
+        float distance = Maths.Boxes.Distance(
+            _world.Player.Position.ToVector2(),
+            Entity.Position.ToVector2(),
+            _world.Player.HalfSize + Entity.HalfSize);
+        if (distance < Features.Current.DoorAutoTurnOnDistance)
+        {
+            State.IsOn = true;
+        }
+        // Update animations.
+        Entity.IsOn = State.IsOn;
     }
 
     // Queues each open or close behind the one in progress.
-    private readonly ReentrantTask _openCloseReentry = new(Reentry.Queue);
+    private readonly ReentrantTask _reentry = new(Reentry.Queue);
 
     /// <summary>
     /// Opens the door if it is closed, and closes it otherwise. Whether the door counts as closed is decided by its
     /// last saved action, or by <c>startsClosed</c> when it has none. Returns a task that finishes when the move ends.
     /// Supply the tick that schedules the move.
     /// </summary>
-    public TickTask ToggleOpenClose(ITick tick) => _openCloseReentry.Run(() =>
+    public TickTask ToggleOpenClose(ITick tick) => _reentry.Run(() =>
     {
-        var lastAction = _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id).LastAction;
-        var closed = lastAction == OpenableAction.None ? startsClosed : lastAction == OpenableAction.Close;
+        var lastAction = State.LastAction;
+        var closed = lastAction == OpenableAction.None ? _startsClosed : lastAction == OpenableAction.Close;
         return closed ? OpenRun(tick) : CloseRun(tick);
     });
 
     /// <summary>Opens the door, after any move in progress. Returns a task that finishes when the move ends.</summary>
-    public TickTask Open(ITick tick) => _openCloseReentry.Run(() => OpenRun(tick));
+    public TickTask Open(ITick tick) => _reentry.Run(() => OpenRun(tick));
 
     /// <summary>Closes the door, after any move in progress. Returns a task that finishes when the move ends.</summary>
-    public TickTask Close(ITick tick) => _openCloseReentry.Run(() => CloseRun(tick));
+    public TickTask Close(ITick tick) => _reentry.Run(() => CloseRun(tick));
 
     private TickTask OpenRun(ITick tick) => OpenOrClose(tick, 1, OpenableAction.Open, EntityCue.DoorOpened);
     private TickTask CloseRun(ITick tick) => OpenOrClose(tick, -1, OpenableAction.Close, EntityCue.DoorClosed);
@@ -83,7 +118,7 @@ public sealed class VerticalDoorController(Entity entity, bool startsClosed, flo
     /// </summary>
     private async TickTask OpenOrClose(ITick tick, float move, OpenableAction action, EntityCue cue)
     {
-        _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id).LastAction = action;
+        State.LastAction = action;
 
         // Stop the move when the door stops being live.
         tick = tick.Scoped(Entity.IsLive);
@@ -96,6 +131,7 @@ public sealed class VerticalDoorController(Entity entity, bool startsClosed, flo
         Entity.Freeze = false;
 
         bool hadNonzeroVelocity = false;
+        Entity.Strain = action == OpenableAction.Open ? OpenStrain : CloseStrain;
         try
         {
             while (totalTime < Features.Current.DoorMaxOpenOrCloseTime)
@@ -124,6 +160,7 @@ public sealed class VerticalDoorController(Entity entity, bool startsClosed, flo
         {
             Entity.ConstantForce = Vector3.Zero;
             Entity.Freeze = true;
+            Entity.Strain = DefaultStrain;
         }
 
         // Play the cue only if the door moved, so that a door that never moves stays silent.

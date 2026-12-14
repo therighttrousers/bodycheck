@@ -51,8 +51,8 @@ public sealed record SaveData
     /// </summary>
     public StoryState Story { get; set; } = new();
 
-    /// <summary>The respawn ID of each world, keyed by world name.</summary>
-    public required IReadOnlyDictionary<string, string> RespawnIds { get; init; }
+    /// <summary>The ID of each world's current save point, keyed by world name.</summary>
+    public required IReadOnlyDictionary<string, string> SavePointIds { get; init; }
 
     /// <summary>
     /// The saved data of each entity that has state of its own, keyed by entity ID. Contains the player under

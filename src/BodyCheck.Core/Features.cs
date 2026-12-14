@@ -286,18 +286,61 @@ public sealed record Features
     /// </summary>
     public int PlayerJumpBufferTicks { get; init; } = 4;
 
+    /// <summary>The player's health when full, in whole units. The player starts each world with it.</summary>
+    public int PlayerMaxHealth { get; init; } = 4;
+
+    /// <summary>How much health a spike tile takes from the player, in whole units.</summary>
+    public int SpikeDamage { get; init; } = 1;
+
+    /// <summary>
+    /// How long, in seconds of game time, the player is invulnerable after a hazard moves it to a hazard respawn. It
+    /// gives the player time to get their bearings. It is game time because it protects against the world's dangers,
+    /// which slow and stop with the game. A hazard still moves an invulnerable player, but doesn't damage it.
+    /// </summary>
+    public float PlayerRespawnInvulnerability { get; init; } = 0.5f;
+
+    /// <summary>
+    /// How long, in seconds of game time, the player is frozen after a hazard moves it to a hazard respawn: gravity and
+    /// pushes don't move it, and it doesn't act on input, although its leniency timers still run. Should be no longer
+    /// than <see cref="PlayerRespawnInvulnerability"/>.
+    /// </summary>
+    public float PlayerRespawnFreeze { get; init; } = 0.25f;
+
+    /// <summary>
+    /// How long, in seconds of game time, the player is frozen and invulnerable after the game loads a world at a save
+    /// point, as on continuing a game or after the player dies. A player that starts at the PlayerStart isn't frozen. It gives the player time to see where they are before they can move.
+    /// </summary>
+    public float PlayerLoadFreeze { get; init; } = 0.5f;
+
+    /// <summary>
+    /// How long, in seconds of game time, the player must stand still before it starts to heal. Standing still means
+    /// on the ground or in coyote time, with no move, jump or phase held or buffered, and a smoothed speed relative to
+    /// what the player stands on below <see cref="PlayerStillSpeed"/>.
+    /// </summary>
+    public float PlayerHealDelay { get; init; } = 2;
+
+    /// <summary>How long, in seconds of game time, the player takes to heal each unit of health once it heals.</summary>
+    public float PlayerHealInterval { get; init; } = 1;
+
+    /// <summary>
+    /// The speed, in tiles per second, relative to what the player stands on, below which the player can count as
+    /// standing still for healing. The speed is smoothed over <see cref="PlayerStillSmoothTime"/>.
+    /// </summary>
+    public float PlayerStillSpeed { get; init; } = 0.1f;
+
+    /// <summary>
+    /// The time, in seconds of game time, over which the player's speed is smoothed for healing. Smoothing a speed
+    /// measures how far the player moved over about this time, so a jolt of a tick, such as a platform bumping a wall,
+    /// passes, and a steady slide doesn't. Longer forgives harder jolts. Should be positive.
+    /// </summary>
+    public float PlayerStillSmoothTime { get; init; } = 0.25f;
+
     /// <summary>
     /// How far, in tiles, the box of the target (the entity phased through) may be beyond a sphere around the player's
     /// centre that just contains the player's box. The sphere's radius is half the player's diagonal. Should be at
     /// least 0, so that everything touching the player is in reach.
     /// </summary>
     public float PlayerPhaseReach { get; init; } = 0.165f;
-
-    /// <summary>
-    /// How near, in tiles, the player's box must come to a respawn's box for that respawn to become the current one.
-    /// The player starts from the current respawn when the world restarts.
-    /// </summary>
-    public float PlayerRespawnReach { get; init; } = 2;
 
     /// <summary>
     /// How far, in tiles, from the player's centre to measure from, in the direction held, when choosing a target. The
@@ -523,6 +566,12 @@ public sealed record Features
     #endregion
 
     #region Doors
+    /// <summary>
+    /// The distance, in tiles, between player and door at which the door automatically turns on, measured between
+    /// bounding box surfaces.
+    /// </summary>
+    public float DoorAutoTurnOnDistance { get; init; } = 4;
+
     /// <summary>The mass of a door for each tile that it covers.</summary>
     public float DoorMassPerTile { get; init; } = 2;
 

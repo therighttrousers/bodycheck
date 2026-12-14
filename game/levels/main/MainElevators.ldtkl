@@ -56,22 +56,6 @@
 			"gridTiles": [],
 			"entityInstances": [
 				{
-					"__identifier": "Respawn",
-					"__grid": [3,12],
-					"__pivot": [0,0],
-					"__tags": ["Control"],
-					"__tile": null,
-					"__smartColor": "#4399D7",
-					"iid": "e9dad090-bde0-11f1-a244-5d2cf75732df",
-					"width": 16,
-					"height": 32,
-					"defUid": 220,
-					"px": [48,192],
-					"fieldInstances": [],
-					"__worldX": 352,
-					"__worldY": 160
-				},
-				{
 					"__identifier": "Trigger",
 					"__grid": [5,13],
 					"__pivot": [0,0],
@@ -155,6 +139,71 @@
 						} ] }
 					],
 					"__worldX": 384,
+					"__worldY": 144
+				},
+				{
+					"__identifier": "HazardRespawn",
+					"__grid": [4,12],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#A261FE",
+					"iid": "4dd5abf0-e4f0-11f1-a8ab-ab80d21b753c",
+					"width": 16,
+					"height": 32,
+					"defUid": 305,
+					"px": [64,192],
+					"fieldInstances": [],
+					"__worldX": 368,
+					"__worldY": 160
+				},
+				{
+					"__identifier": "SavePoint",
+					"__grid": [2,12],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#43CCD7",
+					"iid": "861e67b0-e4f0-11f1-9d39-157725816cb2",
+					"width": 16,
+					"height": 32,
+					"defUid": 220,
+					"px": [32,192],
+					"fieldInstances": [],
+					"__worldX": 336,
+					"__worldY": 160
+				},
+				{
+					"__identifier": "Trigger",
+					"__grid": [1,11],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#D7CF43",
+					"iid": "db3f9e30-e4f0-11f1-9d39-07d4ab77f581",
+					"width": 16,
+					"height": 48,
+					"defUid": 237,
+					"px": [16,176],
+					"fieldInstances": [
+						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
+							"entityIid": "861e67b0-e4f0-11f1-9d39-157725816cb2",
+							"layerIid": "8dc137a1-bde0-11f1-a0d6-ddd51977bfea",
+							"levelIid": "8dc137a0-bde0-11f1-a0d6-b5e0ad38aadf",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}, "__tile": null, "defUid": 240, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["861e67b0-e4f0-11f1-9d39-157725816cb2"]
+						}] },
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Activate", "__tile": null, "defUid": 242, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Activate"]
+						}] },
+						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
+						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
+					],
+					"__worldX": 320,
 					"__worldY": 144
 				}
 			]

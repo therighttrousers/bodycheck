@@ -32,8 +32,8 @@ public sealed class TileGrid
     public void SetTileIndex(int x, int y, TileIndex index) => _indexes[x, y] = index;
 
     /// <summary>
-    /// Creates a grid from text rows, with the first row at the top. A <c>#</c> is ground, and any other character is
-    /// empty. Rows may differ in length, and a short row leaves its right-hand tiles empty.
+    /// Creates a grid from text rows, with the first row at the top. A <c>#</c> is ground, a <c>^</c> is spikes, and any
+    /// other character is empty. Rows may differ in length, and a short row leaves its right-hand tiles empty.
     /// </summary>
     public static TileGrid FromText(IReadOnlyList<string> rows)
     {
@@ -43,7 +43,12 @@ public sealed class TileGrid
             for (int x = 0; x < rows[row].Length; x++)
             {
                 // The first row is the top, so it has the highest y.
-                grid._indexes[x, rows.Count - 1 - row] = rows[row][x] == '#' ? TileIndex.Ground : TileIndex.Empty;
+                grid._indexes[x, rows.Count - 1 - row] = rows[row][x] switch
+                {
+                    '#' => TileIndex.Ground,
+                    '^' => TileIndex.Spikes,
+                    _ => TileIndex.Empty,
+                };
             }
         }
         return grid;
