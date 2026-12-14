@@ -126,7 +126,7 @@ public partial class LookSwitches : Node
         if (_sustain.Held)
         {
             _sustainTime += (float)delta;
-            _monitorSignal.SustainedStrength = SignalFault.SustainedStrength(_sustainTime);
+            _monitorSignal.SustainedStrength = SignalFault.SustainedStrengthAfter(_sustainTime);
         }
         else if (_sustainTime > 0)
         {

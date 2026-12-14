@@ -630,14 +630,14 @@ public partial class WorldNode : Node3D, IScriptWorld
     public event Action<EntityConfig.SavePoint>? SavePointActivated;
 
     /// <summary>
-    /// Raised once when the player's health reaches 0. The world goes on running, with the player frozen in place at 0
+    /// Raised once when the player's health reaches 0. The world continues to run, with the player frozen in place at 0
     /// health and unharmed by more damage, until the game replaces the world.
     /// </summary>
     public event Action? PlayerDied;
 
     /// <summary>
-    /// Raised each time damage takes health from the player, including the damage that brings it to 0, before
-    /// <see cref="PlayerDied"/>. Damage to an invulnerable player takes no health, so it doesn't raise this.
+    /// Raised each time damage reduces the player's health, including the damage that brings it to 0, before
+    /// <see cref="PlayerDied"/>. Damage to an invulnerable player doesn't reduce its health, so it doesn't raise this.
     /// </summary>
     public event Action? PlayerDamaged;
 
@@ -1061,7 +1061,7 @@ public partial class WorldNode : Node3D, IScriptWorld
 
     /// <summary>
     /// Damages the player if it stands on spikes, by <see cref="Features.SpikeDamage"/>, and raises
-    /// <see cref="PlayerDamaged"/> if that took health. If its health reaches 0, freezes it in place and raises
+    /// <see cref="PlayerDamaged"/> if that reduced its health. If its health reaches 0, freezes it in place and raises
     /// <see cref="PlayerDied"/>. Otherwise raises <see cref="PlayerHazardRespawned"/> and moves it to
     /// <see cref="CurrentHazardRespawn"/>, after the entities have stepped, where it is frozen and invulnerable for a
     /// time. An invulnerable player is moved too, so that it can't cross spikes, but takes no damage. A dead player is

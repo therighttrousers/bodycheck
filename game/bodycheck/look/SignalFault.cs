@@ -11,18 +11,18 @@ namespace BodyCheck.Look;
 /// A fault in the signal to the monitor, such as a loose VGA cable makes, which <see cref="MonitorSignal"/> plays over
 /// <paramref name="Duration"/> seconds of real time. <paramref name="StateAt"/> returns the signal's state at a time
 /// since the fault started, given the pins that the fault may drop. The signal is clean again after the duration,
-/// unless the fault <see cref="Holds"/>.
+/// unless the fault <see cref="Latches"/>.
 /// </summary>
 /// <param name="Name">The fault's name, which the window's title shows when the fault is chosen by a key.</param>
 /// <param name="Duration">How long the fault lasts, in seconds of real time.</param>
 /// <param name="StateAt">The signal's state at a time since the fault started.</param>
-public sealed record SignalFault(string Name, float Duration, Func<float, Pins, SignalState> StateAt)
+public sealed record SignalFault(string Name, float Duration, Func<float, ColorPins, SignalState> StateAt)
 {
     /// <summary>
     /// Whether the signal stays in the fault's last state after the duration, until another fault plays. The next
     /// fault drops the same pins, so it can continue this one, as the recovery after death continues the failure.
     /// </summary>
-    public bool Holds { get; init; }
+    public bool Latches { get; init; }
 
     /// <summary>
     /// The fault of a hazard respawn: one pin drops, with jitter that is strongest as the contact moves. It lasts as
@@ -30,25 +30,25 @@ public sealed record SignalFault(string Name, float Duration, Func<float, Pins, 
     /// </summary>
     public static SignalFault HazardRespawn => new("hazard respawn", HazardRespawnDuration, (t, pins) => new SignalState
     {
-        Channels = pins.Dropped(t >= 0.05f, false),
+        ChannelGains = pins.Channels(t >= 0.05f, false),
         Jitter = t < 0.1f ? 0.02f : 0.006f,
     });
 
     /// <summary>
     /// The fault of death, before the move: horizontal hold is lost and a pin drops, then the picture collapses to a
-    /// bright line in the colour of the one pin left. It holds, so the line stays while the player moves to the
+    /// bright line in the colour of the one pin left. It latches, so the line stays while the player moves to the
     /// respawn, until <see cref="Recovery"/> continues it.
     /// </summary>
     public static SignalFault Death { get; } = new("death", 0.5f, (t, pins) => new SignalState
     {
-        Channels = pins.Dropped(t >= 0.1f, t >= 0.4f),
+        ChannelGains = pins.Channels(t >= 0.1f, t >= 0.4f),
         Shear = 5 * Mathf.SmoothStep(0, 0.2f, t) * (1 - Ramp(t, 0.35f, 0.45f)),
         Jitter = t < 0.45f ? 0.02f : 0,
         Height = 1 - 0.995f * Mathf.SmoothStep(0.35f, 0.5f, t),
         // The beam's energy is spread over less of the screen as the picture collapses, so the line is bright.
         Brightness = 1 + 3 * Ramp(t, 0.35f, 0.5f),
     })
-    { Holds = true };
+    { Latches = true };
 
     /// <summary>
     /// The fault of the recovery after death, or after loading a saved game: the picture expands from a line and
@@ -56,7 +56,7 @@ public sealed record SignalFault(string Name, float Duration, Func<float, Pins, 
     /// </summary>
     public static SignalFault Recovery { get; } = new("recovery", 0.7f, (t, pins) => new SignalState
     {
-        Channels = pins.Dropped(t < 0.35f, t < 0.5f),
+        ChannelGains = pins.Channels(t < 0.35f, t < 0.5f),
         Height = 0.005f + 0.995f * Mathf.SmoothStep(0, 0.2f, t) + Settle(t, 0.2f, 0.05f, 5, 8),
         Brightness = 1 + 3 * (1 - Mathf.SmoothStep(0, 0.15f, t)),
         Roll = Settle(t, 0.05f, 0.1f, 3, 6),
@@ -75,7 +75,7 @@ public sealed record SignalFault(string Name, float Duration, Func<float, Pins, 
     /// </summary>
     public static SignalFault Meltdown { get; } = new("meltdown", 1.2f, (t, pins) => new SignalState
     {
-        Channels = pins.Dropped(t >= 0.05f, t >= 0.4f),
+        ChannelGains = pins.Channels(t >= 0.05f, t >= 0.4f),
         Jitter = 0.02f * (1 - Ramp(t, 0.8f, 1.1f)),
         Shear = 6 * Mathf.SmoothStep(0, 0.2f, t) * (1 - Ramp(t, 0.4f, 0.45f)),
         Roll = 2 * Mathf.SmoothStep(0.3f, 0.8f, t) + Settle(t, 0.8f, 0.06f, 5, 8),
@@ -99,7 +99,7 @@ public sealed record SignalFault(string Name, float Duration, Func<float, Pins, 
     /// </summary>
     /// <param name="t">The real time since the fault appeared, which moves the wobble.</param>
     /// <param name="strength">
-    /// From 0, no fault, upward. <see cref="SustainedStrength"/> gives the strength for a time under damage, which is
+    /// From 0, no fault, upward. <see cref="SustainedStrengthAfter"/> gives the strength for a time under damage, which is
     /// never above 0.5, because a stronger fault is too severe.
     /// </param>
     public static SignalState Sustained(float t, float strength) => new()
@@ -119,7 +119,7 @@ public sealed record SignalFault(string Name, float Duration, Func<float, Pins, 
     /// first moment under a beam looks like a hit. It grows to 0.5 over <see cref="Features.RobotLaserFireTime"/>, so
     /// that it is strongest as a robot's laser stops firing.
     /// </summary>
-    public static float SustainedStrength(float secondsUnderDamage) =>
+    public static float SustainedStrengthAfter(float secondsUnderDamage) =>
         0.25f + 0.25f * Mathf.Min(secondsUnderDamage / Features.Current.RobotLaserFireTime, 1);
 
     /// <summary>
@@ -172,29 +172,30 @@ public sealed record SignalFault(string Name, float Duration, Func<float, Pins, 
 /// The two colour pins that a <see cref="SignalFault"/> may drop, in the order it drops them: 0 for red, 1 for green and
 /// 2 for blue. They differ.
 /// </summary>
-public readonly record struct Pins(int First, int Second)
+public readonly record struct ColorPins(int First, int Second)
 {
     /// <summary>Chooses two different pins at random.</summary>
-    public static Pins Choose(Random random)
+    public static ColorPins Choose(Random random)
     {
         int first = random.Next(3);
-        return new Pins(first, (first + 1 + random.Next(2)) % 3);
+        return new ColorPins(first, (first + 1 + random.Next(2)) % 3);
     }
 
     /// <summary>
-    /// The gains of the red, green and blue pins when the first, the second, both or neither are dropped.
+    /// The gains of the red, green and blue channels, for <see cref="SignalState.ChannelGains"/>, with the gain of each
+    /// dropped pin at 0.
     /// </summary>
-    public Vector3 Dropped(bool first, bool second)
+    public Vector3 Channels(bool firstDropped, bool secondDropped)
     {
-        Vector3 channels = Vector3.One;
-        if (first)
+        Vector3 gains = Vector3.One;
+        if (firstDropped)
         {
-            channels[First] = 0;
+            gains[First] = 0;
         }
-        if (second)
+        if (secondDropped)
         {
-            channels[Second] = 0;
+            gains[Second] = 0;
         }
-        return channels;
+        return gains;
     }
 }

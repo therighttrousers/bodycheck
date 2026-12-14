@@ -12,8 +12,8 @@ public sealed record SignalState
     /// <summary>A signal with no faults.</summary>
     public static readonly SignalState Clean = new();
 
-    /// <summary>The gain of the red, green and blue pins. A dropped pin is 0.</summary>
-    public Vector3 Channels { get; init; } = Vector3.One;
+    /// <summary>The gain of the red, green and blue channels. The channel of a dropped pin is 0.</summary>
+    public Vector3 ChannelGains { get; init; } = Vector3.One;
 
     /// <summary>The gain of the whole picture.</summary>
     public float Brightness { get; init; } = 1;
@@ -60,7 +60,7 @@ public sealed record SignalState
     /// <summary>Sets the uniforms of <c>signal_fault.gdshader</c> in <paramref name="material"/> to this state.</summary>
     public void ApplyTo(ShaderMaterial material)
     {
-        material.SetShaderParameter("channels", Channels);
+        material.SetShaderParameter("channel_gains", ChannelGains);
         material.SetShaderParameter("brightness", Brightness);
         material.SetShaderParameter("roll", Roll);
         material.SetShaderParameter("shear", Shear);

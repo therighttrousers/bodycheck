@@ -9,7 +9,7 @@ namespace BodyCheck.Look;
 /// sustained fault while <see cref="SustainedStrength"/> is above zero. It changes how a
 /// <see cref="LowResViewportContainer"/> draws its viewport, so a fault affects everything in the viewport, the
 /// interface included, as a fault in the cable would. It runs in real time, so a fault continues while the game is
-/// paused or slowed. A fault that is playing or holding is shown in place of the sustained fault.
+/// paused or slowed. A fault that is playing or latched is shown in place of the sustained fault.
 /// </summary>
 public partial class MonitorSignal : Node
 {
@@ -28,7 +28,7 @@ public partial class MonitorSignal : Node
     private readonly Random _random = new();
 
     private SignalFault? _fault;
-    private Pins _pins;
+    private ColorPins _pins;
     /// <summary>The real time since <see cref="_fault"/> started.</summary>
     private float _time;
 
@@ -47,21 +47,21 @@ public partial class MonitorSignal : Node
         view.Material = _material;
     }
 
-    /// <summary>Whether a fault is playing and hasn't reached its end. A fault that is holding isn't playing.</summary>
+    /// <summary>Whether a fault is playing and hasn't reached its end. A latched fault isn't playing.</summary>
     public bool IsPlaying => _fault != null && _time < _fault.Duration;
 
-    /// <summary>Whether a fault that <see cref="SignalFault.Holds"/> has reached its end and shows its last state.</summary>
-    public bool IsHolding => _fault is { Holds: true } && _time >= _fault.Duration;
+    /// <summary>Whether a fault that <see cref="SignalFault.Latches"/> has reached its end and shows its last state.</summary>
+    public bool IsLatched => _fault is { Latches: true } && _time >= _fault.Duration;
 
     /// <summary>
-    /// Plays <paramref name="fault"/> from its start, in place of any fault that is playing or holding. It drops the
-    /// same pins as a fault that is holding, so that it can continue that fault, and chooses new pins otherwise.
+    /// Plays <paramref name="fault"/> from its start, in place of any fault that is playing or latched. It drops the
+    /// same pins as a latched fault, so that it can continue that fault, and chooses new pins otherwise.
     /// </summary>
     public void Play(SignalFault fault)
     {
-        if (!IsHolding)
+        if (!IsLatched)
         {
-            _pins = Pins.Choose(_random);
+            _pins = ColorPins.Choose(_random);
         }
         _fault = fault;
         _time = 0;
@@ -69,7 +69,7 @@ public partial class MonitorSignal : Node
 
     /// <summary>
     /// The strength of the sustained fault for continuous damage, from 0, none, upward. Set it on every tick while the
-    /// damage lasts, such as to <see cref="SignalFault.SustainedStrength"/> of the time under damage, and to 0 when the
+    /// damage lasts, such as to <see cref="SignalFault.SustainedStrengthAfter"/> the time under damage, and to 0 when the
     /// damage stops. A rise shows at once. A fall shows gradually, by 1 in each <see cref="SustainedFallTime"/>, so that
     /// the fault dies away instead of stopping.
     /// </summary>
@@ -93,7 +93,7 @@ public partial class MonitorSignal : Node
 
     /// <summary>
     /// Advances the played fault by <paramref name="realDelta"/>, and returns its state. Returns null if no fault is
-    /// playing or holding.
+    /// playing or latched.
     /// </summary>
     private SignalState? PlayedState(float realDelta)
     {
@@ -106,7 +106,7 @@ public partial class MonitorSignal : Node
         {
             return _fault.StateAt(_time, _pins);
         }
-        if (_fault.Holds)
+        if (_fault.Latches)
         {
             return _fault.StateAt(_fault.Duration, _pins);
         }

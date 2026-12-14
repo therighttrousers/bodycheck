@@ -5,8 +5,8 @@ shader_type canvas_item;
 // the window's resolution, so its shifts needn't be whole pixels of the game's image. MonitorSignal.cs sets the
 // uniforms from a SignalState. Every uniform's default is a clean signal.
 
-// The gain of each colour pin. A dropped pin is 0.
-uniform vec3 channels = vec3(1.0);
+// The gain of the red, green and blue channels. The channel of a dropped pin is 0.
+uniform vec3 channel_gains = vec3(1.0);
 // The gain of the whole picture.
 uniform float brightness = 1.0;
 
@@ -89,5 +89,5 @@ void fragment() {
             colour += 0.6 * step(start, signal_x) * step(signal_x, start + streak_length);
         }
     }
-    COLOR = vec4(clamp(colour * channels * brightness, 0.0, 1.0), 1.0);
+    COLOR = vec4(clamp(colour * channel_gains * brightness, 0.0, 1.0), 1.0);
 }

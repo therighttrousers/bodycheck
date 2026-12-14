@@ -98,7 +98,7 @@ When `Play` loads a world at a save point, it freezes the player and makes it in
 
 When the world raises `PlayerDamaged` or `PlayerHazardRespawned`, `Play` plays the matching fault of the monitor's signal ([rendering.md](../../../docs/designs/rendering.md#pipeline), `083 §5.4`).
 
-When the world raises `PlayerDied`, `Play` plays the death's fault, and starts again from the last save at the start of the first physics tick after that fault stops playing, not during the world's own tick. Building a world at a save point, or while the death's fault holds its line, plays the recovery's fault (`083 §5.5`). It reads the save slot again, as continuing a game does, so that what the player did since the last save is undone, and it builds the save's world at its save point. A save that isn't written yet is dropped. Without saving, as in a probe, it builds the current world again with the game's state as it is (`080 §3.6`).
+When the world raises `PlayerDied`, `Play` plays the death's fault, and starts again from the last save at the start of the first physics tick after that fault stops playing, not during the world's own tick. Building a world at a save point, or while the death's fault is latched on its line, plays the recovery's fault (`083 §5.5`). It reads the save slot again, as continuing a game does, so that what the player did since the last save is undone, and it builds the save's world at its save point. A save that isn't written yet is dropped. Without saving, as in a probe, it builds the current world again with the game's state as it is (`080 §3.6`).
 
 ### Probes
 

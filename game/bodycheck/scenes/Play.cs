@@ -563,7 +563,7 @@ public partial class Play : Node
         }
         // The recovery hides the first frames of a world built at a save point, which are janky, such as robots in
         // T-poses. After a death, it continues the death's fault, wherever the world is built.
-        if (_world.CurrentSavePoint is not null || _monitorSignal.IsHolding)
+        if (_world.CurrentSavePoint is not null || _monitorSignal.IsLatched)
         {
             _monitorSignal.Play(SignalFault.Recovery);
         }
