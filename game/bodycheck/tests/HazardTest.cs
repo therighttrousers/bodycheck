@@ -225,8 +225,12 @@ public class HazardTest
         AssertFloat(block.Position.X).IsBetween(9, 9.5f);
     }
 
+    /// <summary>
+    /// At 0 health the player dies once, and is frozen where it died, on the spikes, so that the game can show where it
+    /// died until it replaces the world.
+    /// </summary>
     [TestCase]
-    public async Task The_player_dies_when_its_health_reaches_0()
+    public async Task The_player_dies_when_its_health_reaches_0_and_is_frozen_where_it_died()
     {
         Features.Set(Features.Current with { PlayerMaxHealth = 1 });
         _run = new RoomRun(RoomRun.RoomOf(Rows));
@@ -234,11 +238,13 @@ public class HazardTest
         _run.Node.PlayerDied += () => deaths++;
 
         await RunOntoSpikes();
-        await _run.Tick(RoomRun.Idle, 10);
+        Vector3 diedAt = _run.Player.Position;
+        await _run.Tick(RoomRun.Right, 10);
 
         AssertInt(Controller.Health.Value).IsEqual(0);
         AssertInt(deaths).IsEqual(1);
-        AssertBool(_run.Player.Freeze).IsFalse();
+        AssertBool(_run.Player.Freeze).IsTrue();
+        AssertThat(_run.Player.Position).IsEqualApprox(diedAt, new Vector3(0.01f, 0.01f, 0.01f));
     }
 
     /// <summary>

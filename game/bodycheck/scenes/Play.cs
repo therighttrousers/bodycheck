@@ -165,7 +165,8 @@ public partial class Play : Node
     private (string? SavePointId, double Time) _lastSave;
     /// <summary>
     /// Whether the player has died and the game should start again from the save. The world raises the death during
-    /// its tick, and the world is replaced at the start of the next physics tick, not during its own.
+    /// its tick, and the monitor's signal plays <see cref="SignalFault.Death"/>. The world is replaced at the start of
+    /// the first physics tick after that fault stops playing, not during the world's own tick.
     /// </summary>
     private bool _deathPending;
     private readonly PhaseAimMarker _phaseAimMarker = new();
@@ -311,7 +312,7 @@ public partial class Play : Node
         }
 #endif
 
-        if (_deathPending)
+        if (_deathPending && !_monitorSignal.IsPlaying)
         {
             Die();
         }
@@ -560,6 +561,12 @@ public partial class Play : Node
         {
             _world.PlayerController.Freeze(Features.Current.PlayerLoadFreeze, Features.Current.PlayerLoadFreeze);
         }
+        // The recovery hides the first frames of a world built at a save point, which are janky, such as robots in
+        // T-poses. After a death, it continues the death's fault, wherever the world is built.
+        if (_world.CurrentSavePoint is not null || _monitorSignal.IsHolding)
+        {
+            _monitorSignal.Play(SignalFault.Recovery);
+        }
         _world.GameModeSource = () => _gameModeManager.GameMode;
         _world.MapMarkers.Visible = _showMapMarkers;
         _lastSave = (_world.CurrentSavePoint?.Id, _world.Tick.Time);
@@ -578,7 +585,11 @@ public partial class Play : Node
             _savePending = _saving;
             ShowTitle();
         };
-        built.PlayerDied += () => _deathPending = true;
+        built.PlayerDied += () =>
+        {
+            _deathPending = true;
+            _monitorSignal.Play(SignalFault.Death);
+        };
         built.PlayerDamaged += () => _monitorSignal.Play(SignalFault.Damage);
         // Spikes raise PlayerDamaged first, so this fault replaces the damage's.
         built.PlayerHazardRespawned += () => _monitorSignal.Play(SignalFault.HazardRespawn);

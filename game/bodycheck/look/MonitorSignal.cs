@@ -47,13 +47,19 @@ public partial class MonitorSignal : Node
         view.Material = _material;
     }
 
+    /// <summary>Whether a fault is playing and hasn't reached its end. A fault that is holding isn't playing.</summary>
+    public bool IsPlaying => _fault != null && _time < _fault.Duration;
+
+    /// <summary>Whether a fault that <see cref="SignalFault.Holds"/> has reached its end and shows its last state.</summary>
+    public bool IsHolding => _fault is { Holds: true } && _time >= _fault.Duration;
+
     /// <summary>
     /// Plays <paramref name="fault"/> from its start, in place of any fault that is playing or holding. It drops the
     /// same pins as a fault that is holding, so that it can continue that fault, and chooses new pins otherwise.
     /// </summary>
     public void Play(SignalFault fault)
     {
-        if (_fault is not { Holds: true } || _time < _fault.Duration)
+        if (!IsHolding)
         {
             _pins = Pins.Choose(_random);
         }

@@ -630,8 +630,8 @@ public partial class WorldNode : Node3D, IScriptWorld
     public event Action<EntityConfig.SavePoint>? SavePointActivated;
 
     /// <summary>
-    /// Raised once when the player's health reaches 0. The world goes on running, with the player at 0 health and
-    /// unharmed by more damage, until the game replaces the world.
+    /// Raised once when the player's health reaches 0. The world goes on running, with the player frozen in place at 0
+    /// health and unharmed by more damage, until the game replaces the world.
     /// </summary>
     public event Action? PlayerDied;
 
@@ -1061,10 +1061,11 @@ public partial class WorldNode : Node3D, IScriptWorld
 
     /// <summary>
     /// Damages the player if it stands on spikes, by <see cref="Features.SpikeDamage"/>, and raises
-    /// <see cref="PlayerDamaged"/> if that took health. If its health reaches 0, raises <see cref="PlayerDied"/>.
-    /// Otherwise raises <see cref="PlayerHazardRespawned"/> and moves it to <see cref="CurrentHazardRespawn"/>, after
-    /// the entities have stepped, where it is frozen and invulnerable for a time. An invulnerable player is moved too, so that it
-    /// can't cross spikes, but takes no damage. A dead player is left alone.
+    /// <see cref="PlayerDamaged"/> if that took health. If its health reaches 0, freezes it in place and raises
+    /// <see cref="PlayerDied"/>. Otherwise raises <see cref="PlayerHazardRespawned"/> and moves it to
+    /// <see cref="CurrentHazardRespawn"/>, after the entities have stepped, where it is frozen and invulnerable for a
+    /// time. An invulnerable player is moved too, so that it can't cross spikes, but takes no damage. A dead player is
+    /// left alone.
     /// </summary>
     private void ApplyHazards()
     {
@@ -1078,6 +1079,8 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         if (PlayerController.Health.Value == 0)
         {
+            // The game shows where the player died until it replaces the world.
+            PlayerController.Freeze(float.PositiveInfinity, 0);
             PlayerDied?.Invoke();
             return;
         }

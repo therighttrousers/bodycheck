@@ -1,6 +1,6 @@
 # 083: Showing damage and health
 
-Status: open. The signal faults for damage, hazard respawns, death and loading a saved game are settled (§2). Still open: what health is (§1), how a hit shows on the body (2.1), where the strength of the sustained fault comes from (2.17), and how health and healing show (§3, §4).
+Status: open. The signal faults for damage, hazard respawns, death and loading a saved game are settled and built (§2, §5). Still open: what health is (§1), how a hit shows on the body (2.1), continuous damage, which waits for laser damage (2.16, 2.17, 5.2), and how health and healing show (§3, §4).
 
 ## Context
 
@@ -166,3 +166,10 @@ Two things are shown: damage, an event that lasts an instant, and health, a stat
 - [x] 5.4 Which moments are cues, and which are events on the world? With 5.1 built, every cue on the player reached both the player's `CueSounds` and the game's mapping to faults, and each filtered out what it didn't present. Neil (2026-12-14): a cue such as `HazardRespawned` reaches `CueSounds` although no sound in the player's scene will ever answer it, and sounds that go with a fault belong with `MonitorSignal`.
 
   Decision (Neil): moments are split by who presents them. A cue names a moment that the entity's own scene presents, such as a sound or particles from the body, and it can apply to any entity. A moment that only the game reacts to is an event on `WorldNode`, beside `PlayerDied`: `PlayerDamaged` and `PlayerHazardRespawned`. The cues `Damaged` and `HazardRespawned` are removed. A `Damaged` cue will return when the body has a sound or particles for damage. How an entity's scene receives its cues, and how `CueSounds` finds a cue's sound, are issue #311.
+
+- [~] 5.5 How do death and loading a saved game show their faults (5.3)? Built this way (Claude, 2026-12-14), for Neil to review:
+
+  - At 0 health, the world freezes the player where it died, for as long as the world lasts, as Neil asked in 2.11. The rest of the world keeps running. A new game mode that pauses the whole world seemed unnecessary, because the death's fault lasts half a second, and the player is what the eye follows.
+  - On `PlayerDied`, `Play` plays "death", and rebuilds the world on the first physics tick after the fault stops playing, so the held line is on the screen during the rebuild. The monitor's signal reports whether a fault is playing or holding, so the fault's length is stated only once.
+  - `Play` plays "recovery" whenever it builds a world at a save point, or while a fault is holding. The first covers loading a saved game, and the second covers a death in a world with no save point, which is rebuilt at its `PlayerStart`. A new game starts at the `PlayerStart` with no fault, because it will pan down onto the world from a sunset (2.8).
+  - Continuous damage is left for when lasers deal damage. This record is the hand-off for it: 2.16, 2.17 and 5.2.
