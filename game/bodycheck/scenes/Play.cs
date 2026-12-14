@@ -91,6 +91,7 @@ public partial class Play : Node
     /// </summary>
     private const string LookWorldName = "Look";
 
+    private readonly RealTimeScheduler _realTimeScheduler = new();
     private readonly GameInput _input = new();
     private readonly GameModeManager _gameModeManager = new();
     private readonly AssetLibrary _assets = new();
@@ -144,13 +145,7 @@ public partial class Play : Node
     /// Whether the game saves its state. It is false when a probe runs: a probe neither loads nor saves the game, so
     /// that it measures the same each time it runs.
     /// </summary>
-    private bool _saving;
-    /// <summary>
-    /// Whether a save point was activated and the game should be saved. Only an activation sets it, and only while
-    /// saving is on. The save happens at the first physics tick with no cutscene held
-    /// (<c>WorldNode.CutsceneOptions</c> is null).
-    /// </summary>
-    private bool _savePending;
+    private bool _canSave;
     /// <summary>
     /// How long, in seconds of game time, activating the save point of the last save saves nothing. A save point
     /// activated again soon after is likely just the player stepping in and out of its reach, so this stops the save
@@ -163,12 +158,8 @@ public partial class Play : Node
     /// starting at a save point makes doesn't save the game that was just loaded.
     /// </summary>
     private (string? SavePointId, double Time) _lastSave;
-    /// <summary>
-    /// Whether the player has died and the game should start again from the save. The world raises the death during
-    /// its tick, and the monitor's signal plays <see cref="SignalFault.Death"/>. The world is replaced at the start of
-    /// the first physics tick after that fault stops playing, not during the world's own tick.
-    /// </summary>
-    private bool _deathPending;
+    /// <summary>The event that waits for a physics tick on which it can happen, if any.</summary>
+    private PrioritizedEvent _pendingEvent;
     private readonly PhaseAimMarker _phaseAimMarker = new();
     private readonly InteractPrompt _interactPrompt = new();
 #if TOOLS
@@ -185,6 +176,7 @@ public partial class Play : Node
         // The scene that this one replaced, such as the title screen, leaves garbage whose finalizers could race the
         // loading of the world.
         Finalizers.RunPending();
+        AddChild(_realTimeScheduler);
         // The input comes first, so that the children added below can read it.
         AddChild(_input);
         AddChild(_worldView);
@@ -204,7 +196,7 @@ public partial class Play : Node
 
         _pauseMenu.Visible = false;
         _pauseMenu.ResumePressed += _gameModeManager.RequestMenu;
-        _pauseMenu.ReturnToTitlePressed += ReturnToTitle;
+        _pauseMenu.ReturnToTitlePressed += () => _ = ReturnToTitle();
         _worldView.Viewport.AddChild(_pauseMenu);
         // Closing the window quits through Quit.
         GetTree().AutoAcceptQuit = false;
@@ -212,13 +204,13 @@ public partial class Play : Node
         _worldView.Viewport.AddChild(_hud);
         _dialogueBox.Input = _input.Dialogue;
         _worldView.Viewport.AddChild(_dialogueBox);
-        EnableInput(_gameModeManager.GameMode);
+        EnableInput(_gameModeManager.GameMode, reading: true);
         // Each mode decides which input is read, and which overlays show. The letterbox shows bars only for a cutscene
         // that asks for them. Under the menu it is not shown, but its bars stay where they are, since the paused tree
         // stops the letterbox sliding. It is hidden in the map and ending map modes.
         _gameModeManager.GameModeChanged += modeState =>
         {
-            EnableInput(modeState.Mode);
+            EnableInput(modeState.Mode, reading: true);
             _pauseMenu.Visible = modeState.Mode == GameMode.Menu;
             _interactPrompt.Visible = modeState.Mode == GameMode.Playing;
             _dialogueBox.Visible = modeState.Mode == GameMode.Cutscene;
@@ -283,7 +275,7 @@ public partial class Play : Node
 
         // Saving is turned on here. A player that starts within reach of a save point activates it in the world's first
         // tick of triggers, but the save cooldown, which building the world sets, stops that from saving.
-        _saving = true;
+        _canSave = true;
         _gameState = LoadGame();
         // A world named on the command line wins over the one in the save.
         LoadWorld(Math.Max(IndexOf(_worlds.Select(world => world.Name), worldName ?? _gameState.WorldName), 0));
@@ -312,16 +304,9 @@ public partial class Play : Node
         }
 #endif
 
-        if (_deathPending && !_monitorSignal.IsPlaying)
-        {
-            Die();
-        }
-
-        // The save waits until no cutscene is held, so that it never catches a cutscene's beat halfway.
-        if (_savePending && _world.CutsceneOptions is null)
-        {
-            SaveGame();
-        }
+        // Try to process the current pending event, if any.
+        TryDie();
+        TrySaveGame();
 
         // The key actions are checked in this order, and only the first one pressed runs. Each key matches only without
         // other modifiers, so Ctrl+F5 (new_game) doesn't also count as F5 (reload).
@@ -351,9 +336,9 @@ public partial class Play : Node
             _gameState = new GameState();
             Reload();
             // A new game is saved at once, so that quitting straight after doesn't bring back the old game.
-            if (_saving)
+            if (_canSave)
             {
-                SaveGame();
+                SaveGameNoWait();
             }
         }
         else if (Pressed("next_save_point"))
@@ -503,14 +488,22 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Switches to the title screen, from the pause menu, once the press that chose it has been handled. Nothing is
-    /// saved, because the save already stores the last save point.
+    /// Plays the death's fault, and switches to the title screen once the fault has latched. The game reads no input
+    /// meanwhile. Nothing is saved, because the save already stores the last save point.
     /// </summary>
     /// <remarks>
     /// Godot removes the current scene from the tree at once, so a change while the game's viewport is still passing on
-    /// the press would leave the viewport handling input outside the tree. Deferred, it happens after the input.
+    /// the press would leave the viewport handling input outside the tree. The task resumes on a later frame, after the
+    /// press has been handled.
     /// </remarks>
-    private void ReturnToTitle() => Callable.From(() => GetTree().ChangeSceneToFile(TitlePath)).CallDeferred();
+    private async TickTask ReturnToTitle()
+    {
+        // Only the pause menu calls this, so the tree stays paused until the scene changes. With no input, the mode
+        // can't change either, so nothing enables input again.
+        EnableInput(_gameModeManager.GameMode, reading: false);
+        await _monitorSignal.Play(_realTimeScheduler.Tick, SignalFault.Death);
+        GetTree().ChangeSceneToFile(TitlePath);
+    }
 
     /// <summary>Reports the tile under the mouse, by casting the mouse's ray onto the plane at depth zero.</summary>
     private void ReportMouseTile()
@@ -575,6 +568,11 @@ public partial class Play : Node
         WorldNode built = _world;
         built.SavePointActivated += savePoint =>
         {
+            // Don't preempt a higher-priority event.
+            if (_pendingEvent > PrioritizedEvent.SaveGame)
+            {
+                return;
+            }
             double now = built.Tick.Time;
             if (savePoint.Id == _lastSave.SavePointId && now - _lastSave.Time < SaveCooldown)
             {
@@ -582,12 +580,20 @@ public partial class Play : Node
             }
             _lastSave = (savePoint.Id, now);
             _gameState.SetSavePointId(world.Name, savePoint.Id);
-            _savePending = _saving;
+            if (_canSave)
+            {
+                _pendingEvent = PrioritizedEvent.SaveGame;
+            }
             ShowTitle();
         };
         built.PlayerDied += () =>
         {
-            _deathPending = true;
+            // Don't preempt a higher-priority event; join an ongoing Die.
+            if (_pendingEvent > PrioritizedEvent.Die)
+            {
+                return;
+            }
+            _pendingEvent = PrioritizedEvent.Die;
             _monitorSignal.Play(SignalFault.Death);
         };
         built.PlayerDamaged += () => _monitorSignal.Play(SignalFault.Damage);
@@ -641,16 +647,19 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Starts again from the last save after the player dies, so that what the player did since that save is undone. It
-    /// reads the save slot again, as continuing a game does, and builds the save's world at its save point. A save not
+    /// Starts again from the last save once a death is pending and its fault has stopped playing, so that what the
+    /// player did since that save is undone. It reads the save slot again, as continuing a game does, and builds the save's world at its save point. A save not
     /// yet written is dropped. Without saving, as in a probe, it builds the current world again with the game's state
     /// as it is.
     /// </summary>
-    private void Die()
+    private void TryDie()
     {
-        _deathPending = false;
-        _savePending = false;
-        if (!_saving)
+        if (_pendingEvent != PrioritizedEvent.Die || _monitorSignal.IsPlaying)
+        {
+            return;
+        }
+        _pendingEvent = PrioritizedEvent.None;
+        if (!_canSave)
         {
             LoadWorld(_worldIndex);
             return;
@@ -677,14 +686,24 @@ public partial class Play : Node
         }
     }
 
+    /// <summary>Saves the game if a save is pending and no cutscene is held.</summary>
+    private void TrySaveGame()
+    {
+        // Wait until no cutscene is held - regard cutscene game state changes as atomic.
+        if (_pendingEvent != PrioritizedEvent.SaveGame || _world.CutsceneOptions is not null)
+        {
+            return;
+        }
+        _pendingEvent = PrioritizedEvent.None;
+        SaveGameNoWait();
+    }
+
     /// <summary>
     /// Writes the game state to the save slot, and shows that it did in the HUD. If the write fails, it shows an error
     /// and the game goes on.
     /// </summary>
-    private void SaveGame()
+    private void SaveGameNoWait()
     {
-        // The pending flag is cleared first, so a failed write isn't retried every frame.
-        _savePending = false;
         try
         {
             _saves.Save(Slot, _gameState.ToSave(DateTimeOffset.Now));
@@ -748,15 +767,46 @@ public partial class Play : Node
     /// <summary>
     /// Enables the input contexts that <paramref name="mode"/> reads: the player's while playing or phasing, the
     /// dialogue's in a cutscene, and the menu's in the menu. The map reads none of its own. The modes and debug
-    /// contexts are always enabled.
+    /// contexts are enabled in every mode.
     /// </summary>
-    private void EnableInput(GameMode mode)
+    /// <param name="mode">The mode whose contexts to enable.</param>
+    /// <param name="reading">
+    /// Whether the game reads input at all. If false, every context is disabled and the mouse doesn't reach the
+    /// controls, such as while a fault plays before a change of scene.
+    /// </param>
+    private void EnableInput(GameMode mode, bool reading)
     {
-        _input.Play.Enabled = mode is GameMode.Playing or GameMode.SlowingForPhase or GameMode.Phasing;
-        _input.Dialogue.Enabled = mode == GameMode.Cutscene;
-        _input.Menu.Enabled = mode == GameMode.Menu;
+        _input.Modes.Enabled = reading;
+        _input.Debug.Enabled = reading;
+        _input.Play.Enabled = reading && mode is GameMode.Playing or GameMode.SlowingForPhase or GameMode.Phasing;
+        _input.Dialogue.Enabled = reading && mode == GameMode.Cutscene;
+        _input.Menu.Enabled = reading && mode == GameMode.Menu;
+        // The mouse reaches the controls directly, not through a context.
+        _worldView.Viewport.GuiDisableInput = !reading;
     }
 
     /// <summary>Whether the debug context's action named <paramref name="action"/> was pressed on this tick.</summary>
     private bool Pressed(string action) => _input.Debug.Action(action).JustPressed;
+
+    /// <summary>
+    /// An event that waits for a physics tick on which it can happen. Only one waits at a time. A later member has a
+    /// higher priority: an event replaces a pending event of lower priority, joins a pending event of its own kind, and
+    /// is dropped while an event of higher priority is pending.
+    /// </summary>
+    enum PrioritizedEvent
+    {
+        None,
+        /// <summary>
+        /// A save point was activated and the game should be saved. Only an activation sets it, and only while
+        /// saving is on. The save happens at the first physics tick with no cutscene held
+        /// (<c>WorldNode.CutsceneOptions</c> is null).
+        /// </summary>
+        SaveGame,
+        /// <summary>
+        /// The player has died and the game should start again from the save. The world raises the death during
+        /// its tick, and the monitor's signal plays <see cref="SignalFault.Death"/>. The world is replaced at the
+        /// start of the first physics tick after that fault stops playing, not during the world's own tick.
+        /// </summary>
+        Die,
+    }
 }

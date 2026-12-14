@@ -22,8 +22,11 @@ public partial class Title : Node
     private const string PlayPath = "res://scenes/play.tscn";
 
     private readonly RealTimeScheduler _scheduler = new();
+    private readonly GameInput _input = new();
     private readonly LowResViewportContainer _view = new() { Resolution = Constants.Resolution };
     private MonitorSignal _monitorSignal = null!;
+    /// <summary>Whether the game is quitting, which wins over starting.</summary>
+    private bool _quitting;
 
     public override void _Ready()
     {
@@ -31,9 +34,8 @@ public partial class Title : Node
         // loading of the menu.
         Finalizers.RunPending();
         // The input comes first, so that the menu can read it.
-        var input = new GameInput();
-        AddChild(input);
-        input.Menu.Enabled = true;
+        AddChild(_input);
+        EnableInput(reading: true);
 
         AddChild(_scheduler);
 
@@ -43,8 +45,8 @@ public partial class Title : Node
         _view.Viewport.AddChild(GD.Load<PackedScene>(TitleArtPath).Instantiate());
         _view.Viewport.AddChild(new ColorPass());
         var menu = GD.Load<PackedScene>(MainMenuPath).Instantiate<MainMenu>();
-        menu.StartPressed += () => _ = Start(_scheduler.Tick);
-        menu.QuitPressed += Quit;
+        menu.StartPressed += () => _ = Start();
+        menu.QuitPressed += () => _ = Quit();
         _view.Viewport.AddChild(menu);
 
         _monitorSignal = new MonitorSignal(_view);
@@ -54,12 +56,18 @@ public partial class Title : Node
         GetTree().AutoAcceptQuit = false;
     }
 
-    /// <summary>Plays the death's fault, and switches to the play scene once the fault has latched on its line.</summary>
-    private async TickTask Start(ITick tick)
+    /// <summary>
+    /// Plays the death's fault, and switches to the play scene once the fault has latched on its line. Quitting during
+    /// the fault cancels the switch.
+    /// </summary>
+    private async TickTask Start()
     {
-        // The menu takes no more presses, so the player can't start twice or open Options during the fault.
-        _view.Viewport.GuiDisableInput = true;
-        await _monitorSignal.Play(tick, SignalFault.Death);
+        await PlaySignalFault(SignalFault.Death);
+        // Closing the window starts Quit even while input is off. Its fault replaces this one, which ends the wait.
+        if (_quitting)
+        {
+            return;
+        }
         // Godot removes the current scene from the tree at once, so a change while the viewport is still passing on
         // the press would leave the viewport handling input outside the tree. The task resumes on a later frame, after
         // the press has been handled.
@@ -70,14 +78,37 @@ public partial class Title : Node
     {
         if (what == NotificationWMCloseRequest)
         {
-            Quit();
+            _ = Quit();
         }
     }
 
     /// <summary>Quits the game, from the menu or when the window is closed.</summary>
-    private void Quit()
+    private async TickTask Quit()
     {
+        _quitting = true;
+        await PlaySignalFault(SignalFault.HazardRespawn);
         Finalizers.RunPending();
         GetTree().Quit();
+    }
+
+    /// <summary>
+    /// Plays <paramref name="fault"/> with no input read, so that the menu takes no more presses while it plays. Input
+    /// stays off afterwards, because every fault here comes before leaving the scene.
+    /// </summary>
+    private TickTask PlaySignalFault(SignalFault fault)
+    {
+        EnableInput(reading: false);
+        return _monitorSignal.Play(_scheduler.Tick, fault);
+    }
+
+    /// <summary>
+    /// Enables the menu's input context and lets the mouse reach the controls if <paramref name="reading"/> is true, and
+    /// disables both if it is false. The title reads no other context.
+    /// </summary>
+    private void EnableInput(bool reading)
+    {
+        _input.Menu.Enabled = reading;
+        // The mouse reaches the controls directly, not through a context.
+        _view.Viewport.GuiDisableInput = !reading;
     }
 }

@@ -35,13 +35,13 @@ graph BT
 
 Each context is a resource in `game/assets/input/`:
 
-- **modes:** opening and closing the menu and the map. It is always enabled.
-- **debug:** the keys for debugging and playtesting. It is always enabled. Every key in it matches exactly, so Ctrl+F5 doesn't count as F5.
+- **modes:** opening and closing the menu and the map. It is enabled in every mode.
+- **debug:** the keys for debugging and playtesting. It is enabled in every mode. Every key in it matches exactly, so Ctrl+F5 doesn't count as F5.
 - **play:** the player's movement, jump, phase and spawn. It is enabled while playing, slowing for a phase and phasing.
 - **dialogue:** advancing a dialogue and choosing a response. It is enabled in cutscenes.
 - **menu:** Godot's `ui_accept` and the four `ui_*` directions. It is enabled in the menu.
 
-The top-level scene enables and disables the contexts as the mode changes.
+The top-level scene enables and disables the contexts as the mode changes. It disables every context while it plays a transition to another scene, so that no key or button acts during it.
 
 ### Buttons held across a change of mode
 

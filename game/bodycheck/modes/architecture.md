@@ -17,7 +17,7 @@ Relevant decision records:
 
 This directory contains the game's mode. `GameModeManager` keeps the current mode, and a `GameModeState` is a mode together with what accompanies it, such as how a cutscene is presented. One mode is playing. The menu and the map are modes, and so are phasing and cutscenes. `Muffler` gives each mode its proper sound.
 
-The menu and the map are reached with Escape and Tab, or with Start and Back on a gamepad. These are the `menu` and `map` actions of the modes input context, which is always enabled. Phasing is a mode that applies while the world requests a pause. During phasing, `GameModeManager` steps the world's controllers along their paused path.
+The menu and the map are reached with Escape and Tab, or with Start and Back on a gamepad. These are the `menu` and `map` actions of the modes input context, which is enabled in every mode. Phasing is a mode that applies while the world requests a pause. During phasing, `GameModeManager` steps the world's controllers along their paused path.
 
 The tree is paused in every mode except playing, slowing for a phase and cutscenes. That pause also stops the entities' controllers (`013 §1.2`).
 

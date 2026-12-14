@@ -10,7 +10,7 @@ namespace BodyCheck.Input;
 /// <summary>
 /// The game's input. Every key, button and stick is read through G.U.I.D.E, in the contexts that this node owns. Add
 /// one to the tree before anything that reads input, and enable the contexts that the game's mode needs.
-/// <see cref="Modes"/> and <see cref="Debug"/> are always enabled. Read the actions in a physics tick.
+/// <see cref="Modes"/> and <see cref="Debug"/> start enabled. Read the actions in a physics tick.
 /// </summary>
 /// <remarks>
 /// <para>
