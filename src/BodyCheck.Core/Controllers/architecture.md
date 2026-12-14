@@ -72,11 +72,17 @@ The player's leniency stays in the player's controller: coyote time, the buffere
 
 The player's controller owns the player's `Health`, 4 units when full. It is built with the controller, so every world starts the player at full health, because health belongs to the world and not to the game's state (`080 §6.1`, `§6.2`). What a hazard does, and what 0 health means, are the world's to decide. The world damages the player through `Health` itself.
 
-The controller's `Freeze` starts its `FreezeAction` and makes the player invulnerable through `Health`, each for a time in game seconds. The game calls it when it loads a world at a save point, with `PlayerLoadFreeze` (`080 §3.10`). The world calls `Respawned` before it moves the player to a hazard respawn. `Respawned` cancels any phase aim, ends a jump's thrust, and clears the leniency, as a cutscene's start does, so that input from before the move doesn't carry over. Then it starts a freeze for `PlayerRespawnFreeze` with `StartAfterMove`, which freezes the body after the physics step that moves it, and invulnerability for `PlayerRespawnInvulnerability` (`080 §3.4`, `§3.9`).
+The controller's `Freeze` starts its `FreezeAction` and makes the player invulnerable through `Health`, each for a time in game seconds. The game calls it when it loads a world at a save point, with `PlayerLoadFreeze` (`080 §3.10`). The world calls `Respawned` before it moves the player to a hazard respawn. `Respawned` cancels any phase aim, ends a jump's thrust, and clears the leniency, as a cutscene's start does, so that input from before the move doesn't carry over. It also clears the smoothed speed for healing, because movement before the move happened somewhere else. Then it starts a freeze for `PlayerRespawnFreeze` with `StartAfterMove`, which freezes the body after the physics step that moves it, and invulnerability for `PlayerRespawnInvulnerability` (`080 §3.4`, `§3.9`).
 
 `FreezeAction` freezes its body as a kinematic body, which has contacts with the tiles, so a frozen player on the ground is on the ground for the controller, the animation and scripts. While frozen, the controller samples input and runs the leniency timers, but doesn't drive, jump, phase or spawn. Its coyote time is renewed throughout the freeze, and nothing is reset when the freeze ends, so a jump pressed in the freeze's last ticks jumps on the first tick after it (`080 §3.9`).
 
-The player stands still, for healing, when it is on the ground, with no movement held, and moving less than 0.1 tiles per second relative to what it stands on. A freeze on the ground counts. After `PlayerHealDelay` of standing still, it regains a unit every `PlayerHealInterval`, until its health is full (`080 §6.3`).
+The player stands still, for healing, when three things are true (`082 §2`):
+
+- **It doesn't mean to move:** no direction held, no jump held or buffered, and no phase held while it can phase. Intent counts at once, because the player chose it.
+- **It is grounded,** as coyote time decides, so that a tick in the air that the player didn't choose doesn't count as moving.
+- **Its smoothed speed is under `PlayerStillSpeed`,** 0.1 tiles per second. The speed is relative to what it stands on, and smoothed exponentially over `PlayerStillSmoothTime`, 0.25 seconds, which measures how far the player moved over about that time. A jolt of a tick, such as a platform bumping a wall, passes, and a steady slide doesn't. A frozen player's speed counts as 0, and the smoothed speed is left unchanged in the air.
+
+A freeze on the ground counts as standing still. Any step that isn't still restarts the wait. After `PlayerHealDelay` of standing still, it regains a unit every `PlayerHealInterval`, until its health is full (`080 §6.3`).
 
 The controller reports `PlayerHealth`, `PlayerFrozen` and `PlayerInvulnerable` to the telemetry, which F3 shows.
 

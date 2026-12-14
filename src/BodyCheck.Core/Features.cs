@@ -314,12 +314,26 @@ public sealed record Features
 
     /// <summary>
     /// How long, in seconds of game time, the player must stand still before it starts to heal. Standing still means
-    /// on the ground, with no movement held, and not moving relative to what it stands on.
+    /// on the ground or in coyote time, with no move, jump or phase held or buffered, and a smoothed speed relative to
+    /// what the player stands on below <see cref="PlayerStillSpeed"/>.
     /// </summary>
     public float PlayerHealDelay { get; init; } = 2;
 
     /// <summary>How long, in seconds of game time, the player takes to heal each unit of health once it heals.</summary>
     public float PlayerHealInterval { get; init; } = 1;
+
+    /// <summary>
+    /// The speed, in tiles per second, relative to what the player stands on, below which the player can count as
+    /// standing still for healing. The speed is smoothed over <see cref="PlayerStillSmoothTime"/>.
+    /// </summary>
+    public float PlayerStillSpeed { get; init; } = 0.1f;
+
+    /// <summary>
+    /// The time, in seconds of game time, over which the player's speed is smoothed for healing. Smoothing a speed
+    /// measures how far the player moved over about this time, so a jolt of a tick, such as a platform bumping a wall,
+    /// passes, and a steady slide doesn't. Longer forgives harder jolts. Should be positive.
+    /// </summary>
+    public float PlayerStillSmoothTime { get; init; } = 0.25f;
 
     /// <summary>
     /// How far, in tiles, the box of the target (the entity phased through) may be beyond a sphere around the player's

@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 using BodyCheck.Core;
 using BodyCheck.Core.Controllers;
+using BodyCheck.Core.Entities;
 using BodyCheck.Core.WorldData;
 
 using GdUnit4;
@@ -207,6 +209,93 @@ public class HazardTest
         await _run.Tick(RoomRun.Idle, Ticks(delay + interval) - 10);
         AssertInt(Controller.Health.Value).IsEqual(health);
         await _run.Tick(RoomRun.Idle, 20);
+        AssertInt(Controller.Health.Value).IsEqual(health + 1);
+    }
+
+    /// <summary>
+    /// The player heals while it rides a platform without moving on it. The platform is one tile wide, the lightest
+    /// there is, so the player's weight on it is the largest share of the platform's mass.
+    /// </summary>
+    [TestCase]
+    public async Task Standing_still_on_a_moving_platform_heals_the_player()
+    {
+        string[] rows =
+        [
+            "#.....#",
+            "#.....#",
+            "#.....#",
+            "#.....#",
+            "#..P..#",
+            "#.....#",
+            "#.....#",
+            "#######",
+        ];
+        var platform = new EntityConfig.Platform
+        {
+            Id = "platform",
+            MapOrigin = new Vector2I(3, 2),
+            MapSize = new Vector2I(1, 1),
+            MapColor = Colors.Green,
+            RangeA = new Vector2I(3, 2),
+            RangeB = new Vector2I(3, 5),
+        };
+        Room text = RoomRun.RoomOf(rows);
+        _run = new RoomRun(new Room("Test", default, TileGrid.FromText(rows), [.. text.EntityConfigs, platform]));
+        // A second for the player to land on the platform.
+        await _run.Tick(RoomRun.Idle, 60);
+        Controller.Health.Damage(1);
+        int health = Controller.Health.Value;
+
+        float seconds = Features.Current.PlayerHealDelay + Features.Current.PlayerHealInterval + 0.5f;
+        await _run.Tick(RoomRun.Idle, (int)(seconds * Engine.PhysicsTicksPerSecond));
+        AssertBool(_run.Player.Support is not null).IsTrue();
+        AssertInt(Controller.Health.Value).IsEqual(health + 1);
+    }
+
+    /// <summary>
+    /// A platform three tiles wide whose range ends a tile from each wall bumps into the walls at the ends of its trips.
+    /// The bump jolts the player for a tick, but the player still heals, since it isn't movement the player chose.
+    /// </summary>
+    [TestCase]
+    public async Task A_platform_bumping_a_wall_doesnt_stop_the_player_healing()
+    {
+        string[] rows =
+        [
+            "#............#",
+            "#............#",
+            "#............#",
+            "#......P.....#",
+            "#............#",
+            "#............#",
+            "##############",
+        ];
+        var platform = new EntityConfig.Platform
+        {
+            Id = "platform",
+            MapOrigin = new Vector2I(6, 2),
+            MapSize = new Vector2I(3, 1),
+            MapColor = Colors.Green,
+            RangeA = new Vector2I(2, 2),
+            RangeB = new Vector2I(11, 2),
+        };
+        Room text = RoomRun.RoomOf(rows);
+        _run = new RoomRun(new Room("Test", default, TileGrid.FromText(rows), [.. text.EntityConfigs, platform]));
+        Entity entity = _run.Node.EntitiesOf(EntityKind.Platform).Single();
+        // A second for the player to land on the platform.
+        await _run.Tick(RoomRun.Idle, 60);
+        Controller.Health.Damage(1);
+        int health = Controller.Health.Value;
+
+        int bumps = 0;
+        float seconds = Features.Current.PlayerHealDelay + Features.Current.PlayerHealInterval + 0.5f;
+        await _run.Tick(RoomRun.Idle, (int)(seconds * Engine.PhysicsTicksPerSecond), () =>
+        {
+            if (entity.Left() <= 1.001f || entity.Right() >= 12.999f)
+            {
+                bumps++;
+            }
+        });
+        AssertInt(bumps).IsGreater(0);
         AssertInt(Controller.Health.Value).IsEqual(health + 1);
     }
 }

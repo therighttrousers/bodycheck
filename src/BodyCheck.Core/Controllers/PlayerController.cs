@@ -1,4 +1,5 @@
 using BodyCheck.Core.Entities;
+using BodyCheck.Core.Maths;
 
 using Godot;
 
@@ -12,10 +13,6 @@ public sealed class PlayerController : IController<PlayerEntity>
 {
     // The stick length below which the held direction counts as no direction.
     private const float DirectionDeadZone = 0.5f;
-
-    // The speed, in tiles per second, relative to what the player stands on, below which the player counts as still
-    // for healing.
-    private const float StillSpeed = 0.1f;
 
     private readonly PlayerEntity _entity;
     private IWorldView _world = null!;
@@ -33,6 +30,9 @@ public sealed class PlayerController : IController<PlayerEntity>
     private RecentInput _recentScriptedInput;
 
     private Leniency _leniency;
+
+    // The player's speed relative to what it stands on, smoothed over PlayerStillSmoothTime, for healing.
+    private float _smoothedGroundSpeed;
 
     // The state for the air metrics: where the feet were at take-off, and the peak height and time of the current air.
     private bool _inAir;
@@ -56,15 +56,17 @@ public sealed class PlayerController : IController<PlayerEntity>
 
     /// <summary>
     /// The player's health. It belongs to the world, so every world starts the player with full health. The player
-    /// heals while it stands still: on the ground, with no movement held, and not moving relative to what it stands on.
-    /// A freeze on the ground counts. The world decides what damages the player and what 0 health means.
+    /// heals while it stands still: on the ground or in coyote time, with no move, jump or phase held or buffered, and
+    /// barely moving relative to what it stands on, over about a quarter of a second. A freeze on the ground counts.
+    /// The world decides what damages the player and what 0 health means.
     /// </summary>
     public Health Health { get; } = new(HealthTuning.Player);
 
     /// <summary>
     /// Prepares the player for a move to a hazard respawn, which the caller makes after the entities have stepped. It
     /// cancels any phase aim, ends a jump's thrust, and clears the leniency timers, so that input from before the move
-    /// doesn't carry over. Then it freezes the player for <see cref="Features.PlayerRespawnFreeze"/> and makes it
+    /// doesn't carry over. It also forgets the player's movement, which happened somewhere else, so that it doesn't
+    /// delay healing. Then it freezes the player for <see cref="Features.PlayerRespawnFreeze"/> and makes it
     /// invulnerable for <see cref="Features.PlayerRespawnInvulnerability"/>.
     /// </summary>
     public void Respawned(IDefer defer)
@@ -72,6 +74,7 @@ public sealed class PlayerController : IController<PlayerEntity>
         _phase.Cancel(defer);
         _jump.Interrupt();
         _leniency = default;
+        _smoothedGroundSpeed = 0;
         _freeze.StartAfterMove(Features.Current.PlayerRespawnFreeze, defer);
         Health.Protect(Features.Current.PlayerRespawnInvulnerability);
     }
@@ -160,7 +163,8 @@ public sealed class PlayerController : IController<PlayerEntity>
             _leniency.JumpBufferLeft = Features.TicksToTime(Features.Current.PlayerJumpBufferTicks);
         }
 
-        if (_freeze.Apply(gameDt))
+        bool frozen = _freeze.Apply(gameDt);
+        if (frozen)
         {
             // The held direction is read, so that its buffer runs through the freeze.
             DirectionHeld(input, realDt);
@@ -196,15 +200,43 @@ public sealed class PlayerController : IController<PlayerEntity>
         // Face the camera when in the air; otherwise use movement direction.
         _entity.Facing = _entity.IsGrounded ? Math.Sign(move) : 0;
 
-        bool still = move == 0
-            && _entity.OnGround
-            && (_entity.LinearVelocity - _entity.GroundVelocity).Length() < StillSpeed;
-        Health.Update(still, gameDt);
+        Health.Update(StandsStill(input, frozen, gameDt), gameDt);
 
         Report(gameDt);
 
         _leniency.GroundTimeLeft = Math.Max(0, _leniency.GroundTimeLeft - realDt);
         _leniency.JumpBufferLeft = Math.Max(0, _leniency.JumpBufferLeft - realDt);
+    }
+
+    /// <summary>
+    /// Returns whether the player stood still in this step, for healing: it doesn't mean to move, it is grounded, and
+    /// its smoothed speed relative to what it stands on is below <see cref="Features.PlayerStillSpeed"/>. Call this
+    /// once per step.
+    /// </summary>
+    private bool StandsStill(PlayerInput input, bool frozen, float gameDt)
+    {
+        // Intent counts at once, frozen or not, since the player chose it.
+        bool meansToMove = input.XAxis != 0
+            || input.JumpHeld
+            || _leniency.JumpBufferLeft > 0
+            || (_world.GameState.Player.CanPhase && input.PhaseHeld);
+
+        // A frozen body doesn't move by itself. Its reported velocity can be a move to a hazard respawn, which isn't
+        // movement over the ground. In the air there is no ground to measure against, so the smoothed speed is left
+        // unchanged until the player lands, and coyote time keeps it grounded meanwhile.
+        Features features = Features.Current;
+        if (frozen)
+        {
+            _smoothedGroundSpeed = Smoothing.Exponential(_smoothedGroundSpeed, 0, features.PlayerStillSmoothTime, gameDt);
+        }
+        else if (_entity.OnGround)
+        {
+            float speed = (_entity.LinearVelocity - _entity.GroundVelocity).Length();
+            _smoothedGroundSpeed = Smoothing.Exponential(
+                _smoothedGroundSpeed, speed, features.PlayerStillSmoothTime, gameDt);
+        }
+
+        return !meansToMove && _entity.IsGrounded && _smoothedGroundSpeed < features.PlayerStillSpeed;
     }
 
     /// <summary>
