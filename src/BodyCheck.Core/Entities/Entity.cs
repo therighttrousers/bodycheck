@@ -623,7 +623,7 @@ public partial class Entity : RigidBody3D
 
     /// <summary>
     /// Records the body's contacts for the engine's step: which sides touch, the support, the bodies above, and the
-    /// ground velocity. The engine calls this during each of its steps.
+    /// ground velocity. The engine calls this between its steps.
     /// </summary>
     public override void _IntegrateForces(PhysicsDirectBodyState3D state)
     {
@@ -632,7 +632,6 @@ public partial class Entity : RigidBody3D
         Entity? support = null;
         _above.Clear();
         Rid groundCollider = default;
-        Vector3 groundVelocity = Vector3.Zero;
         Vector3 groundContact = Vector3.Zero;
         int groundContacts = 0;
         if (state.GetContactCount() >= MaxContacts && !_warnedOfMaxContacts)
@@ -671,7 +670,7 @@ public partial class Entity : RigidBody3D
 
         for (int i = 0; i < state.GetContactCount(); i++)
         {
-            // Only floor contacts on one collider count, so that the ground velocity comes from a single surface.
+            // Only floor contacts on one collider count, so that the ground contact lies on a single surface.
             if (state.GetContactLocalNormal(i).Y <= SideThreshold
                 || (support is not null && state.GetContactColliderObject(i) != support))
             {
@@ -683,7 +682,6 @@ public partial class Entity : RigidBody3D
             }
             if (state.GetContactCollider(i) == groundCollider)
             {
-                groundVelocity += state.GetContactColliderVelocityAtPosition(i);
                 groundContact += state.GetContactLocalPosition(i);
                 groundContacts++;
             }
@@ -693,7 +691,15 @@ public partial class Entity : RigidBody3D
         Support = support;
         Landed = !wasOnGround && OnGround;
         _groundContact = groundContacts > 0 ? groundContact / groundContacts : null;
-        // Tiles don't move, so the ground velocity is zero without a support.
-        GroundVelocity = support is not null && groundContacts > 0 ? groundVelocity / groundContacts : Vector3.Zero;
+        // The engine's contacts also report the support's velocity, but from the middle of the step, after the
+        // support's forces act and before this body's weight pushes back. A platform's thrust holds up this body's
+        // weight, so the platform would seem to rise under this body, by more the lighter the platform. The support's
+        // own velocity here is the one that the controllers read in the next tick, as this body's is. Recording it now
+        // means that an impulse a controller gives the support in that tick doesn't change it, whatever order the
+        // entities step in. A body's box is centred on its origin, so its position is its centre of mass. Tiles don't
+        // move, so the ground velocity is zero without a support.
+        GroundVelocity = support is not null && _groundContact is Vector3 contact
+            ? support.LinearVelocity + support.AngularVelocity.Cross(contact - support.GlobalPosition)
+            : Vector3.Zero;
     }
 }
