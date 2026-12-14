@@ -1,6 +1,6 @@
 # 083: Showing damage and health
 
-Status: open. The signal faults for damage, hazard respawns, death and loading a saved game are settled and built (§2, §5). Still open: what health is (§1), how a hit shows on the body (2.1), continuous damage, which waits for laser damage (2.16, 2.17, 5.2), and how health and healing show (§3, §4).
+Status: open. The signal faults for damage, hazard respawns, death, loading a saved game and starting from the title screen are settled and built (§2, §5). Still open: what health is (§1), how a hit shows on the body (2.1), continuous damage, which waits for laser damage (2.16, 2.17, 5.2), and how health and healing show (§3, §4).
 
 ## Context
 
@@ -175,3 +175,5 @@ Two things are shown: damage, an event that lasts an instant, and health, a stat
   - Continuous damage is left for when lasers deal damage. This record is the hand-off for it: 2.16, 2.17 and 5.2.
 
 - [x] 5.6 Names (Neil, 2026-12-14). A fault that stays on its last state until the next fault plays *latches*: `SignalFault.Latches` and `MonitorSignal.IsLatched`. "Hold" was too vague, and it collides with the CRT's horizontal and vertical hold. "Persist" already means saving here (`065`). The pins that a fault drops are `ColorPins`, because the shader also simulates the sync pins. `SignalState.ChannelGains` and `ColorPins.Channels` name the gain of each colour channel. `SignalFault.SustainedStrengthAfter` gives the strength after a time under damage, so that it isn't confused with `MonitorSignal.SustainedStrength`, the strength now.
+
+- [x] 5.7 Does the title screen show a fault when the player presses Start? Decision (Neil, 2026-12-14): it plays "death", and switches to the play scene once the fault has latched on its line. The play scene doesn't continue it. A saved game shows "recovery", as every load does. A new game shows no fault, as 5.5 states, so its picture appears at once after the line. Carrying the latched fault and its pins into the play scene would need a hand-off between the scenes, and a new game will start with a pan down from a sunset (2.8) instead.

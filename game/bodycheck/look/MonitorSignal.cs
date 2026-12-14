@@ -1,5 +1,7 @@
 using System;
 
+using BodyCheck.Core.Tasks;
+
 using Godot;
 
 namespace BodyCheck.Look;
@@ -28,6 +30,8 @@ public partial class MonitorSignal : Node
     private readonly Random _random = new();
 
     private SignalFault? _fault;
+    /// <summary>How many faults have been played, which tells a task whether its fault has been replaced.</summary>
+    private int _plays;
     private ColorPins _pins;
     /// <summary>The real time since <see cref="_fault"/> started.</summary>
     private float _time;
@@ -65,6 +69,20 @@ public partial class MonitorSignal : Node
         }
         _fault = fault;
         _time = 0;
+        _plays++;
+    }
+
+    /// <summary>
+    /// Plays <paramref name="fault"/> as <see cref="Play(SignalFault)"/> does, and returns a task on
+    /// <paramref name="tick"/> that finishes once the fault stops playing: at its end, when it latches, or when another
+    /// fault replaces it. Await it to start what follows the fault, such as a change of scene once the fault has
+    /// latched.
+    /// </summary>
+    public TickTask Play(ITick tick, SignalFault fault)
+    {
+        Play(fault);
+        int played = _plays;
+        return tick.While(() => _plays == played && IsPlaying);
     }
 
     /// <summary>
