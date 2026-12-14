@@ -39,12 +39,13 @@ public sealed class FreezeAction
     /// <summary>
     /// Starts a freeze of <paramref name="time"/>, in game seconds, for a body that is moved after the entities have
     /// stepped. The engine moves a frozen, kinematic body to a new place over a step, with the velocity that takes,
-    /// which would fling what it meets on the way. So the body itself freezes after the step that moves it, and in that
-    /// step the engine still reports the move as a velocity, although it moves nothing with it.
+    /// which would fling what it touches along with it. So the body unfreezes now, the engine's step teleports it, and
+    /// it freezes after that step.
     /// </summary>
     public void StartAfterMove(float time, IDefer defer)
     {
         _frozenLeft = time;
+        _entity.Freeze = false;
         defer.RunAfterPhysicsStep(() => _entity.Freeze = IsFrozen);
     }
 
@@ -59,7 +60,12 @@ public sealed class FreezeAction
             return false;
         }
         _frozenLeft = Math.Max(0, _frozenLeft - gameDt);
-        _entity.Freeze = IsFrozen;
+        // Only the end of a freeze changes the body here. A freeze that starts after a move must not take effect in
+        // the tick of the move.
+        if (!IsFrozen)
+        {
+            _entity.Freeze = false;
+        }
         return true;
     }
 }
