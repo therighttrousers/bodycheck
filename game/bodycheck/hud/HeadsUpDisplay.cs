@@ -50,8 +50,9 @@ public partial class HeadsUpDisplay : Node
     }
 
     /// <summary>
-    /// Shows the player's health, <paramref name="health"/> units out of <paramref name="maxHealth"/>. Call it every
-    /// frame: it redraws only when what it shows changes.
+    /// Shows the player's health, <paramref name="health"/> units out of <paramref name="maxHealth"/>, and how many
+    /// sources of continuous damage are on the player. Call it every frame: it redraws only when what it shows changes.
     /// </summary>
-    public void ShowHealth(int health, int maxHealth) => HealthBar.SetHealth(health, maxHealth);
+    public void ShowHealth(int health, int maxHealth, int continuousDamageSources) =>
+        HealthBar.SetHealth(health, maxHealth, continuousDamageSources);
 }

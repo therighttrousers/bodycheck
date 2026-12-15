@@ -68,8 +68,8 @@ public sealed class LaserAction(Entity entity, LaserTuning tuning)
     /// Advances the laser by one step and returns the laser to draw. Supply the laser's origin, the facing (-1 for
     /// left, 1 for right, or 0 when the entity faces the camera and sees both ways), the current target or null, and
     /// the game delta time. The beam stops at the first thing in <see cref="PhysicsLayer.DefaultCollisionMask"/> that
-    /// it hits, including entities such as the player, not only walls. When the laser is off, the returned laser starts
-    /// and ends at the origin.
+    /// it hits, including entities such as the player, not only walls, and the returned laser names the entity it hits.
+    /// When the laser is off, the returned laser starts and ends at the origin, and hits nothing.
     /// </summary>
     public Laser Apply(Vector3 origin, float facing, Entity? target, float gameDt)
     {
@@ -134,14 +134,16 @@ public sealed class LaserAction(Entity entity, LaserTuning tuning)
 
         if (Stage == LaserStage.Off)
         {
-            return new Laser(LaserStage.Off, 0, origin, origin);
+            return new Laser(LaserStage.Off, 0, origin, origin, null);
         }
         Vector3 end = origin + tuning.Range() * _aim;
-        if (entity.CastRay(origin, end, Blockers) is (Vector3 hit, _))
+        Entity? hitEntity = null;
+        if (entity.CastRay(origin, end, Blockers) is (Vector3 hit, GodotObject collider))
         {
             end = hit;
+            hitEntity = collider as Entity;
         }
-        return new Laser(Stage, _time / StageDuration(Stage), origin, end);
+        return new Laser(Stage, _time / StageDuration(Stage), origin, end, hitEntity);
     }
 
     private float StageDuration(LaserStage stage)

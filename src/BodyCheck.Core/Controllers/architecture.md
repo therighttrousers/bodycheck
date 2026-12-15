@@ -42,7 +42,7 @@ Actions return values that allow controllers to correctly respond to them and co
 - `PhaseAction` returns a `PhaseOutcome` enum, which says things such as whether a phase was made or cancelled.
 - `RunAction` returns a velocity change and whether the body slips.
 - `JumpAction` returns a velocity change.
-- `LaserAction` returns a `Laser`.
+- `LaserAction` returns a `Laser`, which names the entity that its beam hits.
 - `FreezeAction` returns whether the body was frozen in the tick, so that the controller can skip its other actions.
 - `SpawnAction` and `CornerCorrectionAction` return nothing.
 
@@ -52,7 +52,7 @@ An action is constructed with its tuning. A tuning is a record of functions that
 
 A behaviour has the same form as an action, but decides *intent* instead of *action* (`035 §10.1`, `§10.3`).
 
-`Health` also has the form of an action, with a `HealthTuning`, but it is state with rules, not something the entity does: damage takes health, invulnerability stops damage for a time, and standing still heals. Its owner decides what standing still means and what 0 health means, so any controller whose entity can be damaged can use it.
+`Health` also has the form of an action, with a `HealthTuning`, but it is state with rules, not something the entity does: damage takes health, invulnerability stops damage for a time, and standing still heals. Damage is a hit, which takes health at once, or continuous, which takes a unit each time its time without a break reaches a multiple of the tuning's interval. Continuous damage comes from a source, such as the robot that fires a beam, and each source is timed separately, so two beams take twice as much as one however they overlap. The owner applies continuous damage from each source on each step that it lasts, before `Update`, and a step without it ends that source's damage. Its owner decides what standing still means and what 0 health means, so any controller whose entity can be damaged can use it.
 
 ### Input and cutscenes
 
@@ -70,7 +70,7 @@ The player's leniency stays in the player's controller: coyote time, the buffere
 
 ### Health, the freeze and invulnerability
 
-The player's controller owns the player's `Health`. It is built with the controller, so every world starts the player at full health, because health belongs to the world and not to the game's state (`080 §6.1`, `§6.2`). Its maximum does belong to the game's state, as the player's `MaxHealth`, which `Health` reads whenever it needs the maximum, so a raised maximum takes effect at once (`080 §6.4`). A new game starts it at `PlayerStartingMaxHealth`. What a hazard does, and what 0 health means, are the world's to decide. The world damages the player through `Health` itself.
+The player's controller owns the player's `Health`. It is built with the controller, so every world starts the player at full health, because health belongs to the world and not to the game's state (`080 §6.1`, `§6.2`). Its maximum does belong to the game's state, as the player's `MaxHealth`, which `Health` reads whenever it needs the maximum, so a raised maximum takes effect at once (`080 §6.4`). A new game starts it at `PlayerStartingMaxHealth`. What a hazard does, and what 0 health means, are the world's to decide. The world damages the player through `Health` itself. Continuous damage takes a unit every `PlayerContinuousDamageInterval` from each source, and the game reads `ContinuousDamageTime`, the longest source's time, and `ContinuousDamageSources` to show it (`083 §2.17`).
 
 The controller's `Freeze` starts its `FreezeAction` and makes the player invulnerable through `Health`, each for a time in game seconds. The game calls it when it loads a world at a save point, with `PlayerLoadFreeze` (`080 §3.10`). The world calls `Respawned` before it moves the player to a hazard respawn. `Respawned` cancels any phase aim, ends a jump's thrust, and clears the leniency, as a cutscene's start does, so that input from before the move doesn't carry over. It also clears the smoothed speed for healing, because movement before the move happened somewhere else. Then it starts a freeze for `PlayerRespawnFreeze` with `StartAfterMove`, which freezes the body after the physics step that moves it, and invulnerability for `PlayerRespawnInvulnerability` (`080 §3.4`, `§3.9`).
 
@@ -82,7 +82,7 @@ The player stands still, for healing, when three things are true (`082 §2`):
 - **It is grounded,** as coyote time decides, so that a tick in the air that the player didn't choose doesn't count as moving.
 - **Its smoothed speed is under `PlayerStillSpeed`,** 0.1 tiles per second. The speed is relative to what it stands on, and smoothed exponentially over `PlayerStillSmoothTime`, 0.25 seconds, which measures how far the player moved over about that time. A jolt of a tick, such as a platform bumping a wall, passes, and a steady slide doesn't. A frozen player's speed counts as 0, and the smoothed speed is left unchanged in the air.
 
-A freeze on the ground counts as standing still. Any step that isn't still restarts the wait. After `PlayerHealDelay` of standing still, it regains a unit every `PlayerHealInterval`, until its health is full (`080 §6.3`).
+A freeze on the ground counts as standing still. Any step that isn't still, or that has continuous damage, restarts the wait. After `PlayerHealDelay` of standing still, it regains a unit every `PlayerHealInterval`, until its health is full (`080 §6.3`).
 
 The controller reports `PlayerHealth`, `PlayerFrozen` and `PlayerInvulnerable` to the telemetry, which F3 shows.
 

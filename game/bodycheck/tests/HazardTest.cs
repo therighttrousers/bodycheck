@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using BodyCheck.Core;
 using BodyCheck.Core.Controllers;
 using BodyCheck.Core.Entities;
+using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
 using BodyCheck.State;
 
@@ -19,7 +20,7 @@ namespace BodyCheck.Tests;
 
 /// <summary>
 /// Spikes damage the player and move it to the current hazard respawn, where it is frozen and invulnerable for a time.
-/// At 0 health the player dies, and standing still heals it.
+/// A robot's firing laser damages the player continuously. At 0 health the player dies, and standing still heals it.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
@@ -226,6 +227,43 @@ public class HazardTest
 
         await _run.Tick(RoomRun.Idle, 10);
         AssertFloat(block.Position.X).IsBetween(9, 9.5f);
+    }
+
+    /// <summary>
+    /// A robot's laser that fires on the player for <see cref="Features.RobotLaserFireTime"/>, 0.75 seconds, takes one
+    /// unit of health, after <see cref="Features.PlayerContinuousDamageInterval"/>, 0.5 seconds. It doesn't raise
+    /// <see cref="WorldNode.PlayerDamaged"/>, and the time under damage ends with the beam.
+    /// </summary>
+    [TestCase]
+    public async Task A_robots_laser_damages_the_player_continuously_while_it_fires()
+    {
+        _run = new RoomRun(RoomRun.RoomOf(
+            "############",
+            "#..........#",
+            "#..........#",
+            "#P.......R.#",
+            "############"));
+        var robot = (RobotEntity)_run.Node.EntitiesOf(EntityKind.Robot).Single();
+        int hits = 0;
+        _run.Node.PlayerDamaged += () => hits++;
+
+        for (int i = 0; i < 600 && robot.Laser.Stage != LaserStage.Firing; i++)
+        {
+            await _run.Tick(RoomRun.Idle, 1);
+        }
+        AssertThat(robot.Laser.Stage).IsEqual(LaserStage.Firing);
+        float longest = 0;
+        for (int i = 0; i < 120 && robot.Laser.Stage == LaserStage.Firing; i++)
+        {
+            await _run.Tick(RoomRun.Idle, 1);
+            longest = MathF.Max(longest, Controller.Health.ContinuousDamageTime);
+        }
+        await _run.Tick(RoomRun.Idle, 2);
+
+        AssertFloat(longest).IsGreater(Features.Current.PlayerContinuousDamageInterval);
+        AssertInt(Controller.Health.Value).IsEqual(MaxHealth - 1);
+        AssertInt(hits).IsEqual(0);
+        AssertFloat(Controller.Health.ContinuousDamageTime).IsEqual(0);
     }
 
     /// <summary>

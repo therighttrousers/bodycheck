@@ -1,3 +1,5 @@
+using System;
+
 using Godot;
 
 namespace BodyCheck.Hud;
@@ -8,16 +10,23 @@ namespace BodyCheck.Hud;
 /// <c>assets/hud/health_bar.tscn</c>, where an artist lays it out for 4 units of health. Each kind of segment is a
 /// texture that a <see cref="TextureRect"/> tiles, so a segment is as wide as its texture. The frame is a nine-patch,
 /// so it stretches around the segments. As the maximum changes, the bar grows or shrinks to the right, and the frame's
-/// margins around the segments stay as the artist laid them out. Call <see cref="SetHealth"/> to change what it shows.
+/// margins around the segments stay as the artist laid them out. Under continuous damage, the rightmost lit segments
+/// flicker together, in real time, one for each source of the damage, to show the units that the damage will take next. Call <see cref="SetHealth"/> to change what
+/// it shows.
 /// </summary>
 [GlobalClass]
 public partial class HealthBar : Control
 {
+    /// <summary>How long the flickering segment stays lit, and then unlit, in milliseconds of real time.</summary>
+    private const ulong FlickerHalfPeriod = 62;
+
     // How much wider the frame is than the segments, as laid out in the scene.
     private float _frameMargins;
 
     private int _health = -1;
     private int _maxHealth = -1;
+    private int _flickering;
+    private int _litShown = -1;
 
     /// <summary>
     /// The frame, drawn by a progress bar's under texture with nine-patch stretch, and only by that texture.
@@ -40,20 +49,43 @@ public partial class HealthBar : Control
 
     /// <summary>
     /// Shows <paramref name="health"/> lit segments out of <paramref name="maxHealth"/>, resizing the bar if the maximum
-    /// changed. Calling it with what it already shows costs nothing, so it can be called every frame.
+    /// changed. The rightmost <paramref name="continuousDamageSources"/> lit segments flicker, or all of them if there are
+    /// fewer. Calling it with what it already shows costs nothing, so it can be called every frame.
     /// </summary>
-    public void SetHealth(int health, int maxHealth)
+    public void SetHealth(int health, int maxHealth, int continuousDamageSources)
     {
-        if (health == _health && maxHealth == _maxHealth)
+        _health = health;
+        _flickering = continuousDamageSources;
+        if (maxHealth != _maxHealth)
+        {
+            _maxHealth = maxHealth;
+            UnlitSegments.Size = new Vector2(maxHealth * SegmentWidth, UnlitSegments.Size.Y);
+            Frame.Size = new Vector2(UnlitSegments.Size.X + _frameMargins, Frame.Size.Y);
+            CustomMinimumSize = Frame.Size;
+        }
+        ShowLitSegments();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_flickering > 0)
+        {
+            ShowLitSegments();
+        }
+    }
+
+    private float SegmentWidth => UnlitSegments.Texture.GetWidth();
+
+    /// <summary>Sets the width of the lit segments from the health, less the flickering segments while they are unlit.</summary>
+    private void ShowLitSegments()
+    {
+        bool flickeredOff = Time.GetTicksMsec() / FlickerHalfPeriod % 2 == 1;
+        int lit = Math.Max(0, _health - (flickeredOff ? _flickering : 0));
+        if (lit == _litShown)
         {
             return;
         }
-        _health = health;
-        _maxHealth = maxHealth;
-        float segmentWidth = UnlitSegments.Texture.GetWidth();
-        UnlitSegments.Size = new Vector2(maxHealth * segmentWidth, UnlitSegments.Size.Y);
-        LitSegments.Size = new Vector2(health * segmentWidth, LitSegments.Size.Y);
-        Frame.Size = new Vector2(UnlitSegments.Size.X + _frameMargins, Frame.Size.Y);
-        CustomMinimumSize = Frame.Size;
+        _litShown = lit;
+        LitSegments.Size = new Vector2(lit * SegmentWidth, LitSegments.Size.Y);
     }
 }

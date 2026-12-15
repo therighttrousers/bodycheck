@@ -1,6 +1,6 @@
 # 083: Showing damage and health
 
-Status: open. The signal faults for damage, hazard respawns, death, loading a saved game and starting from the title screen are settled and built (§2, §5). Still open: what health is (§1), how a hit shows on the body (2.1), continuous damage, which waits for laser damage (2.16, 2.17, 5.2), and how health and healing show (§3, §4).
+Status: open. The signal faults for damage, hazard respawns, death, loading a saved game and starting from the title screen are settled and built (§2, §5), and so is continuous damage from lasers, with its sustained fault and the health bar's flicker (2.16, 2.17, 3.6, 5.2). Still open: what health is (§1), how a hit shows on the body (2.1), and how health and healing show on the body and in sound (§3, §4).
 
 ## Context
 
@@ -116,13 +116,19 @@ Two things are shown: damage, an event that lasts an instant, and health, a stat
 
   Neil's tuning (2026-12-14): near full strength the fault is too severe. Capping the strength at 0.5 was easier than scaling down every part of the fault. The strength grows from 0.25 to 0.5 over `RobotLaserFireTime`, the time that a robot's laser fires, the streaks fade in between 0.4 and 0.5, and the wobble is a third of what it was.
 
-- [ ] 2.17 Health is whole units (`080`), and a hit costs at least one, but the sustained fault grows with continuous damage. Options (Neil, 2026-12-14):
+- [x] 2.17 Health is whole units (`080`), and a hit costs at least one, but the sustained fault grows with continuous damage. Options (Neil, 2026-12-14):
 
   - (a) Track the time under continuous damage apart from health. The fault's strength comes from that time, and health still falls a unit at a time, such as one for each interval that a beam touches (1.1 a).
   - (b) Make health continuous.
   - (c) Divide health into more units, so that a beam can cost a unit more often.
 
   Leaning (Claude): (a). It keeps every display of health exact, as 1.1 argues, and the fault needs only the time under damage, not health. (b) and (c) change health for the sake of one display.
+
+  Decision (Neil, 2026-12-14, issue #314): (a). `Health` counts `ContinuousDamageTime`, the time under continuous damage without a break, and takes a unit each time it reaches a multiple of `PlayerContinuousDamageInterval`, 0.5 seconds. A robot fires for 0.75 seconds, so a whole burst costs a unit, as a spike does, and a player that escapes within 0.5 seconds loses nothing. The time returns to 0 on a step without the damage, and an invulnerable player counts none. The fault's strength is `SustainedStrengthAfter` that time. Continuous damage also restarts the wait before healing.
+
+  Two beams on the player at once took only one unit, because they shared one time. Neil: two robots that fire on the player should take 2 units, whether they fire together or staggered. So `Health` times each source of continuous damage separately, and the world passes the robot that fires as the source. `ContinuousDamageTime` is the longest source's time, for the fault, and `ContinuousDamageSources` counts the sources, for the bar.
+
+  A unit lost to continuous damage plays no "damage" fault (Neil): the sustained fault already shows the beam, and a pulse at each unit is what 2.16 rejected. So `PlayerDamaged` is raised only for hits, and continuous damage raises nothing. Continuous damage that brings health to 0 raises `PlayerDied`, as spikes do.
 
 ## 3. Health
 
@@ -153,7 +159,9 @@ Two things are shown: damage, an event that lasts an instant, and health, a stat
 
   Claude first drew the bar in code. Neil then made it a scene of images, because editing it visually matters: a `TextureProgressBar` draws only the frame, for its nine-patch stretch, and two `TextureRect`s tile the unlit and the lit segments over it. The script only sets their widths.
 
-- [~] 3.6 How does the bar show continuous damage? Leaning (Neil): health stays in whole units, and the rightmost lit segment flickers under continuous damage. It is a kind of leniency: if the player escapes quickly enough, it takes no damage at all. This waits for laser damage, with 2.16, 2.17 and 5.2.
+- [x] 3.6 How does the bar show continuous damage? Leaning (Neil): health stays in whole units, and the rightmost lit segment flickers under continuous damage. It is a kind of leniency: if the player escapes quickly enough, it takes no damage at all. This waits for laser damage, with 2.16, 2.17 and 5.2.
+
+  Built (2026-12-14, issue #314): the rightmost lit segments are lit and unlit in turn, for 62 milliseconds each, in real time, one for each source of continuous damage on the player (2.17). Under two beams, two segments flicker, which shows that the player will lose 2 units (Neil). The flicker is on one small segment, not the whole screen, so 2.6's concern doesn't apply to it.
 
 ## 4. Healing
 
@@ -169,7 +177,7 @@ Two things are shown: damage, an event that lasts an instant, and health, a stat
 
   Decision (Neil, 2026-12-14): (c). Damage and a hazard respawn happen to an entity, so they are cues, and the same cues can give the player its sounds. An interface suits assets, which the game must supply, but a reaction to a cue may be nothing, and one interface would gather unrelated reactions into one implementation. The game maps each cue to a fault in a `switch` expression with no default branch, so the compiler requires a decision for every cue. `Damaged` can be raised on any entity with health. `HazardRespawned` is raised only on the player.
 
-- [x] 5.2 Continuous damage is state that the game reads every frame, not a cue, because something that lasts as long as a stage is driven by the stage (`035 §6.1`). Nothing deals continuous damage yet.
+- [x] 5.2 Continuous damage is state that the game reads every frame, not a cue, because something that lasts as long as a stage is driven by the stage (`035 §6.1`). The state is the player's `Health.ContinuousDamageTime` and `Health.ContinuousDamageSources` (2.17). A robot's `Laser` names the entity that its beam hits, and the world damages the player while a firing beam hits it.
 
 - [x] 5.3 Death and loading a saved game need no new signal, because the game already rebuilds the world for both. The faults for them, and freezing the world while "death" plays, are left for a later change.
 

@@ -131,7 +131,7 @@ A controller runs its action on the `ITick` it receives, scoped to its entity be
 
 ## The robot's laser
 
-`RobotEntity.Laser` contains the laser's state for each tick: the stage in the firing timeline, the progress through that stage, and where the beam starts and ends. The robot's controller sets it, and the robot's scene uses it to draw the laser.
+`RobotEntity.Laser` contains the laser's state for each tick: the stage in the firing timeline, the progress through that stage, where the beam starts and ends, and the entity it hits, if any. The robot's controller sets it, the robot's scene uses it to draw the laser, and the world reads it to apply the laser's damage.
 
 The beam starts at `RobotEntity.LaserOrigin`. The robot reads that origin from its visual only once, similar to how `Entity` finds its `AnimationTree`. The origin is the position of a node named `LaserOrigin` in the model's rest pose, with any bone it is attached to also at rest. It is stored as a height and a distance forward in the direction the robot faces. Because it is read at rest, animation never moves the origin (`035 §6.1`).
 
