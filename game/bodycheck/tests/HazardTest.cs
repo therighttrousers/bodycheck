@@ -200,6 +200,81 @@ public class HazardTest
     }
 
     /// <summary>
+    /// A room with a spike tile at x = 3 whose left side meets ground and whose right side is the edge of a pit. The
+    /// floor's top is at y = 2.
+    /// </summary>
+    private static readonly string[] SpikeAtLedge =
+    [
+        "#.......#",
+        "#.......#",
+        "#PZ.....#",
+        "###^....#",
+        "#########",
+    ];
+
+    /// <summary>
+    /// Drops the player onto the floor of <paramref name="rows"/>, which is at y = 2, with its center at
+    /// <paramref name="x"/>, then waits for it to land and stand.
+    /// </summary>
+    private async Task StandAt(float x, string[]? rows = null)
+    {
+        _run = new RoomRun(RoomRun.RoomOf(rows ?? SpikeAtLedge));
+        await _run.Tick(RoomRun.Idle, 30);
+        // The player drops from just above the floor, so that it lands with contacts from where it stands. Moved
+        // straight onto the floor, it would have the contacts of where it was for a tick.
+        _run.Player.Position = new Vector3(x, 2.1f + _run.Player.HalfSize.Y, 0);
+        await _run.Tick(RoomRun.Idle, 20);
+    }
+
+    /// <summary>
+    /// A player that stands on ground and overlaps a spike tile by less than <see cref="Features.SpikeLeniency"/> isn't
+    /// on the spikes.
+    /// </summary>
+    [TestCase]
+    public async Task A_player_on_ground_may_overlap_spikes_by_the_leniency()
+    {
+        float overlap = Features.Current.SpikeLeniency - 0.05f;
+        await StandAt(3 - BodyTuning.Player.HalfSize.X + overlap);
+
+        AssertInt(Controller.Health.Value).IsEqual(MaxHealth);
+        AssertFloat(_run!.Player.Position.X).IsEqualApprox(3 - BodyTuning.Player.HalfSize.X + overlap, 0.01f);
+    }
+
+    /// <summary>
+    /// A player that stands only on the corner of a spike tile is on the spikes, however little it overlaps them.
+    /// </summary>
+    [TestCase]
+    public async Task A_player_on_only_the_corner_of_spikes_gets_no_leniency()
+    {
+        float overlap = Features.Current.SpikeLeniency - 0.05f;
+        await StandAt(4 + BodyTuning.Player.HalfSize.X - overlap);
+
+        AssertInt(Controller.Health.Value).IsLess(MaxHealth);
+    }
+
+    /// <summary>
+    /// A player that stands on a block, which fills the pit beside a spike tile, and overlaps the spike tile by less
+    /// than <see cref="Features.SpikeLeniency"/>, isn't on the spikes.
+    /// </summary>
+    [TestCase]
+    public async Task A_player_on_a_block_may_overlap_spikes_by_the_leniency()
+    {
+        string[] rows =
+        [
+            "#.......#",
+            "#.......#",
+            "#PZ.....#",
+            "###^B...#",
+            "#########",
+        ];
+        float overlap = Features.Current.SpikeLeniency - 0.05f;
+        await StandAt(4 + BodyTuning.Player.HalfSize.X - overlap, rows);
+
+        AssertInt(Controller.Health.Value).IsEqual(MaxHealth);
+        AssertObject(_run!.Player.Support).IsEqual(_run.Node.EntitiesOf(EntityKind.Block).Single());
+    }
+
+    /// <summary>
     /// A block that the player pushes as it lands on the spikes stays behind when the player moves to the hazard
     /// respawn. The block starts on the spikes, and the player drops beside it, pushing it left, toward the hazard
     /// respawn.
