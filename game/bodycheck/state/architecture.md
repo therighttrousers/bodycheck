@@ -67,7 +67,7 @@ To add a new kind with state, create a new file that contains the state and the 
 
 Some pieces of state are owned by Core's rules, such as a door's `LastAction`. Core's view sets such a piece, through an explicit implementation of Core's interface. The game's view can only read it. So the game changes such a piece only by asking for an action. GDScript sees only public members, so it can't set such a piece at all (`063 §1.6`).
 
-The player's abilities are owned by the game. They are public and settable. Core's view can only read them. The visibility of a member shows who owns that piece of state.
+The player's abilities and maximum health are owned by the game. They are public and settable. Core's view can only read them. The player's health itself isn't game state: it belongs to the world, and Core's rules own it (`080 §6.2`, `§6.4`). The visibility of a member shows who owns that piece of state.
 
 ## Conventions
 
