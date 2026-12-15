@@ -76,3 +76,13 @@ else
             $> Story.TheCall.InnerDoorWontCloseReason = 0
 
 => END
+
+~ SpunkyLampfly
+
+{{Speaker.Name}}: Hi hi hi cousin! Thank you for wake up!
+- Who are you?
+    {{Speaker.Name}}: {{Speaker.Name}}! I give light!
+- What is this place?
+    {{Speaker.Name}}: Home! Where I live! See rocks below? Those I illuminate! See other cousin? Cousin illuminates different rocks! All warm and happy rocks!
+
+=> END

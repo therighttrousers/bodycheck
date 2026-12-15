@@ -59,7 +59,7 @@ public interface IGameState
     interface ISwitchState : IEntityState
     {
         /// <summary>
-        /// Whether the switch is on. Setting it changes the switch's state, which is saved with the game.
+        /// Whether the entity is on. Setting it changes the entity's state, which is saved with the game.
         /// </summary>
         bool IsOn { get; set; }
     }
@@ -67,13 +67,8 @@ public interface IGameState
     /// <summary>
     /// The state of a door, which can be opened and closed. The door's controller is its only writer.
     /// </summary>
-    interface IDoorState : IEntityState
+    interface IDoorState : ISwitchState
     {
-        /// <summary>
-        /// Whether the door is on, which currently determines only whether its face shows.
-        /// </summary>
-        bool IsOn { get; set; }
-
         /// <summary>
         /// The last action asked of the door. It is set when the door starts to open or close, so that toggling
         /// reverses what was asked, even if something blocked the door. It says what was asked, not whether the door is

@@ -1,0 +1,157 @@
+[gd_scene format=3 uid="uid://dq27u7uxr3w51"]
+
+[ext_resource type="PackedScene" uid="uid://djvbotuf046sn" path="res://assets/entities/lampfly/model/lampfly.glb" id="1_q13bi"]
+[ext_resource type="Texture2D" uid="uid://cq4sjbye6gwa6" path="res://assets/entities/shared/face_display/small_eyes.png" id="2_iym8j"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kjojo"]
+blend_mode = 1
+shading_mode = 0
+albedo_texture = ExtResource("2_iym8j")
+texture_filter = 0
+texture_repeat = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_wkyp5"]
+material = SubResource("StandardMaterial3D_kjojo")
+size = Vector2(0.6, 0.3)
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_tbf6w"]
+animation = &"RESET"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q13bi"]
+animation = &"turn_off"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_iym8j"]
+animation = &"turn_on"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_tbf6w"]
+advance_mode = 2
+advance_expression = "!IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_xbxas"]
+advance_mode = 2
+advance_expression = "IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hyx2d"]
+advance_mode = 2
+advance_expression = "!IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_vwht8"]
+advance_mode = 2
+advance_expression = "IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_gti5k"]
+switch_mode = 2
+advance_mode = 2
+advance_expression = "IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4rqkb"]
+advance_mode = 2
+advance_expression = "!IsOn"
+
+[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_vwht8"]
+states/RESET/node = SubResource("AnimationNodeAnimation_tbf6w")
+states/RESET/position = Vector2(341.6, 131.37975)
+states/Start/position = Vector2(80.799995, 131.68)
+states/turn_off/node = SubResource("AnimationNodeAnimation_q13bi")
+states/turn_off/position = Vector2(207.12001, 214.8)
+states/turn_on/node = SubResource("AnimationNodeAnimation_iym8j")
+states/turn_on/position = Vector2(206.94722, 68.399994)
+transitions = ["turn_on", "turn_off", SubResource("AnimationNodeStateMachineTransition_tbf6w"), "turn_off", "turn_on", SubResource("AnimationNodeStateMachineTransition_xbxas"), "Start", "turn_off", SubResource("AnimationNodeStateMachineTransition_hyx2d"), "Start", "RESET", SubResource("AnimationNodeStateMachineTransition_vwht8"), "turn_on", "RESET", SubResource("AnimationNodeStateMachineTransition_gti5k"), "RESET", "turn_off", SubResource("AnimationNodeStateMachineTransition_4rqkb")]
+graph_offset = Vector2(-22, -39)
+
+[sub_resource type="Animation" id="Animation_q13bi"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Node3D/Lights:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+
+[sub_resource type="Animation" id="Animation_iym8j"]
+resource_name = "turn_off"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Node3D/Lights:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="Animation" id="Animation_tbf6w"]
+resource_name = "turn_on"
+length = 1.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Node3D/Lights:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.033333335, 0.3, 0.33333334, 0.5, 0.53333336, 0.6666667, 0.7, 0.8, 0.8333333, 0.8666667, 0.9, 0.93333334, 0.96666664, 1, 1.4666667, 1.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_xbxas"]
+_data = {
+&"RESET": SubResource("Animation_q13bi"),
+&"turn_off": SubResource("Animation_iym8j"),
+&"turn_on": SubResource("Animation_tbf6w")
+}
+
+[node name="Lampfly" type="Node3D" unique_id=1108184222]
+
+[node name="Node3D" type="Node3D" parent="." unique_id=98881160]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+
+[node name="Model" parent="Node3D" unique_id=1540596939 instance=ExtResource("1_q13bi")]
+
+[node name="Lights" type="Node3D" parent="Node3D" unique_id=1595946135]
+
+[node name="Eyes" type="MeshInstance3D" parent="Node3D/Lights" unique_id=1130481281]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.21442863, 0.32144487)
+mesh = SubResource("QuadMesh_wkyp5")
+
+[node name="LampSpotLight" type="SpotLight3D" parent="Node3D/Lights" unique_id=567378347]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0.3374312, 0)
+light_color = Color(1, 0.98039216, 0.78431374, 1)
+light_energy = 5.0
+shadow_enabled = true
+distance_fade_enabled = true
+spot_range = 20.0
+
+[node name="ConeOmniLight" type="OmniLight3D" parent="Node3D/Lights" unique_id=2076567784]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1500628, 0)
+light_color = Color(1, 0.98039216, 0.78431374, 1)
+omni_range = 0.4
+omni_attenuation = 2.0
+
+[node name="SelfSpotLight" type="SpotLight3D" parent="Node3D/Lights" unique_id=392345833]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 1.2358991, 0)
+light_energy = 2.0
+spot_range = 1.403437
+spot_attenuation = 0.0
+spot_angle = 23.808151
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=1724077144 groups=["unstepped_animation"]]
+tree_root = SubResource("AnimationNodeStateMachine_vwht8")
+anim_player = NodePath("../AnimationPlayer")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1513917596]
+libraries/ = SubResource("AnimationLibrary_xbxas")
+
+[editable path="Node3D/Model"]

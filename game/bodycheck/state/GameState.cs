@@ -138,6 +138,8 @@ public sealed partial class GameState : RefCounted, IGameState
                 entity = config switch
                 {
                     EntityConfig.VerticalDoor => new DoorState(config.Id, kindName, saved as DoorData ?? new()),
+                    EntityConfig.Lampfly =>
+                        new SwitchState(config.Id, kindName, saved as SwitchData ?? new() { IsOn = false }),
                     EntityConfig.Trigger trigger =>
                         new SwitchState(config.Id, kindName, saved as SwitchData ?? new() { IsOn = trigger.StartsOn }),
                     EntityConfig.Once => new SwitchState(config.Id, kindName, saved as SwitchData ?? new() { IsOn = true }),
@@ -216,7 +218,11 @@ public sealed partial class GameState : RefCounted, IGameState
     /// </summary>
     private static string KindName(EntityKind kind) => kind switch
     {
+        EntityKind.Robot => Translatable.Mark("Robot", KindContext),
+        EntityKind.Platform => Translatable.Mark("Platform", KindContext),
+        EntityKind.Block => Translatable.Mark("Block", KindContext),
         EntityKind.VerticalDoor => Translatable.Mark("Door", KindContext),
+        EntityKind.Lampfly => Translatable.Mark("Lampfly", KindContext),
         _ => kind.ToString(),
     };
 

@@ -9,15 +9,16 @@ public sealed record SwitchData : EntityData
 {
     /// <summary>
     /// Whether the switch is on. It has no default, because a new switch starts as its configuration says: a trigger
-    /// starts as <see cref="BodyCheck.Core.WorldData.EntityConfig.Trigger.StartsOn"/> says, and a once starts on.
+    /// starts as <see cref="BodyCheck.Core.WorldData.EntityConfig.Trigger.StartsOn"/> says, a once starts on, and a
+    /// lampfly starts off.
     /// </summary>
     public required bool IsOn { get; set; }
 }
 
 /// <summary>
-/// The on-or-off state of a trigger or a once, contained in the <see cref="SwitchData"/> that it saves. Whatever runs
-/// the trigger or once is its only writer, through Core's view (<see cref="IGameState.ISwitchState"/>). The game's own
-/// view only reads it.
+/// The on-or-off state of a trigger, a once or a lampfly, contained in the <see cref="SwitchData"/> that it saves.
+/// The entity's runner or controller is its only writer, through Core's view (<see cref="IGameState.ISwitchState"/>).
+/// The game's own view only reads it.
 /// </summary>
 public sealed partial class SwitchState(string id, string kindName, SwitchData data)
     : EntityState(id, kindName), IGameState.ISwitchState

@@ -13,6 +13,7 @@ public enum EntityKind
     Platform,
     Block,
     VerticalDoor,
+    Lampfly,
     PlayerStart,
     SavePoint,
     HazardRespawn,
@@ -49,7 +50,8 @@ public static class EntityKinds
         /// <summary>Whether entities of this kind have a body, and so are among a world's bodies.</summary>
         public bool HasBody => kind switch
         {
-            EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.VerticalDoor => true,
+            EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.VerticalDoor
+                or EntityKind.Lampfly => true,
             EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
                 or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script
                 => false,
@@ -61,7 +63,8 @@ public static class EntityKinds
         /// </summary>
         public IReadOnlyList<TriggerAction> Responses => kind switch
         {
-            EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.PlayerStart => None,
+            EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.Lampfly
+                or EntityKind.PlayerStart => None,
             EntityKind.SavePoint or EntityKind.HazardRespawn => Activate,
             EntityKind.Trigger => OnOff,
             EntityKind.VerticalDoor => OpenClose,
@@ -198,6 +201,15 @@ public abstract record EntityConfig
             var center = MapOrigin + (Vector2)MapSize / 2;
             return (CloseStop + half - center).LengthSquared() < (OpenStop + half - center).LengthSquared();
         }
+    }
+
+    /// <summary>
+    /// A small flying robot that turns on when the player comes near, rises off the ground and lights what is below it.
+    /// It has no fields of its own.
+    /// </summary>
+    public sealed record Lampfly : EntityConfig
+    {
+        public override EntityKind Kind => EntityKind.Lampfly;
     }
 
     /// <summary>

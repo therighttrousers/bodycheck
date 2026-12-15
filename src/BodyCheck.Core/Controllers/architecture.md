@@ -28,9 +28,11 @@ The player's controller receives the user's input directly, not through the `IWo
 
 ## Controllers
 
-There are controllers for the player, for robots, for platforms and for doors. Each controller is constructed with its entity.
+There are controllers for the player, for robots, for platforms, for doors and for lampflies. Each controller is constructed with its entity.
 
 A door is off until the player first comes within `DoorAutoTurnOnDistance` of it, measured between their boxes. It then turns on, and stays on. For now, being on changes only whether the door shows its face. A platform is always on.
+
+A lampfly turns on in the same way, within `LampflyAutoTurnOnDistance`. While it is off, it rests on the ground. While it is on, it shows its lights and flies. It cancels its weight with a constant force, swings from side to side, and steers toward a goal that moves in a small ellipse around where it started. It steers with the force of a critically damped spring, limited to `LampflyMaxThrustFrac` of its weight, so it rises slowly when it first turns on. Each lampfly starts its swing at a random phase, so that lampflies don't move in step.
 
 ## Actions
 
@@ -100,7 +102,9 @@ A controller should never use both ways to respond to actions from routes. If an
 
 At the start of a world's tick, each controller's `RestoreGameState` method is called to restore its entity to the same state as it was in when the game state was last saved - or at least, to a similar state. This should be done in a way that minimizes entity interactions.
 
-A door copies whether it is on to its entity earlier, in `Ready`, because its face's animation tree can step before the world's first tick. The world readies its controllers before it enters the scene tree, so the tree sees the saved value from its first step.
+A door or a lampfly copies whether it is on to its entity earlier, in `Ready`, because its animation tree can step before the world's first tick. The world readies its controllers before it enters the scene tree, so the tree sees the saved value from its first step.
+
+A lampfly that is off is dropped onto whatever is below it with `MoveAndCollide`. A lampfly that is on starts where the world's data puts it, and flies from there.
 
 Doors replay the last action they did (open or close), if any, but use `MoveAndCollide` instead of applying forces (which would take multiple ticks) or calling `Open` or `Close` (which would take multiple ticks and play sounds). Doors might not end up in exactly the same state as when the game state was saved; for example, a block can keep a door from entirely closing.
 

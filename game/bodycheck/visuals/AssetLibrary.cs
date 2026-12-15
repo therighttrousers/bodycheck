@@ -41,6 +41,9 @@ public class AssetLibrary : IAssetLibrary
         [TileIndex.Spikes] = "res://assets/tiles/spikes.tscn",
     };
 
+    /// <summary>The scene for a robot.</summary>
+    private const string RobotPath = "res://assets/entities/robot/robot.tscn";
+
     /// <summary>
     /// The scene for a block. Entities of <see cref="EntityKind.Block"/> use it, and so does the player's block.
     /// </summary>
@@ -51,6 +54,9 @@ public class AssetLibrary : IAssetLibrary
 
     /// <summary>The scene for a door. Its height is set in code, by <see cref="InstantiateDoor"/>.</summary>
     private const string DoorPath = "res://assets/entities/door/door.tscn";
+
+    /// <summary>The scene for a lampfly.</summary>
+    private const string LampflyPath = "res://assets/entities/lampfly/lampfly.tscn";
 
     /// <summary>The opacity of the player's block, which makes it look ghostly.</summary>
     private const float PlayerBlockAlpha = 0.4f;
@@ -67,10 +73,11 @@ public class AssetLibrary : IAssetLibrary
     /// </summary>
     public Node3D? GetEntityVisual(EntityConfig config) => config.Kind switch
     {
-        EntityKind.Robot => InstantiateScene("res://assets/entities/robot/robot.tscn"),
+        EntityKind.Robot => InstantiateScene(RobotPath),
         EntityKind.Platform => InstantiatePlatform(2 * BodyTuning.Platform(config.MapSize).HalfSize.X),
         EntityKind.Block => InstantiateScene(BlockPath),
         EntityKind.VerticalDoor => InstantiateDoor(config.MapSize.Y),
+        EntityKind.Lampfly => InstantiateScene(LampflyPath),
         EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
             or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script
             => null,

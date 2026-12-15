@@ -82,6 +82,7 @@ The reader reads these fields by kind:
 
 - `Platform` reads `RangeA` and `RangeB`, its range (`025 §1.1`).
 - `VerticalDoor` reads `OpenStop` and `CloseStop` (`049 §1.1`).
+- `Lampfly` reads no fields.
 - `Trigger` reads `Target` and `Action`; `StartsOn` and `FiredBy` (`052 §1.2`, `§2.2`); and `MovesWith`, which may have no value (`063 §2.1`).
 - `Once` reads `Target` and `Action`.
 - `Sequence` and `Fanout` read `Targets` and `Actions`.

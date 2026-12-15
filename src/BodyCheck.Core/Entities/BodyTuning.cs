@@ -168,4 +168,17 @@ public sealed record BodyTuning
         CollisionLayer = PhysicsLayer.Prop,
         AxisLockAngularZ = false,
     };
+
+    /// <summary>
+    /// A lampfly, which collides only with the tiles, so that nothing else can push it and the player passes in front
+    /// of it.
+    /// </summary>
+    public static BodyTuning Lampfly { get; } = new()
+    {
+        HalfSize = new(0.4f, 0.35f),
+        Mass = () => Features.Current.LampflyMass,
+        EngineFriction = () => Features.Current.LampflyEngineFriction,
+        CollisionLayer = PhysicsLayer.None,
+        CollisionMask = PhysicsLayer.Static,
+    };
 }
