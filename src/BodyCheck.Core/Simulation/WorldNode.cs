@@ -636,8 +636,10 @@ public partial class WorldNode : Node3D, IScriptWorld
     public event Action? PlayerDied;
 
     /// <summary>
-    /// Raised each time damage reduces the player's health, including the damage that brings it to 0, before
-    /// <see cref="PlayerDied"/>. Damage to an invulnerable player doesn't reduce its health, so it doesn't raise this.
+    /// Raised each time a hit, such as from spikes, reduces the player's health, including a hit that brings it to 0,
+    /// before <see cref="PlayerDied"/>. A hit on an invulnerable player doesn't reduce its health, so it doesn't raise
+    /// this. Continuous damage, such as a laser's, doesn't raise this either. The game reads
+    /// <see cref="Health.ContinuousDamageTime"/> of the player's health instead.
     /// </summary>
     public event Action? PlayerDamaged;
 
@@ -846,7 +848,7 @@ public partial class WorldNode : Node3D, IScriptWorld
             // tick. Like triggers, they start on the second tick, the first with contacts.
             if (ControllersEnabled && _stepped)
             {
-                ApplyHazards();
+                ApplyHazards((float)delta);
             }
             foreach (Entity entity in _entities.Values)
             {
@@ -1060,28 +1062,50 @@ public partial class WorldNode : Node3D, IScriptWorld
     private const float StandingTolerance = 0.05f;
 
     /// <summary>
-    /// Damages the player if it stands on spikes, by <see cref="Features.SpikeDamage"/>, and raises
-    /// <see cref="PlayerDamaged"/> if that reduced its health. If its health reaches 0, freezes it in place and raises
-    /// <see cref="PlayerDied"/>. Otherwise raises <see cref="PlayerHazardRespawned"/> and moves it to
-    /// <see cref="CurrentHazardRespawn"/>, after the entities have stepped, where it is frozen and invulnerable for a
-    /// time. An invulnerable player is moved too, so that it can't cross spikes, but takes no damage. A dead player is
-    /// left alone.
+    /// Applies the hazards to the player for a step of <paramref name="gameDt"/>. A dead player is left alone.
+    /// <list type="bullet">
+    /// <item>
+    /// Each robot's laser that is firing and hits the player damages it continuously, through
+    /// <see cref="Health.DamageContinuously"/>, with the robot as the source, so that two beams do twice the damage of
+    /// one. The robot's laser is from its last step.
+    /// </item>
+    /// <item>
+    /// Spikes that the player stands on damage it by <see cref="Features.SpikeDamage"/>, and raise
+    /// <see cref="PlayerDamaged"/> if that reduced its health. Unless its health reaches 0, they then raise
+    /// <see cref="PlayerHazardRespawned"/> and move it to <see cref="CurrentHazardRespawn"/>, after the entities have
+    /// stepped, where it is frozen and invulnerable for a time. An invulnerable player is moved too, so that it can't
+    /// cross spikes, but takes no damage.
+    /// </item>
+    /// </list>
+    /// If the player's health reaches 0, freezes it in place and raises <see cref="PlayerDied"/>.
     /// </summary>
-    private void ApplyHazards()
+    private void ApplyHazards(float gameDt)
     {
-        if (PlayerController.Health.Value == 0 || !Player.OnGround || !TilesUnder(Player).Contains(TileIndex.Spikes))
+        Health health = PlayerController.Health;
+        if (health.Value == 0)
         {
             return;
         }
-        if (PlayerController.Health.Damage(Features.Current.SpikeDamage))
+        foreach (RobotEntity robot in RobotsFiringOn(Player))
+        {
+            health.DamageContinuously(robot, gameDt);
+            if (health.Value == 0)
+            {
+                Die();
+                return;
+            }
+        }
+        if (!Player.OnGround || !TilesUnder(Player).Contains(TileIndex.Spikes))
+        {
+            return;
+        }
+        if (health.Damage(Features.Current.SpikeDamage))
         {
             PlayerDamaged?.Invoke();
         }
-        if (PlayerController.Health.Value == 0)
+        if (health.Value == 0)
         {
-            // The game shows where the player died until it replaces the world.
-            PlayerController.Freeze(float.PositiveInfinity, 0);
-            PlayerDied?.Invoke();
+            Die();
             return;
         }
 
@@ -1095,6 +1119,19 @@ public partial class WorldNode : Node3D, IScriptWorld
             Player.AngularVelocity = Vector3.Zero;
         });
     }
+
+    /// <summary>Freezes the dead player in place and raises <see cref="PlayerDied"/>.</summary>
+    private void Die()
+    {
+        // The game shows where the player died until it replaces the world.
+        PlayerController.Freeze(float.PositiveInfinity, 0);
+        PlayerDied?.Invoke();
+    }
+
+    /// <summary>Returns the live robots whose lasers are firing and whose beams hit <paramref name="entity"/>.</summary>
+    private IEnumerable<RobotEntity> RobotsFiringOn(Entity entity) =>
+        _entities.Values.OfType<RobotEntity>()
+            .Where(robot => robot.IsLive() && robot.Laser.Stage == LaserStage.Firing && robot.Laser.Hit == entity);
 
     /// <summary>
     /// Returns the tiles directly under <paramref name="entity"/>'s box, one for each column that the box spans, when

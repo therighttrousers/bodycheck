@@ -4,6 +4,7 @@ using System.Linq;
 
 using BodyCheck.Camera;
 using BodyCheck.Core;
+using BodyCheck.Core.Controllers;
 using BodyCheck.Core.Levels;
 using BodyCheck.Core.Scripts;
 using BodyCheck.Core.Simulation;
@@ -118,6 +119,9 @@ public partial class Play : Node
     private LookSwitches _look = null!;
     /// <summary>The signal to the monitor, which shows faults when the player is damaged or respawned.</summary>
     private MonitorSignal _monitorSignal = null!;
+
+    /// <summary>Whether the player was under continuous damage in the last frame.</summary>
+    private bool _wasUnderContinuousDamage;
     private readonly LowResViewportContainer _worldView = new();
     private DebugOverlay _debugOverlay = null!;
     private readonly ErrorOverlay _errorOverlay = new();
@@ -467,10 +471,23 @@ public partial class Play : Node
     private static int IndexOf(IEnumerable<string> names, string? name) =>
         names.ToList().FindIndex(other => other.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Shows the player's health on the HUD, and reports the tile under the mouse, each frame.</summary>
+    /// <summary>
+    /// Shows the player's health on the HUD and continuous damage on the monitor's signal, and reports the tile under
+    /// the mouse, each frame.
+    /// </summary>
     public override void _Process(double delta)
     {
-        _hud.ShowHealth(_world.PlayerController.Health.Value, _gameState.Player.MaxHealth);
+        Health health = _world.PlayerController.Health;
+        bool underContinuousDamage = health.ContinuousDamageSources > 0;
+        _hud.ShowHealth(health.Value, _gameState.Player.MaxHealth, health.ContinuousDamageSources);
+        // The strength is set only under damage and when the damage stops, so that the look switches can show the
+        // sustained fault at other times.
+        if (underContinuousDamage || _wasUnderContinuousDamage)
+        {
+            _monitorSignal.SustainedStrength =
+                underContinuousDamage ? SignalFault.SustainedStrengthAfter(health.ContinuousDamageTime) : 0;
+        }
+        _wasUnderContinuousDamage = underContinuousDamage;
         ReportMouseTile();
     }
 

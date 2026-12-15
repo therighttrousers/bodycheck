@@ -296,6 +296,12 @@ public sealed record Features
     public int SpikeDamage { get; init; } = 1;
 
     /// <summary>
+    /// How long, in seconds of game time, continuous damage such as a laser's beam must last to take each unit of the
+    /// player's health. A player that escapes the damage sooner loses no health. Should be positive.
+    /// </summary>
+    public float PlayerContinuousDamageInterval { get; init; } = 0.5f;
+
+    /// <summary>
     /// How long, in seconds of game time, the player is invulnerable after a hazard moves it to a hazard respawn. It
     /// gives the player time to get their bearings. It is game time because it protects against the world's dangers,
     /// which slow and stop with the game. A hazard still moves an invulnerable player, but doesn't damage it.
@@ -464,9 +470,10 @@ public sealed record Features
 
     /// <summary>
     /// How long, in game seconds, a robot must wait before it can aim again. The wait starts whenever the laser stops,
-    /// including when it gives up, not only after it fires.
+    /// including when it gives up, not only after it fires. This should be short enough that a robot can kill a player
+    /// who is standing still.
     /// </summary>
-    public float RobotLaserCooldownTime { get; init; } = 3;
+    public float RobotLaserCooldownTime { get; init; } = 1f;
 
     /// <summary>
     /// How long, in game seconds, a robot can aim without seeing the player. Then it gives up and cools down.

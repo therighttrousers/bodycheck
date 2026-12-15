@@ -20,7 +20,7 @@ Every element is visible in the scene, so that the artist can see it while layin
 
 A test checks that the scene sets what the script requires: the animations, each animation that the script plays, the health bar, and the elements of `HideOnStart`. It also checks that every track of every animation names a node of the scene, so that renaming or moving a node can't silently stop an animation.
 
-`ShowHealth` passes the player's health and maximum health to the scene's `HealthBar`. `Play` calls it every frame, and the bar redraws only when they change.
+`ShowHealth` passes the player's health, its maximum health, and how many sources of continuous damage are on it to the scene's `HealthBar`. `Play` calls it every frame, and the bar redraws only when what it shows changes.
 
 ## `HealthBar`
 
@@ -28,7 +28,7 @@ A test checks that the scene sets what the script requires: the animations, each
 
 The scene is made of three parts that an artist lays out in the editor, for 4 units of health. The frame is a `TextureProgressBar` that draws only its under texture, because its nine-patch stretch keeps the frame's edges and corners intact at any width. The unlit segments and the lit segments are two `TextureRect`s, one over the other, which tile their textures. A segment's texture is one segment wide, including the gap to the next segment, so a segment's width is its texture's width. To change the look while keeping segments, an artist replaces the textures, sets the frame's stretch margins, and moves the edges of the three parts.
 
-`SetHealth` sets the width of the unlit segments from the maximum and that of the lit segments from the health. It makes the frame as much wider than the segments as it is in the scene, so the bar grows to the right, and is anchored by its top-left corner.
+`SetHealth` sets the width of the unlit segments from the maximum and that of the lit segments from the health. It makes the frame as much wider than the segments as it is in the scene, so the bar grows to the right, and is anchored by its top-left corner. Under continuous damage, the bar makes the lit segments narrower by one segment for each source, for every other 62 milliseconds of real time, so the rightmost lit segments flicker together at 8 times a second (`083 §3.6`).
 
 ## `HudLayer`
 

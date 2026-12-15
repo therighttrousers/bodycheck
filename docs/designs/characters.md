@@ -34,9 +34,9 @@ The timeline below is as tuned by playing so far. Each duration in it is a featu
 
 - At 0 ms, the NPC stops moving, if it can move, and a thin laser appears. From here the thin laser follows the target, and it does no damage yet.
 - At 1000 ms, the laser gets thicker and stops following the target. It still does no damage.
-- At 1750 ms, the laser gets much thicker. From here it damages, on each tick, anything it passes through.
+- At 1750 ms, the laser gets much thicker. From here it damages, on each tick, what it hits.
 - At 2500 ms, the laser disappears (`RobotLaserFireTime`). The firing cooldown starts.
-- At 5500 ms, the cooldown is done (`RobotLaserCooldownTime`).
+- At 3500 ms, the cooldown is done (`RobotLaserCooldownTime`). The cooldown is short enough that a robot can kill a player who stands still, because a longer one let the player heal between bursts.
 
 After the cooldown, the NPC may fire again, go back to its normal patrol loop, and so on. The timeline should let the player avoid damage by jumping, and the window for that jump should be generous.
 
@@ -44,7 +44,7 @@ If the NPC loses sight of the target for 100 ms while the laser is following it,
 
 An NPC that can move does not start aiming while in the air. If such an NPC is off the ground for 100 ms at any point in the timeline, it goes into firing cooldown. Being phased through, being thrown and falling are examples of leaving the ground. Being carried or pushed along the ground does not stop the laser, but it moves the NPC's beam.
 
-So far, lasers are built for robots only, and do no damage. Every robot fires at the player. The beam stops at the first tile or entity it hits.
+So far, lasers are built for robots only, and damage only the player. Every robot fires at the player. The beam stops at the first tile or entity it hits. Its damage is continuous: see [progression.md](progression.md#damage).
 
 A robot sees the player's center from a point between the robot's eyes. That point is where the `LaserOrigin` node of the robot's model is in the rest pose. It is fixed to the robot's body and sits ahead of the body, in the direction the robot faces. Because it comes from the rest pose, animation does not move it.
 

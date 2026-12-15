@@ -18,18 +18,19 @@ public enum LaserStage
     Locked,
 
     /// <summary>
-    /// The laser is firing where it was aimed when it locked. The beam no longer follows the target, and it does no
-    /// damage yet.
+    /// The laser is firing where it was aimed when it locked. The beam no longer follows the target, and it damages
+    /// what it hits.
     /// </summary>
     Firing,
 }
 
 /// <summary>
 /// A robot's laser on one tick. <c>Origin</c> is where the beam starts, and <c>End</c> is where it stops: the first
-/// thing it hits, or the end of its range. Both are in world coordinates. <c>Progress</c> is how far through the
-/// current stage the laser is, as a fraction of the stage's duration.
+/// thing it hits, or the end of its range. Both are in world coordinates. <c>Hit</c> is the entity that the beam stops
+/// at, or null when it stops at a tile, at the end of its range, or the laser is off. <c>Progress</c> is how far
+/// through the current stage the laser is, as a fraction of the stage's duration.
 /// </summary>
-public readonly record struct Laser(LaserStage Stage, float Progress, Vector3 Origin, Vector3 End);
+public readonly record struct Laser(LaserStage Stage, float Progress, Vector3 Origin, Vector3 End, Entity? Hit);
 
 /// <summary>
 /// A robot's body: a walker with a laser. Its controller sets <see cref="RobotEntity.Laser"/> each tick, so that the
