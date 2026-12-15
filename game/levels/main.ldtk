@@ -11,7 +11,7 @@
 	"iid": "0f346a70-bde0-11f1-b046-ebfce3981aaf",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473703,
-	"nextUid": 307,
+	"nextUid": 309,
 	"identifierStyle": "Capitalize",
 	"toc": [{
 		"identifier": "PlayerStart",
@@ -1671,6 +1671,41 @@
 					"tilesetUid": null
 				}
 			]
+		},
+		{
+			"identifier": "Lampfly",
+			"uid": 307,
+			"tags": ["Character"],
+			"exportToToc": false,
+			"allowOutOfBounds": false,
+			"doc": null,
+			"width": 16,
+			"height": 16,
+			"resizableX": false,
+			"resizableY": false,
+			"minWidth": null,
+			"maxWidth": null,
+			"minHeight": null,
+			"maxHeight": null,
+			"keepAspectRatio": false,
+			"tileOpacity": 1,
+			"fillOpacity": 1,
+			"lineOpacity": 1,
+			"hollow": false,
+			"color": "#FFF8CC",
+			"renderMode": "Rectangle",
+			"showName": true,
+			"tilesetId": null,
+			"tileRenderMode": "FitInside",
+			"tileRect": null,
+			"uiTileRect": null,
+			"nineSliceBorders": [],
+			"maxCount": 0,
+			"limitScope": "PerLevel",
+			"limitBehavior": "MoveLastOne",
+			"pivotX": 0,
+			"pivotY": 0,
+			"fieldDefs": []
 		}
 	], "tilesets": [
 		{
@@ -1925,7 +1960,7 @@
 				"worldX": 304,
 				"worldY": -32,
 				"worldDepth": 0,
-				"pxWid": 400,
+				"pxWid": 560,
 				"pxHei": 320,
 				"__bgColor": "#696A79",
 				"bgColor": null,
@@ -1938,7 +1973,10 @@
 				"__bgPos": null,
 				"externalRelPath": "main/MainElevators.ldtkl",
 				"fieldInstances": [
-					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "Default", "__tile": null, "defUid": 286, "realEditorValues": [] },
+					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "DarkCave", "__tile": null, "defUid": 286, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["DarkCave"]
+					}] },
 					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] }
 				],
 				"layerInstances": null,
