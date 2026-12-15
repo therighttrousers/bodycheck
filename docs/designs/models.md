@@ -120,6 +120,16 @@ The face is a scene of its own, `entities/shared/face_display.tscn`, which the p
 - `turn_off` must stay instant while an entity that is off passes through it from `Start`, or every door that is off would play it whenever its world is built.
 - The mouth clips show one mouth and hide the others. The face shows straight when `Strain` is above 0.15, and it frowns when `Strain` is above 0.4. Transitions between mouths are immediate, and they pass through `straight`.
 
+A lampfly publishes only `IsOn`, with the same meaning as a door's, but with `LampflyAutoTurnOnDistance`. Its wrapper scene, `entities/lampfly/lampfly.tscn`, contains its tree and its `AnimationPlayer`. The tree is a state machine with `turn_off`, `turn_on` and `RESET`, which toggle the visibility of `Lights`. `Lights` contains the eyes and the lamp's lights:
+
+- `turn_off` hides the lights at once. `turn_on` and `RESET` move to it when `IsOn` is false.
+- `turn_on` flickers the lights on over 1.5 seconds. It then moves to `RESET`, which shows them.
+- From `Start`, the tree moves to `RESET` if `IsOn` is true, and to `turn_off` otherwise. So a lampfly that is already on when its world is built shows its lights without flickering, as a door's face does.
+
+The lampfly's tree is in the group `unstepped_animation` for the same reason as the face's.
+
+Unlike every other entity's, the lampfly's model and lights are offset 1 tile along Z, inside its wrapper's `Node3D`. So the lampfly is drawn behind the playable area, while its body is in it like every other body. Anything that starts at the lampfly's visual, such as a beam it fires, must allow for the offset.
+
 The face's tree is in the group `unstepped_animation`, because its flicker in `turn_on` is keyed every 1/30 of a second, which is finer than the steps (`081 §2.1`).
 
 The platform's controller smooths `Strain`, so that a one-tick spike makes a frown long enough to see, not a single frame. The smoothing began when the face was stepped, and a stepped tree would usually miss a one-tick spike (`038 §4.2`). A spike, such as when the player lands on a platform or jumps off it, still makes a frown that lasts a moment.
