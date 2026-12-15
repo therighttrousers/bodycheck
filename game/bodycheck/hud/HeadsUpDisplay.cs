@@ -3,7 +3,8 @@ using Godot;
 namespace BodyCheck.Hud;
 
 /// <summary>
-/// The heads-up display: the fixed elements drawn over the world while the game is played, such as the save indicator.
+/// The heads-up display: the fixed elements drawn over the world while the game is played, such as the save indicator
+/// and the health bar.
 /// It is the root of <c>assets/hud/hud.tscn</c>. Add an instance to the game's viewport, and call its methods when
 /// what it shows happens. Its elements are in <see cref="HudLayer"/>s, which
 /// decide whether the colour pass dithers them. How each element appears and disappears is an animation of
@@ -28,6 +29,10 @@ public partial class HeadsUpDisplay : Node
     [Export]
     public Godot.Collections.Array<CanvasItem> HideOnStart { get; set; } = [];
 
+    /// <summary>The bar that <see cref="ShowHealth"/> updates.</summary>
+    [Export]
+    public HealthBar HealthBar { get; set; } = null!;
+
     public override void _Ready()
     {
         foreach (CanvasItem item in HideOnStart)
@@ -43,4 +48,10 @@ public partial class HeadsUpDisplay : Node
         Animations.Stop();
         Animations.Play(SavedAnimation);
     }
+
+    /// <summary>
+    /// Shows the player's health, <paramref name="health"/> units out of <paramref name="maxHealth"/>. Call it every
+    /// frame: it redraws only when what it shows changes.
+    /// </summary>
+    public void ShowHealth(int health, int maxHealth) => HealthBar.SetHealth(health, maxHealth);
 }

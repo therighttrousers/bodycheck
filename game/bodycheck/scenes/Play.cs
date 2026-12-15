@@ -467,8 +467,12 @@ public partial class Play : Node
     private static int IndexOf(IEnumerable<string> names, string? name) =>
         names.ToList().FindIndex(other => other.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Reports the tile under the mouse each frame.</summary>
-    public override void _Process(double delta) => ReportMouseTile();
+    /// <summary>Shows the player's health on the HUD, and reports the tile under the mouse, each frame.</summary>
+    public override void _Process(double delta)
+    {
+        _hud.ShowHealth(_world.PlayerController.Health.Value, _gameState.Player.MaxHealth);
+        ReportMouseTile();
+    }
 
     public override void _Notification(int what)
     {
