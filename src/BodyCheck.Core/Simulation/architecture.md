@@ -28,6 +28,7 @@ Relevant decision records:
 - [070: Resetting entities](../../../docs/decision-records/070-resetting-entities.md)
 - [078: Tile colliders as one surface mesh](../../../docs/decision-records/078-tile-surface-mesh.md)
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
+- [084: Blocks in tunnels, and spike leniency](../../../docs/decision-records/084-blocks-in-tunnels-and-spike-leniency.md)
 
 ## What it is
 
@@ -81,7 +82,7 @@ The world builds the player. No configuration describes the player. Its id is `p
 
 ### Hazards
 
-The world applies hazards to the player in each played tick while controllers are enabled, except the first, which has no contacts. It applies them before the entities step, so that the player's controller acts on the outcome in the same tick. Spike tiles and robots' lasers are the hazards. The player stands on spikes when it is on the ground and any tile directly under its box is a spike tile: the bottom of the box must be within 0.05 tiles of the tops of a row of tiles. So only a spike tile's top is a hazard, and one foot on a spike counts. The test needs no colliders of its own (`080 §3.2`).
+The world applies hazards to the player in each played tick while controllers are enabled, except the first, which has no contacts. It applies them before the entities step, so that the player's controller acts on the outcome in the same tick. Spike tiles and robots' lasers are the hazards. The player stands on spikes when it is on the ground and any tile directly under its box is a spike tile: the bottom of the box must be within 0.05 tiles of the tops of a row of tiles. So only a spike tile's top is a hazard, and one foot on a spike counts, unless it overlaps the spike tile by no more than `SpikeLeniency` and also stands on a body or on a solid tile that isn't spikes (`084 §2.3`). The test needs no colliders of its own (`080 §3.2`).
 
 Spikes damage the player by `SpikeDamage`. If its health reaches 0, the world raises `PlayerDied` once, and the game replaces the world (`080 §3.6`). Otherwise the world calls the controller's `Respawned`, then moves the player to `CurrentHazardRespawn` after the entities have stepped, with its velocity cleared. A carried block isn't moved, so it falls where the player was. An invulnerable player is moved too, so that it can't cross spikes, but it takes no damage (`080 §3.3`, `§3.7`, `§3.8`).
 

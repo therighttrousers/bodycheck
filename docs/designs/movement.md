@@ -19,6 +19,7 @@ Relevant decision records:
 - [033: Corner correction](../decision-records/033-corner-correction.md)
 - [071: Every engine step follows a played turn](../decision-records/071-every-step-follows-a-played-turn.md)
 - [078: Tile colliders as one surface mesh](../decision-records/078-tile-surface-mesh.md)
+- [084: Blocks in tunnels, and spike leniency](../decision-records/084-blocks-in-tunnels-and-spike-leniency.md)
 
 ## Player movement
 
@@ -200,6 +201,7 @@ A robot is easy for the player to push. A robot facing the player stops to targe
 - Open: how carrying through a jump feels, now that what is carried has no grip on the player in the air. If it drops too easily, the options are to steady in the air too, or to give the player a coefficient in the air, which would grip a ceiling the player bumps (`032 §2.3`).
 - The steadying force, 60, is close to the player's drive, 67.5. So a block caught by a tunnel's lip may slow the player a lot until the block's center is past the player's side. This has not been checked (`032 §2.2`).
 - Open: whether puzzles need a robot to push one block but stall against two. To be found by playtesting.
+- A block is hard to push through a tunnel one tile high. Where there is a drop just past the tunnel's mouth, the block tips over the edge and its corner jams against the ceiling. It has also stuck at a mouth with no drop. Blocks stay a full tile, and rules that keep a block level are ruled out (`084 §1.1`, `§1.2`). Not yet tried: rounded or bevelled corners on the block's collider, and corner correction for blocks. Neither makes room for a block to tip inside the tunnel (`084 §1.4`).
 - What a motor costs, for a body that has one on every tick, is unmeasured. Building a joint again costs about 17 microseconds (`019 §3.3`, `§3.4`).
 - Surfaces such as ice will need their own rule. The player's rough ground coefficient wins over any surface that is not rough, and of two rough ones the larger wins. So a slippery surface cannot win over the player's grip as friction works now (`019 §1.4`, `027 §1.5`).
 - Open: what stops the player for about a second after it lands fast on a platform that is nearly still. Turning continuous detection off fixed it, and no test has reproduced it (`028 §2.3`, `§3.4`). If continuous detection is ever used again, this and the freezes of `028` need checking first.

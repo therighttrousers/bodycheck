@@ -296,6 +296,14 @@ public sealed record Features
     public int SpikeDamage { get; init; } = 1;
 
     /// <summary>
+    /// How far, in tiles, the player may stand over the edge of a spike tile without standing on it, such as beside a
+    /// block that doesn't quite cover the spikes. It applies only while the player also stands on a body, or on a
+    /// solid tile that isn't spikes. At 0, any overlap beyond the contact tolerance counts. Should be zero or positive, and well under
+    /// the player's width.
+    /// </summary>
+    public float SpikeLeniency { get; init; } = 0.25f;
+
+    /// <summary>
     /// How long, in seconds of game time, continuous damage such as a laser's beam must last to take each unit of the
     /// player's health. A player that escapes the damage sooner loses no health. Should be positive.
     /// </summary>

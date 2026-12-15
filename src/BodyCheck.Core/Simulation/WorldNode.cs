@@ -1095,7 +1095,7 @@ public partial class WorldNode : Node3D, IScriptWorld
                 return;
             }
         }
-        if (!Player.OnGround || !TilesUnder(Player).Contains(TileIndex.Spikes))
+        if (!Player.OnGround || !StandsOnSpikes(Player))
         {
             return;
         }
@@ -1134,11 +1134,31 @@ public partial class WorldNode : Node3D, IScriptWorld
             .Where(robot => robot.IsLive() && robot.Laser.Stage == LaserStage.Firing && robot.Laser.Hit == entity);
 
     /// <summary>
+    /// Returns whether <paramref name="entity"/> stands on spikes: whether a spike tile is directly under its box. An
+    /// entity that also stands on a body, or on a solid tile that isn't spikes, may overlap spike tiles by up to
+    /// <see cref="Features.SpikeLeniency"/>, so that it can stand at the edge of spikes, on a block beside them, or
+    /// beside a block that doesn't quite cover them. An entity that stands on nothing else gets no leniency, so that it
+    /// can't balance on the corner of a spike tile.
+    /// </summary>
+    private bool StandsOnSpikes(Entity entity)
+    {
+        IEnumerable<TileIndex> under = TilesUnder(entity, 0).ToList();
+        if (!under.Contains(TileIndex.Spikes))
+        {
+            return false;
+        }
+        bool onOther = entity.Support is not null
+            || under.Any(tile => tile is not (TileIndex.Empty or TileIndex.Spikes));
+        return !onOther || TilesUnder(entity, Features.Current.SpikeLeniency).Contains(TileIndex.Spikes);
+    }
+
+    /// <summary>
     /// Returns the tiles directly under <paramref name="entity"/>'s box, one for each column that the box spans, when
     /// the bottom of the box is level with the tops of a row of tiles, within <see cref="StandingTolerance"/>.
-    /// Otherwise returns none. A box that only touches a column at its edge doesn't span it.
+    /// Otherwise returns none. A box that only touches a column at its edge doesn't span it, nor does a box that
+    /// overlaps it by at most <paramref name="leniency"/>.
     /// </summary>
-    private IEnumerable<TileIndex> TilesUnder(Entity entity)
+    private IEnumerable<TileIndex> TilesUnder(Entity entity, float leniency)
     {
         float bottom = entity.Position.Y - entity.HalfSize.Y;
         int top = (int)MathF.Round(bottom);
@@ -1146,9 +1166,11 @@ public partial class WorldNode : Node3D, IScriptWorld
         {
             return [];
         }
-        int first = (int)MathF.Floor(entity.Position.X - entity.HalfSize.X + Entity.ContactTolerance);
-        int last = (int)MathF.Floor(entity.Position.X + entity.HalfSize.X - Entity.ContactTolerance);
-        return Enumerable.Range(first, last - first + 1).Select(x => World.GetTileIndex(x, top - 1));
+        float inset = Entity.ContactTolerance + leniency;
+        int first = (int)MathF.Floor(entity.Position.X - entity.HalfSize.X + inset);
+        int last = (int)MathF.Floor(entity.Position.X + entity.HalfSize.X - inset);
+        // A large leniency can inset the box past its own middle, so that it spans no column.
+        return Enumerable.Range(first, Math.Max(0, last - first + 1)).Select(x => World.GetTileIndex(x, top - 1));
     }
 
     /// <summary>
