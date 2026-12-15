@@ -47,6 +47,8 @@ public interface IGameState
         bool CanPhase { get; }
         /// <summary>Whether the player can spawn its block.</summary>
         bool CanSpawn { get; }
+        /// <summary>The player's health when full, in whole units. It is positive.</summary>
+        int MaxHealth { get; }
     }
 
     /// <summary>

@@ -145,6 +145,16 @@ Two things are shown: damage, an event that lasts an instant, and health, a stat
 
 - [ ] 3.4 Which combination? Leaning (Claude): the eyes (3.1 a) as the display on the body, for the player and NPCs alike. The battery (3.3 a) shows the player's health precisely, and only when it matters. A hum (3.2) shows that health is low. The issue's advanced visuals, such as an aura when almost dead or compression artefacts, add to these later.
 
+- [x] 3.5 What shows health until 3.1 to 3.4 are settled? Neil (2026-12-14): a placeholder health bar on the HUD, issue #312. It has two purposes: to make playtesting possible, and to start the visuals toward where they should end up. It needn't be final.
+
+  Options for its look, which Claude drew as mockups: (a) an LED bar graph in a riveted bezel; (b) the slanted segments of a vacuum fluorescent display (VFD) behind smoked glass, in a chrome frame with a cut corner; (c) a battery with cells, as in 3.3 (a). Each puts a display of the 1980s in a segmented frame of the 1990s. Neil noted that the swagger of 1990s games, which push cool-looking things at the player, may conflict with his wish for minimal and diegetic displays, although it doesn't rule them out.
+
+  Decision (Neil): (b), the VFD. It has one segment per unit of maximum health, and unlit segments stay faintly visible, as on a real display, so the bar shows the maximum, and an upgrade makes it longer. It is in the upper-left corner, in an undithered layer, and always shown. Whether it stays on the screen always is left for later. Showing it always would make an upgrade of maximum health feel more rewarding, which would encourage exploring. `Play` passes health and maximum health to the HUD every frame.
+
+  Claude first drew the bar in code. Neil then made it a scene of images, because editing it visually matters: a `TextureProgressBar` draws only the frame, for its nine-patch stretch, and two `TextureRect`s tile the unlit and the lit segments over it. The script only sets their widths.
+
+- [~] 3.6 How does the bar show continuous damage? Leaning (Neil): health stays in whole units, and the rightmost lit segment flickers under continuous damage. It is a kind of leniency: if the player escapes quickly enough, it takes no damage at all. This waits for laser damage, with 2.16, 2.17 and 5.2.
+
 ## 4. Healing
 
 - [ ] 4.1 How does the player know that healing has started, how far it has got, and that it has finished? Candidates: the battery appears and fills cell by cell; the eyes brighten a step at a time; a tone rises; a chime and a flash of the eyes when health is full.

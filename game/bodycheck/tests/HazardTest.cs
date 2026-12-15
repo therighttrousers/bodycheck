@@ -7,6 +7,7 @@ using BodyCheck.Core;
 using BodyCheck.Core.Controllers;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.WorldData;
+using BodyCheck.State;
 
 using GdUnit4;
 
@@ -59,14 +60,16 @@ public class HazardTest
 
     private PlayerController Controller => _run!.Node.PlayerController;
 
+    private int MaxHealth => _run!.State.Player.MaxHealth;
+
     /// <summary>Runs right until the player's health drops below full, for at most 3 seconds.</summary>
     private async Task RunOntoSpikes()
     {
-        for (int i = 0; i < 180 && Controller.Health.Value == Features.Current.PlayerMaxHealth; i++)
+        for (int i = 0; i < 180 && Controller.Health.Value == MaxHealth; i++)
         {
             await _run!.Tick(RoomRun.Right, 1);
         }
-        AssertInt(Controller.Health.Value).IsLess(Features.Current.PlayerMaxHealth);
+        AssertInt(Controller.Health.Value).IsLess(MaxHealth);
     }
 
     /// <summary>The number of ticks that a freeze lasts, counting the tick of the move.</summary>
@@ -79,7 +82,7 @@ public class HazardTest
         _run = new RoomRun(RoomRun.RoomOf(Rows));
         await RunOntoSpikes();
 
-        AssertInt(Controller.Health.Value).IsEqual(Features.Current.PlayerMaxHealth - Features.Current.SpikeDamage);
+        AssertInt(Controller.Health.Value).IsEqual(MaxHealth - Features.Current.SpikeDamage);
         AssertString(_run.Node.CurrentHazardRespawn.Id).IsEqual("Test 4,3");
         AssertFloat(_run.Player.Position.X).IsEqualApprox(4.5f, 0.01f);
         AssertBool(Controller.Health.IsInvulnerable).IsTrue();
@@ -215,7 +218,7 @@ public class HazardTest
         Entity block = _run.Node.EntitiesOf(EntityKind.Block).Single();
         await _run.Tick(RoomRun.Idle, 30);
         _run.Player.Position = new Vector3(10.7f, 2.2f, 0);
-        for (int i = 0; i < 60 && Controller.Health.Value == Features.Current.PlayerMaxHealth; i++)
+        for (int i = 0; i < 60 && Controller.Health.Value == MaxHealth; i++)
         {
             await _run.Tick(RoomRun.Left, 1);
         }
@@ -232,8 +235,9 @@ public class HazardTest
     [TestCase]
     public async Task The_player_dies_when_its_health_reaches_0_and_is_frozen_where_it_died()
     {
-        Features.Set(Features.Current with { PlayerMaxHealth = 1 });
-        _run = new RoomRun(RoomRun.RoomOf(Rows));
+        var state = new GameState();
+        state.Player.MaxHealth = 1;
+        _run = new RoomRun(RoomRun.RoomOf(Rows), state: state);
         int deaths = 0;
         _run.Node.PlayerDied += () => deaths++;
 

@@ -1,3 +1,5 @@
+using BodyCheck.Core.Entities;
+
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
@@ -13,10 +15,13 @@ public sealed record HealthTuning
     /// <summary>How long, in game seconds, each unit of healing takes once the body heals. Should be positive.</summary>
     public required Func<float> HealInterval { get; init; }
 
-    /// <summary>The tuning for the player's health, read from the player's features.</summary>
-    public static HealthTuning Player { get; } = new()
+    /// <summary>
+    /// The tuning for the player's health: its maximum is read from <paramref name="gameState"/>, and the rest from the
+    /// player's features.
+    /// </summary>
+    public static HealthTuning Player(IGameState gameState) => new()
     {
-        Max = () => Features.Current.PlayerMaxHealth,
+        Max = () => gameState.Player.MaxHealth,
         HealDelay = () => Features.Current.PlayerHealDelay,
         HealInterval = () => Features.Current.PlayerHealInterval,
     };

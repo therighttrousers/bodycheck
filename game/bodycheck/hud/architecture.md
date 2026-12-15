@@ -2,10 +2,11 @@
 
 Relevant decision records:
 - [079: The HUD](../../../docs/decision-records/079-hud.md)
+- [083: Showing damage and health](../../../docs/decision-records/083-showing-damage-and-health.md)
 
 ## What it is
 
-This directory contains the scripts of the heads-up display, the HUD: the fixed elements drawn over the world while the game is played, such as the save indicator. The HUD's scene, `assets/hud/hud.tscn`, contains its elements, and an artist lays them out in the editor. What the HUD shows, and how it is drawn, is described in [interface.md](../../../docs/designs/interface.md#the-hud) and [rendering.md](../../../docs/designs/rendering.md#pipeline).
+This directory contains the scripts of the heads-up display, the HUD: the fixed elements drawn over the world while the game is played, such as the save indicator and the health bar. The HUD's scene, `assets/hud/hud.tscn`, contains its elements, and an artist lays them out in the editor. What the HUD shows, and how it is drawn, is described in [interface.md](../../../docs/designs/interface.md#the-hud) and [rendering.md](../../../docs/designs/rendering.md#pipeline).
 
 ## What it is not for
 
@@ -17,7 +18,17 @@ Overlays that mark something in the world, such as the interact prompt, don't be
 
 Every element is visible in the scene, so that the artist can see it while laying it out. The scene's `RESET` animation makes each element visible, because the editor applies `RESET` before it saves the scene, and an element that an animation had hidden would otherwise be saved hidden. When the HUD is ready, it hides the elements listed in its `HideOnStart`, and the animation that shows an element in play makes it visible again (`079 §2.3`).
 
-A test checks that the scene sets what the script requires: the animations, each animation that the script plays, and the elements of `HideOnStart`. It also checks that every track of every animation names a node of the scene, so that renaming or moving a node can't silently stop an animation.
+A test checks that the scene sets what the script requires: the animations, each animation that the script plays, the health bar, and the elements of `HideOnStart`. It also checks that every track of every animation names a node of the scene, so that renaming or moving a node can't silently stop an animation.
+
+`ShowHealth` passes the player's health and maximum health to the scene's `HealthBar`. `Play` calls it every frame, and the bar redraws only when they change.
+
+## `HealthBar`
+
+`HealthBar` is the script of the health bar's scene, `assets/hud/health_bar.tscn`, which the HUD's scene contains. The bar has one segment per unit of maximum health, as [interface.md](../../../docs/designs/interface.md#the-hud) describes. Its images are in `assets/hud/health_bar/`, and are pixel art, so it is in an undithered layer (`083 §3.5`).
+
+The scene is made of three parts that an artist lays out in the editor, for 4 units of health. The frame is a `TextureProgressBar` that draws only its under texture, because its nine-patch stretch keeps the frame's edges and corners intact at any width. The unlit segments and the lit segments are two `TextureRect`s, one over the other, which tile their textures. A segment's texture is one segment wide, including the gap to the next segment, so a segment's width is its texture's width. To change the look while keeping segments, an artist replaces the textures, sets the frame's stretch margins, and moves the edges of the three parts.
+
+`SetHealth` sets the width of the unlit segments from the maximum and that of the lit segments from the health. It makes the frame as much wider than the segments as it is in the scene, so the bar grows to the right, and is anchored by its top-left corner.
 
 ## `HudLayer`
 

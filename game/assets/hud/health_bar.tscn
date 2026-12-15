@@ -1,0 +1,51 @@
+[gd_scene format=3 uid="uid://b0bqcbkb8eme7"]
+
+[ext_resource type="Texture2D" uid="uid://bv5we7ubpphkk" path="res://assets/hud/health_bar/health_under.png" id="1_s2ujv"]
+[ext_resource type="Texture2D" uid="uid://dp5wyj4dcjxfx" path="res://assets/hud/health_bar/health_segment_unlit.png" id="2_ucg3j"]
+[ext_resource type="Texture2D" uid="uid://cq5jx23q8gm0f" path="res://assets/hud/health_bar/health_segment_lit.png" id="3_hquov"]
+[ext_resource type="Script" uid="uid://cg5e2xbuuno8x" path="res://bodycheck/hud/HealthBar.cs" id="4_script"]
+
+[node name="HealthBar" type="Control" unique_id=787734155 node_paths=PackedStringArray("Frame", "UnlitSegments", "LitSegments")]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("4_script")
+Frame = NodePath("HealthProgressBar")
+UnlitSegments = NodePath("SegmentsBackground")
+LitSegments = NodePath("SegmentsForeground")
+
+[node name="HealthProgressBar" type="TextureProgressBar" parent="." unique_id=1944654094]
+texture_filter = 1
+texture_repeat = 2
+layout_mode = 0
+offset_right = 36.0
+offset_bottom = 14.0
+mouse_filter = 2
+nine_patch_stretch = true
+stretch_margin_left = 4
+stretch_margin_top = 4
+stretch_margin_right = 6
+stretch_margin_bottom = 4
+texture_under = ExtResource("1_s2ujv")
+
+[node name="SegmentsBackground" type="TextureRect" parent="." unique_id=1701940207]
+texture_filter = 1
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 31.0
+offset_bottom = 11.0
+mouse_filter = 2
+texture = ExtResource("2_ucg3j")
+stretch_mode = 1
+
+[node name="SegmentsForeground" type="TextureRect" parent="." unique_id=263480815]
+texture_filter = 1
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 17.0
+offset_bottom = 11.0
+mouse_filter = 2
+texture = ExtResource("3_hquov")
+stretch_mode = 1

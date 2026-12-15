@@ -207,3 +207,5 @@ Deferred (Neil, 2026-12-12) until the prep PR (§5.2) has landed. Taken up again
 - [x] 6.2 Is health part of the game's state? Decision (Neil): no. It belongs to the world, and every build of a world starts the player at full health, after a death or a load alike.
 
 - [x] 6.3 How does the player heal? Decision (Neil, from Claude's proposal): after standing still for 2 seconds, the player regains 1 unit each second, until health is full. The numbers are features, to be tuned in play.
+
+- [x] 6.4 Is the player's maximum health part of the game's state? Before this, it was a feature, `PlayerMaxHealth`, so nothing in play could change it, although `progression.md` lists increases to maximum health as an upgrade idea. Decision (Neil, 2026-12-14): yes. The player's state stores it as `MaxHealth`, which is saved, and the game owns it, as it owns the player's abilities. A new game starts it at a feature, `PlayerStartingMaxHealth`. Health itself still belongs to the world (6.2). The HUD's health bar reads both.

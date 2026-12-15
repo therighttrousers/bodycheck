@@ -286,8 +286,11 @@ public sealed record Features
     /// </summary>
     public int PlayerJumpBufferTicks { get; init; } = 4;
 
-    /// <summary>The player's health when full, in whole units. The player starts each world with it.</summary>
-    public int PlayerMaxHealth { get; init; } = 4;
+    /// <summary>
+    /// The player's maximum health at the start of a new game, in whole units. After that, the game's state stores the
+    /// maximum, so that upgrades can raise it and saves preserve it. Should be positive.
+    /// </summary>
+    public int PlayerStartingMaxHealth { get; init; } = 4;
 
     /// <summary>How much health a spike tile takes from the player, in whole units.</summary>
     public int SpikeDamage { get; init; } = 1;
