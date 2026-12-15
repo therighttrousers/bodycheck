@@ -83,6 +83,17 @@ public sealed class Spring
     }
 
     /// <summary>
+    /// Returns the force that moves a body of <paramref name="mass"/> toward <paramref name="goal"/> in two dimensions.
+    /// It is <see cref="CriticallyDampedForce(float, float, float, float, float)"/> on each axis, so the motion along
+    /// each axis doesn't depend on the other.
+    /// </summary>
+    /// <inheritdoc cref="CriticallyDampedForce(float, float, float, float, float)"/>
+    public static Vector2 CriticallyDampedForce(
+        Vector2 position, Vector2 velocity, Vector2 goal, float smoothTime, float mass) => new(
+            CriticallyDampedForce(position.X, velocity.X, goal.X, smoothTime, mass),
+            CriticallyDampedForce(position.Y, velocity.Y, goal.Y, smoothTime, mass));
+
+    /// <summary>
     /// Returns the smooth time that makes a body starting at rest <paramref name="distance"/> from its goal reach a
     /// peak speed of <paramref name="speed"/> under
     /// <see cref="CriticallyDamped(Vector2, Vector2, Vector2, float, float)"/>. Pass the result as the smooth time of a

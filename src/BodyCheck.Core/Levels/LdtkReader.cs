@@ -314,6 +314,13 @@ public static class LdtkReader
                 OpenStop = fields.Point("OpenStop", height),
                 CloseStop = fields.Point("CloseStop", height),
             },
+            LdtkEntityName.Lampfly => new EntityConfig.Lampfly()
+            {
+                Id = id,
+                MapOrigin = origin,
+                MapSize = size,
+                MapColor = color,
+            },
             LdtkEntityName.SavePoint => new EntityConfig.SavePoint()
             {
                 Id = id,

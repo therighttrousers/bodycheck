@@ -605,6 +605,50 @@ public sealed record Features
     /// </summary>
     public float DoorMaxOpenOrCloseTime { get; init; } = 2;
     #endregion
+
+    #region Lampflies
+    /// <summary>
+    /// The distance, in tiles, between player and lampfly at which the lampfly automatically turns on, measured between
+    /// bounding box surfaces.
+    /// </summary>
+    public float LampflyAutoTurnOnDistance { get; init; } = 4;
+
+    /// <summary>The mass of a lampfly.</summary>
+    public float LampflyMass { get; init; } = 0.5f;
+
+    /// <summary>The lampfly's coefficient of friction against everything it touches.</summary>
+    public float LampflyEngineFriction { get; init; } = 0.5f;
+
+    /// <summary>
+    /// The most thrust that a lampfly applies to follow its goal, as a fraction of its weight under unscaled gravity.
+    /// It is on top of the thrust that cancels the lampfly's weight, so it limits only how hard the lampfly steers.
+    /// </summary>
+    public float LampflyMaxThrustFrac { get; init; } = 0.125f;
+
+    /// <summary>
+    /// The smooth time, in game seconds, of the lampfly's spring toward its goal. From rest, the lampfly covers about
+    /// 60% of the way to its goal in this time. Should be positive.
+    /// </summary>
+    public float LampflySmoothTime { get; init; } = 0.5f;
+
+    /// <summary>
+    /// The arc that a lampfly swings through, from one side to the other, as a fraction of a full turn. It tilts half
+    /// of it each way.
+    /// </summary>
+    public float LampflySwingArc { get; init; } = 0.03f;
+
+    /// <summary>
+    /// The horizontal radius, in tiles, of the ellipse that a lampfly's goal moves around, centred on where the lampfly
+    /// starts.
+    /// </summary>
+    public float LampflyHoverRadiusX { get; init; } = 1 / 16f;
+
+    /// <summary>
+    /// The vertical radius, in tiles, of the ellipse that a lampfly's goal moves around, centred on where the lampfly
+    /// starts.
+    /// </summary>
+    public float LampflyHoverRadiusY { get; init; } = 1 / 4f;
+    #endregion
 }
 
 /// <summary>

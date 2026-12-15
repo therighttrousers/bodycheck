@@ -233,6 +233,7 @@ internal enum LdtkEntityName
     Platform,
     Block,
     VerticalDoor,
+    Lampfly,
     SavePoint,
     HazardRespawn,
     Trigger,
