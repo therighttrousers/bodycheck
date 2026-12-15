@@ -1,10 +1,13 @@
+using BodyCheck.Core;
 using BodyCheck.Core.Entities;
 
 using Godot;
 
 namespace BodyCheck.State;
 
-/// <summary>The data that the player saves: whether it can phase, and whether it can spawn its block.</summary>
+/// <summary>
+/// The data that the player saves: whether it can phase, whether it can spawn its block, and its maximum health.
+/// </summary>
 public sealed record PlayerData : EntityData
 {
     /// <summary>Whether the player can phase. Defaults to true.</summary>
@@ -12,11 +15,17 @@ public sealed record PlayerData : EntityData
 
     /// <summary>Whether the player has the ability to spawn its block. Defaults to true.</summary>
     public bool CanSpawn { get; set; } = true;
+
+    /// <summary>
+    /// The player's health when full, in whole units. Defaults to <see cref="Features.PlayerStartingMaxHealth"/>.
+    /// </summary>
+    public int MaxHealth { get; set; } = Features.Current.PlayerStartingMaxHealth;
 }
 
 /// <summary>
 /// The player, the entity that the player controls. Its state is kept in the <see cref="PlayerData"/> that it saves.
-/// The game owns the player's abilities, so they are public and settable here, and Core reads them only through
+/// The game owns the player's abilities and maximum health, so they are public and settable here, and Core reads them
+/// only through
 /// <see cref="IGameState.IPlayerState"/>.
 /// </summary>
 public sealed partial class PlayerState(string id, string kindName, PlayerData data)
@@ -34,9 +43,18 @@ public sealed partial class PlayerState(string id, string kindName, PlayerData d
     /// </summary>
     public bool CanSpawn { get => data.CanSpawn; set => data.CanSpawn = value; }
 
+    /// <summary>
+    /// The player's health when full, in whole units. Setting it changes the maximum, which is saved with the game. It
+    /// must be positive. The player heals up to a raised maximum by standing still.
+    /// </summary>
+    public int MaxHealth { get => data.MaxHealth; set => data.MaxHealth = value; }
+
     /// <summary>Gives Core read access to <see cref="CanPhase"/>.</summary>
     bool IGameState.IPlayerState.CanPhase => CanPhase;
 
     /// <summary>Gives Core read access to <see cref="CanSpawn"/>.</summary>
     bool IGameState.IPlayerState.CanSpawn => CanSpawn;
+
+    /// <summary>Gives Core read access to <see cref="MaxHealth"/>.</summary>
+    int IGameState.IPlayerState.MaxHealth => MaxHealth;
 }

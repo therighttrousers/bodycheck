@@ -230,7 +230,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         _entities[PlayerBlock.Id] = PlayerBlock;
 
         // Set here, not in CreatePlayer, because only the constructor can set this get-only property.
-        PlayerController = new PlayerController(Player);
+        PlayerController = new PlayerController(Player, gameState);
         Player.Controller = PlayerController;
 
         // Routes are built after the bodies and their controllers exist, because a body's controller is the target that

@@ -40,9 +40,14 @@ public sealed class PlayerController : IController<PlayerEntity>
     private float _highestFeet;
     private float _airTime;
 
-    public PlayerController(PlayerEntity entity)
+    /// <summary>
+    /// Creates the controller of <paramref name="entity"/>. The player's maximum health is read from
+    /// <paramref name="gameState"/> whenever it is needed.
+    /// </summary>
+    public PlayerController(PlayerEntity entity, IGameState gameState)
     {
         _entity = entity;
+        Health = new(HealthTuning.Player(gameState));
         _phase = new PhaseAction(entity, PhaseTuning.Player);
         _run = new RunAction(entity, RunTuning.Player);
         _jump = new JumpAction(entity, JumpTuning.Player);
@@ -55,12 +60,13 @@ public sealed class PlayerController : IController<PlayerEntity>
     public PlayerEntity Entity => _entity;
 
     /// <summary>
-    /// The player's health. It belongs to the world, so every world starts the player with full health. The player
+    /// The player's health. It belongs to the world, so every world starts the player with full health. Its maximum
+    /// belongs to the game's state, <see cref="IGameState.IPlayerState.MaxHealth"/>. The player
     /// heals while it stands still: on the ground or in coyote time, with no move, jump or phase held or buffered, and
     /// barely moving relative to what it stands on, over about a quarter of a second. A freeze on the ground counts.
     /// The world decides what damages the player and what 0 health means.
     /// </summary>
-    public Health Health { get; } = new(HealthTuning.Player);
+    public Health Health { get; }
 
     /// <summary>
     /// Prepares the player for a move to a hazard respawn, which the caller makes after the entities have stepped. It
