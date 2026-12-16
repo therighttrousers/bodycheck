@@ -14,6 +14,7 @@ Relevant decision records:
 - [082: Standing still](../decision-records/082-standing-still.md)
 - [083: Showing damage and health](../decision-records/083-showing-damage-and-health.md)
 - [084: Blocks in tunnels, and spike leniency](../decision-records/084-blocks-in-tunnels-and-spike-leniency.md)
+- [085: The map's layout strategy](../decision-records/085-map-layout.md)
 
 The doc covers abilities and changes to the world. They are listed in the order in which the player encounters them.
 
@@ -53,7 +54,7 @@ This matters because routes that already exist keep working. The change might cl
 
 ### Lasers as tools
 
-The player never gets a laser. The player can bait robots into breaking blocks with their lasers, which suits one or two puzzles. Some switches respond only to a robot's laser.
+The player has a laser, but the player never controls it, because the player is a robot for maintenance. Only the Voice can fire it, which it does when it takes over the player ([story.md](story.md#story-beats)). The player can bait robots into breaking blocks with their lasers, which suits one or two puzzles. Some switches respond only to a robot's laser.
 
 ## Ability: phase
 
@@ -135,7 +136,7 @@ Rocket turrets resemble laser turrets but fire rockets. The player can phase thr
 
 ## World change: turn on the water
 
-A giant lake sits at the top of the map. Its waterfalls feed smaller pools. The change can happen in stages: first globally, when sluice gates under the giant lake are opened, and afterwards in various places.
+A giant lake, in the volcano's caldera, sits at the top of the map ([map.md](map.md#water)). Its waterfalls feed smaller pools. The change can happen in stages: first globally, when sluice gates under the giant lake are opened, and afterwards in various places.
 
 Water bends lasers, which allows refraction puzzles. Some laser switches are unreachable by any laser before the water is on.
 

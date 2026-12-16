@@ -9,6 +9,7 @@ Relevant decision records:
 - [005: Jolt's joint motors for traction](../decision-records/005-jolt-motors-for-traction.md)
 - [037: Resizable platforms, and a first try at the game's style](../decision-records/037-resizable-platforms-and-first-style.md)
 - [070: Resetting entities](../decision-records/070-resetting-entities.md)
+- [085: The map's layout strategy](../decision-records/085-map-layout.md)
 
 ## Detailed design docs
 
@@ -19,6 +20,7 @@ Relevant decision records:
 - [models.md](models.md) covers what a 3D model must be, how the game places it, and the animation interface between code and art.
 - [dialogue.md](dialogue.md) covers how dialogue is written, shown, garbled and translated.
 - [interface.md](interface.md) covers the HUD, and the interface's text, its languages and their fonts.
+- [map.md](map.md) covers the map's layout strategy: its shape, the setting, and why each area is where it is.
 - [story.md](story.md) covers the story's introduction, themes, tensions, setting, story beats, climax and dialogue guidance.
 - [characters.md](characters.md) covers the characters that populate the game world.
 
@@ -28,7 +30,7 @@ The player is a maintenance robot. A mysterious Voice has asked the robot to rep
 
 ## World
 
-The whole game is a single seamless map. The map is tile-based, and there are no screen transitions. The map is divided into sections, and each section has its own look and personality.
+The whole game is a single seamless map. The map is tile-based, and there are no screen transitions. The map is divided into sections, and each section has its own look and personality. The map is a flattened diamond inside a dormant volcano, with a caldera lake on top. Its layout strategy is in [map.md](map.md).
 
 Everything that moves is intelligent. There are no *enemies* as such, only characters, and many of them are dangerous. The NPCs are robots, turrets, heavy projectiles and platforms. NPCs do not always control their own actions, and some NPCs are willing to talk.
 

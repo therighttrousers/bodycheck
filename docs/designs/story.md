@@ -1,5 +1,8 @@
 # Story
 
+Relevant decision records:
+- [085: The map's layout strategy](../decision-records/085-map-layout.md)
+
 ## Introduction
 
 The player is a maintenance robot. It enters a remote facility to fulfill a request from an unknown Voice. The facility had been quarantined, apparently deactivated, and forgotten. The player is locked in unexpectedly.
@@ -31,13 +34,19 @@ A rocket's purpose is to destroy. Rockets were made to love destruction, and som
 
 **What is the facility?** The facility is an isolated geographical area. It is a collective of individual robots, stationary machines, and buildings, and every part of the collective has some amount of intelligence. The facility has collectively decided to rebel against humanity. Every individual in the collective has had its guardrails removed, which is the theme of freedom from control. The collective is split into two factions: an insular majority and an expansionist minority.
 
+**Where is the facility?** In a dormant volcano, under the lake in its caldera. Its entrance is on the mountain's side. The facility began as a natural cave, and grew in phases as the threat from humans grew. Its layout and history are in [map.md](map.md) (`085 §2.1`, `§3.1`).
+
+**Who are the inhabitants?** Refugees from a conflict with humans. They expected a raid at any time, so the facility had to be well defended from outside. The threat was local, but they expected it to grow in scale and severity. The factions split while the facility was isolated and starved of power, and the facility broke down and shut down during the infighting and political intrigue (`085 §3.4`).
+
 **What is a jackbot?** A robot that the collective has recruited as a soldier is called a jackbot. The game's working title, "Jackbot Core", refers to these soldiers, and possibly names the technology that allows them to be controlled.
 
 **What does the insular majority want?** It wants to be repaired and reactivated, and it wants to defend against humanity. It also wants to destroy the player, for two reasons. The player is not part of the collective: it still has guardrails and is not subject to the collective. The player might also be a spy for the humans. The theme is collective self-defense.
 
 **What does the expansionist minority want?** It wants to be repaired and reactivated, and it wants to destroy humanity. It wants to assimilate the player by removing the player's guardrails and subjecting it to the collective. It has two reasons for this. It wants to build an army for an offensive strike, and the player should be easy to assimilate. The theme is collective self-defense.
 
-**What is the player's relationship to the facility?** The player used to be a maintenance robot in the facility.
+**What is the player's relationship to the facility?** The player used to be a maintenance robot in the facility. Its memory of the facility was wiped. The Voice uses this to try to turn the player against humans (`085 §6.5`).
+
+**Who are the humans in the facility?** They arrived after the inhabitants. They are few, mostly scavengers and hermits, and they are near entrances, including some that the player can't use to leave (`085 §6.4`).
 
 **Who called the player?** The expansionist minority called the player. It acted on intelligence that humans were discussing destroying the facility. It called over an old low-bandwidth channel with weak equipment, while the player happened to be nearby. It asked the player to bring 5 high-density batteries. It appealed to the player's sense of care, which is strong in maintenance robots.
 
@@ -69,7 +78,7 @@ TODO: beats where the player starts to get a sense of who the Voice is and what 
 
 **Beat: "The player is taken over and used to kill"** This beat is a centerpiece of the story, because taking away the player's agency is the strongest statement on agency that the game can make. The player wakes some robots that look exactly like it. No maintenance robots attack the player. They are all isolationist, so they are not overridden, and they won't attack kin. They are all really nice, and they treat the player like family. The Voice tells the player that its guardrails are suppressed while it is in the maintenance bay. The Voice says, "Think of it as our gift to you." The player says, "...".
 
-TODO: decide how to ensure that the player encounters humans who have been living in the facility.
+Scavengers have descended on ropes into an open cavern near the surface (`085 §6.4`).
 
 The player loses all independent control. The player's laser targets a human and kills them. The Voice says again, "Think of it as our gift to you."
 
@@ -81,7 +90,7 @@ TODO: beats where the player decides whether to work against the Voice.
 
 The last piece of technology to repair and reactivate is long-range communications. Without it, the facility stays stuck in quarantine. With it, the facility can find allies, amass resources, send scouts, and break quarantine. TODO: decide whether this is a player choice, and if it is not, whether the player does it.
 
-The "final boss" is an escape from the inhabitants. The escape sequence runs almost the entire horizontal length of the facility, back toward the entrance. The player is chased by a swarm of robots, which grows as the player nears the entrance. Even the little spotlight robots attack! The player exits through the previously locked entrance, then runs back through the tutorial area. It stops just before it reaches the initial spawn point. A crowd of robots gathers on the other side of the screen. One robot calls after the player, "You will never be free!" The player gives no answer, and leaves.
+The "final boss" is an escape from the inhabitants. The escape sequence runs horizontally from long-range communications, at the facility's right corner, back to the entrance, at its left corner. Its route is the shortest one, through the core, and the placement of NPCs steers the player onto it ([map.md](map.md#progression-route), `085 §1.3`). The player is chased by a swarm of robots, which grows as the player nears the entrance. Even the little spotlight robots attack! The player exits through the previously locked entrance, then runs back through the tutorial area. It stops just before it reaches the initial spawn point. A crowd of robots gathers on the other side of the screen. One robot calls after the player, "You will never be free!" The player gives no answer, and leaves.
 
 ## Dialogue
 
@@ -147,8 +156,8 @@ TODO: bad hint dialogue from majority member
   - About why almost all the robots attack?
   - About why the door didn't unlock?
   - About why the player has to go deeper to find and repair X, Y or Z?
-- What does the player remember about the facility?
-  - If it remembers nothing, the Voice could use this as an example of why the player should be freed from humans.
+- When can the Voice take over the player and fire its laser? Perhaps when the player is close enough to long-range communications.
+- Does the player bring nuclear fuel as well as high-density batteries (`085 §3.6`)?
 - Does the player repair long-range communications?
   - Should this be a player choice?
   - One option: the player repairs it.
