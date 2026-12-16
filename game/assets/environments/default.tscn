@@ -1,28 +1,12 @@
 [gd_scene format=3 uid="uid://d2d6g565o3d0r"]
 
-[ext_resource type="Script" uid="uid://dv2chjk60lpwi" path="res://bodycheck/visuals/RoomDecorations.cs" id="1_0yxiv"]
-[ext_resource type="Script" uid="uid://wiuaxcv6wsqp" path="res://bodycheck/visuals/BackWall.cs" id="2_4ytes"]
-[ext_resource type="Script" uid="uid://cinvh5rmi56fo" path="res://bodycheck/visuals/RoomDecorator.cs" id="2_vttbi"]
-[ext_resource type="Script" uid="uid://c8af017c4uavy" path="res://bodycheck/visuals/Tiles.cs" id="3_jyott"]
-[ext_resource type="Script" uid="uid://cxklipv1b6xvr" path="res://bodycheck/visuals/BackWallGrowth.cs" id="20_growth"]
+[ext_resource type="PackedScene" uid="uid://bbuguvrovlabm" path="res://assets/environments/cave_decorations.tscn" id="1_w2dlg"]
 
 [sub_resource type="Environment" id="Environment_wwk44"]
 background_mode = 1
 background_color = Color(0.019607844, 0.019607844, 0.039215688, 1)
 ambient_light_color = Color(0.5019608, 0.5019608, 1, 1)
 ambient_light_energy = 0.1
-
-[sub_resource type="Resource" id="Resource_oi3nf"]
-script = ExtResource("3_jyott")
-metadata/_custom_type_script = "uid://c8af017c4uavy"
-
-[sub_resource type="Resource" id="Resource_growth"]
-script = ExtResource("20_growth")
-metadata/_custom_type_script = "uid://cxklipv1b6xvr"
-
-[sub_resource type="Resource" id="Resource_vttbi"]
-script = ExtResource("2_4ytes")
-Growths = Array[ExtResource("20_growth")]([SubResource("Resource_growth")])
 
 [node name="Default" type="Node3D" unique_id=739477709]
 
@@ -37,6 +21,4 @@ light_color = Color(1, 1, 0.9019608, 1)
 light_energy = 0.5
 shadow_enabled = true
 
-[node name="Decorations" type="Node" parent="." unique_id=923600191]
-script = ExtResource("1_0yxiv")
-Decorators = Array[ExtResource("2_vttbi")]([SubResource("Resource_oi3nf"), SubResource("Resource_vttbi")])
+[node name="Decorations" parent="." unique_id=2035878247 instance=ExtResource("1_w2dlg")]
