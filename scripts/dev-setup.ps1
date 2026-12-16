@@ -54,7 +54,9 @@ Write-Host "Extracting export templates into ${templatesInstallPath}..."
 if (-not (Test-Path -Path $templatesInstallPath)) {
     New-Item -Path $templatesInstallPath -ItemType Directory -Force | Out-Null
 }
-$zip = [System.IO.Compression.ZipFile]::OpenRead($templatesZipPath)
+# .NET methods are best passed absolute paths (hence Convert-Path) because they resolve paths relative to
+# *PowerShell's launch directory* rather than the current working directory.
+$zip = [System.IO.Compression.ZipFile]::OpenRead((Convert-Path $templatesZipPath))
 try {
     $zip.Entries | Where-Object { $_.Name -like $templatesZipGlob } | ForEach-Object {
         $destPath = Join-Path -Path $templatesInstallPath -ChildPath $_.Name
