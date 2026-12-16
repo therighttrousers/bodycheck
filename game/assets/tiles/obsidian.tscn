@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://woag0r6gpdun"]
+
+[ext_resource type="PackedScene" uid="uid://n7v80agh2hgo" path="res://assets/tiles/basic_tile/basic_tile.glb" id="1_fpnc5"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ovw47"]
+noise_type = 2
+fractal_type = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ssil7"]
+width = 16
+height = 16
+generate_mipmaps = false
+noise = SubResource("FastNoiseLite_ovw47")
+as_normal_map = true
+bump_strength = 4.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hqso3"]
+albedo_color = Color(0.069803596, 0.08281886, 0.12039419, 1)
+roughness = 0.3
+normal_enabled = true
+normal_texture = SubResource("NoiseTexture2D_ssil7")
+texture_filter = 2
+
+[node name="Obsidian" type="Node3D" unique_id=1127311654]
+
+[node name="basic_tile" parent="." unique_id=1242024892 instance=ExtResource("1_fpnc5")]
+
+[node name="Cube" parent="basic_tile" index="0" unique_id=517301097]
+surface_material_override/0 = SubResource("StandardMaterial3D_hqso3")
+
+[editable path="basic_tile"]

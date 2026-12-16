@@ -35,7 +35,7 @@ Several strategies decide where things are, each answering its own question (`08
 
 The mountain is a dormant volcano, with a lake in its caldera, as at Crater Lake. Snowmelt from the rim feeds the lake (`085 §2.1`).
 
-The natural caves are lava tubes, fissures and voids. Lava tubes run downhill from vents toward the flanks. Lava flows mostly cut across the direction of travel toward the bottom tip, so the early inhabitants bored through them, except where they followed sills and dikes. The geology needs obsidian tiles, for the margins of lava flows, lava tubes and sills. There is at least one underground hot spring (`085 §2.2`).
+The natural caves are lava tubes, fissures and voids. Lava tubes run downhill from vents toward the flanks. Lava flows mostly cut across the direction of travel toward the bottom tip, so the early inhabitants bored through them, except where they followed sills and dikes. Obsidian tiles are for veins, and the margins of lava flows, sills and dikes. There is at least one underground hot spring (`085 §2.2`).
 
 ## History
 
