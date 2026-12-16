@@ -39,6 +39,7 @@ public class AssetLibrary : IAssetLibrary
         [TileIndex.Ground] = "res://assets/tiles/ground.tscn",
         [TileIndex.Grass] = "res://assets/tiles/grass.tscn",
         [TileIndex.Spikes] = "res://assets/tiles/spikes.tscn",
+        [TileIndex.Obsidian] = "res://assets/tiles/obsidian.tscn",
     };
 
     /// <summary>The scene for a robot.</summary>

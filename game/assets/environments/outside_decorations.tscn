@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://db3c1dlpbl6eh"]
+
+[ext_resource type="Script" uid="uid://dv2chjk60lpwi" path="res://bodycheck/visuals/RoomDecorations.cs" id="1_dxwes"]
+[ext_resource type="Script" uid="uid://cinvh5rmi56fo" path="res://bodycheck/visuals/RoomDecorator.cs" id="2_8367v"]
+[ext_resource type="Script" uid="uid://c8af017c4uavy" path="res://bodycheck/visuals/Tiles.cs" id="3_dfw66"]
+[ext_resource type="Script" uid="uid://cxklipv1b6xvr" path="res://bodycheck/visuals/BackWallGrowth.cs" id="4_35ssq"]
+[ext_resource type="Script" uid="uid://wiuaxcv6wsqp" path="res://bodycheck/visuals/BackWall.cs" id="5_lwr17"]
+
+[sub_resource type="Resource" id="Resource_rq50c"]
+script = ExtResource("3_dfw66")
+metadata/_custom_type_script = "uid://c8af017c4uavy"
+
+[sub_resource type="Resource" id="Resource_ddbav"]
+script = ExtResource("4_35ssq")
+Directions = 5
+Chance = 1.0
+metadata/_custom_type_script = "uid://cxklipv1b6xvr"
+
+[sub_resource type="Resource" id="Resource_w6bwr"]
+script = ExtResource("4_35ssq")
+SpreadsFrom = 4
+Directions = 5
+Chance = 1.0
+metadata/_custom_type_script = "uid://cxklipv1b6xvr"
+
+[sub_resource type="Resource" id="Resource_5qpxl"]
+script = ExtResource("5_lwr17")
+Growths = Array[ExtResource("4_35ssq")]([SubResource("Resource_ddbav"), SubResource("Resource_w6bwr")])
+metadata/_custom_type_script = "uid://wiuaxcv6wsqp"
+
+[node name="Decorations" type="Node" unique_id=1550917621]
+script = ExtResource("1_dxwes")
+Decorators = Array[ExtResource("2_8367v")]([SubResource("Resource_rq50c"), SubResource("Resource_5qpxl")])
+metadata/_custom_type_script = "uid://dv2chjk60lpwi"

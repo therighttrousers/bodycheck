@@ -16,12 +16,19 @@ Directions = 5
 Chance = 1.0
 metadata/_custom_type_script = "uid://cxklipv1b6xvr"
 
+[sub_resource type="Resource" id="Resource_i2uor"]
+script = ExtResource("3_acr2f")
+SpreadsFrom = 4
+Directions = 5
+Chance = 1.0
+metadata/_custom_type_script = "uid://cxklipv1b6xvr"
+
 [sub_resource type="Resource" id="Resource_4vav2"]
 script = ExtResource("4_xniv2")
-Growths = Array[ExtResource("3_acr2f")]([SubResource("Resource_ddbav")])
+Growths = Array[ExtResource("3_acr2f")]([SubResource("Resource_ddbav"), SubResource("Resource_i2uor")])
 metadata/_custom_type_script = "uid://wiuaxcv6wsqp"
 
 [node name="OutsideToDarkCave" unique_id=2126432301 instance=ExtResource("1_jrqwf")]
 
-[node name="Decorations" parent="." index="2" unique_id=2132310537]
+[node name="Decorations" parent="." index="2" unique_id=2035878247]
 Decorators = Array[ExtResource("2_i2uor")]([SubResource("Resource_y3pxa"), SubResource("Resource_4vav2")])
