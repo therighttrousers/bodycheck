@@ -31,11 +31,11 @@ public partial class MainMenu : CanvasLayer
     /// <summary>Raised when the player presses Quit. The menu doesn't quit the game itself.</summary>
     public event Action? QuitPressed;
 
-    /// <summary>Raised when something is opening so the parent can play an effect.</summary>
-    public event Action? Opening;
+    /// <summary>Raised when a submenu is opening so the parent can play an effect.</summary>
+    public event Action? SubmenuOpening;
 
-    /// <summary>Raised when something is closing so the parent can play an effect.</summary>
-    public event Action? Closing;
+    /// <summary>Raised when a submenu is closing so the parent can play an effect.</summary>
+    public event Action? SubmenuClosing;
 
     public override void _Ready()
     {
@@ -65,14 +65,14 @@ public partial class MainMenu : CanvasLayer
 
     private void OpenFileSelect()
     {
-        Opening?.Invoke();
+        SubmenuOpening?.Invoke();
         _main.Visible = false;
         _fileSelectMenu.Open();
     }
 
     private void CloseFileSelect()
     {
-        Closing?.Invoke();
+        SubmenuClosing?.Invoke();
         _fileSelectMenu.Visible = false;
         _main.Visible = true;
         _start.GrabFocus();
@@ -80,14 +80,14 @@ public partial class MainMenu : CanvasLayer
 
     private void OpenOptions()
     {
-        Opening?.Invoke();
+        SubmenuOpening?.Invoke();
         _main.Visible = false;
         _optionsMenu.Open();
     }
 
     private void CloseOptions()
     {
-        Closing?.Invoke();
+        SubmenuClosing?.Invoke();
         _optionsMenu.Visible = false;
         _main.Visible = true;
         _options.GrabFocus();

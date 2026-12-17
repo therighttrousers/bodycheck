@@ -22,10 +22,6 @@ public partial class Title : Node
     private const string MainMenuPath = "res://assets/menus/main_menu.tscn";
     private const string PlayPath = "res://scenes/play.tscn";
 
-    private readonly SignalFault _openingFault = SignalFault.Damage;
-    private readonly SignalFault _closingFault = SignalFault.HazardRespawn;
-    private readonly SignalFault _startingFault = SignalFault.Death;
-
     private readonly RealTimeScheduler _scheduler = new();
     private readonly GameInput _input = new();
     private readonly LowResViewportContainer _view = new() { Resolution = Constants.Resolution };
@@ -52,8 +48,8 @@ public partial class Title : Node
         var menu = GD.Load<PackedScene>(MainMenuPath).Instantiate<MainMenu>();
         menu.GameStarted += slot => _ = Start(slot);
         menu.QuitPressed += () => _ = Quit();
-        menu.Opening += () => _monitorSignal.Play(_scheduler.Tick, _openingFault);
-        menu.Closing += () => _monitorSignal.Play(_scheduler.Tick, _closingFault);
+        menu.SubmenuOpening += () => _monitorSignal.Play(MenuStyle.SubmenuOpeningFault);
+        menu.SubmenuClosing += () => _monitorSignal.Play(MenuStyle.SubmenuClosingFault);
         _view.Viewport.AddChild(menu);
 
         _monitorSignal = new MonitorSignal(_view);
@@ -61,6 +57,8 @@ public partial class Title : Node
 
         // Closing the window quits through Quit, as the menu does.
         GetTree().AutoAcceptQuit = false;
+
+        _monitorSignal.Play(SignalFault.Recovery);
     }
 
     /// <summary>
@@ -69,7 +67,7 @@ public partial class Title : Node
     /// </summary>
     private async TickTask Start(int slot)
     {
-        await PlayFinalSignalFault(_startingFault);
+        await PlayFinalSignalFault(SignalFault.Death);
         // Closing the window starts Quit even while input is off. Its fault replaces this one, which ends the wait.
         if (_quitting)
         {
@@ -94,7 +92,7 @@ public partial class Title : Node
     private async TickTask Quit()
     {
         _quitting = true;
-        await PlayFinalSignalFault(_closingFault);
+        await PlayFinalSignalFault(SignalFault.Death);
         Finalizers.RunPending();
         GetTree().Quit();
     }

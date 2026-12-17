@@ -198,8 +198,10 @@ public partial class Play : Node
         AddChild(new Muffler(_gameModeManager));
 
         _pauseMenu.Visible = false;
-        _pauseMenu.ResumePressed += _gameModeManager.RequestMenu;
+        _pauseMenu.ResumePressed += _gameModeManager.RequestMenu; // Not juiced: don't want to disorient
         _pauseMenu.ReturnToTitlePressed += () => _ = ReturnToTitle();
+        _pauseMenu.SubmenuOpening += () => _monitorSignal.Play(MenuStyle.SubmenuOpeningFault);
+        _pauseMenu.SubmenuClosing += () => _monitorSignal.Play(MenuStyle.SubmenuClosingFault);
         _worldView.Viewport.AddChild(_pauseMenu);
         // Closing the window quits through Quit.
         GetTree().AutoAcceptQuit = false;

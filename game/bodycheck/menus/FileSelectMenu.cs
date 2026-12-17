@@ -49,7 +49,7 @@ public partial class FileSelectMenu : Control
         for (int slot = 0; slot < slotExists.Count; slot++)
         {
             bool exists = slotExists[slot];
-            FileButton fileButton = FileButton.CreateSceneInstance();
+            FileButton fileButton = GD.Load<PackedScene>("res://assets/menus/file_button.tscn").Instantiate<FileButton>();
             _filesVBox.AddChild(fileButton);
             _fileButtons.Add(fileButton);
             if (exists && _saveStore.Load(slot) is SaveData save)

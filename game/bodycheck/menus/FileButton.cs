@@ -8,12 +8,6 @@ public partial class FileButton : Button
     private Label _lastPlayed = null!;
     private Label _duration = null!;
 
-    public static FileButton CreateSceneInstance()
-    {
-        PackedScene scene = GD.Load<PackedScene>("res://assets/menus/file_button.tscn");
-        return scene.Instantiate<FileButton>();
-    }
-
     public override void _Ready()
     {
         _location = GetNode<Label>("%LocationLabel");
