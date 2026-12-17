@@ -257,6 +257,13 @@ public sealed record Features
     public bool PlayerJumpStopOnRelease { get; init; } = false;
 
     /// <summary>
+    /// With <see cref="PlayerJumpStopOnRelease"/>, the least that the player's jump rises, in tiles. Letting go of jump
+    /// earlier ends the thrust, and stops the rise once the jump has risen this far. The rise is the jump's own, so a
+    /// moving platform's motion doesn't count, and a coyote jump's fall before the jump continues.
+    /// </summary>
+    public float PlayerJumpMinHeight { get; init; } = 1;
+
+    /// <summary>
     /// The most, in tiles, that upward corner correction can nudge the player sideways.
     /// </summary>
     public float PlayerUpwardCornerCorrection { get; init; } = 0.25f;

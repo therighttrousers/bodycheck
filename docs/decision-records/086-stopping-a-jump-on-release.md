@@ -58,6 +58,32 @@ The flag is short-lived. Whether the behaviour is kept or not, the flag will be 
 
   Decision (Neil, 2026-12-16): yes. Letting go ends the jump, with or without the flag, as `JumpAction.Interrupt` does. A second press can't start the thrust again, which is arguably better. `IsJumping` turns false as soon as jump is let go of, so the jump's animation ends then.
 
+- [x] 1.8 Does stopping on release have a minimum jump height?
+
+  Hollow Knight also stops the rise when jump is let go of, and its shortest jump is about 1 tile. Here the shortest is about 0.21 tiles. Neil's case for a minimum is leniency: a tunnel 3 tiles high with spikes on its ceiling, over a gap that needs a jump of about 1 tile. The player is 1.8 tiles tall, so the tunnel leaves 1.2 tiles above the player's head. Without a minimum, the jump needs a hold timed to a few ticks. With a minimum of 1 tile, a tap does it.
+
+  What else a minimum would change (Claude, 2026-12-16):
+
+  - A press buffered in the air jumps on landing as a tap if jump has been let go of by then. Without a minimum, that is a hop of 0.21 tiles, which may feel like a lost press.
+  - A tap dodges a robot's laser, which [characters.md](../designs/characters.md) says should be generous.
+  - A tap climbs steps 1 tile high. Forward corner correction lifts the player onto a step that its jump falls up to 0.25 tiles short of.
+  - In a tunnel 2 tiles high, which leaves 0.2 tiles above the player's head, every tap hits the ceiling. Without stopping on release, every jump does.
+  - A jump while carrying a block already rises only about 1 tile, according to [progression.md](../designs/progression.md), so a minimum changes it little. Underwater, drag may stop a jump short of the minimum anyway.
+
+  Options for how:
+
+  - (a) A minimum time: letting go earlier counts from that time. It is the simplest, but the height that it gives depends on the jump speed, the thrust, and the carried mass, and it is tuned in seconds rather than tiles.
+  - (b) A minimum height: letting go earlier delays the stop until the jump has risen that far. The rise can be the integral of the jump's part of the velocity, so it is measured from the jump's own motion, as the stop is. The thrust ends on letting go, so the shortest jump is the impulse alone, stopped at the minimum.
+
+  Open details for (b):
+
+  - The stop happens on a tick, so the apex can overshoot the minimum by up to one tick's rise, about 0.17 tiles at 1 tile with the default jump. That uses most of the spike tunnel's spare 0.2 tiles, and it is half as much at half speed. The step that crosses the minimum could instead set the velocity that lands exactly on it, with the stop on the next tick.
+  - The jump's own rise isn't the player's rise in a coyote jump, whose earlier fall continues (1.4). A coyote tap would then rise less than the minimum. The rise could be measured from the take-off point instead, but then a rising platform would add to it.
+
+  Decision (Neil, 2026-12-16): (b), built simply, with the minimum as a feature, `PlayerJumpMinHeight`. Corner correction covers both details. If the overshoot is a problem in a tunnel like the spiked one, the minimum can be lowered, and forward correction lifts a player that falls up to 0.25 tiles short of the far side. A coyote tap at the end of coyote time starts about 0.06 tiles low, and its fall of about 1.9 tiles per second continues, so it stops about 0.23 tiles short, which forward correction also covers.
+
+  As built (Claude, 2026-12-16): `JumpAction` integrates the jump's rise from the jump's part of the velocity, as the engine moves the body by the velocity after each step. Letting go before the minimum ends the thrust at once, and the stop comes on the first tick on which the jump has risen the minimum. Pressing jump again meanwhile doesn't restart the thrust. The minimum is 1 tile, and a tap rises 1.088 tiles, with or without a second press. `A_tap_rises_the_minimum_height` checks this. The tests of the stop itself, and of a second jump, set the minimum to 0.
+
 ## 2. A second jump just after the first
 
 - [x] 2.1 Can the player jump again right after a jump?

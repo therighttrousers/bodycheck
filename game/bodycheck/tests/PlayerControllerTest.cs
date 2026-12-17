@@ -824,7 +824,7 @@ public class PlayerControllerTest
     /// tick of the release, as a moving platform would, and the player retains that push. The step on the release tick
     /// still applies gravity, and drag on the velocity from before the release, since drag reads the velocity from
     /// before the tick's impulses. A mass of 3 checks that drag is divided by the mass. The tick after the release
-    /// checks that the release isn't applied twice.
+    /// checks that the release isn't applied twice. There is no minimum height, so the release stops the rise at once.
     /// </summary>
     [TestCase(2, 0f, 1f)]
     [TestCase(8, 0f, 1f)]
@@ -834,7 +834,7 @@ public class PlayerControllerTest
     public async Task Letting_go_of_jump_stops_the_rise_that_the_jump_causes(int releaseTick, float push, float timeScale)
     {
         Engine.TimeScale = timeScale;
-        await Start(new() { PlayerMass = 3, PlayerJumpStopOnRelease = true });
+        await Start(new() { PlayerMass = 3, PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 0 });
         float gameDt = Dt * timeScale;
         float dragPerTick = Player.Tuning.Drag * gameDt / Player.Mass;
 
@@ -861,7 +861,7 @@ public class PlayerControllerTest
     [TestCase]
     public async Task Pressing_jump_again_just_after_a_stopped_jump_doesnt_jump_in_the_air()
     {
-        await Start(new() { PlayerJumpStopOnRelease = true });
+        await Start(new() { PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 0 });
 
         await Tick(Jump);
         await Tick(Idle);
@@ -874,6 +874,27 @@ public class PlayerControllerTest
         }
 
         AssertThat(fastestRise).IsLessEqual(0f);
+    }
+
+    /// <summary>
+    /// With <see cref="Features.PlayerJumpStopOnRelease"/>, a tap rises the minimum height, and then stops. The stop
+    /// comes on the first tick on which the jump has risen that far, so it can overshoot by up to one tick's rise,
+    /// about 0.17 tiles at 1 tile. Pressing jump again before the minimum doesn't restart the thrust, so it rises no
+    /// higher.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task A_tap_rises_the_minimum_height(bool pressAgain)
+    {
+        await Start(new() { PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 1 });
+
+        Telemetry.Reset();
+        await Tick(Jump);
+        await Tick(Idle);
+        // Two seconds, enough for the jump to land, which is when the rise is reported.
+        await Tick(pressAgain ? Jump : Idle, 120);
+
+        AssertThat(Telemetry.Get<float>(Metric.AirRise)).IsBetween(1f, 1.2f);
     }
 
     /// <summary>

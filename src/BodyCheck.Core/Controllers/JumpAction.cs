@@ -23,6 +23,12 @@ public sealed record JumpTuning
     /// </summary>
     public required Func<bool> StopOnRelease { get; init; }
 
+    /// <summary>
+    /// With <see cref="StopOnRelease"/>, the least that a jump rises, in tiles, measured by the jump's own motion.
+    /// Letting go earlier ends the thrust, and stops the rise once the jump has risen this far. Zero or more.
+    /// </summary>
+    public required Func<float> MinHeight { get; init; }
+
     /// <summary>The tuning for a player's jump, read from the player's features.</summary>
     public static JumpTuning Player { get; } = new()
     {
@@ -30,13 +36,15 @@ public sealed record JumpTuning
         ThrustTime = () => Features.Current.PlayerJumpThrustTime,
         ThrustFrac = () => Features.Current.PlayerJumpThrustFrac,
         StopOnRelease = () => Features.Current.PlayerJumpStopOnRelease,
+        MinHeight = () => Features.Current.PlayerJumpMinHeight,
     };
 }
 
 /// <summary>
 /// Makes a walking body jump, and thrusts it upward while the jump is held. With
-/// <see cref="JumpTuning.StopOnRelease"/>, letting go of the jump before the apex stops the rise. The controller decides when to jump, such
-/// as after the player's coyote time or a buffered press. The action doesn't check that the body is on the ground.
+/// <see cref="JumpTuning.StopOnRelease"/>, letting go of the jump before the apex stops the rise, once the jump has
+/// risen <see cref="JumpTuning.MinHeight"/>. The controller decides when to jump, such as after the player's coyote
+/// time or a buffered press. The action doesn't check that the body is on the ground.
 /// A controller passes the intent, so a script can drive the action too. Call <see cref="Apply"/> once per step, and
 /// <see cref="Interrupt"/> to end a jump early.
 /// </summary>
@@ -51,12 +59,16 @@ public sealed class JumpAction(WalkerEntity entity, JumpTuning tuning)
     // drag since the jump. It equals the body's velocity when nothing else acts on the body, so removing it on release
     // stops the body's rise. It is zero outside a jump.
     private Vector3 _jumpVelocity;
+    // How far the jump's part of the velocity has moved the body up since the jump.
+    private float _jumpRise;
+    // Whether jump was let go of before the jump rose its minimum height, so that the rise stops when it has.
+    private bool _stopPending;
 
     /// <summary>
-    /// Whether a jump's thrust is still running. It is true from the tick of the jump until the thrust time runs out
-    /// or the jump ends. A jump ends when jump is let go of, when the body stops rising, when the body would have
-    /// stopped rising if nothing but the jump, gravity and drag had acted on it, or when <see cref="Interrupt"/> is
-    /// called.
+    /// Whether a jump's thrust is still running. It is true from the tick of the jump until the thrust time runs out,
+    /// jump is let go of, or the jump ends. A jump ends when jump is let go of, unless the rise must first reach
+    /// <see cref="JumpTuning.MinHeight"/>. It also ends when the body stops rising, when the body would have stopped
+    /// rising if nothing but the jump, gravity and drag had acted on it, or when <see cref="Interrupt"/> is called.
     /// </summary>
     public bool Thrusting => _thrustTimeLeft > 0;
 
@@ -70,7 +82,8 @@ public sealed class JumpAction(WalkerEntity entity, JumpTuning tuning)
     /// <summary>
     /// Applies a jump if <paramref name="jumps"/> is true, and the thrust while <paramref name="held"/> is true and a
     /// thrust is running. The first step without <paramref name="held"/> ends the jump. With
-    /// <see cref="JumpTuning.StopOnRelease"/>, that step also removes the rise that the jump still causes. Returns the
+    /// <see cref="JumpTuning.StopOnRelease"/>, the jump instead ends on the first such step on which it has risen
+    /// <see cref="JumpTuning.MinHeight"/>, and that step removes the rise that the jump still causes. Returns the
     /// change in the body's velocity that this step's jump, thrust or release causes. The change doesn't show in the
     /// body's velocity until after the engine's step, so callers add it to a prediction. What the body carries moves
     /// with it, and shares the change.
@@ -96,6 +109,8 @@ public sealed class JumpAction(WalkerEntity entity, JumpTuning tuning)
     {
         _thrustTimeLeft = 0;
         _jumpVelocity = Vector3.Zero;
+        _jumpRise = 0;
+        _stopPending = false;
     }
 
     private void IntegrateJumpVelocity(Vector3 deltaV, float gameDt)
@@ -104,6 +119,8 @@ public sealed class JumpAction(WalkerEntity entity, JumpTuning tuning)
         // Drag acts on the velocity from before this step's changes, as it does in Entity.Step, so the result equals the
         // engine's integration of the body's velocity.
         _jumpVelocity += jumpDeltaV - entity.Tuning.Drag * _jumpVelocity * gameDt / entity.Mass;
+        // The engine moves the body by the velocity after the step's changes.
+        _jumpRise += _jumpVelocity.Y * gameDt;
     }
 
     private Vector3 Step(bool jumps, bool held, float gameDt)
@@ -126,6 +143,8 @@ public sealed class JumpAction(WalkerEntity entity, JumpTuning tuning)
 
             deltaV = impulse / entity.LoadedMass;
             _jumpVelocity = Vector3.Zero;
+            _jumpRise = 0;
+            _stopPending = false;
             IntegrateJumpVelocity(deltaV, gameDt);
             return deltaV;
         }
@@ -139,22 +158,28 @@ public sealed class JumpAction(WalkerEntity entity, JumpTuning tuning)
             return Vector3.Zero;
         }
 
-        if (!held)
+        if (!held && !tuning.StopOnRelease())
         {
-            if (tuning.StopOnRelease())
+            // Letting go ends the jump, so the thrust doesn't resume on a second press.
+            Interrupt();
+            return Vector3.Zero;
+        }
+
+        if (!held || _stopPending)
+        {
+            if (_jumpRise >= tuning.MinHeight())
             {
                 // Remove the jump's part of the velocity, which stops the rise. The impulse has no opposite on another
-                // body, since stopping in the air isn't physical.
+                // body, since stopping in the air isn't physical. Ending the jump applies the impulse once.
                 entity.ApplyCentralImpulse(-_jumpVelocity * entity.LoadedMass);
                 deltaV = -_jumpVelocity;
+                Interrupt();
+                return deltaV;
             }
-            else
-            {
-                deltaV = Vector3.Zero;
-            }
-            // Letting go ends the jump, so the thrust doesn't resume on a second press, and the impulse is applied once.
-            Interrupt();
-            return deltaV;
+            // Letting go ends the thrust at once, even if jump is pressed again, and the stop waits for the minimum
+            // height.
+            _thrustTimeLeft = 0;
+            _stopPending = true;
         }
 
         // The thrust starts on the tick after the jump, since the jump returns before applying any thrust.
