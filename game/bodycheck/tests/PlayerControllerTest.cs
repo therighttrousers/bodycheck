@@ -898,6 +898,92 @@ public class PlayerControllerTest
     }
 
     /// <summary>
+    /// The player stands on a platform that moves up or down a column, jumps, and lets go 5 ticks later. Letting go
+    /// stops the player, whatever the platform was doing: the player doesn't keep the platform's velocity. The step on
+    /// the release tick still applies gravity, and drag on the velocity from before the release.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Letting_go_of_a_jump_from_a_moving_platform_stops_the_player(bool platformRises)
+    {
+        string[] rows =
+        [
+            "#############",
+            .. Enumerable.Repeat("#...........#", 14),
+            "#############",
+        ];
+        // The platform moves between heights of 2 and 12 tiles, starting at the end that it moves away from. A
+        // platform's cells count up from the bottom of the map, and the text's rows count down from the top. The player
+        // stands on the platform.
+        int startHeight = platformRises ? 2 : 12;
+        rows[rows.Length - 2 - startHeight] = "#.....P.....#";
+        var platform = new EntityConfig.Platform
+        {
+            Id = "platform",
+            MapOrigin = new Vector2I(5, startHeight),
+            MapSize = new Vector2I(3, 1),
+            MapColor = Colors.Green,
+            RangeA = new Vector2I(6, startHeight),
+            RangeB = new Vector2I(6, platformRises ? 12 : 2),
+        };
+        Room text = RoomRun.RoomOf(rows);
+        await Start(
+            new() { PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 0 },
+            room: new Room("Test", default, TileGrid.FromText(rows), [.. text.EntityConfigs, platform]));
+        Entity platformEntity = _world!.EntitiesOf(EntityKind.Platform).Single();
+        AssertThat(Player.Support).IsSame(platformEntity);
+        AssertThat(MathF.Abs(platformEntity.LinearVelocity.Y)).IsGreater(1f);
+        float dragPerTick = Player.Tuning.Drag * Dt / Player.Mass;
+
+        await Tick(Jump, 5);
+        float before = Velocity.Y;
+        await Tick(Idle);
+
+        AssertThat(Velocity.Y).IsEqualApprox(-Gravity * Dt - dragPerTick * before, 0.001f);
+    }
+
+    /// <summary>
+    /// A block hangs in the air, with no gravity, 2.2 tiles above the player's head, and the player jumps into it. The
+    /// bump slows the player from about 11 to 3.5 tiles per second, and the block, now on the player's head, takes the
+    /// momentum that the player lost. Letting go just after the bump must stop the rise, not throw the player down. The
+    /// block took that momentum from the jump, so the jump has only the player's velocity left to remove. Letting go
+    /// also doesn't pull the block down, so the impulse that stops the player is for the player's mass alone.
+    /// </summary>
+    [TestCase]
+    public async Task Letting_go_of_jump_after_bumping_a_block_doesnt_throw_the_player_down()
+    {
+        await Start(new() { PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 0 }, settleTicks: 0, room: RoomRun.RoomOf(
+            "#####",
+            "#...#",
+            "#...#",
+            "#...#",
+            "#..B#",
+            "#...#",
+            "#...#",
+            "#...#",
+            "#..P#",
+            "#####"));
+        Entity block = _world!.EntitiesOf(EntityKind.Block).Single();
+        block.GravityScale = 0;
+        block.LinearVelocity = Vector3.Zero;
+        await Tick(Idle, 30);
+
+        float lastVelocity = Velocity.Y;
+        bool bumped = false;
+        for (int i = 0; i < 60 && !bumped; i++)
+        {
+            await Tick(Jump);
+            bumped = Velocity.Y < lastVelocity - 2;
+            lastVelocity = Velocity.Y;
+        }
+        AssertThat(bumped).IsTrue();
+        AssertThat(Velocity.Y).IsGreater(0f);
+        await Tick(Idle);
+
+        AssertThat(Velocity.Y).IsGreaterEqual(-Gravity * Dt - 0.1f);
+    }
+
+    /// <summary>
     /// The ceiling is 1.4 tiles above the player's head, so it stops a held jump while the jump's own velocity is still
     /// upward. The jump ends when the player stops rising, so letting go afterwards must not push the player down.
     /// </summary>

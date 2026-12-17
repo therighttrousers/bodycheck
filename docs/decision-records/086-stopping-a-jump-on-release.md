@@ -9,7 +9,7 @@ The inciting event was issue #327, which asks for more control over how high a j
 Goals:
 
 - The player controls a jump's height continuously, from a tiny hop to the highest jump.
-- Letting go removes only what the jump did. A player riding a moving platform retains the platform's velocity, and a player that something large knocks aside retains most of the knock.
+- Letting go stops the player's rise, and nothing else. A player that something large knocks aside during the jump retains most of the knock. (At first, a player that jumped from a moving platform was also to retain the platform's velocity. 1.10 changed that.)
 
 Anti-goals:
 
@@ -83,6 +83,34 @@ The flag is short-lived. Whether the behaviour is kept or not, the flag will be 
   Decision (Neil, 2026-12-16): (b), built simply, with the minimum as a feature, `PlayerJumpMinHeight`. Corner correction covers both details. If the overshoot is a problem in a tunnel like the spiked one, the minimum can be lowered, and forward correction lifts a player that falls up to 0.25 tiles short of the far side. A coyote tap at the end of coyote time starts about 0.06 tiles low, and its fall of about 1.9 tiles per second continues, so it stops about 0.23 tiles short, which forward correction also covers.
 
   As built (Claude, 2026-12-16): `JumpAction` integrates the jump's rise from the jump's part of the velocity, as the engine moves the body by the velocity after each step. Letting go before the minimum ends the thrust at once, and the stop comes on the first tick on which the jump has risen the minimum. Pressing jump again meanwhile doesn't restart the thrust. The minimum is 1 tile, and a tap rises 1.088 tiles, with or without a second press. `A_tap_rises_the_minimum_height` checks this. The tests of the stop itself, and of a second jump, set the minimum to 0.
+
+- [x] 1.9 Letting go after bumping a block threw the player down. How do we prevent it?
+
+  Found by Neil (2026-12-16): spawn a block, phase down through it, jump from the floor while holding jump, and let go just after bumping the block from below. The player sped back down to the floor. Reproduced by `Letting_go_of_jump_after_bumping_a_block_doesnt_throw_the_player_down`, where the player jumps into a block that hangs in the air. The bump slowed the player from 10.8 to 3.5 tiles per second, still rising, so the jump didn't end (1.3). Letting go then threw the player down at 29 tiles per second. Two things caused it:
+
+  - The block took the momentum that the player lost, but the split counted the loss as everything else's part. Letting go removed the jump's whole part, about 10.8 tiles per second, from a player rising at 3.5, as Neil suspected. A ceiling made of tiles doesn't do this, because it stops the player, and the jump then ends.
+  - The release's impulse was for the mass of the player and what it carries, as Claude had advised in review. After the bump, the block counted as carried, so the impulse was three times the player's own mass. But pulling the player down doesn't pull what is on its head down with it, so the player alone took the whole impulse.
+
+  Leaning (Claude, 2026-12-16), built for Neil to review:
+
+  - While the jump rises, a downward change in the player's velocity from anything else comes out of the jump's part first. The jump caused the bump, so letting go shouldn't remove the velocity a second time. `JumpAction` predicts everything else's part from step to step, with drag, and moves any downward difference into the jump's part. An upward difference, such as a push from a rising platform, stays in everything else's part. Without bumps and pushes, the difference is zero, so the invariant of 1.1 holds.
+  - The release's impulse is for the player's own mass.
+
+  With both, letting go just after the bump leaves the player falling at 0.49 tiles per second, one tick of gravity.
+
+  Decision (Neil, 2026-12-16): both, as built. The bump is fixed in play.
+
+- [x] 1.10 Does a player that jumps from a moving platform retain the platform's velocity on letting go?
+
+  Until now, yes: the jump's part of the velocity started at zero, and the velocity from before the jump was everything else's part (1.4). Neil tried it after 1.9 (2026-12-16). After a jump from a platform moving down, letting go seemed to suck the player down onto it. After a jump from a platform moving up, the player seemed to float above it for a moment.
+
+  Neil proposed starting everything else's part at zero. Claude pointed out that, with 1.9, that alone fixes only the platform moving down: its downward velocity would move into the jump's part on the next step, but a platform's upward velocity would stay in everything else's part.
+
+  Leaning (Neil and Claude), built for Neil to review: the jump's part starts with the player's vertical velocity from before the jump, and everything else's part starts at zero. Letting go then stops the player, whatever the ground was doing. The jump's part still follows the engine's integration exactly, since drag acts on the velocity from before the jump in both. This supersedes the decision of 1.4. A coyote jump released early now stops the player too, as a jump from the ground does. The minimum height (1.8) is now the player's rise unless something pushes it during the jump, so a coyote tap and a tap from a falling block reach it. A push up during the jump still stays in everything else's part.
+
+  `Letting_go_of_a_jump_from_a_moving_platform_stops_the_player` checks both directions. It fails with the jump's part starting at zero.
+
+  Decision (Neil, 2026-12-16): as built. It plays well.
 
 ## 2. A second jump just after the first
 

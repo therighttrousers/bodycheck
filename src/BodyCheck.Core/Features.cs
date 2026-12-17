@@ -250,16 +250,17 @@ public sealed record Features
     public float PlayerJumpThrustFrac { get; init; } = 0.885f;
 
     /// <summary>
-    /// Whether letting go of jump before the apex stops the player's rise. It removes the velocity that the jump's
-    /// impulse and thrust, and the gravity and drag since the jump, have given the player. The player retains velocity
-    /// from anything else, such as a moving platform.
+    /// Whether letting go of jump before the apex stops the player's rise. It removes the vertical velocity that the
+    /// player had before the jump, and what the jump's impulse and thrust, and the gravity and drag since the jump, have
+    /// added to it. So the player stops even after jumping from a moving platform. The player retains upward velocity
+    /// from anything that pushes it during the jump.
     /// </summary>
     public bool PlayerJumpStopOnRelease { get; init; } = false;
 
     /// <summary>
     /// With <see cref="PlayerJumpStopOnRelease"/>, the least that the player's jump rises, in tiles. Letting go of jump
-    /// earlier ends the thrust, and stops the rise once the jump has risen this far. The rise is the jump's own, so a
-    /// moving platform's motion doesn't count, and a coyote jump's fall before the jump continues.
+    /// earlier ends the thrust, and stops the rise once the jump has risen this far. A push from something else during
+    /// the jump doesn't count towards the rise.
     /// </summary>
     public float PlayerJumpMinHeight { get; init; } = 1;
 
