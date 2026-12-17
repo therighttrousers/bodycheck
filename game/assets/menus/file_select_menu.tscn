@@ -3,6 +3,7 @@
 [ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="1_a6of5"]
 [ext_resource type="Script" uid="uid://dcybo1kpnl07o" path="res://bodycheck/menus/FileSelectMenu.cs" id="2_1emuh"]
 [ext_resource type="PackedScene" uid="uid://d1nnfg573bpav" path="res://assets/menus/file_button.tscn" id="3_43a0k"]
+[ext_resource type="PackedScene" uid="uid://4o7vckoyyqpy" path="res://assets/menus/file_new_button.tscn" id="4_jv3jo"]
 
 [node name="FileSelectMenu" type="Control" unique_id=1321567760]
 layout_mode = 3
@@ -48,10 +49,10 @@ layout_mode = 2
 [node name="FileButton2" parent="CenterContainer/ItemsVBox/FilesScroll/FilesMargin/FilesVBox" unique_id=965011307 instance=ExtResource("3_43a0k")]
 layout_mode = 2
 
-[node name="FileButton3" parent="CenterContainer/ItemsVBox/FilesScroll/FilesMargin/FilesVBox" unique_id=1260130383 instance=ExtResource("3_43a0k")]
+[node name="FileNewButton" parent="CenterContainer/ItemsVBox/FilesScroll/FilesMargin/FilesVBox" unique_id=1730940543 instance=ExtResource("4_jv3jo")]
 layout_mode = 2
 
-[node name="FileButton4" parent="CenterContainer/ItemsVBox/FilesScroll/FilesMargin/FilesVBox" unique_id=695774203 instance=ExtResource("3_43a0k")]
+[node name="FileNewButton2" parent="CenterContainer/ItemsVBox/FilesScroll/FilesMargin/FilesVBox" unique_id=1490447144 instance=ExtResource("4_jv3jo")]
 layout_mode = 2
 
 [node name="BackButton" type="Button" parent="CenterContainer/ItemsVBox" unique_id=1216253323]
