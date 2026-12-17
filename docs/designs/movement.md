@@ -20,6 +20,7 @@ Relevant decision records:
 - [071: Every engine step follows a played turn](../decision-records/071-every-step-follows-a-played-turn.md)
 - [078: Tile colliders as one surface mesh](../decision-records/078-tile-surface-mesh.md)
 - [084: Blocks in tunnels, and spike leniency](../decision-records/084-blocks-in-tunnels-and-spike-leniency.md)
+- [086: Stopping a jump's rise when jump is let go of](../decision-records/086-stopping-a-jump-on-release.md)
 
 ## Player movement
 
@@ -41,13 +42,13 @@ Drive in the air is much weaker than on the ground. There is no friction in the 
 
 Rationale: decision record `000 §1.8`.
 
-A jump is an upward impulse when jump is pressed, followed by an upward thrust for as long as jump is held, up to a limit. The thrust is a little weaker than gravity. Thrust ends early if the player stops rising, for example at a ceiling.
+A jump is an upward impulse when jump is pressed, followed by an upward thrust for as long as jump is held, up to a limit. Letting go ends the jump, so pressing again doesn't restart the thrust (`086 §1.7`). The thrust is a little weaker than gravity. Thrust ends early if the player stops rising, for example at a ceiling.
 
 A tap gives the lowest jump, and holding gives the highest. The lowest jump clears a ledge 2 tiles up but not 3. The highest jump clears 4 tiles but not 5. Each jump height aims at the middle of its range, which leaves room to spare at the ledge and no temptation to try the next one. The feet rise about 2.5 tiles for the lowest jump and about 4.5 for the highest (measured 2.50 and 4.50).
 
 Jump speed is about top speed, so a jump at full running speed starts at about 45 degrees. If jump is held, the angle stays within 3 degrees of 45 for as long as thrust lasts.
 
-Jump acts on a press only, so holding it through a landing does not jump again. There is no jump in the air. A press in the air a few ticks before landing jumps on landing; this is jump buffering. If jump has been let go of by then, the jump is a tap. The impulse and the thrust push down with equal force on what the player stands on.
+Jump acts on a press only, so holding it through a landing does not jump again. There is no jump in the air. The engine still reports the floor contact for one step after a jump, when the player has already left the ground. The player's controller doesn't count that contact as ground, so it doesn't refresh coyote time, and a press just after a jump doesn't jump again (`086 §2.2`). A press in the air a few ticks before landing jumps on landing; this is jump buffering. If jump has been let go of by then, the jump is a tap. The impulse and the thrust push down with equal force on what the player stands on.
 
 ### Edges and gaps
 

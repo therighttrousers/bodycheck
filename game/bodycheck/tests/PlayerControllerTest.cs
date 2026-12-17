@@ -816,4 +816,192 @@ public class PlayerControllerTest
 
         AssertThat(Player.OnGround).IsTrue();
     }
+
+    /// <summary>
+    /// With <see cref="Features.PlayerJumpStopOnRelease"/>, letting go of jump cancels the player's upward velocity. The
+    /// cases let go on the tick after the jump, during the thrust, after it, and at half speed. One case also pushes the
+    /// player up on the tick before the release, and the release cancels that push too. The step on the release tick
+    /// still applies gravity, and drag on the velocity from before the release, since drag reads the velocity from
+    /// before the tick's impulses. A mass of 3 checks that the release's impulse is for the player's mass. The tick
+    /// after the release checks that the release isn't applied twice. There is no minimum height, so the release stops
+    /// the rise at once.
+    /// </summary>
+    [TestCase(2, 0f, 1f)]
+    [TestCase(8, 0f, 1f)]
+    [TestCase(20, 0f, 1f)]
+    [TestCase(16, 0f, 0.5f)]
+    [TestCase(8, 6f, 1f)]
+    public async Task Letting_go_of_jump_stops_the_rise(int releaseTick, float push, float timeScale)
+    {
+        Engine.TimeScale = timeScale;
+        await Start(new() { PlayerMass = 3, PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 0 });
+        float gameDt = Dt * timeScale;
+        float dragPerTick = Player.Tuning.Drag * gameDt / Player.Mass;
+
+        await Tick(Jump, releaseTick - 2);
+        Player.ApplyCentralImpulse(new Vector3(0, push * Player.Mass, 0));
+        await Tick(Jump);
+        float before = Velocity.Y;
+        AssertThat(before).IsGreater(0f);
+        await Tick(Idle);
+
+        float released = -Gravity * gameDt - dragPerTick * before;
+        AssertThat(Velocity.Y).IsEqualApprox(released, 0.001f);
+
+        await Tick(Idle);
+
+        AssertThat(Velocity.Y).IsEqualApprox(released - Gravity * gameDt - dragPerTick * released, 0.001f);
+    }
+
+    /// <summary>
+    /// The player taps jump, lets go on the next tick, which stops the rise about 0.2 tiles up, and then presses jump
+    /// again before it lands. There is no jump in the air, so the player must not rise again. The engine still reports
+    /// floor contact on the tick after a jump, which refreshes coyote time, so this checks that the contact doesn't
+    /// allow a second jump.
+    /// </summary>
+    [TestCase]
+    public async Task Pressing_jump_again_just_after_a_stopped_jump_doesnt_jump_in_the_air()
+    {
+        await Start(new() { PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 0 });
+
+        await Tick(Jump);
+        await Tick(Idle);
+        AssertThat(Player.OnGround).IsFalse();
+        float fastestRise = float.MinValue;
+        for (int i = 0; i < Features.Current.PlayerCoyoteTicks + 2 && !Player.OnGround; i++)
+        {
+            await Tick(Jump);
+            fastestRise = MathF.Max(fastestRise, Velocity.Y);
+        }
+
+        AssertThat(fastestRise).IsLessEqual(0f);
+    }
+
+    /// <summary>
+    /// With <see cref="Features.PlayerJumpStopOnRelease"/>, a tap rises the minimum height, and then stops. The stop
+    /// comes on the first tick on which the jump has risen that far, so it can overshoot by up to one tick's rise,
+    /// about 0.17 tiles at 1 tile. Pressing jump again before the minimum doesn't restart the thrust, so it rises no
+    /// higher.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task A_tap_rises_the_minimum_height(bool pressAgain)
+    {
+        await Start(new() { PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 1 });
+
+        Telemetry.Reset();
+        await Tick(Jump);
+        await Tick(Idle);
+        // Two seconds, enough for the jump to land, which is when the rise is reported.
+        await Tick(pressAgain ? Jump : Idle, 120);
+
+        AssertThat(Telemetry.Get<float>(Metric.AirRise)).IsBetween(1f, 1.2f);
+    }
+
+    /// <summary>
+    /// The player stands on a platform that moves up or down a column, jumps, and lets go 5 ticks later. Letting go
+    /// stops the player, whatever the platform was doing: the player doesn't keep the platform's velocity. The step on
+    /// the release tick still applies gravity, and drag on the velocity from before the release.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Letting_go_of_a_jump_from_a_moving_platform_stops_the_player(bool platformRises)
+    {
+        string[] rows =
+        [
+            "#############",
+            .. Enumerable.Repeat("#...........#", 14),
+            "#############",
+        ];
+        // The platform moves between heights of 2 and 12 tiles, starting at the end that it moves away from. A
+        // platform's cells count up from the bottom of the map, and the text's rows count down from the top. The player
+        // stands on the platform.
+        int startHeight = platformRises ? 2 : 12;
+        rows[rows.Length - 2 - startHeight] = "#.....P.....#";
+        var platform = new EntityConfig.Platform
+        {
+            Id = "platform",
+            MapOrigin = new Vector2I(5, startHeight),
+            MapSize = new Vector2I(3, 1),
+            MapColor = Colors.Green,
+            RangeA = new Vector2I(6, startHeight),
+            RangeB = new Vector2I(6, platformRises ? 12 : 2),
+        };
+        Room text = RoomRun.RoomOf(rows);
+        await Start(
+            new() { PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 0 },
+            room: new Room("Test", default, TileGrid.FromText(rows), [.. text.EntityConfigs, platform]));
+        Entity platformEntity = _world!.EntitiesOf(EntityKind.Platform).Single();
+        AssertThat(Player.Support).IsSame(platformEntity);
+        AssertThat(MathF.Abs(platformEntity.LinearVelocity.Y)).IsGreater(1f);
+        float dragPerTick = Player.Tuning.Drag * Dt / Player.Mass;
+
+        await Tick(Jump, 5);
+        float before = Velocity.Y;
+        await Tick(Idle);
+
+        AssertThat(Velocity.Y).IsEqualApprox(-Gravity * Dt - dragPerTick * before, 0.001f);
+    }
+
+    /// <summary>
+    /// A block hangs in the air, with no gravity, 2.2 tiles above the player's head, and the player jumps into it. The
+    /// bump slows the player from about 11 to 3.5 tiles per second, and the block, now on the player's head, takes the
+    /// momentum that the player lost. Letting go just after the bump must stop the rise, not throw the player down. The
+    /// block took that momentum from the jump, so the jump has only the player's velocity left to remove. Letting go
+    /// also doesn't pull the block down, so the impulse that stops the player is for the player's mass alone.
+    /// </summary>
+    [TestCase]
+    public async Task Letting_go_of_jump_after_bumping_a_block_doesnt_throw_the_player_down()
+    {
+        await Start(new() { PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 0 }, settleTicks: 0, room: RoomRun.RoomOf(
+            "#####",
+            "#...#",
+            "#...#",
+            "#...#",
+            "#..B#",
+            "#...#",
+            "#...#",
+            "#...#",
+            "#..P#",
+            "#####"));
+        Entity block = _world!.EntitiesOf(EntityKind.Block).Single();
+        block.GravityScale = 0;
+        block.LinearVelocity = Vector3.Zero;
+        await Tick(Idle, 30);
+
+        float lastVelocity = Velocity.Y;
+        bool bumped = false;
+        for (int i = 0; i < 60 && !bumped; i++)
+        {
+            await Tick(Jump);
+            bumped = Velocity.Y < lastVelocity - 2;
+            lastVelocity = Velocity.Y;
+        }
+        AssertThat(bumped).IsTrue();
+        AssertThat(Velocity.Y).IsGreater(0f);
+        await Tick(Idle);
+
+        AssertThat(Velocity.Y).IsGreaterEqual(-Gravity * Dt - 0.1f);
+    }
+
+    /// <summary>
+    /// The ceiling is 1.4 tiles above the player's head, so it stops a held jump while the jump's own velocity is still
+    /// upward. The jump ends when the player stops rising, so letting go afterwards must not push the player down.
+    /// </summary>
+    [TestCase]
+    public async Task Letting_go_of_jump_after_hitting_a_ceiling_doesnt_push_the_player_down()
+    {
+        await Start(new() { PlayerJumpStopOnRelease = true }, NoDrag, height: 5);
+
+        // A second is far longer than the rise to the ceiling takes.
+        for (int i = 0; i < 60 && !Player.Contacts.HasFlag(Contacts.Ceiling); i++)
+        {
+            await Tick(Jump);
+        }
+        AssertThat(Player.Contacts.HasFlag(Contacts.Ceiling)).IsTrue();
+        float before = Velocity.Y;
+        await Tick(Idle);
+
+        AssertThat(Velocity.Y).IsEqualApprox(before - Gravity * Dt, 0.001f);
+    }
 }
