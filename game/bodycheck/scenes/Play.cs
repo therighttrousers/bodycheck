@@ -496,15 +496,17 @@ public partial class Play : Node
     {
         if (what == NotificationWMCloseRequest)
         {
-            Quit();
+            _ = Quit();
         }
     }
 
     /// <summary>
     /// Quits the game when the window is closed. Nothing is saved, because the save already stores the last save point.
     /// </summary>
-    private void Quit()
+    private async TickTask Quit()
     {
+        EnableInput(GameMode.Playing, false);
+        await _monitorSignal.Play(_realTimeScheduler.Tick, SignalFault.Death);
         Finalizers.RunPending();
         GetTree().Quit();
     }
