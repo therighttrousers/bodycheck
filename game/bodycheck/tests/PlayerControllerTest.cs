@@ -816,4 +816,60 @@ public class PlayerControllerTest
 
         AssertThat(Player.OnGround).IsTrue();
     }
+
+    /// <summary>
+    /// With <see cref="Features.PlayerJumpStopOnRelease"/>, letting go of jump removes the velocity that the jump has
+    /// given the player, which equals the player's whole velocity when nothing else acts on it. The cases let go on the
+    /// tick after the jump, during the thrust, after it, and at half speed. One case also pushes the player up on the
+    /// tick of the release, as a moving platform would, and the player retains that push. The step on the release tick
+    /// still applies gravity, and drag on the velocity from before the release, since drag reads the velocity from
+    /// before the tick's impulses. A mass of 3 checks that drag is divided by the mass. The tick after the release
+    /// checks that the release isn't applied twice.
+    /// </summary>
+    [TestCase(2, 0f, 1f)]
+    [TestCase(8, 0f, 1f)]
+    [TestCase(20, 0f, 1f)]
+    [TestCase(16, 0f, 0.5f)]
+    [TestCase(8, 6f, 1f)]
+    public async Task Letting_go_of_jump_stops_the_rise_that_the_jump_causes(int releaseTick, float push, float timeScale)
+    {
+        Engine.TimeScale = timeScale;
+        await Start(new() { PlayerMass = 3, PlayerJumpStopOnRelease = true });
+        float gameDt = Dt * timeScale;
+        float dragPerTick = Player.Tuning.Drag * gameDt / Player.Mass;
+
+        await Tick(Jump, releaseTick - 1);
+        float before = Velocity.Y;
+        AssertThat(before).IsGreater(0f);
+        Player.ApplyCentralImpulse(new Vector3(0, push * Player.Mass, 0));
+        await Tick(Idle);
+
+        float released = push - Gravity * gameDt - dragPerTick * before;
+        AssertThat(Velocity.Y).IsEqualApprox(released, 0.001f);
+
+        await Tick(Idle);
+
+        AssertThat(Velocity.Y).IsEqualApprox(released - Gravity * gameDt - dragPerTick * released, 0.001f);
+    }
+
+    /// <summary>
+    /// The ceiling is 1.4 tiles above the player's head, so it stops a held jump while the jump's own velocity is still
+    /// upward. The jump ends when the player stops rising, so letting go afterwards must not push the player down.
+    /// </summary>
+    [TestCase]
+    public async Task Letting_go_of_jump_after_hitting_a_ceiling_doesnt_push_the_player_down()
+    {
+        await Start(new() { PlayerJumpStopOnRelease = true }, NoDrag, height: 5);
+
+        // A second is far longer than the rise to the ceiling takes.
+        for (int i = 0; i < 60 && !Player.Contacts.HasFlag(Contacts.Ceiling); i++)
+        {
+            await Tick(Jump);
+        }
+        AssertThat(Player.Contacts.HasFlag(Contacts.Ceiling)).IsTrue();
+        float before = Velocity.Y;
+        await Tick(Idle);
+
+        AssertThat(Velocity.Y).IsEqualApprox(before - Gravity * Dt, 0.001f);
+    }
 }

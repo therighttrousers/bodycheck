@@ -250,6 +250,13 @@ public sealed record Features
     public float PlayerJumpThrustFrac { get; init; } = 0.885f;
 
     /// <summary>
+    /// Whether letting go of jump before the apex stops the player's rise. It removes the velocity that the jump's
+    /// impulse and thrust, and the gravity and drag since the jump, have given the player. The player retains velocity
+    /// from anything else, such as a moving platform.
+    /// </summary>
+    public bool PlayerJumpStopOnRelease { get; init; } = false;
+
+    /// <summary>
     /// The most, in tiles, that upward corner correction can nudge the player sideways.
     /// </summary>
     public float PlayerUpwardCornerCorrection { get; init; } = 0.25f;
