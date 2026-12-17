@@ -112,6 +112,15 @@ The flag is short-lived. Whether the behaviour is kept or not, the flag will be 
 
   Decision (Neil, 2026-12-16): as built. It plays well.
 
+- [x] 1.11 Can stopping on release be simpler?
+
+  After 1.9 and 1.10, the jump's part of the velocity was the player's vertical velocity, less any upward push from something else since the jump. 1.9 moved downward changes into the jump's part, and 1.10 moved the velocity from before the jump there. Without an upward push, the jump's part equalled the player's vertical velocity, so `JumpAction` was computing the player's velocity a second time. Nothing in the game pushes a rising player up, since a phase ends the jump. Tracking only upward pushes would take a prediction of the next tick's velocity, as subtle as the integration it would replace. If a push up during the rise ever needs to be retained, this is how: at the end of each step, predict the next tick's vertical velocity from the player's velocity, the jump's or thrust's change, gravity, and drag on the velocity from before the step. On the next tick, add any surplus of the actual velocity over the prediction to the pushes so far, and let drag decay them each tick. On release, cancel only the upward velocity above the pushes. End the jump when the velocity less the pushes is no longer upward. The prediction must match the engine's integration exactly, or rounding counts as pushes.
+
+  Decision (Neil, 2026-12-16): letting go cancels the player's upward velocity, as Hollow Knight does. It only ever cancels a rise, never a fall, because the jump ends as soon as the player stops rising. This supersedes the integration of 1.1 and the bookkeeping of 1.9 and 1.10, whose outcomes remain: a bump and a moving platform need nothing special. The impulse is still for the player's own mass (1.9). The minimum height (1.8) is measured from the player's height when it jumped. A push up during the rise is now cancelled too.
+
+  As built (Claude, 2026-12-16): `JumpAction` drops `_jumpVelocity`, the expected velocity of everything else, and the integrated rise, and keeps whether a jump is under way and the height where it started.
+
+## 2. A second jump just after the first
 ## 2. A second jump just after the first
 
 - [x] 2.1 Can the player jump again right after a jump?

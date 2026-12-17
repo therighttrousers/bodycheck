@@ -818,33 +818,34 @@ public class PlayerControllerTest
     }
 
     /// <summary>
-    /// With <see cref="Features.PlayerJumpStopOnRelease"/>, letting go of jump removes the velocity that the jump has
-    /// given the player, which equals the player's whole velocity when nothing else acts on it. The cases let go on the
-    /// tick after the jump, during the thrust, after it, and at half speed. One case also pushes the player up on the
-    /// tick of the release, as a moving platform would, and the player retains that push. The step on the release tick
+    /// With <see cref="Features.PlayerJumpStopOnRelease"/>, letting go of jump cancels the player's upward velocity. The
+    /// cases let go on the tick after the jump, during the thrust, after it, and at half speed. One case also pushes the
+    /// player up on the tick before the release, and the release cancels that push too. The step on the release tick
     /// still applies gravity, and drag on the velocity from before the release, since drag reads the velocity from
-    /// before the tick's impulses. A mass of 3 checks that drag is divided by the mass. The tick after the release
-    /// checks that the release isn't applied twice. There is no minimum height, so the release stops the rise at once.
+    /// before the tick's impulses. A mass of 3 checks that the release's impulse is for the player's mass. The tick
+    /// after the release checks that the release isn't applied twice. There is no minimum height, so the release stops
+    /// the rise at once.
     /// </summary>
     [TestCase(2, 0f, 1f)]
     [TestCase(8, 0f, 1f)]
     [TestCase(20, 0f, 1f)]
     [TestCase(16, 0f, 0.5f)]
     [TestCase(8, 6f, 1f)]
-    public async Task Letting_go_of_jump_stops_the_rise_that_the_jump_causes(int releaseTick, float push, float timeScale)
+    public async Task Letting_go_of_jump_stops_the_rise(int releaseTick, float push, float timeScale)
     {
         Engine.TimeScale = timeScale;
         await Start(new() { PlayerMass = 3, PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 0 });
         float gameDt = Dt * timeScale;
         float dragPerTick = Player.Tuning.Drag * gameDt / Player.Mass;
 
-        await Tick(Jump, releaseTick - 1);
+        await Tick(Jump, releaseTick - 2);
+        Player.ApplyCentralImpulse(new Vector3(0, push * Player.Mass, 0));
+        await Tick(Jump);
         float before = Velocity.Y;
         AssertThat(before).IsGreater(0f);
-        Player.ApplyCentralImpulse(new Vector3(0, push * Player.Mass, 0));
         await Tick(Idle);
 
-        float released = push - Gravity * gameDt - dragPerTick * before;
+        float released = -Gravity * gameDt - dragPerTick * before;
         AssertThat(Velocity.Y).IsEqualApprox(released, 0.001f);
 
         await Tick(Idle);
