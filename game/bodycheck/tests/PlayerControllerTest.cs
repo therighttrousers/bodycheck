@@ -853,6 +853,30 @@ public class PlayerControllerTest
     }
 
     /// <summary>
+    /// The player taps jump, lets go on the next tick, which stops the rise about 0.2 tiles up, and then presses jump
+    /// again before it lands. There is no jump in the air, so the player must not rise again. The engine still reports
+    /// floor contact on the tick after a jump, which refreshes coyote time, so this checks that the contact doesn't
+    /// allow a second jump.
+    /// </summary>
+    [TestCase]
+    public async Task Pressing_jump_again_just_after_a_stopped_jump_doesnt_jump_in_the_air()
+    {
+        await Start(new() { PlayerJumpStopOnRelease = true });
+
+        await Tick(Jump);
+        await Tick(Idle);
+        AssertThat(Player.OnGround).IsFalse();
+        float fastestRise = float.MinValue;
+        for (int i = 0; i < Features.Current.PlayerCoyoteTicks + 2 && !Player.OnGround; i++)
+        {
+            await Tick(Jump);
+            fastestRise = MathF.Max(fastestRise, Velocity.Y);
+        }
+
+        AssertThat(fastestRise).IsLessEqual(0f);
+    }
+
+    /// <summary>
     /// The ceiling is 1.4 tiles above the player's head, so it stops a held jump while the jump's own velocity is still
     /// upward. The jump ends when the player stops rising, so letting go afterwards must not push the player down.
     /// </summary>

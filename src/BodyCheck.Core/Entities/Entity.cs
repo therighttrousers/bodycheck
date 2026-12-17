@@ -281,6 +281,12 @@ public partial class Entity : RigidBody3D
     public Contacts Contacts { get; private set; }
 
     /// <summary>
+    /// The number of engine steps whose contacts the body has recorded. It changes only during the engine's step, so it
+    /// identifies the step that <see cref="Contacts"/> comes from, whatever order the entities step in.
+    /// </summary>
+    public long ContactSteps { get; private set; }
+
+    /// <summary>
     /// The body this one stands on in the engine's last step, or null if none of its floor contacts is a body.
     /// </summary>
     public Entity? Support { get; private set; }
@@ -688,6 +694,7 @@ public partial class Entity : RigidBody3D
         }
 
         Contacts = contacts;
+        ContactSteps++;
         Support = support;
         Landed = !wasOnGround && OnGround;
         _groundContact = groundContacts > 0 ? groundContact / groundContacts : null;

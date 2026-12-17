@@ -158,7 +158,7 @@ public sealed class PlayerController : IController<PlayerEntity>
         PlayerInput input = recent.Current;
         float move = Math.Clamp(input.XAxis, -1, 1);
 
-        if (_entity.OnGround)
+        if (_jump.OnGround)
         {
             _leniency.GroundTimeLeft = Features.TicksToTime(Features.Current.PlayerCoyoteTicks + 1); // +1 to include this tick
         }
@@ -185,9 +185,9 @@ public sealed class PlayerController : IController<PlayerEntity>
                 _spawn.Apply(_world.PlayerBlock, recent.SpawnJustPressed, gameDt, defer);
             }
 
-            // A jump starts when a press is buffered, the player was recently on the ground, and no thrust is running.
+            // A jump starts when a press is buffered and the player was recently on the ground.
             // A press buffered in the air jumps on landing, even if jump has been let go of since, as a tap.
-            bool jumps = _leniency.JumpBufferLeft > 0 && _leniency.GroundTimeLeft > 0 && !_jump.Thrusting;
+            bool jumps = _leniency.JumpBufferLeft > 0 && _leniency.GroundTimeLeft > 0;
             Vector3 runDeltaV = ApplyRun(move, gameDt, jumps);
             Vector3 jumpDeltaV = ApplyJump(input.JumpHeld, gameDt, jumps);
 
@@ -235,7 +235,7 @@ public sealed class PlayerController : IController<PlayerEntity>
         {
             _smoothedGroundSpeed = Smoothing.Exponential(_smoothedGroundSpeed, 0, features.PlayerStillSmoothTime, gameDt);
         }
-        else if (_entity.OnGround)
+        else if (_jump.OnGround)
         {
             float speed = (_entity.LinearVelocity - _entity.GroundVelocity).Length();
             _smoothedGroundSpeed = Smoothing.Exponential(
@@ -298,9 +298,9 @@ public sealed class PlayerController : IController<PlayerEntity>
         Telemetry.Report(Metric.Feet, feet);
         Telemetry.Report(Metric.Velocity, velocity);
         Telemetry.Report(Metric.GroundSpeed, _entity.GroundSpeed);
-        Telemetry.Report(Metric.OnGround, _entity.OnGround);
+        Telemetry.Report(Metric.OnGround, _jump.OnGround);
 
-        if (!_entity.OnGround)
+        if (!_jump.OnGround)
         {
             if (!_inAir)
             {
@@ -322,13 +322,7 @@ public sealed class PlayerController : IController<PlayerEntity>
             Telemetry.Report(Metric.AirTime, _airTime);
         }
 
-        // Update the take-off point only on the ground and outside a jump's thrust, so the rise is measured from the
-        // jump's start. The engine still reports floor contact for a tick after a jump, when the feet have already
-        // risen. The thrust time counts from the jump, so it marks that tick.
-        if (!_jump.Thrusting)
-        {
-            _takeOffFeet = feet;
-        }
+        _takeOffFeet = feet;
     }
 
     /// <summary>
