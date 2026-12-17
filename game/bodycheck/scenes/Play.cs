@@ -144,7 +144,7 @@ public partial class Play : Node
     /// </summary>
     private GameState _gameState = new();
     private readonly SaveStore _saves = new(SaveStore.GameDirectory);
-    private const string Slot = SaveStore.DefaultSlot;
+    private const int Slot = SaveStore.DefaultSlot;
     /// <summary>
     /// Whether the game saves its state. It is false when a probe runs: a probe neither loads nor saves the game, so
     /// that it measures the same each time it runs.

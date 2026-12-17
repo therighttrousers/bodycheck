@@ -16,10 +16,10 @@ public sealed class SaveStore(string directory)
     public const string GameDirectory = "user://saves";
 
     /// <summary>The slot that the game saves to and loads from.</summary>
-    public const string DefaultSlot = "default";
+    public const int DefaultSlot = 0;
 
     /// <summary>Gets the operating system's path of the file for <paramref name="slot"/>.</summary>
-    private string PathOf(string slot) => Path.Combine(ProjectSettings.GlobalizePath(directory), slot + ".json");
+    private string PathOf(int slot) => Path.Combine(ProjectSettings.GlobalizePath(directory), $"game-{slot}.json");
 
     /// <summary>
     /// Loads the save in <paramref name="slot"/>, or returns null if there is none. Throws
@@ -27,7 +27,7 @@ public sealed class SaveStore(string directory)
     /// Such a file is moved aside to <c>{slot}.bad.json</c>, so that it is kept and the slot is left empty. The
     /// exception's message names the file and where it went.
     /// </summary>
-    public SaveData? Load(string slot)
+    public SaveData? Load(int slot)
     {
         string path = PathOf(slot);
         if (!File.Exists(path))
@@ -58,7 +58,7 @@ public sealed class SaveStore(string directory)
     /// first, so that a failed write leaves the earlier save in place.
     /// </summary>
     /// <exception cref="IOException">Thrown if the file can't be written.</exception>
-    public void Save(string slot, SaveData save)
+    public void Save(int slot, SaveData save)
     {
         string path = PathOf(slot);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
