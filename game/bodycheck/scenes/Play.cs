@@ -144,7 +144,6 @@ public partial class Play : Node
     /// </summary>
     private GameState _gameState = new();
     private readonly SaveStore _saves = new(SaveStore.GameDirectory);
-    private const int Slot = SaveStore.DefaultSlot;
     /// <summary>
     /// Whether the game saves its state. It is false when a probe runs: a probe neither loads nor saves the game, so
     /// that it measures the same each time it runs.
@@ -698,7 +697,7 @@ public partial class Play : Node
     {
         try
         {
-            return _saves.Load(Slot) is SaveData save ? new GameState(save) : new GameState();
+            return _saves.Load(UserState.Current.SaveSlot) is SaveData save ? new GameState(save) : new GameState();
         }
         catch (System.IO.InvalidDataException e)
         {
@@ -727,7 +726,7 @@ public partial class Play : Node
     {
         try
         {
-            _saves.Save(Slot, _gameState.ToSave(DateTimeOffset.Now));
+            _saves.Save(UserState.Current.SaveSlot, _gameState.ToSave(DateTimeOffset.Now));
             _hud.ShowSaved();
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)

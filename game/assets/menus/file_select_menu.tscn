@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://b4xv08l1wxr78"]
+
+[ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="1_a6of5"]
+[ext_resource type="Script" uid="uid://dcybo1kpnl07o" path="res://bodycheck/menus/FileSelectMenu.cs" id="2_1emuh"]
+[ext_resource type="PackedScene" uid="uid://d1nnfg573bpav" path="res://assets/menus/file_button.tscn" id="3_43a0k"]
+
+[node name="FileSelectMenu" type="Control" unique_id=1321567760]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("1_a6of5")
+script = ExtResource("2_1emuh")
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1165869571]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ItemsVBox" type="VBoxContainer" parent="CenterContainer" unique_id=811167038]
+layout_mode = 2
+
+[node name="FilesScroll" type="ScrollContainer" parent="CenterContainer/ItemsVBox" unique_id=993507357]
+custom_minimum_size = Vector2(0, 180)
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="FilesMargin" type="MarginContainer" parent="CenterContainer/ItemsVBox/FilesScroll" unique_id=2001843267]
+layout_mode = 2
+
+[node name="FilesVBox" type="VBoxContainer" parent="CenterContainer/ItemsVBox/FilesScroll/FilesMargin" unique_id=246989486]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="FileButton" parent="CenterContainer/ItemsVBox/FilesScroll/FilesMargin/FilesVBox" unique_id=1677266192 instance=ExtResource("3_43a0k")]
+layout_mode = 2
+
+[node name="FileButton2" parent="CenterContainer/ItemsVBox/FilesScroll/FilesMargin/FilesVBox" unique_id=965011307 instance=ExtResource("3_43a0k")]
+layout_mode = 2
+
+[node name="FileButton3" parent="CenterContainer/ItemsVBox/FilesScroll/FilesMargin/FilesVBox" unique_id=1260130383 instance=ExtResource("3_43a0k")]
+layout_mode = 2
+
+[node name="FileButton4" parent="CenterContainer/ItemsVBox/FilesScroll/FilesMargin/FilesVBox" unique_id=695774203 instance=ExtResource("3_43a0k")]
+layout_mode = 2
+
+[node name="BackButton" type="Button" parent="CenterContainer/ItemsVBox" unique_id=1216253323]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Back"

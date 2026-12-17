@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 using Godot;
 
@@ -10,16 +12,38 @@ namespace BodyCheck.State;
 /// Reads and writes saves in <paramref name="directory"/>. Each slot is the file <c>{slot}.json</c> in that directory.
 /// The directory can be a Godot path, such as <see cref="GameDirectory"/>, or an operating-system path.
 /// </summary>
-public sealed class SaveStore(string directory)
+public sealed partial class SaveStore(string directory)
 {
     /// <summary>The Godot path of the directory that the game saves to.</summary>
     public const string GameDirectory = "user://saves";
 
-    /// <summary>The slot that the game saves to and loads from.</summary>
-    public const int DefaultSlot = 0;
+    /// <summary>The lowest-numbered slot that the game can save to and load from.</summary>
+    public const int FirstSlot = 0;
+
+    public const int MinSlotCount = 4;
+    public const int MaxSlotCount = 100;
 
     /// <summary>Gets the operating system's path of the file for <paramref name="slot"/>.</summary>
-    private string PathOf(int slot) => Path.Combine(ProjectSettings.GlobalizePath(directory), $"game-{slot}.json");
+    private string GameFilePath(int slot) =>
+        Path.Combine(ProjectSettings.GlobalizePath(directory), $"game-{slot:D2}.json");
+
+    private static Regex GameFileRegex => new(@"^game-(?<slot>\d\d)\.json$");
+
+    public bool[] GetGameSaveSlots()
+    {
+        int[] slotsUsed = [
+            ..Directory.EnumerateFiles(ProjectSettings.GlobalizePath(directory), "game-*.json")
+                .Select(filePath => GameFileRegex.Match(Path.GetFileName(filePath)))
+                .Where(m => m.Success)
+                .Select(m => int.Parse(m.Groups["slot"].Value))
+        ];
+        bool[] slotExists = new bool[slotsUsed.DefaultIfEmpty(-1).Max() + 1];
+        foreach (var slot in slotsUsed)
+        {
+            slotExists[slot] = true;
+        }
+        return slotExists;
+    }
 
     /// <summary>
     /// Loads the save in <paramref name="slot"/>, or returns null if there is none. Throws
@@ -29,7 +53,7 @@ public sealed class SaveStore(string directory)
     /// </summary>
     public SaveData? Load(int slot)
     {
-        string path = PathOf(slot);
+        string path = GameFilePath(slot);
         if (!File.Exists(path))
         {
             return null;
@@ -60,7 +84,7 @@ public sealed class SaveStore(string directory)
     /// <exception cref="IOException">Thrown if the file can't be written.</exception>
     public void Save(int slot, SaveData save)
     {
-        string path = PathOf(slot);
+        string path = GameFilePath(slot);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         string temporary = path + ".tmp";
         File.WriteAllText(temporary, JsonSerializer.Serialize(save, SaveJson.Info));

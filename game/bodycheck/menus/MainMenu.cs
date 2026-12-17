@@ -1,4 +1,8 @@
 using System;
+using System.Linq;
+
+using BodyCheck.Core.Tasks;
+using BodyCheck.Look;
 
 using Godot;
 
@@ -16,41 +20,74 @@ namespace BodyCheck.Menus;
 public partial class MainMenu : CanvasLayer
 {
     private Control _main = null!;
+    private Button _start = null!;
     private Button _options = null!;
+    private FileSelectMenu _fileSelectMenu = null!;
     private OptionsMenu _optionsMenu = null!;
 
-    /// <summary>Raised when the player presses Start. The menu doesn't start the game itself.</summary>
-    public event Action? StartPressed;
+    /// <summary>Raised when the player starts a game. The menu doesn't start the game itself.</summary>
+    public event Action<int>? GameStarted;
 
     /// <summary>Raised when the player presses Quit. The menu doesn't quit the game itself.</summary>
     public event Action? QuitPressed;
+
+    /// <summary>Raised when something is opening so the parent can play an effect.</summary>
+    public event Action? Opening;
+
+    /// <summary>Raised when something is closing so the parent can play an effect.</summary>
+    public event Action? Closing;
 
     public override void _Ready()
     {
         Layer = (int)CanvasRole.Interface;
 
         _main = GetNode<Control>("%Main");
+
+        _start = GetNode<Button>("%Start");
         _options = GetNode<Button>("%Options");
-        _optionsMenu = GetNode<OptionsMenu>("%OptionsMenu");
+        Button quit = GetNode<Button>("%Quit");
 
-        Button start = GetNode<Button>("%Start");
-        start.Pressed += () => StartPressed?.Invoke();
+        _start.Pressed += OpenFileSelect;
+        _fileSelectMenu = GetNode<FileSelectMenu>("%FileSelectMenu");
+        _fileSelectMenu.GameStarted += slot => GameStarted?.Invoke(slot);
+        _fileSelectMenu.ClosePressed += CloseFileSelect;
+        _fileSelectMenu.Visible = false;
+
         _options.Pressed += OpenOptions;
-        GetNode<Button>("%Quit").Pressed += () => QuitPressed?.Invoke();
+        _optionsMenu = GetNode<OptionsMenu>("%OptionsMenu");
         _optionsMenu.Closed += CloseOptions;
-
         _optionsMenu.Visible = false;
-        start.GrabFocus();
+
+        quit.Pressed += () => QuitPressed?.Invoke();
+
+        _start.GrabFocus();
+    }
+
+    private void OpenFileSelect()
+    {
+        Opening?.Invoke();
+        _main.Visible = false;
+        _fileSelectMenu.Open();
+    }
+
+    private void CloseFileSelect()
+    {
+        Closing?.Invoke();
+        _fileSelectMenu.Visible = false;
+        _main.Visible = true;
+        _start.GrabFocus();
     }
 
     private void OpenOptions()
     {
+        Opening?.Invoke();
         _main.Visible = false;
         _optionsMenu.Open();
     }
 
     private void CloseOptions()
     {
+        Closing?.Invoke();
         _optionsMenu.Visible = false;
         _main.Visible = true;
         _options.GrabFocus();

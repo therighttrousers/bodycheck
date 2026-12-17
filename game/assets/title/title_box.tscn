@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://bre70s4wjycs4"]
+
+[ext_resource type="FontFile" uid="uid://cf3sk60fabf1x" path="res://assets/fonts/bold_type.ttf" id="1_s60te"]
+
+[node name="TitleBox" type="CenterContainer" unique_id=297871731]
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 0.65
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="." unique_id=1334720640]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.50413334, 0.114, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0.2509804, 0.5294118)
+theme_override_colors/font_outline_color = Color(0.71, 0.049699992, 0.12673508, 1)
+theme_override_constants/shadow_offset_x = 4
+theme_override_constants/shadow_offset_y = 4
+theme_override_constants/outline_size = 16
+theme_override_constants/shadow_outline_size = 16
+theme_override_fonts/font = ExtResource("1_s60te")
+theme_override_font_sizes/font_size = 65
+text = "Jackbot
+      Core"
+horizontal_alignment = 1

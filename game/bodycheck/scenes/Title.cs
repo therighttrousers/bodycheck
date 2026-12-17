@@ -3,6 +3,7 @@ using BodyCheck.Core.Tasks;
 using BodyCheck.Input;
 using BodyCheck.Look;
 using BodyCheck.Menus;
+using BodyCheck.State;
 
 using Godot;
 
@@ -20,6 +21,10 @@ public partial class Title : Node
     private const string TitleArtPath = "res://assets/title/title_art.tscn";
     private const string MainMenuPath = "res://assets/menus/main_menu.tscn";
     private const string PlayPath = "res://scenes/play.tscn";
+
+    private readonly SignalFault _openingFault = SignalFault.Damage;
+    private readonly SignalFault _closingFault = SignalFault.HazardRespawn;
+    private readonly SignalFault _startingFault = SignalFault.Death;
 
     private readonly RealTimeScheduler _scheduler = new();
     private readonly GameInput _input = new();
@@ -45,8 +50,10 @@ public partial class Title : Node
         _view.Viewport.AddChild(GD.Load<PackedScene>(TitleArtPath).Instantiate());
         _view.Viewport.AddChild(new ColorPass());
         var menu = GD.Load<PackedScene>(MainMenuPath).Instantiate<MainMenu>();
-        menu.StartPressed += () => _ = Start();
+        menu.GameStarted += slot => _ = Start(slot);
         menu.QuitPressed += () => _ = Quit();
+        menu.Opening += () => _monitorSignal.Play(_scheduler.Tick, _openingFault);
+        menu.Closing += () => _monitorSignal.Play(_scheduler.Tick, _closingFault);
         _view.Viewport.AddChild(menu);
 
         _monitorSignal = new MonitorSignal(_view);
@@ -60,14 +67,15 @@ public partial class Title : Node
     /// Plays the death's fault, and switches to the play scene once the fault has latched on its line. Quitting during
     /// the fault cancels the switch.
     /// </summary>
-    private async TickTask Start()
+    private async TickTask Start(int slot)
     {
-        await PlaySignalFault(SignalFault.Death);
+        await PlayFinalSignalFault(_startingFault);
         // Closing the window starts Quit even while input is off. Its fault replaces this one, which ends the wait.
         if (_quitting)
         {
             return;
         }
+        UserState.Current.SaveSlot = slot;
         // Godot removes the current scene from the tree at once, so a change while the viewport is still passing on
         // the press would leave the viewport handling input outside the tree. The task resumes on a later frame, after
         // the press has been handled.
@@ -86,7 +94,7 @@ public partial class Title : Node
     private async TickTask Quit()
     {
         _quitting = true;
-        await PlaySignalFault(SignalFault.HazardRespawn);
+        await PlayFinalSignalFault(_closingFault);
         Finalizers.RunPending();
         GetTree().Quit();
     }
@@ -95,7 +103,7 @@ public partial class Title : Node
     /// Plays <paramref name="fault"/> with no input read, so that the menu takes no more presses while it plays. Input
     /// stays off afterwards, because every fault here comes before leaving the scene.
     /// </summary>
-    private TickTask PlaySignalFault(SignalFault fault)
+    private TickTask PlayFinalSignalFault(SignalFault fault)
     {
         EnableInput(reading: false);
         return _monitorSignal.Play(_scheduler.Tick, fault);

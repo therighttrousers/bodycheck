@@ -1,0 +1,67 @@
+[gd_scene format=3 uid="uid://d1nnfg573bpav"]
+
+[ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="1_hquxv"]
+[ext_resource type="Script" uid="uid://cpixhtugmelog" path="res://bodycheck/menus/FileButton.cs" id="2_fcd33"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_1emuh"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_43a0k"]
+width = 32
+height = 32
+noise = SubResource("FastNoiseLite_1emuh")
+
+[node name="FileButton" type="Button" unique_id=1677266192]
+custom_minimum_size = Vector2(280, 40)
+custom_maximum_size = Vector2(280, 40)
+offset_right = 280.0
+offset_bottom = 40.0
+theme = ExtResource("1_hquxv")
+theme_type_variation = &"FlatButton"
+script = ExtResource("2_fcd33")
+
+[node name="FileButtonHBox" type="HBoxContainer" parent="." unique_id=328117113]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Spacer" type="Control" parent="FileButtonHBox" unique_id=1113914008]
+layout_mode = 2
+
+[node name="FileButtonIcon" type="TextureRect" parent="FileButtonHBox" unique_id=1151654876]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = SubResource("NoiseTexture2D_43a0k")
+
+[node name="FileButtonVBox" type="VBoxContainer" parent="FileButtonHBox" unique_id=353361587]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LocationLabel" type="Label" parent="FileButtonHBox/FileButtonVBox" unique_id=1841034183]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Long-Range Communications"
+
+[node name="StatusHBox" type="HBoxContainer" parent="FileButtonHBox/FileButtonVBox" unique_id=981790147]
+layout_mode = 2
+
+[node name="LastPlayedLabel" type="Label" parent="FileButtonHBox/FileButtonVBox/StatusHBox" unique_id=1100224747]
+unique_name_in_owner = true
+layout_mode = 2
+text = "2026-12-16 15:35"
+
+[node name="Spacer" type="Control" parent="FileButtonHBox/FileButtonVBox/StatusHBox" unique_id=782294660]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="DurationLabel" type="Label" parent="FileButtonHBox/FileButtonVBox/StatusHBox" unique_id=1148884118]
+unique_name_in_owner = true
+layout_mode = 2
+text = "4h 32m"
+
+[node name="Spacer2" type="Control" parent="FileButtonHBox" unique_id=1469856697]
+layout_mode = 2
