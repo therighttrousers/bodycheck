@@ -4,10 +4,11 @@ Relevant decision records:
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [069: The map shroud](../../../docs/decision-records/069-map-shroud.md)
+- [087: Save slots, user state, and menus for an artist](../../../docs/decision-records/087-save-slots-user-state-and-menus.md)
 
 ## What it is
 
-This directory contains the game's state: all that the story, the dialogue and the rules read or change. `GameState` is that state. The game owns `GameState`, which implements Core's `IGameState`. It also contains things that Core never sees, such as the name of each entity (`063 §1.1`).
+This directory contains the game's state: all that the story, the dialogue and the rules read or change. `GameState` is that state. It also contains the user's state, which is the same in every game (see [User state](#user-state)). The game owns `GameState`, which implements Core's `IGameState`. It also contains things that Core never sees, such as the name of each entity (`063 §1.1`).
 
 `GameState` contains an `EntityState` for each entity, whether or not the entity has a body. An `EntityState` has the entity's ID, the name of its kind, and its name. A kind that has state of its own uses a subclass of `EntityState`, such as `DoorState`, `SwitchState` (whose state is whether a trigger or a once is on), and `PlayerState`. The game and Core both find these states by ID, in the same way (`063 §1.9`, `065 §1.8`).
 
@@ -49,9 +50,15 @@ A saved property is `{ get; set; }` with an initializer that says how a new game
 
 Loading is lazy. A `GameState` made from a save creates only the player's state itself, from the player's saved data if there is any. Saved data that no world has populated yet is kept. It is written to the next save unchanged, so a save keeps the worlds that weren't entered in this session. Saved data whose ID is in no level is never used, and it remains in the save (`065 §3.3`).
 
-`SaveStore` reads and writes saves. Each slot has its own file, `{slot}.json`, in one directory that `SaveStore` receives as a parameter, so the tests can use a temporary one. The game's directory is `user://saves`, and for now it has one slot, `default` (`065 §3.4`, `§3.5`).
+`SaveStore` reads and writes saves. A slot is a number, from 0 to 99, and each slot has its own file, `game-NN.json`, where `NN` is the slot in two digits, in one directory that `SaveStore` receives as a parameter, so the tests can use a temporary one. The game's directory is `user://saves` (`065 §3.4`, `087 §1.1`, `§1.2`). The prefix `game-` leaves room for files of other kinds in the directory. `GetGameSaveSlots` reports which slots contain a save, for the file select menu.
 
-`SaveStore` writes a temporary file and then renames it over the old file, so that a crash during writing leaves the last save intact. A file that can't be read, doesn't parse, or has a different version is renamed to `{slot}.bad.json`, so that a new game doesn't overwrite it. Loading such a file throws.
+`SaveStore` writes a temporary file and then renames it over the old file, so that a crash during writing leaves the last save intact. A file that can't be read, doesn't parse, or has a different version is renamed to `game-NN.bad.json`, so that a new game doesn't overwrite it. Loading such a file throws.
+
+## User state
+
+`UserState.Current` is the user's state, which lasts for the whole process. It contains the current save slot. The title screen sets the slot when the player chooses one, and the play scene loads from and saves to it, because Godot's change of scene passes no arguments (`087 §2.1`).
+
+Saving the user's state is designed but not built yet (issue #330). In the design, `user://user.json` contains the current slot and the settings that the options menu changes. An autoload reads it at startup, and it is written shortly after each change. `UserState` stores no copy of a setting that the engine stores. Instead, it contains a table of settings, each with a getter that reads the engine and a setter that applies a value to it (`087 §2.2` to `§2.7`).
 
 ## Adding to the state
 

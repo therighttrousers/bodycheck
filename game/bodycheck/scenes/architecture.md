@@ -17,6 +17,7 @@ Relevant decision records:
 - [079: The HUD](../../../docs/decision-records/079-hud.md)
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 - [083: Showing damage and health](../../../docs/decision-records/083-showing-damage-and-health.md)
+- [087: Save slots, user state, and menus for an artist](../../../docs/decision-records/087-save-slots-user-state-and-menus.md)
 
 ## What it is
 
@@ -30,7 +31,7 @@ Something a top-level scene uses, which could be built and tested without that s
 
 ## `Title`
 
-`Title` is the script of the main scene, the title screen. It shows the title's art, `assets/title/title_art.tscn`, and the main menu over it, in a `LowResViewportContainer` at the game's resolution, 320x240, as `Play` shows the world, so the resolution doesn't change when a game starts (`075 §1.1`). The art is on the world's canvas layer, below a `ColorPass`, so the colour pass quantizes and dithers the art but not the menu (`075 §2.3`). `Title` has its own `GameInput`, with the menu context enabled, so that the menu reads the same input as the pause menu. Start plays the death's fault on a `MonitorSignal` of the title's view, and switches to `play.tscn` once the fault has latched on its line. The start is a task on a `RealTimeScheduler`, which awaits the fault. While the fault plays, the menu takes no presses. The play scene doesn't continue the fault: a saved game shows the recovery's fault, as every load does, and a new game shows none (`083 §5.7`). Quit, or closing the window, quits the game.
+`Title` is the script of the main scene, the title screen. It shows the title's art, `assets/title/title_art.tscn`, and the main menu over it, in a `LowResViewportContainer` at the game's resolution, 320x240, as `Play` shows the world, so the resolution doesn't change when a game starts (`075 §1.1`). The art is on the world's canvas layer, below a `ColorPass`, so the colour pass quantizes and dithers the art but not the menu (`075 §2.3`). The title's text is part of the main menu, not the art, so that the file select menu can leave it out (`087 §4.3`). `Title` has its own `GameInput`, with the menu context enabled, so that the menu reads the same input as the pause menu. When the screen starts, it plays the recovery's fault on a `MonitorSignal` of the title's view, and it plays `MenuStyle`'s faults when the main menu opens or closes a submenu. Choosing a slot in the file select menu plays the death's fault, and once the fault has latched on its line, sets the slot in `UserState` and switches to `play.tscn`. The start is a task on a `RealTimeScheduler`, which awaits the fault. While the fault plays, the menu takes no presses. The play scene doesn't continue the fault: a saved game shows the recovery's fault, as every load does, and a new game shows none (`083 §5.7`). Quit, or closing the window, plays the death's fault too, and quits the game once it has latched. Quitting wins over a start whose fault is still playing.
 
 A top-level scene switches to another one only after the press that chose it has been handled, either by deferring the switch or, as on Start, by switching in a later frame. Godot removes the current scene from the tree at once, so otherwise the low-resolution viewport would go on handling the press outside the tree, and log `Condition "!is_inside_tree()" is true` four or five times (`075 §1.4`).
 
@@ -68,7 +69,7 @@ If the LDtk project (`levels/main.ldtk`) has an error, the error is shown. After
 
 `Play` shows and hides these overlays according to the game's mode:
 
-- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, and its Return to Title switches to `title.tscn`. Nothing is saved, because the save already stores the last save point. Leaving the tree, the mode manager unpauses the tree, and the muffler unmuffles the sound, so the title screen runs normally (`075 §1.4`).
+- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, with no fault of the monitor's signal, so that resuming doesn't disorient the player. Its Return to Title plays the death's fault and switches to `title.tscn` once the fault has latched. `Play` plays `MenuStyle`'s faults when the pause menu opens or closes a submenu (`087 §4.5`). Nothing is saved, because the save already stores the last save point. Leaving the tree, the mode manager unpauses the tree, and the muffler unmuffles the sound, so the title screen runs normally (`075 §1.4`).
 - The dialogue box shows only in the cutscene mode.
 - The interact prompt shows only while playing.
 - `Play` sets the letterbox's `Shown` while the cutscene's options ask for a letterbox.
@@ -79,7 +80,7 @@ A world can be replaced, for example on F5. `Play` drops the replaced world only
 
 ### Quitting
 
-The window's close request quits through a method of `Play`, so `Play` turns off the tree's automatic quit. The method runs the pending finalizers, then quits. The finalizers run first because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe. Quitting saves nothing, because the save already stores the last save point, and `SaveStore` closes each file as it writes it, so no file needs flushing (`073 §1.5`).
+The window's close request quits through a method of `Play`, so `Play` turns off the tree's automatic quit. The method stops reading input, plays the death's fault, and once the fault has latched, runs the pending finalizers, then quits. Quitting wins over a return to the title screen whose fault is still playing, because the change of scene would stop the task that quits. The finalizers run first because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe. Quitting saves nothing, because the save already stores the last save point, and `SaveStore` closes each file as it writes it, so no file needs flushing (`073 §1.5`).
 
 ### Music
 
@@ -87,7 +88,7 @@ The music has no place in the world. It is an `AudioStreamPlayer` in `play.tscn`
 
 ### Saving
 
-`Play` names the save slot that the game is saved in. At the start, `Play` loads the slot's save. If there is no save, a new game starts. If the save can't be read, that is shown as an error, and a new game starts.
+The game is saved in the current slot of `UserState`, which the title screen sets (`087 §2.1`). A play scene started with `--scene` uses slot 0. At the start, `Play` loads the slot's save. If there is no save, a new game starts. If the save can't be read, that is shown as an error, and a new game starts.
 
 The game saves only at save points, apart from the new game of Ctrl+F5. It saves each time the world raises `SavePointActivated`, even for the save point that is already current, so that what the player did since the last save isn't lost (`080 §2.4`). The save happens once no cutscene is held, so that it never catches a cutscene beat halfway. Quitting writes nothing, because the file already holds the last save point. The new game started by Ctrl+F5 is saved at once. There is a save cooldown, `SaveCooldown`, 5 seconds of game time. Activating the save point of the last save again within it saves nothing, so stepping in and out of a save point's reach doesn't spin the save indicator again and again. Activating another save point always saves. Building a world sets the cooldown as though the world had just been saved at the save point it is built at. So the activation that a player starting at a save point makes saves nothing after a load, F5, a death or the save point keys, ';' and "'" (`065 §2.1`, `§3.1`, `080 §2.6`, `§2.7`). After each save that is written, `Play` calls the HUD's `ShowSaved`, which shows the save indicator (`079 §2.2`). Every frame, `Play` calls the HUD's `ShowHealth` with the player's health, its maximum health, and how many sources of continuous damage are on the player.
 
