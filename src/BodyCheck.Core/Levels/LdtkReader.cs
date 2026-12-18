@@ -233,7 +233,8 @@ public static class LdtkReader
             return new Room(
                 level.Identifier, origin, tiles, entityConfigs, cameraBoundary,
                 ReadLevelField(path, level, "Environment", LdtkJsonContext.Default.RoomEnvironment),
-                ReadLevelField(path, level, "EnvironmentBlend", LdtkJsonContext.Default.Single));
+                ReadLevelField(path, level, "EnvironmentBlend", LdtkJsonContext.Default.Single),
+                ReadLevelField(path, level, "Area", LdtkJsonContext.Default.Area));
         }
         catch (ArgumentException e)
         {

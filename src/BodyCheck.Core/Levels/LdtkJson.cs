@@ -253,7 +253,7 @@ internal enum LdtkEntityName
     RespectNullableAnnotations = true,
     // Converters for the enums defined outside this file.
     Converters = [typeof(StrictEnumConverter<TriggerAction>), typeof(StrictEnumConverter<TriggerFiredBy>),
-        typeof(StrictEnumConverter<RoomEnvironment>)])]
+        typeof(StrictEnumConverter<RoomEnvironment>), typeof(StrictEnumConverter<Area>)])]
 [JsonSerializable(typeof(LdtkProject))]
 [JsonSerializable(typeof(LdtkLevel))]
 [JsonSerializable(typeof(LdtkPoint))]
@@ -263,6 +263,7 @@ internal enum LdtkEntityName
 [JsonSerializable(typeof(TriggerAction[]))]
 [JsonSerializable(typeof(TriggerFiredBy))]
 [JsonSerializable(typeof(RoomEnvironment))]
+[JsonSerializable(typeof(Area))]
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(float))]
 [JsonSerializable(typeof(string))]

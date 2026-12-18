@@ -11,7 +11,7 @@
 	"iid": "0f346a70-bde0-11f1-b046-ebfce3981aaf",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473703,
-	"nextUid": 313,
+	"nextUid": 315,
 	"identifierStyle": "Capitalize",
 	"toc": [{
 		"identifier": "PlayerStart",
@@ -1870,6 +1870,11 @@
 			{ "id": "Outside", "tileRect": null, "color": 12470831 },
 			{ "id": "OutsideToDarkCave", "tileRect": null, "color": 7552569 },
 			{ "id": "DarkCave", "tileRect": null, "color": 14984818 }
+		], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] },
+		{ "identifier": "Area", "uid": 313, "values": [
+			{ "id": "None", "tileRect": null, "color": 14120515 },
+			{ "id": "Outside", "tileRect": null, "color": 12470831 },
+			{ "id": "Entrance", "tileRect": null, "color": 14984818 }
 		], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] }
 	], "externalEnums": [], "levelFields": [
 		{
@@ -1948,6 +1953,46 @@
 			"allowedRefsEntityUid": null,
 			"allowedRefTags": [],
 			"tilesetUid": null
+		},
+		{
+			"identifier": "Area",
+			"doc": "Which area this room is in. None means that the room is in no area yet, and plays no area music.",
+			"__type": "LocalEnum.Area",
+			"uid": 314,
+			"type": "F_Enum(313)",
+			"isArray": false,
+			"canBeNull": false,
+			"arrayMinLength": null,
+			"arrayMaxLength": null,
+			"editorDisplayMode": "Hidden",
+			"editorDisplayScale": 1,
+			"editorDisplayPos": "Above",
+			"editorLinkStyle": "StraightArrow",
+			"editorDisplayColor": null,
+			"editorAlwaysShow": false,
+			"editorShowInWorld": true,
+			"editorCutLongValues": true,
+			"editorTextSuffix": null,
+			"editorTextPrefix": null,
+			"useForSmartColor": false,
+			"exportToToc": false,
+			"searchable": false,
+			"min": null,
+			"max": null,
+			"regex": null,
+			"acceptFileTypes": null,
+			"defaultOverride": {
+				"id": "V_String",
+				"params": ["None"]
+			},
+			"textLanguageMode": null,
+			"symmetricalRef": false,
+			"autoChainRef": true,
+			"allowOutOfLevelRef": true,
+			"allowedRefs": "OnlySame",
+			"allowedRefsEntityUid": null,
+			"allowedRefTags": [],
+			"tilesetUid": null
 		}
 	] },
 	"levels": [],
@@ -1977,7 +2022,8 @@
 						"id": "V_String",
 						"params": ["DarkCave"]
 					}] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [6] }] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [6] }] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{ "id": "V_String", "params": ["Entrance"] }] }
 				],
 				"layerInstances": null,
 				"__neighbours": [ { "levelIid": "25e18940-bde0-11f1-a8d8-b5adac9e5422", "dir": "w" }, { "levelIid": "8dc137a0-bde0-11f1-a0d6-b5e0ad38aadf", "dir": "e" } ]
@@ -2006,7 +2052,8 @@
 						"id": "V_String",
 						"params": ["Outside"]
 					}] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 10, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [10] }] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 10, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [10] }] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Outside", "__tile": null, "defUid": 314, "realEditorValues": [{ "id": "V_String", "params": ["Outside"] }] }
 				],
 				"layerInstances": null,
 				"__neighbours": [{ "levelIid": "25e18940-bde0-11f1-a8d8-b5adac9e5422", "dir": "e" }]
@@ -2035,7 +2082,8 @@
 						"id": "V_String",
 						"params": ["OutsideToDarkCave"]
 					}] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 10, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [10] }] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 10, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [10] }] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Outside", "__tile": null, "defUid": 314, "realEditorValues": [{ "id": "V_String", "params": ["Outside"] }] }
 				],
 				"layerInstances": null,
 				"__neighbours": [ { "levelIid": "4529bdd0-bde0-11f1-a170-3b125b576337", "dir": "e" }, { "levelIid": "6aa1dfc0-bde0-11f1-a170-f914bfc3ae23", "dir": "w" } ]
@@ -2064,7 +2112,8 @@
 						"id": "V_String",
 						"params": ["DarkCave"]
 					}] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{ "id": "V_String", "params": ["Entrance"] }] }
 				],
 				"layerInstances": null,
 				"__neighbours": [{ "levelIid": "4529bdd0-bde0-11f1-a170-3b125b576337", "dir": "w" }]
@@ -2092,7 +2141,8 @@
 				"externalRelPath": "main/Level_0.ldtkl",
 				"fieldInstances": [
 					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "Default", "__tile": null, "defUid": 286, "realEditorValues": [] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "None", "__tile": null, "defUid": 314, "realEditorValues": [] }
 				],
 				"layerInstances": null,
 				"__neighbours": []
@@ -2120,7 +2170,8 @@
 				"externalRelPath": "main/TestingEntrance.ldtkl",
 				"fieldInstances": [
 					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "Default", "__tile": null, "defUid": 286, "realEditorValues": [] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "None", "__tile": null, "defUid": 314, "realEditorValues": [] }
 				],
 				"layerInstances": null,
 				"__neighbours": [
@@ -2152,7 +2203,8 @@
 				"externalRelPath": "main/TestingClot.ldtkl",
 				"fieldInstances": [
 					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "Default", "__tile": null, "defUid": 286, "realEditorValues": [] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "None", "__tile": null, "defUid": 314, "realEditorValues": [] }
 				],
 				"layerInstances": null,
 				"__neighbours": [ { "levelIid": "0f34b890-bde0-11f1-b046-f7f451b9f8b6", "dir": "s" }, { "levelIid": "940919c0-bde0-11f1-b36f-115902cc0d05", "dir": "s" }, { "levelIid": "1971f330-bde0-11f1-a007-1bd4b86a3e1a", "dir": "e" } ]
@@ -2178,7 +2230,8 @@
 				"externalRelPath": "main/TestingGerald.ldtkl",
 				"fieldInstances": [
 					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "Default", "__tile": null, "defUid": 286, "realEditorValues": [] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "None", "__tile": null, "defUid": 314, "realEditorValues": [] }
 				],
 				"layerInstances": null,
 				"__neighbours": [
@@ -2213,7 +2266,8 @@
 						"id": "V_String",
 						"params": ["DarkCave"]
 					}] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "None", "__tile": null, "defUid": 314, "realEditorValues": [] }
 				],
 				"layerInstances": null,
 				"__neighbours": [
@@ -2245,7 +2299,8 @@
 				"externalRelPath": "main/TestingGaps.ldtkl",
 				"fieldInstances": [
 					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "Default", "__tile": null, "defUid": 286, "realEditorValues": [] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "None", "__tile": null, "defUid": 314, "realEditorValues": [] }
 				],
 				"layerInstances": null,
 				"__neighbours": [ { "levelIid": "a19fed30-bde0-11f1-9446-a12c3e5c9621", "dir": "e" }, { "levelIid": "3aec9f20-bde0-11f1-a778-cd4d7eac5ccb", "dir": "n" }, { "levelIid": "2b1fbda0-bde0-11f1-a078-c1bbe61b1c66", "dir": "n" } ]
@@ -2274,7 +2329,8 @@
 						"id": "V_String",
 						"params": ["Testing"]
 					}] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "None", "__tile": null, "defUid": 314, "realEditorValues": [] }
 				],
 				"layerInstances": null,
 				"__neighbours": [
@@ -2309,7 +2365,8 @@
 						"id": "V_String",
 						"params": ["Outside"]
 					}] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 0, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [0] }] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 0, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [0] }] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "None", "__tile": null, "defUid": 314, "realEditorValues": [] }
 				],
 				"layerInstances": null,
 				"__neighbours": [ { "levelIid": "0f34b890-bde0-11f1-b046-f7f451b9f8b6", "dir": "e" }, { "levelIid": "4aa45f20-bde0-11f1-9446-ef36bac1f552", "dir": "s" }, { "levelIid": "3aec9f20-bde0-11f1-a778-cd4d7eac5ccb", "dir": "e" } ]
@@ -2335,7 +2392,8 @@
 				"externalRelPath": "main/TestingTooNarrow.ldtkl",
 				"fieldInstances": [
 					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "Default", "__tile": null, "defUid": 286, "realEditorValues": [] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "None", "__tile": null, "defUid": 314, "realEditorValues": [] }
 				],
 				"layerInstances": null,
 				"__neighbours": [ { "levelIid": "9971ed40-bde0-11f1-a778-ebfea3fcd78b", "dir": "w" }, { "levelIid": "940919c0-bde0-11f1-b36f-115902cc0d05", "dir": "w" }, { "levelIid": "a19fed30-bde0-11f1-9446-a12c3e5c9621", "dir": "w" } ]
@@ -2363,7 +2421,8 @@
 				"externalRelPath": "main/LookLevel.ldtkl",
 				"fieldInstances": [
 					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "Default", "__tile": null, "defUid": 286, "realEditorValues": [] },
-					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] }
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "None", "__tile": null, "defUid": 314, "realEditorValues": [] }
 				],
 				"layerInstances": null,
 				"__neighbours": []
