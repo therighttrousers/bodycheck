@@ -1,21 +1,19 @@
 using System;
-using System.Linq;
-
-using BodyCheck.Core.Tasks;
-using BodyCheck.Look;
 
 using Godot;
 
 namespace BodyCheck.Menus;
 
 /// <summary>
-/// The main menu, which is the root of <c>assets/menus/main_menu.tscn</c>. It shows the game's title, and its main page
-/// offers Start, Options and Quit. Options opens an <see cref="OptionsMenu"/> in place of the main page. Add the scene
-/// to a viewport of the game's resolution. The menu starts on its main page with Start focused.
+/// The main menu, which is the root of <c>assets/menus/main_menu.tscn</c>. Its main page shows the game's title, and
+/// offers Start, Options and Quit. Start opens a <see cref="FileSelectMenu"/>, and Options an <see cref="OptionsMenu"/>,
+/// in place of the main page. Add the scene to a viewport of the game's resolution. The menu starts on its main page
+/// with Start focused.
 /// </summary>
 /// <remarks>
-/// The scene must contain controls with the unique names <c>Main</c>, <c>Start</c>, <c>Options</c> and <c>Quit</c>,
-/// and an <see cref="OptionsMenu"/> with the unique name <c>OptionsMenu</c>. The rest of its layout is free to change.
+/// The scene must contain controls with the unique names <c>Main</c>, <c>Start</c>, <c>Options</c> and <c>Quit</c>, a
+/// <see cref="FileSelectMenu"/> with the unique name <c>FileSelectMenu</c>, and an <see cref="OptionsMenu"/> with the
+/// unique name <c>OptionsMenu</c>. The rest of its layout is free to change.
 /// </remarks>
 public partial class MainMenu : CanvasLayer
 {
@@ -25,16 +23,19 @@ public partial class MainMenu : CanvasLayer
     private FileSelectMenu _fileSelectMenu = null!;
     private OptionsMenu _optionsMenu = null!;
 
-    /// <summary>Raised when the player starts a game. The menu doesn't start the game itself.</summary>
+    /// <summary>
+    /// Raised with the save slot when the player chooses one in the file select menu. The menu doesn't start the game
+    /// itself.
+    /// </summary>
     public event Action<int>? GameStarted;
 
     /// <summary>Raised when the player presses Quit. The menu doesn't quit the game itself.</summary>
     public event Action? QuitPressed;
 
-    /// <summary>Raised when a submenu is opening so the parent can play an effect.</summary>
+    /// <summary>Raised when a submenu opens, so that the menu's owner can play <see cref="MenuStyle"/>'s effect.</summary>
     public event Action? SubmenuOpening;
 
-    /// <summary>Raised when a submenu is closing so the parent can play an effect.</summary>
+    /// <summary>Raised when a submenu closes, so that the menu's owner can play <see cref="MenuStyle"/>'s effect.</summary>
     public event Action? SubmenuClosing;
 
     public override void _Ready()

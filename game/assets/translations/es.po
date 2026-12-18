@@ -11,7 +11,7 @@ msgid "English"
 msgstr "Español"
 
 #. TRANSLATORS: The game's title, on two lines. The spaces before the second line move it right of centre.
-#: assets/title/title_art.tscn
+#: assets/title/title_box.tscn
 msgid ""
 "Jackbot\n"
 "      Core"

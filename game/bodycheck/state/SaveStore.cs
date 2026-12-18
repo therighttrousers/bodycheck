@@ -9,10 +9,11 @@ using Godot;
 namespace BodyCheck.State;
 
 /// <summary>
-/// Reads and writes saves in <paramref name="directory"/>. Each slot is the file <c>{slot}.json</c> in that directory.
-/// The directory can be a Godot path, such as <see cref="GameDirectory"/>, or an operating-system path.
+/// Reads and writes saves in <paramref name="directory"/>. A slot is a number, and its save is the file
+/// <c>game-NN.json</c> in that directory, where <c>NN</c> is the slot in two digits. The directory can be a Godot path,
+/// such as <see cref="GameDirectory"/>, or an operating-system path.
 /// </summary>
-public sealed partial class SaveStore(string directory)
+public sealed class SaveStore(string directory)
 {
     /// <summary>The Godot path of the directory that the game saves to.</summary>
     public const string GameDirectory = "user://saves";
@@ -20,19 +21,31 @@ public sealed partial class SaveStore(string directory)
     /// <summary>The lowest-numbered slot that the game can save to and load from.</summary>
     public const int FirstSlot = 0;
 
+    /// <summary>The fewest slots that the file select menu shows, whether or not they contain saves.</summary>
     public const int MinSlotCount = 4;
+
+    /// <summary>The most slots there can be: those that two digits can number.</summary>
     public const int MaxSlotCount = 100;
 
     /// <summary>Gets the operating system's path of the file for <paramref name="slot"/>.</summary>
     private string GameFilePath(int slot) =>
         Path.Combine(ProjectSettings.GlobalizePath(directory), $"game-{slot:D2}.json");
 
-    private static Regex GameFileRegex => new(@"^game-(?<slot>\d\d)\.json$");
+    private static readonly Regex GameFileRegex = new(@"^game-(?<slot>\d\d)\.json$", RegexOptions.Compiled);
 
+    /// <summary>
+    /// Gets which slots contain a save, indexed by slot. The array ends at the highest slot that contains a save, so it
+    /// is empty if there are no saves, including when the directory doesn't exist yet.
+    /// </summary>
     public bool[] GetGameSaveSlots()
     {
+        string globalDirectory = ProjectSettings.GlobalizePath(directory);
+        if (!Directory.Exists(globalDirectory))
+        {
+            return [];
+        }
         int[] slotsUsed = [
-            ..Directory.EnumerateFiles(ProjectSettings.GlobalizePath(directory), "game-*.json")
+            ..Directory.EnumerateFiles(globalDirectory, "game-*.json")
                 .Select(filePath => GameFileRegex.Match(Path.GetFileName(filePath)))
                 .Where(m => m.Success)
                 .Select(m => int.Parse(m.Groups["slot"].Value))
@@ -48,7 +61,7 @@ public sealed partial class SaveStore(string directory)
     /// <summary>
     /// Loads the save in <paramref name="slot"/>, or returns null if there is none. Throws
     /// <see cref="InvalidDataException"/> if the file isn't a readable save of <see cref="SaveData.CurrentVersion"/>.
-    /// Such a file is moved aside to <c>{slot}.bad.json</c>, so that it is kept and the slot is left empty. The
+    /// Such a file is moved aside to <c>game-NN.bad.json</c>, so that it is kept and the slot is left empty. The
     /// exception's message names the file and where it went.
     /// </summary>
     public SaveData? Load(int slot)

@@ -12,9 +12,11 @@ namespace BodyCheck.Scenes;
 /// <summary>
 /// The title screen, which is the game's main scene. It shows the title's art, and the <see cref="MainMenu"/> over it,
 /// at the game's resolution, so that the resolution doesn't change when the player starts a game. The colour pass
-/// recolours the art but not the menu. Start plays <see cref="SignalFault.Death"/> on the monitor's signal, and
-/// switches to the <see cref="Play"/> scene once the fault has latched on its line. Quit, or closing the window, quits
-/// the game.
+/// recolours the art but not the menu. The screen plays <see cref="SignalFault.Recovery"/> on the monitor's signal when
+/// it starts, and the menu's faults when a submenu opens or closes. Choosing a save slot plays
+/// <see cref="SignalFault.Death"/>, sets the slot in <see cref="UserState"/>, and switches to the <see cref="Play"/>
+/// scene once the fault has latched on its line. Quit, or closing the window, plays the same fault and then quits the
+/// game.
 /// </summary>
 public partial class Title : Node
 {
@@ -62,8 +64,8 @@ public partial class Title : Node
     }
 
     /// <summary>
-    /// Plays the death's fault, and switches to the play scene once the fault has latched on its line. Quitting during
-    /// the fault cancels the switch.
+    /// Plays the death's fault, and once the fault has latched on its line, makes <paramref name="slot"/> the current
+    /// save slot and switches to the play scene. Quitting during the fault cancels the switch.
     /// </summary>
     private async TickTask Start(int slot)
     {
@@ -88,7 +90,10 @@ public partial class Title : Node
         }
     }
 
-    /// <summary>Quits the game, from the menu or when the window is closed.</summary>
+    /// <summary>
+    /// Plays the death's fault, and quits the game once the fault has latched, from the menu or when the window is
+    /// closed.
+    /// </summary>
     private async TickTask Quit()
     {
         _quitting = true;

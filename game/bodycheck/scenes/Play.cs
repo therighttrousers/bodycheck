@@ -66,8 +66,8 @@ namespace BodyCheck.Scenes;
 /// the title screen, and closing the window quits.</item>
 /// </list>
 /// <para>
-/// The worlds are those in the LDtk project, in its order. The game continues the save in its slot, or starts a new
-/// game in the first world if there is no save. It saves each time a save point is activated, once no cutscene is
+/// The worlds are those in the LDtk project, in its order. The game continues the save in the slot that the title
+/// screen set in <see cref="UserState"/>, or starts a new game in the first world if there is no save. It saves each time a save point is activated, once no cutscene is
 /// held, unless that save point was the last saved and it is within the save cooldown. The game is drawn in a <see cref="LowResViewportContainer"/> at low resolution, and the overlays
 /// over it at the window's full resolution. The <see cref="LookSwitches"/> change how the view looks. A configuration
 /// sets the <see cref="Features"/>, and the defaults configuration is used unless one is named. An error in the levels
@@ -149,6 +149,8 @@ public partial class Play : Node
     /// that it measures the same each time it runs.
     /// </summary>
     private bool _canSave;
+    /// <summary>Whether the game is quitting, which wins over returning to the title screen.</summary>
+    private bool _quitting;
     /// <summary>
     /// How long, in seconds of game time, activating the save point of the last save saves nothing. A save point
     /// activated again soon after is likely just the player stepping in and out of its reach, so this stops the save
@@ -501,11 +503,13 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Quits the game when the window is closed. Nothing is saved, because the save already stores the last save point.
+    /// Plays the death's fault, and quits the game once the fault has latched, when the window is closed. The game reads
+    /// no input meanwhile. Nothing is saved, because the save already stores the last save point.
     /// </summary>
     private async TickTask Quit()
     {
-        EnableInput(GameMode.Playing, false);
+        _quitting = true;
+        EnableInput(GameMode.Playing, reading: false);
         await _monitorSignal.Play(_realTimeScheduler.Tick, SignalFault.Death);
         Finalizers.RunPending();
         GetTree().Quit();
@@ -526,6 +530,11 @@ public partial class Play : Node
         // can't change either, so nothing enables input again.
         EnableInput(_gameModeManager.GameMode, reading: false);
         await _monitorSignal.Play(_realTimeScheduler.Tick, SignalFault.Death);
+        // Closing the window starts Quit even while input is off. Its fault replaces this one, which ends the wait.
+        if (_quitting)
+        {
+            return;
+        }
         GetTree().ChangeSceneToFile(TitlePath);
     }
 
