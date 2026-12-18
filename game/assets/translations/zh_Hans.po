@@ -107,6 +107,11 @@ msgstr "生成方块"
 msgid "Map"
 msgstr "地图"
 
-#: assets/menus/options_menu.tscn
+#: assets/menus/options_menu.tscn assets/menus/file_select_menu.tscn
 msgid "Back"
 msgstr "返回"
+
+#. TRANSLATORS: The button for a save slot that is empty, which starts a new game in it.
+#: assets/menus/file_new_button.tscn
+msgid "New Game"
+msgstr "新游戏"

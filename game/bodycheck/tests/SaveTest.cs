@@ -120,12 +120,12 @@ public class SaveTest
                 ["elsewhere"] = new DoorData { LastAction = OpenableAction.Close },
             },
         };
-        _store.Save(SaveStore.DefaultSlot, saved);
-        string file = File.ReadAllText(Path.Combine(_directory, SaveStore.DefaultSlot + ".json"));
+        _store.Save(SaveStore.FirstSlot, saved);
+        string file = File.ReadAllText(Path.Combine(_directory, "game-00.json"));
         AssertThat(JsonNode.Parse(file)!["Story"]!.ToJsonString())
             .IsEqual("""{"TheCall":{"InnerDoorWontCloseReason":2}}""");
 
-        var loaded = new GameState(_store.Load(SaveStore.DefaultSlot)!);
+        var loaded = new GameState(_store.Load(SaveStore.FirstSlot)!);
         loaded.Populate(world);
 
         AssertThat(loaded.Started).IsEqual(state.Started);
@@ -194,14 +194,14 @@ public class SaveTest
     public void A_save_without_a_field_added_since_gets_the_fields_default()
     {
         Directory.CreateDirectory(_directory);
-        File.WriteAllText(Path.Combine(_directory, SaveStore.DefaultSlot + ".json"), """
+        File.WriteAllText(Path.Combine(_directory, "game-00.json"), """
             { "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00",
               "WorldName": null, "SavePointIds": {},
               // A comment, and a trailing comma, as in a file edited by hand.
               "Entities": { "player": { "Kind": "Player", "CanPhase": false }, "door": { "Kind": "Door" }, }, }
             """);
 
-        SaveData save = _store.Load(SaveStore.DefaultSlot)!;
+        SaveData save = _store.Load(SaveStore.FirstSlot)!;
 
         // The file predates CanSpawn and the story, so they take their defaults.
         AssertThat(save.Entities["player"]).IsEqual(new PlayerData { CanPhase = false, CanSpawn = true });
@@ -217,13 +217,13 @@ public class SaveTest
     public void A_property_removed_since_a_save_was_written_is_skipped()
     {
         Directory.CreateDirectory(_directory);
-        File.WriteAllText(Path.Combine(_directory, SaveStore.DefaultSlot + ".json"), """
+        File.WriteAllText(Path.Combine(_directory, "game-00.json"), """
             { "Version": 1, "Started": "2026-11-26T00:00:00+00:00", "Saved": "2026-11-26T00:00:00+00:00",
               "Gone": 1, "SavePointIds": {}, "Story": { "TheCall": { "Gone": true } },
               "Entities": { "door": { "Kind": "Door", "LastAction": "Open", "Gone": [] } } }
             """);
 
-        SaveData save = _store.Load(SaveStore.DefaultSlot)!;
+        SaveData save = _store.Load(SaveStore.FirstSlot)!;
 
         AssertThat(save.Entities["door"]).IsEqual(new DoorData { LastAction = OpenableAction.Open });
     }
@@ -241,22 +241,37 @@ public class SaveTest
     public void A_save_that_cant_be_read_is_kept_aside_so_that_the_next_game_starts_new(string text)
     {
         Directory.CreateDirectory(_directory);
-        string path = Path.Combine(_directory, SaveStore.DefaultSlot + ".json");
+        string path = Path.Combine(_directory, "game-00.json");
         File.WriteAllText(path, text);
 
-        Thrown<InvalidDataException>(() => _store.Load(SaveStore.DefaultSlot));
+        Thrown<InvalidDataException>(() => _store.Load(SaveStore.FirstSlot));
 
-        AssertThat(File.ReadAllText(Path.Combine(_directory, SaveStore.DefaultSlot + ".bad.json"))).IsEqual(text);
-        AssertThat(_store.Load(SaveStore.DefaultSlot)).IsNull();
+        AssertThat(File.ReadAllText(Path.Combine(_directory, "game-00.bad.json"))).IsEqual(text);
+        AssertThat(_store.Load(SaveStore.FirstSlot)).IsNull();
     }
 
     [TestCase]
     public void A_save_of_another_version_is_kept_aside()
     {
         // A save from another version, which the game does not read.
-        _store.Save(SaveStore.DefaultSlot, new GameState().ToSave(DateTimeOffset.Now) with { Version = 2 });
+        _store.Save(SaveStore.FirstSlot, new GameState().ToSave(DateTimeOffset.Now) with { Version = 2 });
 
-        Thrown<InvalidDataException>(() => _store.Load(SaveStore.DefaultSlot));
-        AssertThat(_store.Load(SaveStore.DefaultSlot)).IsNull();
+        Thrown<InvalidDataException>(() => _store.Load(SaveStore.FirstSlot));
+        AssertThat(_store.Load(SaveStore.FirstSlot)).IsNull();
+    }
+
+    [TestCase]
+    public void The_used_slots_are_listed_up_to_the_highest()
+    {
+        // Before the first save, the directory doesn't exist.
+        AssertThat(_store.GetGameSaveSlots()).IsEmpty();
+
+        SaveData save = new GameState().ToSave(DateTimeOffset.Now);
+        _store.Save(0, save);
+        _store.Save(2, save);
+        // A file kept aside doesn't count as a save.
+        File.WriteAllText(Path.Combine(_directory, "game-03.bad.json"), "");
+
+        AssertThat(_store.GetGameSaveSlots()).IsEqual(new[] { true, false, true });
     }
 }

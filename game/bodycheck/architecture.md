@@ -25,7 +25,7 @@ Content does not belong here. Content means scenes, resources, models, sounds, l
 - [**`dialogue/`**](dialogue/architecture.md) contains the presenter for dialogue and the presenter's text box.
 - [**`overlays/`**](overlays/architecture.md) contains what is drawn on top of the world, depending on the mode: the letterbox, the interact prompt and the aim of the phase.
 - [**`hud/`**](hud/architecture.md) contains the heads-up display, the fixed elements drawn over the world while the game is played, such as the save indicator.
-- [**`menus/`**](menus/architecture.md) contains the main menu, the pause menu, the options screen, and the controls that set the game's settings.
+- [**`menus/`**](menus/architecture.md) contains the main menu, the file select menu, the pause menu, the options screen, and the controls that set the game's settings.
 - [**`visuals/`**](visuals/architecture.md) contains the asset library and the decorators, which make the world's visuals when a world is built: what Core draws for entities, tiles and environments, and what each environment adds to every room.
 - [**`entities/`**](entities/architecture.md) contains the scripts used in the scenes of entities, which make entities look and sound the way their state and cues say.
 - [**`environments/`**](environments/architecture.md) contains the mixer, which blends the environments of a world, and the layers of the backdrops.
@@ -62,6 +62,8 @@ graph BT
     debugging --> look
     environments --> visuals
     look --> input
+    menus --> look
+    menus --> state
     visuals --> entities
     shroud --> state
     tests --> camera
@@ -99,6 +101,8 @@ No part uses `scenes/`.
 - `debugging/` uses `look/` to get the game's viewport, since the collisions are drawn for that viewport.
 - `environments/` uses `visuals/` to get the scene of each environment.
 - `look/` uses `input/` to read the keys that switch the look.
+- `menus/` uses `look/` to name the faults of the monitor's signal that the menus' transitions play.
+- `menus/` uses `state/` to list the save slots in the file select menu, and to focus the current one.
 - `shroud/` uses `state/` to read and record which rooms are visited.
 - `visuals/` uses `entities/` for the sounds of the door, which the asset library builds in code.
 - `tests/` uses `camera/`, `dialogue/`, `modes/` and `state/`, the parts that it tests.

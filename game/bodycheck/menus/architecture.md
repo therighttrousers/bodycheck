@@ -7,25 +7,33 @@ Relevant decision records:
 - [075: The title screen](../../../docs/decision-records/075-title-screen.md)
 - [076: Upgrading to Godot 4.8](../../../docs/decision-records/076-godot-4.8.md)
 - [077: Interface sounds](../../../docs/decision-records/077-interface-sounds.md)
+- [087: Save slots, user state, and menus for an artist](../../../docs/decision-records/087-save-slots-user-state-and-menus.md)
 
 ## What it is
 
-This directory contains the scripts of the game's menus: the main menu, the pause menu, the options screen, and the controls that set the game's settings. The menus are scenes made of Godot's own controls, in `game/assets/menus/`, so that they are laid out and decorated in the Godot editor. The scripts connect the scenes' controls to what they do (`073 §1.1`). The rules for the menus' text, such as its size and the absence of tooltips, and how it is translated, are in [interface.md](../../../docs/designs/interface.md).
+This directory contains the scripts of the game's menus: the main menu, the file select menu, the pause menu, the options screen, and the controls that set the game's settings. The menus are scenes made of Godot's own controls, in `game/assets/menus/`, so that they are laid out and decorated in the Godot editor. The scripts connect the scenes' controls to what they do (`073 §1.1`). An artist decorates the menus by changing their scenes and their theme, without changing code (`087 §4.1`). The rules for the menus' text, such as its size and the absence of tooltips, and how it is translated, are in [interface.md](../../../docs/designs/interface.md).
 
 ## What it is not for
 
-Deciding when a menu is shown doesn't belong here. The top-level scenes show the main menu on the title screen and the pause menu by the game's mode, and act on what the player chose in them, such as starting, resuming or quitting.
+Deciding when a menu is shown doesn't belong here. The top-level scenes show the main menu on the title screen and the pause menu by the game's mode, and act on what the player chose in them, such as starting, resuming or quitting. Playing the effects of a menu's transitions doesn't belong here either: a menu raises an event, and its owner plays the effect.
 
 Reading keys and buttons doesn't belong here either. The menus react to Godot's `ui_*` actions, which the game's input sends while the menu is open.
 
 ## The scenes
 
-- `main_menu.tscn` is the main menu, a canvas layer whose script is `MainMenu`. Its main page offers Start, Options and Quit, and the title screen shows it over the title's art. Options replaces the main page with the options screen. It starts on its main page with Start focused. `MainMenu` raises `StartPressed` and `QuitPressed`, and acts on neither itself. The menu has no background of its own, so that the colour pass can recolour the art without recolouring the menu (`075 §2.3`).
+- `main_menu.tscn` is the main menu, a canvas layer whose script is `MainMenu`. Its main page shows the game's title, an instance of `assets/title/title_box.tscn`, and offers Start, Options and Quit. The title screen shows the menu over the title's art. Start replaces the main page with the file select menu, and Options with the options screen. The title is on the main page only, because it is large, and too busy to be behind a list of slots (`087 §4.3`). The menu starts on its main page with Start focused. `MainMenu` raises `GameStarted`, with the slot that the player chose, and `QuitPressed`, and acts on neither itself. The menu has no background of its own, so that the colour pass can recolour the art without recolouring the menu (`075 §2.3`).
+- `file_select_menu.tscn` is the file select menu, whose script is `FileSelectMenu`. It lists a button for each save slot, and has a Back button that raises `ClosePressed`. It shows at least 4 slots, the number of buttons with a 32×32 icon that fit on the screen, and at least one empty slot, up to 100 (`087 §1.3`). It reads the saves itself, through `SaveStore`, and focuses the current slot of `UserState` when it opens (`087 §1.6`). Pressing a slot's button raises `GameStarted` with the slot. An unreadable save is logged as an error, and its slot shows as empty, because `SaveStore` has moved the file aside.
+- `file_button.tscn` is the button of a slot that contains a save, whose script is `FileButton`. It shows an icon, the save's location, when it was last played and its play time (`087 §3.1`). The save doesn't contain the location or the play time yet, so the menu shows placeholders for those (issue #331). Its labels show data, so they aren't translated.
+- `file_new_button.tscn` is the button of an empty slot, which starts a new game in it. It looks different from a `FileButton`, and has no script.
 - `pause_menu.tscn` is the pause menu, a canvas layer whose script is `PauseMenu`. Its main page offers Resume, Options and Return to Title. Options replaces the main page with the options screen. Each time the menu is shown, it starts on its main page with Resume focused. `PauseMenu` raises `ResumePressed` and `ReturnToTitlePressed`, and acts on neither itself.
 - `options_menu.tscn` is the options screen, whose script is `OptionsMenu`. It has a tab for each group of settings, and a Back button that raises `Closed`. It is a scene of its own so that the main menu and the pause menu share it.
-- `menu_theme.tres` is the menus' theme: the font, Fusion Pixel at 12 pixels, and the panels' style. It is where the menus are decorated. The theme names the font's Latin version, which the project's settings remap for each locale that has a version of its own.
+- `menu_theme.tres` is the menus' theme: the font, Fusion Pixel at 12 pixels, and the controls' styles, including the `FlatButton` variation that the file buttons use. It is where the menus are decorated. The menus have no panels, for minimalism, but the artist may add them back (`087 §4.4`). The theme names the font's Latin version, which the project's settings remap for each locale that has a version of its own.
 
-Each script finds the nodes it needs by their unique names, which its doc comment lists. The rest of a scene's layout is free to change in the editor.
+Each script finds the nodes it needs by their unique names, which its doc comment lists. The rest of a scene's layout is free to change in the editor. A list that a script fills in, such as the file select menu's slots, contains examples in its scene, so that the artist sees the layout in the editor. The script removes them when it is ready (`087 §4.2`).
+
+## Transitions
+
+The main menu and the pause menu raise `SubmenuOpening` and `SubmenuClosing` when a submenu opens or closes, and the top-level scene that owns the menu plays a fault of the monitor's signal for each. `MenuStyle` names those faults. It contains the choices about the menus' look that code must know about and that the theme can't express. The pause menu itself has no effect when it opens or closes, because an effect when play resumes could disorient the player, and an effect only when it opens would be asymmetric (`087 §4.5`).
 
 ## The settings
 
@@ -35,10 +43,10 @@ The options screen's tabs are Appearance, Sound and Controls:
 - **Sound** has a `BusVolumeSlider` for each of the `Master`, `Music` and `Sfx` buses. A slider sets its bus's volume on a linear scale, and mutes the bus at zero. The interface's sounds have no slider of their own, so `Master` sets their volume (`077 §2.1`).
 - **Controls** is a placeholder for remapping: a disabled button for each action's keyboard and gamepad binding.
 
-`BusVolumeSlider`, `FullscreenToggle` and `LanguageOptionButton` are global classes, so they can be added in the editor like Godot's own controls. Each sets the engine's own state, and reads it back each time it is shown, so it stores no copy of the setting. Settings aren't saved, so they last until the game quits (`073 §1.4`).
+`BusVolumeSlider`, `FullscreenToggle` and `LanguageOptionButton` are global classes, so they can be added in the editor like Godot's own controls. Each sets the engine's own state, and reads it back each time it is shown, so it stores no copy of the setting. Settings aren't saved yet, so they last until the game quits (`073 §1.4`). How they are to be saved, in the user's state, is in [`state/`](../state/architecture.md#user-state).
 
 ## Open questions
 
-- Where settings are saved, and when, is undecided (`016 §3.3`).
+- How the file select menu decides whether to show more than 4 slots, and how the game tells development from a release, is to be decided for the first demo build (`087 §1.4`). For now, every build always shows an empty slot.
 - Escape and Start close the whole menu from any screen, because they are the modes context's `menu` action. It is undecided whether the menu gets a way to go back one screen at a time (`073 §2.1`).
 - Remapping is to use G.U.I.D.E's `GUIDERemapper`, with a dialog of the game's own (`073 §1.1`). It isn't built yet.

@@ -6,6 +6,7 @@ Relevant decision records:
 - [074: The interface's text, and translating it](../decision-records/074-interface-text-and-translation.md)
 - [075: The title screen](../decision-records/075-title-screen.md)
 - [079: The HUD](../decision-records/079-hud.md)
+- [087: Save slots, user state, and menus for an artist](../decision-records/087-save-slots-user-state-and-menus.md)
 
 This doc covers the HUD, the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
 
@@ -25,7 +26,7 @@ The interface's text is Fusion Pixel at 12 pixels, proportional, in every langua
 - **One size for every language.** The CJK versions of the font look acceptable at 10 pixels, but are much more readable at 12. One size for every language means that one layout works for all of them.
 - **Dialogue is the exception,** at 10 pixels, because dense prose in 12-pixel Latin script would look too sparse. It is meant to be the only exception.
 
-The title on the title screen is text only as a placeholder, in `game/assets/title/title_art.tscn`. It is the font Bold Type, at 50 pixels, with an outline and a shadow, until a pixel artist draws a title image for each language. (`075 §2.1`)
+The title on the title screen is text only as a placeholder, in `game/assets/title/title_box.tscn`, which the main menu's main page contains. It is the font Bold Type, at 50 pixels, with an outline and a shadow, until a pixel artist draws a title image for each language. (`075 §2.1`)
 
 At 12 pixels, a line of text is 16 pixels high.
 
@@ -37,7 +38,7 @@ What a tooltip would explain is part of the control's own text instead. For exam
 
 ## Languages
 
-The player chooses a language with the Language option in the options screen. It lists English, which is the language of the game's text, and each language that has a translation. It lists each language by its own name, such as 简体中文, so that a player who can't read the current language can still find theirs. (`074 §2.3`) The choice isn't saved yet (`073 §1.4`).
+The player chooses a language with the Language option in the options screen. It lists English, which is the language of the game's text, and each language that has a translation. It lists each language by its own name, such as 简体中文, so that a player who can't read the current language can still find theirs. (`074 §2.3`) The choice isn't saved yet (`073 §1.4`). In the design for saving it, the game saves a language only once the player chooses one, and the list's first entry follows the operating system's language again (`087 §2.6`, `§2.7`, issue #330).
 
 At startup, Godot picks the locale from the operating system's language. A language without a translation shows English.
 

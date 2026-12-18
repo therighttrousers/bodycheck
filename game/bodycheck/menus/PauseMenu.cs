@@ -28,6 +28,12 @@ public partial class PauseMenu : CanvasLayer
     /// <summary>Raised when the player presses Return to Title. The menu doesn't leave the game itself.</summary>
     public event Action? ReturnToTitlePressed;
 
+    /// <summary>Raised when a submenu opens, so that the menu's owner can play <see cref="MenuStyle"/>'s effect.</summary>
+    public event Action? SubmenuOpening;
+
+    /// <summary>Raised when a submenu closes, so that the menu's owner can play <see cref="MenuStyle"/>'s effect.</summary>
+    public event Action? SubmenuClosing;
+
     public override void _Ready()
     {
         Layer = (int)CanvasRole.Interface;
@@ -60,12 +66,14 @@ public partial class PauseMenu : CanvasLayer
 
     private void OpenOptions()
     {
+        SubmenuOpening?.Invoke();
         _main.Visible = false;
         _optionsMenu.Open();
     }
 
     private void CloseOptions()
     {
+        SubmenuClosing?.Invoke();
         _optionsMenu.Visible = false;
         _main.Visible = true;
         _options.GrabFocus();

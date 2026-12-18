@@ -4,6 +4,12 @@
 [ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" uid="uid://xao3nheedcnk" path="res://assets/menus/options_menu.tscn" id="3_options"]
 
+[sub_resource type="LabelSettings" id="LabelSettings_aar25"]
+font_size = 12
+shadow_size = 4
+shadow_color = Color(0, 0, 0, 1)
+shadow_offset = Vector2(0, 0)
+
 [node name="PauseMenu" type="CanvasLayer" unique_id=1656442615]
 script = ExtResource("1_pause")
 
@@ -26,30 +32,31 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="Screen/Main" unique_id=1273200418]
-layout_mode = 2
-
-[node name="Items" type="VBoxContainer" parent="Screen/Main/Panel" unique_id=699651744]
+[node name="Items" type="VBoxContainer" parent="Screen/Main" unique_id=699651744]
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Title" type="Label" parent="Screen/Main/Panel/Items" unique_id=1032676644]
+[node name="Title" type="Label" parent="Screen/Main/Items" unique_id=1562074563]
 layout_mode = 2
-text = "Paused"
+text = "-*- PAUSED -*-"
+label_settings = SubResource("LabelSettings_aar25")
 horizontal_alignment = 1
 
-[node name="Resume" type="Button" parent="Screen/Main/Panel/Items" unique_id=1103536866]
+[node name="Spacer" type="Control" parent="Screen/Main/Items" unique_id=1248054737]
+layout_mode = 2
+
+[node name="Resume" type="Button" parent="Screen/Main/Items" unique_id=1103536866]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Resume"
 
-[node name="Options" type="Button" parent="Screen/Main/Panel/Items" unique_id=1155958831]
+[node name="Options" type="Button" parent="Screen/Main/Items" unique_id=1155958831]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Options"
 
-[node name="ReturnToTitle" type="Button" parent="Screen/Main/Panel/Items" unique_id=1514164999]
+[node name="ReturnToTitle" type="Button" parent="Screen/Main/Items" unique_id=1514164999]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Return to Title"

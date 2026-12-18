@@ -66,8 +66,8 @@ namespace BodyCheck.Scenes;
 /// the title screen, and closing the window quits.</item>
 /// </list>
 /// <para>
-/// The worlds are those in the LDtk project, in its order. The game continues the save in its slot, or starts a new
-/// game in the first world if there is no save. It saves each time a save point is activated, once no cutscene is
+/// The worlds are those in the LDtk project, in its order. The game continues the save in the slot that the title
+/// screen set in <see cref="UserState"/>, or starts a new game in the first world if there is no save. It saves each time a save point is activated, once no cutscene is
 /// held, unless that save point was the last saved and it is within the save cooldown. The game is drawn in a <see cref="LowResViewportContainer"/> at low resolution, and the overlays
 /// over it at the window's full resolution. The <see cref="LookSwitches"/> change how the view looks. A configuration
 /// sets the <see cref="Features"/>, and the defaults configuration is used unless one is named. An error in the levels
@@ -144,12 +144,13 @@ public partial class Play : Node
     /// </summary>
     private GameState _gameState = new();
     private readonly SaveStore _saves = new(SaveStore.GameDirectory);
-    private const string Slot = SaveStore.DefaultSlot;
     /// <summary>
     /// Whether the game saves its state. It is false when a probe runs: a probe neither loads nor saves the game, so
     /// that it measures the same each time it runs.
     /// </summary>
     private bool _canSave;
+    /// <summary>Whether the game is quitting, which wins over returning to the title screen.</summary>
+    private bool _quitting;
     /// <summary>
     /// How long, in seconds of game time, activating the save point of the last save saves nothing. A save point
     /// activated again soon after is likely just the player stepping in and out of its reach, so this stops the save
@@ -199,8 +200,10 @@ public partial class Play : Node
         AddChild(new Muffler(_gameModeManager));
 
         _pauseMenu.Visible = false;
-        _pauseMenu.ResumePressed += _gameModeManager.RequestMenu;
+        _pauseMenu.ResumePressed += _gameModeManager.RequestMenu; // Not juiced: don't want to disorient
         _pauseMenu.ReturnToTitlePressed += () => _ = ReturnToTitle();
+        _pauseMenu.SubmenuOpening += () => _monitorSignal.Play(MenuStyle.SubmenuOpeningFault);
+        _pauseMenu.SubmenuClosing += () => _monitorSignal.Play(MenuStyle.SubmenuClosingFault);
         _worldView.Viewport.AddChild(_pauseMenu);
         // Closing the window quits through Quit.
         GetTree().AutoAcceptQuit = false;
@@ -495,15 +498,19 @@ public partial class Play : Node
     {
         if (what == NotificationWMCloseRequest)
         {
-            Quit();
+            _ = Quit();
         }
     }
 
     /// <summary>
-    /// Quits the game when the window is closed. Nothing is saved, because the save already stores the last save point.
+    /// Plays the death's fault, and quits the game once the fault has latched, when the window is closed. The game reads
+    /// no input meanwhile. Nothing is saved, because the save already stores the last save point.
     /// </summary>
-    private void Quit()
+    private async TickTask Quit()
     {
+        _quitting = true;
+        EnableInput(GameMode.Playing, reading: false);
+        await _monitorSignal.Play(_realTimeScheduler.Tick, SignalFault.Death);
         Finalizers.RunPending();
         GetTree().Quit();
     }
@@ -523,6 +530,11 @@ public partial class Play : Node
         // can't change either, so nothing enables input again.
         EnableInput(_gameModeManager.GameMode, reading: false);
         await _monitorSignal.Play(_realTimeScheduler.Tick, SignalFault.Death);
+        // Closing the window starts Quit even while input is off. Its fault replaces this one, which ends the wait.
+        if (_quitting)
+        {
+            return;
+        }
         GetTree().ChangeSceneToFile(TitlePath);
     }
 
@@ -698,7 +710,7 @@ public partial class Play : Node
     {
         try
         {
-            return _saves.Load(Slot) is SaveData save ? new GameState(save) : new GameState();
+            return _saves.Load(UserState.Current.SaveSlot) is SaveData save ? new GameState(save) : new GameState();
         }
         catch (System.IO.InvalidDataException e)
         {
@@ -727,7 +739,7 @@ public partial class Play : Node
     {
         try
         {
-            _saves.Save(Slot, _gameState.ToSave(DateTimeOffset.Now));
+            _saves.Save(UserState.Current.SaveSlot, _gameState.ToSave(DateTimeOffset.Now));
             _hud.ShowSaved();
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
