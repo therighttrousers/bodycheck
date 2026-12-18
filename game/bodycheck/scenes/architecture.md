@@ -96,7 +96,7 @@ The game saves only at save points, apart from the new game of Ctrl+F5. It saves
 
 ### Play time
 
-`Play` runs the game state's play clock in every mode except the menu, so play time counts phasing and the map, and not the pause menu (`089 §2.2`). A death carries the clock over to the game state read from the save, so a death doesn't take play time back (`089 §2.4`). Quitting and returning to the title stop the clock, read the slot's save, and write it back with its play time and the time it was saved replaced. The rest of the save is unchanged, so the game still continues at its save point. A slot with no save gets none (`089 §2.5`).
+`Play` runs the game state's play clock in every mode except the menu, so play time counts phasing and the map, and not the pause menu (`089 §2.2`). Putting the machine to sleep makes the window lose focus first, which opens the menu, so the time asleep doesn't count either (`089 §2.6`). A death carries the clock over to the game state read from the save, so a death doesn't take play time back (`089 §2.4`). Quitting and returning to the title stop the clock, read the slot's save, and write it back with its play time and the time it was saved replaced. The rest of the save is unchanged, so the game still continues at its save point. A slot with no save gets none (`089 §2.5`).
 
 ### The load freeze
 
@@ -131,7 +131,5 @@ An error in a file doesn't stop play, and the error overlay shows the error. Aft
 `Play` also has the debug keys, which are described by [`debugging/`](../debugging/architecture.md).
 
 ## Open questions
-
-- The play clock reads a performance counter that keeps counting while the machine sleeps. So a machine put to sleep during play, with the game's window still focused, adds the time it slept to the play time. Is that worth handling (`089 §2.6`)?
 
 - It is unverified whether running the finalizers before quitting prevents the race at exit that [the tests](../tests/architecture.md) can hit. A crash from this race comes after the last frame, so it loses nothing that must persist, provided nothing that must happen is left to a finalizer. That condition is needed because .NET doesn't promise to run finalizers when a process exits.

@@ -1,6 +1,6 @@
 # 089: A save's location and play time
 
-Status: closed. Whether the clock stops while the machine sleeps (§2.6) moved to the open questions of [`game/bodycheck/scenes/`](../../game/bodycheck/scenes/architecture.md#open-questions).
+Status: closed.
 
 ## Context
 
@@ -66,7 +66,7 @@ Anti-goals:
 
   Neil decided to settle first whether losing focus opens the pause menu (§3.1). It does, so the clock stops then too.
 
-  The performance counter keeps counting while the machine sleeps, so a machine put to sleep in the middle of play, with the window still focused, adds the time it slept. Whether it is worth handling is open.
+  On Windows, the performance counter likely keeps counting while the machine sleeps, so a machine put to sleep with the window still focused would add the time it slept. Neil tested the ways of putting his laptop to sleep, or leaving it: Windows+L, the Start button, the sleep key, and closing the lid. Each made the window lose focus first, and the game was always at the pause menu when he came back. So sleep needs no handling of its own. A clock that leaves out sleep, such as Windows' `QueryUnbiasedInterruptTimePrecise`, remains an option if a way to sleep without losing focus turns up.
 
 ## 3. Losing focus
 
