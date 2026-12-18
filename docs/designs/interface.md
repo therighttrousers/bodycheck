@@ -8,6 +8,7 @@ Relevant decision records:
 - [079: The HUD](../decision-records/079-hud.md)
 - [087: Save slots, user state, and menus for an artist](../decision-records/087-save-slots-user-state-and-menus.md)
 - [088: The interact prompt's button and text](../decision-records/088-interact-prompt.md)
+- [090: Music, and areas](../decision-records/090-music-and-areas.md)
 
 This doc covers the HUD, the interact prompt, the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
 
@@ -66,6 +67,8 @@ The Spanish translation translates only the title, *Núcleo Botota*, and the mai
 The interface's translations are gettext PO files in `game/assets/translations/`, one for each locale, and the project's settings list them. A message's ID is its English text. (`074 §2.1`) Godot's controls translate their text by default, using the text as the key, so a scene contains the English text and English needs no file. The same is true of text that code sets on a control, such as the fullscreen toggle's label.
 
 Godot's POT generation extracts the text of the menus' scenes, as it does the dialogue files. It doesn't read C# or the levels, so text that code sets, and text from the levels, such as the interact prompts, is added to the PO files by hand, with a reference to its source file.
+
+The names of areas, which the file select menu shows, are marked in `AreaNames` and translated in the context `area` (`090 §3.8`).
 
 A translation must translate `English`, in the context `language name`, into the name of its own language. The Language option lists the language by that name.
 
