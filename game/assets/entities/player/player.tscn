@@ -186,10 +186,10 @@ rings = 0
 [node name="Model" parent="." unique_id=1250731866 instance=ExtResource("1_icuvs")]
 transform = Transform3D(1.23, 0, 0, 0, 1.23, 0, 0, 0, 1.23, 0, 0, 0)
 
-[node name="Object_23" parent="Model/Sketchfab_model/466f4e732ab24572a4bcf0fb382e93d7_fbx/Object_2/RootNode/bob_rig/Object_5/Skeleton3D" parent_id_path=PackedInt32Array(1250731866, 744617736) index="0" unique_id=972038424]
+[node name="Object_23" parent="Model/Sketchfab_model/466f4e732ab24572a4bcf0fb382e93d7_fbx/Object_2/RootNode/bob_rig/Object_5/Skeleton3D" parent_id_path=PackedInt32Array(1250731866, 1121636139) index="0" unique_id=726312117]
 surface_material_override/0 = SubResource("StandardMaterial3D_8tra1")
 
-[node name="HeadBone" type="BoneAttachment3D" parent="Model/Sketchfab_model/466f4e732ab24572a4bcf0fb382e93d7_fbx/Object_2/RootNode/bob_rig/Object_5/Skeleton3D" parent_id_path=PackedInt32Array(1250731866, 744617736) index="1" unique_id=1620544221]
+[node name="HeadBone" type="BoneAttachment3D" parent="Model/Sketchfab_model/466f4e732ab24572a4bcf0fb382e93d7_fbx/Object_2/RootNode/bob_rig/Object_5/Skeleton3D" parent_id_path=PackedInt32Array(1250731866, 1121636139) index="1" unique_id=1620544221]
 bone_name = "head_010"
 bone_idx = 11
 
@@ -204,31 +204,21 @@ parameters/Move/TimeScale/scale = 1.0
 parameters/Move/BlendSpace1D/blend_position = 0.0
 parameters/Move/BlendSpace1D/observer = null
 
-[node name="CueSounds" type="Node3D" parent="." unique_id=530044248]
+[node name="CueSounds" type="AudioStreamPlayer3D" parent="." unique_id=530044248]
+bus = &"Sfx"
 script = ExtResource("2_512o4")
+Streams = Dictionary[int, AudioStream]({
+0: ExtResource("3_a0sfp"),
+1: ExtResource("2_elv8a"),
+2: ExtResource("3_512o4"),
+3: ExtResource("5_hvsop"),
+5: ExtResource("5_hvsop")
+})
+VolumesDb = Dictionary[int, float]({
+1: -5.0,
+2: -5.0
+})
 metadata/_custom_type_script = "uid://bhce8wcrkqb6w"
-
-[node name="Jumped" type="AudioStreamPlayer3D" parent="CueSounds" unique_id=1689891269]
-stream = ExtResource("3_a0sfp")
-bus = &"Sfx"
-
-[node name="PhaseBegan" type="AudioStreamPlayer3D" parent="CueSounds" unique_id=244687950]
-stream = ExtResource("2_elv8a")
-volume_db = -5.0
-bus = &"Sfx"
-
-[node name="PhaseThrown" type="AudioStreamPlayer3D" parent="CueSounds" unique_id=1843692425]
-stream = ExtResource("3_512o4")
-volume_db = -5.0
-bus = &"Sfx"
-
-[node name="PhaseCancelled" type="AudioStreamPlayer3D" parent="CueSounds" unique_id=1704896934]
-stream = ExtResource("5_hvsop")
-bus = &"Sfx"
-
-[node name="SpawnCancelled" type="AudioStreamPlayer3D" parent="CueSounds" unique_id=2086342470]
-stream = ExtResource("5_hvsop")
-bus = &"Sfx"
 
 [node name="LaserBeam" type="Node3D" parent="." unique_id=1733284419]
 script = ExtResource("7_ydmpv")

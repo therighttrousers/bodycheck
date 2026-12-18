@@ -9,6 +9,7 @@ using BodyCheck.Core.Entities;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.Tasks;
 using BodyCheck.Core.WorldData;
+using BodyCheck.Entities;
 using BodyCheck.Modes;
 
 using GdUnit4;
@@ -279,6 +280,25 @@ public class PhaseTest
         await _run!.Tick(AimRight, 2);
         await _run.Tick(RoomRun.Right);
         AssertThat(cues).IsEqual(new List<EntityCue> { EntityCue.PhaseBegan, EntityCue.PhaseThrown });
+    }
+
+    /// <summary>
+    /// The phase's first cue reaches the player's scene, whose <see cref="CueSounds"/> starts playing its sound.
+    /// </summary>
+    [TestCase]
+    public async Task PhaseCuePlaysInThePlayersScene()
+    {
+        var (player, _) = await Start(
+            "##########",
+            "#........#",
+            "#........#",
+            "#...PR...#",
+            "##########");
+        CueSounds sounds = player.FindChildren("*", owned: false).OfType<CueSounds>().Single();
+        AssertBool(sounds.Playing).IsFalse();
+
+        await _run!.Tick(AimRight, 2);
+        AssertBool(sounds.Playing).IsTrue();
     }
 
     /// <summary>

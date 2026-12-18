@@ -138,7 +138,9 @@ The beam starts at `RobotEntity.LaserOrigin`. The robot reads that origin from i
 
 ## Cues
 
-`EntityCue` is an enum declared alongside `Entity` (`021 §1.3`). It names the things that can happen to an entity. A controller raises a cue by calling `RaiseCue`, which raises the entity's `CueRaised` event.
+`EntityCue` is an enum declared alongside `Entity` (`021 §1.3`). It names the things that can happen to an entity. A controller raises a cue by calling `RaiseCue`. `RaiseCue` passes the cue to each `ICuePresenter` in the entity's visual, then raises the entity's `CueRaised` event for listeners outside the visual.
+
+The entity finds its presenters once, when it is created, as it finds its `AnimationTree`. The entity owns its visual, so its presenters receive cues exactly as long as they exist, with no subscription to manage. The search includes nodes with no owner, because the game adds some presenters to a visual in code.
 
 ## Naming for timing
 

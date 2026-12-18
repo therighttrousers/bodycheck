@@ -128,7 +128,7 @@ public partial class Entity : RigidBody3D
     /// <param name="visual">
     /// The node that shows the body. The constructor offsets it by <see cref="AnchorOffset"/>, so that its origin lies
     /// at the body's anchor. If it has an AnimationTree child, the tree's advance expressions read this body's public
-    /// properties.
+    /// properties. Each node under it that implements <see cref="ICuePresenter"/> presents this body's cues.
     /// </param>
     public Entity(string id, BodyTuning tuning, Node3D? visual = null)
     {
@@ -179,6 +179,9 @@ public partial class Entity : RigidBody3D
                 AnimationTree = (AnimationTree)trees[0];
                 AnimationTree.AdvanceExpressionBaseNode = AnimationTree.GetPathTo(this);
             }
+
+            // Presenters that code adds to a visual have no owner, so unowned nodes are searched too.
+            _cuePresenters = [.. visual.FindChildren("*", owned: false).OfType<ICuePresenter>()];
         }
     }
 
@@ -189,16 +192,27 @@ public partial class Entity : RigidBody3D
     /// <summary>The AnimationTree in the visual, or null. Its expressions read the properties of this body.</summary>
     protected AnimationTree? AnimationTree { get; }
 
+    /// <summary>The nodes in the visual that present this body's cues. Empty if the body has no visual.</summary>
+    private readonly ICuePresenter[] _cuePresenters = [];
+
     /// <summary>
-    /// Raised with each cue that the body raises. Subscribe to react to a moment, such as by playing a sound.
+    /// Raised with each cue that the body raises. Subscribe to react to a moment from outside the body's visual, which
+    /// receives its cues through <see cref="ICuePresenter"/> instead.
     /// </summary>
     public event Action<EntityCue>? CueRaised;
 
     /// <summary>
-    /// Raises <paramref name="cue"/> to the subscribers of <see cref="CueRaised"/>. Call it when the cue's moment
-    /// occurs.
+    /// Passes <paramref name="cue"/> to each <see cref="ICuePresenter"/> in the visual, then raises
+    /// <see cref="CueRaised"/> with it. Call it when the cue's moment occurs.
     /// </summary>
-    public void RaiseCue(EntityCue cue) => CueRaised?.Invoke(cue);
+    public void RaiseCue(EntityCue cue)
+    {
+        foreach (ICuePresenter presenter in _cuePresenters)
+        {
+            presenter.Present(cue);
+        }
+        CueRaised?.Invoke(cue);
+    }
 
     /// <summary>
     /// The controller that drives this body, or null if none does. Setting a controller built for another body throws.

@@ -250,24 +250,13 @@ public class AssetLibrary : IAssetLibrary
         bottom.Position = bottom.Position with { Y = -0.5f - middleHeight / 2 };
         top.Position = top.Position with { Y = 0.5f + middleHeight / 2 };
         middle.Scale = middle.Scale with { Y = middleHeight };
-        // CueSounds finds each sound by its name, so the sounds are named by their cues.
-        var sounds = new CueSounds();
-        sounds.AddChild(CueSound(EntityCue.DoorOpened, "res://assets/entities/door/sounds/door_open.wav"));
-        sounds.AddChild(CueSound(EntityCue.DoorClosed, "res://assets/entities/door/sounds/door_close.wav"));
+        // The Sfx bus must exist in the audio bus layout.
+        var sounds = new CueSounds { Bus = "Sfx" };
+        sounds.Streams[EntityCue.DoorOpened] = GD.Load<AudioStream>("res://assets/entities/door/sounds/door_open.wav");
+        sounds.Streams[EntityCue.DoorClosed] = GD.Load<AudioStream>("res://assets/entities/door/sounds/door_close.wav");
         model.AddChild(sounds);
         return model;
     }
-
-    /// <summary>
-    /// Creates a positional sound player for a cue. Its name is the cue's name, since <see cref="CueSounds"/> finds it
-    /// by that name. The <c>Sfx</c> bus must exist in the audio bus layout.
-    /// </summary>
-    private static AudioStreamPlayer3D CueSound(EntityCue cue, string path) => new()
-    {
-        Name = cue.ToString(),
-        Stream = GD.Load<AudioStream>(path),
-        Bus = "Sfx",
-    };
 
     /// <summary>Instantiates the scene at <paramref name="path"/>, whose root must be a <see cref="Node3D"/>.</summary>
     private static Node3D InstantiateScene(string path)

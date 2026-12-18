@@ -142,7 +142,9 @@ A character's sounds are in its wrapper scene, like its animation, because the s
 
 A controller raises an `EntityCue` on its entity when something happens to the entity that the scene may react to, such as `PhaseBegan`. A cue is not always raised on the controller's own entity: the player's controller raises `Spawned` on the block.
 
-To give cues sounds, add a `CueSounds` node to the wrapper scene. Under it, add one `AudioStreamPlayer3D` per cue, named after the cue. Each is on the `Sfx` bus. The 3D player makes the sound come from where the character is. A cue with no player plays nothing, and a misspelt name also plays nothing, silently.
+The entity passes each cue to every node in its visual that implements `ICuePresenter`. It finds those nodes once, when it is created, in the same way as it finds its `AnimationTree`. Listeners outside the entity's scene subscribe to the entity's `CueRaised` event instead.
+
+To give cues sounds, add a `CueSounds` node to the wrapper scene, on the `Sfx` bus. `CueSounds` is an `AudioStreamPlayer3D`, so the sound comes from where the character is. In the inspector, map each cue to its sound in `Streams`, and to a volume in decibels in `VolumesDb` if the sound should be quieter or louder. A cue missing from `Streams` plays nothing, and a cue missing from `VolumesDb` plays at 0 dB. The sounds overlap, so a cue doesn't cut off an earlier cue's sound.
 
 The cues on the player are `Jumped`, `PhaseBegan`, `PhaseThrown`, `PhaseCancelled` and `SpawnCancelled`. A cue names a moment that the entity's own scene presents. A moment that only the game reacts to, such as a hazard respawn, is an event on the world instead (`083 §5.4`). `DoorOpened` and `DoorClosed` are raised on a door.
 

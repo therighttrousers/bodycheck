@@ -14,7 +14,7 @@ Code that decides what an entity does doesn't belong here, since that is Core's.
 
 ## The scripts
 
-`CueSounds` plays the sounds for the cues of its entity (see [models.md](../../../docs/designs/models.md#sounds)). It is used in a character's scene, and in a door's look, which is built in code. Entities' sounds pause when the tree pauses.
+`CueSounds` plays the sounds for the cues of its entity (see [models.md](../../../docs/designs/models.md#sounds)). It is an `ICuePresenter`, so the entity calls it with each cue. It maps each cue to its sound, and plays them all through one polyphonic stream, so that they overlap. It is used in a character's scene, and in a door's look, which is built in code. Entities' sounds pause when the tree pauses.
 
 Characters' sounds are `AudioStreamPlayer3D`s. The camera is the listener for these sounds, so it hears them from where the camera is. The camera is in the game's viewport, and `LowResViewportContainer` turns on 3D audio listening there. A `SubViewport` has 3D audio listening off unless it is turned on. With it off, no 3D sound is heard at all, so the camera can hear characters' sounds only because the container turns listening on.
 
