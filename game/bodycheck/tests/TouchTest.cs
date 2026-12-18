@@ -83,6 +83,7 @@ public class TouchTest
             Step = new Step(NothingScript.Id, TriggerAction.Run),
             StartsOn = true,
             FiredBy = setOffBy,
+            Prompt = "Interact",
         };
         return new Room(
             room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Append(trigger).Append(NothingScript));
@@ -219,6 +220,7 @@ public class TouchTest
             Step = new Step(NothingScript.Id, TriggerAction.Run),
             StartsOn = true,
             FiredBy = TriggerFiredBy.Interact,
+            Prompt = "Interact",
             MovesWith = movesWith,
         };
         _run = RunOf(new Room(

@@ -11,7 +11,7 @@
 	"iid": "0f346a70-bde0-11f1-b046-ebfce3981aaf",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473703,
-	"nextUid": 311,
+	"nextUid": 313,
 	"identifierStyle": "Capitalize",
 	"toc": [{
 		"identifier": "PlayerStart",
@@ -1093,6 +1093,46 @@
 					"tilesetUid": null
 				},
 				{
+					"identifier": "Prompt",
+					"doc": "The word shown above the trigger while the player can interact with it. Used only if FiredBy is Interact. Underscores are shown as spaces.",
+					"__type": "LocalEnum.Prompt",
+					"uid": 312,
+					"type": "F_Enum(311)",
+					"isArray": false,
+					"canBeNull": false,
+					"arrayMinLength": null,
+					"arrayMaxLength": null,
+					"editorDisplayMode": "Hidden",
+					"editorDisplayScale": 1,
+					"editorDisplayPos": "Above",
+					"editorLinkStyle": "StraightArrow",
+					"editorDisplayColor": null,
+					"editorAlwaysShow": false,
+					"editorShowInWorld": true,
+					"editorCutLongValues": true,
+					"editorTextSuffix": null,
+					"editorTextPrefix": null,
+					"useForSmartColor": false,
+					"exportToToc": false,
+					"searchable": false,
+					"min": null,
+					"max": null,
+					"regex": null,
+					"acceptFileTypes": null,
+					"defaultOverride": {
+						"id": "V_String",
+						"params": ["Interact"]
+					},
+					"textLanguageMode": null,
+					"symmetricalRef": false,
+					"autoChainRef": true,
+					"allowOutOfLevelRef": true,
+					"allowedRefs": "OnlySame",
+					"allowedRefsEntityUid": null,
+					"allowedRefTags": [],
+					"tilesetUid": null
+				},
+				{
 					"identifier": "MovesWith",
 					"doc": "If set, this trigger moves whenever the entity does, in precisely the same way. Use it for e.g. dialogue triggers.",
 					"__type": "EntityRef",
@@ -1823,6 +1863,7 @@
 			{ "id": "Interact", "tileRect": null, "color": 14120515 },
 			{ "id": "WorldStart", "tileRect": null, "color": 15389866 }
 		], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] },
+		{ "identifier": "Prompt", "uid": 311, "values": [ { "id": "Interact", "tileRect": null, "color": 12470831 }, { "id": "Talk", "tileRect": null, "color": 14120515 } ], "iconTilesetUid": null, "externalRelPath": null, "externalFileChecksum": null, "tags": [] },
 		{ "identifier": "Environment", "uid": 285, "values": [
 			{ "id": "Default", "tileRect": null, "color": 14120515 },
 			{ "id": "Testing", "tileRect": null, "color": 15389866 },

@@ -1,57 +1,84 @@
 using BodyCheck.Core;
 using BodyCheck.Core.Simulation;
+using BodyCheck.Core.WorldData;
 
 using Godot;
 
 namespace BodyCheck.Overlays;
 
 /// <summary>
-/// The interact prompt, a speech bubble that shows the player can interact. It sits above the top of the
-/// <see cref="WorldNode.InteractTrigger"/> and follows that trigger as it moves. It is drawn in the game's viewport,
-/// over the world and under the colour pass and the menu. The scene that adds it sets its visibility, so it shows only
-/// while playing.
+/// The interact prompt, which shows that the player can interact: the button to press and the trigger's prompt, such
+/// as "Talk". It sits above the top of the <see cref="WorldNode.InteractTrigger"/> and follows that trigger as it
+/// moves. It is drawn in the game's viewport, above the colour pass, so the dither doesn't change its colours. The scene
+/// that adds it sets its visibility, so it shows only while playing.
 /// </summary>
-public partial class InteractPrompt : Node2D
+/// <remarks>
+/// Its look is the scene <c>assets/prompts/interact_prompt.tscn</c>, whose root is a <see cref="Control"/> that
+/// contains a label with the unique name <c>Text</c>. The rest of the scene's layout is free to change.
+/// </remarks>
+public partial class InteractPrompt : CanvasLayer
 {
-    /// <summary>The path to the prompt's image.</summary>
-    private const string TexturePath = "res://assets/prompts/interact.png";
+    /// <summary>The path to the prompt's scene.</summary>
+    private const string ScenePath = "res://assets/prompts/interact_prompt.tscn";
+
+    /// <summary>The translation context of a trigger's prompt.</summary>
+    private const string PromptContext = "interact prompt";
 
     /// <summary>
     /// The space, in pixels of the game's 320x240 viewport, between the bottom of the prompt and the top of the
     /// trigger.
     /// </summary>
-    private const float Gap = 2;
+    private const float Gap = 1;
 
-    /// <summary>The prompt's image. It loads when the prompt is created, so the file must exist then.</summary>
-    private readonly Texture2D _texture = GD.Load<Texture2D>(TexturePath);
+    private readonly Control _prompt = GD.Load<PackedScene>(ScenePath).Instantiate<Control>();
+    private readonly Label _text;
+
+    public InteractPrompt()
+    {
+        Layer = (int)CanvasRole.Interface;
+        // Nearest-neighbour filtering keeps the pixel art sharp when the view is scaled.
+        _prompt.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+        AddChild(_prompt);
+        _text = _prompt.GetNode<Label>("%Text");
+        // The prompt is translated in its own context, which a label's own translation doesn't use.
+        _text.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+    }
 
     /// <summary>
-    /// The world whose interact trigger the prompt points at. The prompt draws nothing while this is null or the world
+    /// The world whose interact trigger the prompt points at. The prompt shows nothing while this is null or the world
     /// has no live interact trigger.
     /// </summary>
     public WorldNode? World { get; set; }
 
-    /// <summary>Uses nearest-neighbour filtering, so the pixel art stays sharp when the view is scaled.</summary>
-    public override void _Ready() => TextureFilter = TextureFilterEnum.Nearest;
-
-    /// <summary>Redraws the prompt every frame, because the camera and the trigger can change on any tick.</summary>
-    public override void _Process(double delta) => QueueRedraw();
-
     /// <summary>
-    /// Draws the prompt's image centred on the trigger's top, with its bottom edge just above the trigger. Draws
-    /// nothing if there is no camera or no live interact trigger.
+    /// Places the prompt centred on the trigger's top, with its bottom edge just above the trigger, every frame,
+    /// because the camera and the trigger can change on any tick. Hides it if there is no camera or no live interact
+    /// trigger.
     /// </summary>
-    public override void _Draw()
+    public override void _Process(double delta)
     {
         Camera3D? camera = GetViewport().GetCamera3D();
-        if (camera is null || World?.InteractTriggerTop is not Vector2 top)
+        if (camera is null || World?.InteractTrigger is not EntityConfig.Trigger trigger
+            || World.InteractTriggerTop is not Vector2 top)
         {
+            _prompt.Visible = false;
             return;
         }
 
+        // TRANSLATORS: A verb shown beside a button above something that the player can use, such as "Talk" above a
+        // door. It names what pressing the button does, so keep it short.
+        string text = Translatable.Translate(trigger.Prompt, PromptContext);
+        if (_text.Text != text)
+        {
+            _text.Text = text;
+            // A control grows to fit its contents but doesn't shrink, so a shorter prompt needs its size reset.
+            _prompt.ResetSize();
+        }
+
         Vector2 bottomCentre = camera.UnprojectPosition(top.ToVector3()) - new Vector2(0, Gap);
-        Vector2 size = _texture.GetSize();
-        // Round to whole pixels, so the nearest-neighbour texture does not shimmer as the camera moves.
-        DrawTexture(_texture, (bottomCentre - new Vector2(size.X / 2, size.Y)).Round());
+        Vector2 size = _prompt.Size;
+        // Round to whole pixels, so the pixel art doesn't shimmer as the camera moves.
+        _prompt.Position = (bottomCentre - new Vector2(size.X / 2, size.Y)).Round();
+        _prompt.Visible = true;
     }
 }

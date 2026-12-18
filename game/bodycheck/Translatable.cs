@@ -1,6 +1,6 @@
 using Godot;
 
-namespace BodyCheck.State;
+namespace BodyCheck;
 
 /// <summary>
 /// Marks and translates the text that the game shows. Use <see cref="Mark"/> for text that stays untranslated where it

@@ -86,6 +86,7 @@
 						}] },
 						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
 						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
+						{ "__identifier": "Prompt", "__type": "LocalEnum.Prompt", "__value": "Interact", "__tile": null, "defUid": 312, "realEditorValues": [] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
 					],
 					"__worldX": 80,
@@ -243,6 +244,7 @@
 						}] },
 						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
 						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
+						{ "__identifier": "Prompt", "__type": "LocalEnum.Prompt", "__value": "Interact", "__tile": null, "defUid": 312, "realEditorValues": [] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
 					],
 					"__worldX": -16,
@@ -311,6 +313,10 @@
 						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Interact", "__tile": null, "defUid": 272, "realEditorValues": [{
 							"id": "V_String",
 							"params": ["Interact"]
+						}] },
+						{ "__identifier": "Prompt", "__type": "LocalEnum.Prompt", "__value": "Talk", "__tile": null, "defUid": 312, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Talk"]
 						}] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [null] }
 					],
@@ -381,6 +387,10 @@
 						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Interact", "__tile": null, "defUid": 272, "realEditorValues": [{
 							"id": "V_String",
 							"params": ["Interact"]
+						}] },
+						{ "__identifier": "Prompt", "__type": "LocalEnum.Prompt", "__value": "Talk", "__tile": null, "defUid": 312, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Talk"]
 						}] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [null] }
 					],

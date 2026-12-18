@@ -32,7 +32,7 @@ public partial class HealthBar : Control
     /// The frame, drawn by a progress bar's under texture with nine-patch stretch, and only by that texture.
     /// </summary>
     [Export]
-    public TextureProgressBar Frame { get; set; } = null!;
+    public NinePatchRect Frame { get; set; } = null!;
 
     /// <summary>The unlit segments, tiled. Its texture is one segment wide, including the gap to the next segment.</summary>
     [Export]

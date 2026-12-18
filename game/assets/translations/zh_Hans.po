@@ -115,3 +115,15 @@ msgstr "返回"
 #: assets/menus/file_new_button.tscn
 msgid "New Game"
 msgstr "新游戏"
+
+#. TRANSLATORS: A verb shown beside a button above something that the player can use. It names what pressing the button does, so keep it short.
+#: levels/main.ldtk
+msgctxt "interact prompt"
+msgid "Interact"
+msgstr "互动"
+
+#. TRANSLATORS: A verb shown beside a button above someone or something that the player can talk to, such as a door.
+#: levels/main.ldtk
+msgctxt "interact prompt"
+msgid "Talk"
+msgstr "交谈"

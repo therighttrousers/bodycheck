@@ -88,6 +88,7 @@ public class SaveTest
                 Step = new Step("door", TriggerAction.Open),
                 StartsOn = true,
                 FiredBy = TriggerFiredBy.Touch,
+                Prompt = "Interact",
             },
         ];
         return new World(new Room(room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Concat(configs)));

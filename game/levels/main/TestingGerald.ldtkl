@@ -102,6 +102,10 @@
 							"id": "V_String",
 							"params": ["Interact"]
 						}] },
+						{ "__identifier": "Prompt", "__type": "LocalEnum.Prompt", "__value": "Talk", "__tile": null, "defUid": 312, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Talk"]
+						}] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": {
 							"entityIid": "0c1314c0-bde0-11f1-b36f-4db7743d8dea",
 							"layerIid": "940940d0-bde0-11f1-b36f-7d40f446c036",

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnkd180115m0j"
-path="res://.godot/imported/interact.png-feed1f93c3427f4831e5c15cc71c1263.ctex"
+uid="uid://cwj7164mdfeje"
+path="res://.godot/imported/tilemap_packed.png-d492759286fea5042fe5eb0757a77ec0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/prompts/interact.png"
-dest_files=["res://.godot/imported/interact.png-feed1f93c3427f4831e5c15cc71c1263.ctex"]
+source_file="res://assets/prompts/kenney_input-prompts-pixel/tilemap_packed.png"
+dest_files=["res://.godot/imported/tilemap_packed.png-d492759286fea5042fe5eb0757a77ec0.ctex"]
 
 [params]
 

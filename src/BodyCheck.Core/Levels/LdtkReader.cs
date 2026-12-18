@@ -346,6 +346,8 @@ public static class LdtkReader
                     fields.Read("Action", LdtkJsonContext.Default.TriggerAction)),
                 StartsOn = fields.Read("StartsOn", LdtkJsonContext.Default.Boolean),
                 FiredBy = fields.Read("FiredBy", LdtkJsonContext.Default.TriggerFiredBy),
+                // A value of the LDtk enum Prompt is an identifier, so it has underscores where the text has spaces.
+                Prompt = fields.Read("Prompt", LdtkJsonContext.Default.String).Replace('_', ' '),
                 MovesWith = fields.ReadOrNull("MovesWith", LdtkJsonContext.Default.LdtkEntityRef)?.EntityIid,
             },
             LdtkEntityName.Sequence => new EntityConfig.Sequence()
