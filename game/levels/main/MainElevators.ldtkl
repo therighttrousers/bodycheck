@@ -32,7 +32,10 @@
 			"params": ["DarkCave"]
 		}] },
 		{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
-		{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{ "id": "V_String", "params": ["Entrance"] }] }
+		{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{
+			"id": "V_String",
+			"params": ["Entrance"]
+		}] }
 	],
 	"layerInstances": [
 		{

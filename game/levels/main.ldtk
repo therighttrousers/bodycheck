@@ -2023,7 +2023,10 @@
 						"params": ["DarkCave"]
 					}] },
 					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [6] }] },
-					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{ "id": "V_String", "params": ["Entrance"] }] }
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["Entrance"]
+					}] }
 				],
 				"layerInstances": null,
 				"__neighbours": [ { "levelIid": "25e18940-bde0-11f1-a8d8-b5adac9e5422", "dir": "w" }, { "levelIid": "8dc137a0-bde0-11f1-a0d6-b5e0ad38aadf", "dir": "e" } ]
@@ -2053,7 +2056,10 @@
 						"params": ["Outside"]
 					}] },
 					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 10, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [10] }] },
-					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Outside", "__tile": null, "defUid": 314, "realEditorValues": [{ "id": "V_String", "params": ["Outside"] }] }
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Outside", "__tile": null, "defUid": 314, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["Outside"]
+					}] }
 				],
 				"layerInstances": null,
 				"__neighbours": [{ "levelIid": "25e18940-bde0-11f1-a8d8-b5adac9e5422", "dir": "e" }]
@@ -2083,7 +2089,10 @@
 						"params": ["OutsideToDarkCave"]
 					}] },
 					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 10, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [10] }] },
-					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Outside", "__tile": null, "defUid": 314, "realEditorValues": [{ "id": "V_String", "params": ["Outside"] }] }
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Outside", "__tile": null, "defUid": 314, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["Outside"]
+					}] }
 				],
 				"layerInstances": null,
 				"__neighbours": [ { "levelIid": "4529bdd0-bde0-11f1-a170-3b125b576337", "dir": "e" }, { "levelIid": "6aa1dfc0-bde0-11f1-a170-f914bfc3ae23", "dir": "w" } ]
@@ -2113,7 +2122,10 @@
 						"params": ["DarkCave"]
 					}] },
 					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
-					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{ "id": "V_String", "params": ["Entrance"] }] }
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["Entrance"]
+					}] }
 				],
 				"layerInstances": null,
 				"__neighbours": [{ "levelIid": "4529bdd0-bde0-11f1-a170-3b125b576337", "dir": "w" }]
