@@ -10,25 +10,23 @@ layout_mode = 3
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("4_script")
-Frame = NodePath("HealthProgressBar")
-UnlitSegments = NodePath("SegmentsBackground")
-LitSegments = NodePath("SegmentsForeground")
+Frame = NodePath("Frame")
+UnlitSegments = NodePath("UnlitSegments")
+LitSegments = NodePath("LitSegments")
 
-[node name="HealthProgressBar" type="TextureProgressBar" parent="." unique_id=1944654094]
+[node name="Frame" type="NinePatchRect" parent="." unique_id=1951553574]
 texture_filter = 1
 texture_repeat = 2
 layout_mode = 0
 offset_right = 36.0
 offset_bottom = 14.0
-mouse_filter = 2
-nine_patch_stretch = true
-stretch_margin_left = 4
-stretch_margin_top = 4
-stretch_margin_right = 6
-stretch_margin_bottom = 4
-texture_under = ExtResource("1_s2ujv")
+texture = ExtResource("1_s2ujv")
+patch_margin_left = 4
+patch_margin_top = 4
+patch_margin_right = 6
+patch_margin_bottom = 4
 
-[node name="SegmentsBackground" type="TextureRect" parent="." unique_id=1701940207]
+[node name="UnlitSegments" type="TextureRect" parent="." unique_id=1701940207]
 texture_filter = 1
 layout_mode = 0
 offset_left = 3.0
@@ -39,7 +37,7 @@ mouse_filter = 2
 texture = ExtResource("2_ucg3j")
 stretch_mode = 1
 
-[node name="SegmentsForeground" type="TextureRect" parent="." unique_id=263480815]
+[node name="LitSegments" type="TextureRect" parent="." unique_id=263480815]
 texture_filter = 1
 layout_mode = 0
 offset_left = 3.0
