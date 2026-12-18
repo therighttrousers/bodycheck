@@ -68,9 +68,9 @@ public partial class FileSelectMenu : Control
                 FileButton fileButton = GD.Load<PackedScene>("res://assets/menus/file_button.tscn").Instantiate<FileButton>();
                 button = fileButton;
                 _filesVBox.AddChild(button);
-                fileButton.Location = "<Location>";
+                fileButton.Location = save.RoomName ?? "";
                 fileButton.LastPlayed = save.Saved.ToString("yyyy-MM-dd HH:mm");
-                fileButton.Duration = "<Play time>";
+                fileButton.Duration = FormatPlayTime(save.PlayTime);
             }
             else
             {
@@ -82,6 +82,13 @@ public partial class FileSelectMenu : Control
             button.Pressed += () => GameStarted?.Invoke(i);
         }
     }
+
+    /// <summary>
+    /// Formats <paramref name="playTime"/> as hours, minutes and seconds, such as <c>1:02:03</c>. The hours have no
+    /// upper limit, and the seconds are rounded down.
+    /// </summary>
+    internal static string FormatPlayTime(TimeSpan playTime) =>
+        $"{(long)playTime.TotalHours}:{playTime.Minutes:00}:{playTime.Seconds:00}";
 
     /// <summary>
     /// Loads the save in <paramref name="slot"/>. An unreadable save is shown as an error and returns null, because
