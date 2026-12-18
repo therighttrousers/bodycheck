@@ -128,6 +128,7 @@ public class WorldTest
         Step = new Step(target, action),
         StartsOn = true,
         FiredBy = TriggerFiredBy.Touch,
+        Prompt = "Interact",
     };
 
     /// <summary>A once with a step to the target.</summary>

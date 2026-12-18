@@ -7,8 +7,9 @@ Relevant decision records:
 - [075: The title screen](../decision-records/075-title-screen.md)
 - [079: The HUD](../decision-records/079-hud.md)
 - [087: Save slots, user state, and menus for an artist](../decision-records/087-save-slots-user-state-and-menus.md)
+- [088: The interact prompt's button and text](../decision-records/088-interact-prompt.md)
 
-This doc covers the HUD, the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
+This doc covers the HUD, the interact prompt, the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
 
 ## The HUD
 
@@ -17,6 +18,14 @@ The HUD shows fixed elements over the world while the game is played. It is one 
 The health bar is in the upper-left corner, and is always shown in play. It looks like a vacuum fluorescent display of the 1980s, in a chrome frame of the 1990s: slanted cyan segments behind black glass, in a bevelled grey frame with its upper-right corner cut. It has one segment per unit of the player's maximum health, so an upgrade makes it longer. A lit segment is a unit that the player has. An unlit segment, a unit that the player has lost, stays faintly visible, as on a real display. While the player is under continuous damage, such as a laser's beam, the rightmost lit segments flicker, one for each source of the damage, such as each beam, to show the units that the damage will take next (`083 §3.6`). It is drawn from images, in its own scene, where an artist lays it out in the editor. It is a placeholder, for playtesting and as a first step toward the final look, which is still open (`083 §3.5`).
 
 The save indicator is a spinning cassette tape in the lower-right corner. It is 24x24 pixels. When the game has been saved, the cassette turns about its vertical axis once per second for two seconds. It fades in over the first quarter of a second and fades out over the last three quarters. The game saves at save points ([`Play`](../../game/bodycheck/scenes/architecture.md#saving)), and a save is written all at once, so the indicator shows that a save has happened, not that one is in progress. (`079 §2.2`)
+
+## The interact prompt
+
+The interact prompt shows over a trigger that the player can fire by pressing up, the trigger that pressing up would fire ([dialogue.md](dialogue.md#talking-to-things)). It shows the icon of the Up key and the trigger's prompt, such as "Talk", in white with a black outline of one pixel. Its text is the interface's, Fusion Pixel at 12 pixels. (`088 §2.4`) An artist lays it out in its scene, `game/assets/prompts/interact_prompt.tscn`. Its code is described in [`game/bodycheck/overlays/`](../../game/bodycheck/overlays/architecture.md#interact-prompt).
+
+Each trigger names its prompt with its field `Prompt`, a value of the LDtk enum `Prompt`, such as `Interact` or `Talk`. The field's default is `Interact`, and only a trigger fired by interacting shows it. (`088 §2.2`, `§2.3`) To add a prompt, add a value to the enum in LDtk. A value is an identifier, so it has an underscore wherever the text has a space: `Insert_battery` shows as "Insert battery". The text is translated in the context `interact prompt`.
+
+The icons of keys and buttons are Kenney's pixel-art input prompts, 16x16 pixels, in `game/assets/prompts/`. There is a coloured pack and a 1-bit pack, and the prompt uses the coloured one. Each pack is a tilemap, and the icon is an `AtlasTexture` cut from it, so a different icon, or an artist's own, needs no code. (`088 §1.1`)
 
 ## Text
 
@@ -56,7 +65,7 @@ The Spanish translation translates only the title, *Núcleo Botota*, and the mai
 
 The interface's translations are gettext PO files in `game/assets/translations/`, one for each locale, and the project's settings list them. A message's ID is its English text. (`074 §2.1`) Godot's controls translate their text by default, using the text as the key, so a scene contains the English text and English needs no file. The same is true of text that code sets on a control, such as the fullscreen toggle's label.
 
-Godot's POT generation extracts the text of the menus' scenes, as it does the dialogue files. It doesn't read C#, so text that code sets is added to the PO files by hand, with a reference to its source file.
+Godot's POT generation extracts the text of the menus' scenes, as it does the dialogue files. It doesn't read C# or the levels, so text that code sets, and text from the levels, such as the interact prompts, is added to the PO files by hand, with a reference to its source file.
 
 A translation must translate `English`, in the context `language name`, into the name of its own language. The Language option lists the language by that name.
 
@@ -83,5 +92,9 @@ To add a language:
 
 - How the title images suggest 1980s propaganda in each language is undecided, and is the artist's to decide. In English, bold angles and shades of orange suggest Soviet posters. (`075 §2.1`)
 - A native speaker should check the Simplified Chinese translation, especially the names of the game's actions, such as Phase (相移) and Spawn (生成方块). (`074 §3.1`)
+- How the levels' text, the interact prompts and the names given in LDtk, reaches the translation template is undecided. (`088 §4.1`)
+- Whether the interact prompt shows the player's own binding, and a gamepad's button when a gamepad was used last, is undecided. (`088 §4.2`)
+- Whether the game's icons are the coloured ones or the 1-bit ones is undecided. (`088 §4.3`)
+- A native speaker should check the Simplified Chinese prompts, 互动 for "Interact" and 交谈 for "Talk". (`088 §2.5`)
 - Which version of the font Traditional Chinese, Japanese and Korean get is undecided. Each has a version of Fusion Pixel, but no translation yet. (`074 §3.2`)
 - Where the chosen language is saved is undecided, along with the other settings (`016 §3.3`).

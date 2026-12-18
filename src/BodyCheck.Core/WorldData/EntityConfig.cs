@@ -250,6 +250,12 @@ public abstract record EntityConfig
         /// <summary>What fires the trigger.</summary>
         public required TriggerFiredBy FiredBy { get; init; }
         /// <summary>
+        /// The English text of the prompt shown over the trigger while the player can set it off by interacting, such
+        /// as "Talk". It is untranslated, so the game must translate it where it is shown. It is unused unless
+        /// <see cref="FiredBy"/> is <see cref="TriggerFiredBy.Interact"/>.
+        /// </summary>
+        public required string Prompt { get; init; }
+        /// <summary>
         /// The id of a body that the trigger moves with, or null if the trigger stays in place. The trigger's box
         /// places its area while the body is at its start, and the area moves with the body after that. The player
         /// can't be named, since it has no config.

@@ -226,6 +226,7 @@ public sealed class World
                     Step = new Step(config.Id, TriggerAction.Activate),
                     StartsOn = true,
                     FiredBy = TriggerFiredBy.Touch,
+                    Prompt = "Interact",
                 };
                 if (!byId.TryAdd(trigger.Id, trigger))
                 {

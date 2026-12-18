@@ -131,6 +131,7 @@ public class ScriptTest
             Step = new Step(script.Id, TriggerAction.Run),
             StartsOn = startsOn,
             FiredBy = setOffBy,
+            Prompt = "Interact",
         };
         return new Room(room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Append(trigger).Append(script));
     }

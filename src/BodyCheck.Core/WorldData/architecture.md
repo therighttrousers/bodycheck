@@ -17,6 +17,7 @@ Relevant decision records:
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [066: Actions that name what they do](../../../docs/decision-records/066-actions-that-name-what-they-do.md)
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
+- [088: The interact prompt's button and text](../../../docs/decision-records/088-interact-prompt.md)
 
 ## What it is
 
@@ -58,7 +59,7 @@ The control entities are a small language for wiring story beats (`043 §1`). Th
 
 Each control kind does one thing:
 
-- `Trigger` runs its step when the player fires it. Its `FiredBy` says what fires it: the player touching it, the player interacting with it, or the world's start (`052 §2.2`). A trigger runs its step only while it is on, and its `StartsOn` says whether it starts on. It responds to being turned on and off (`066`, `047 §1.1`, `052 §1.1`). Its `MovesWith` names the body it moves with, if it names one.
+- `Trigger` runs its step when the player fires it. Its `FiredBy` says what fires it: the player touching it, the player interacting with it, or the world's start (`052 §2.2`). A trigger runs its step only while it is on, and its `StartsOn` says whether it starts on. It responds to being turned on and off (`066`, `047 §1.1`, `052 §1.1`). Its `Prompt` is the untranslated text of the prompt shown over it while the player can fire it by interacting, such as "Talk" (`088 §2.2`). Its `MovesWith` names the body it moves with, if it names one.
 - `Sequence` runs its steps in turn, and `Fanout` runs all its steps at once (`066`).
 - `Once` runs its step while it is on. When its step finishes, it turns itself off (`047 §1.2`). It responds to being turned on and off, and turning it on, off or toggling it doesn't run the step (`066`).
 - `Dialogue` presents the dialogue titled `Title` from the file `File`. The dialogue is about the entities in its `Entities` (`066`).

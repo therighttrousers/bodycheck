@@ -177,6 +177,7 @@
 							"id": "V_String",
 							"params": ["WorldStart"]
 						}] },
+						{ "__identifier": "Prompt", "__type": "LocalEnum.Prompt", "__value": "Interact", "__tile": null, "defUid": 312, "realEditorValues": [] },
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
 					],
 					"__worldX": 160,

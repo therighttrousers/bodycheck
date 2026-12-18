@@ -308,7 +308,7 @@ public class LdtkReaderTest
 
     /// <summary>
     /// Each route step names its target by iid, and the reader keeps a sequence's steps in order by pairing each target
-    /// with the action in the same position.
+    /// with the action in the same position. The trigger's prompt, an LDtk identifier, has spaces for underscores.
     /// </summary>
     [TestCase]
     public void Reads_routes_as_steps_that_name_their_targets_by_iid()
@@ -316,7 +316,7 @@ public class LdtkReaderTest
         string trigger = Control("Trigger", "trigger", $$"""
             { "__identifier": "Target", "__value": {{Ref("once")}} }, { "__identifier": "Action", "__value": "Run" },
             { "__identifier": "StartsOn", "__value": false }, { "__identifier": "FiredBy", "__value": "Interact" },
-            { "__identifier": "MovesWith", "__value": {{Ref("door")}} }
+            { "__identifier": "Prompt", "__value": "Insert_battery" }, { "__identifier": "MovesWith", "__value": {{Ref("door")}} }
             """);
         string once = Control("Once", "once", $$"""
             { "__identifier": "Target", "__value": {{Ref("sequence")}} }, { "__identifier": "Action", "__value": "Run" }
@@ -326,8 +326,8 @@ public class LdtkReaderTest
 
         var readTrigger = (EntityConfig.Trigger)world.ConfigsById["trigger"];
         AssertThat(readTrigger.Step).IsEqual(new Step("once", TriggerAction.Run));
-        AssertThat((readTrigger.StartsOn, readTrigger.FiredBy, readTrigger.MovesWith))
-            .IsEqual((false, TriggerFiredBy.Interact, "door"));
+        AssertThat((readTrigger.StartsOn, readTrigger.FiredBy, readTrigger.Prompt, readTrigger.MovesWith))
+            .IsEqual((false, TriggerFiredBy.Interact, "Insert battery", "door"));
         AssertThat(((EntityConfig.Once)world.ConfigsById["once"]).Step).IsEqual(new Step("sequence", TriggerAction.Run));
         AssertArray(((EntityConfig.Sequence)world.ConfigsById["sequence"]).Steps).ContainsExactly(
             new Step("dialogue", TriggerAction.Show), new Step("door", TriggerAction.Close));
