@@ -152,6 +152,11 @@ public partial class Play : Node
     /// <summary>Whether the game is quitting, which wins over returning to the title screen.</summary>
     private bool _quitting;
     /// <summary>
+    /// Whether the game is quitting or returning to the title screen. The play clock stays stopped, and losing focus
+    /// opens no menu, from then on.
+    /// </summary>
+    private bool _leaving;
+    /// <summary>
     /// How long, in seconds of game time, activating the save point of the last save saves nothing. A save point
     /// activated again soon after is likely just the player stepping in and out of its reach, so this stops the save
     /// indicator from spinning again and again. Activating another save point always saves.
@@ -217,6 +222,7 @@ public partial class Play : Node
         // stops the letterbox sliding. It is hidden in the map and ending map modes.
         _gameModeManager.GameModeChanged += modeState =>
         {
+            RunPlayClock();
             EnableInput(modeState.Mode, reading: true);
             _pauseMenu.Visible = modeState.Mode == GameMode.Menu;
             _interactPrompt.Visible = modeState.Mode == GameMode.Playing;
@@ -284,6 +290,7 @@ public partial class Play : Node
         // tick of triggers, but the save cooldown, which building the world sets, stops that from saving.
         _canSave = true;
         _gameState = LoadGame();
+        RunPlayClock();
         // A world named on the command line wins over the one in the save.
         LoadWorld(Math.Max(IndexOf(_worlds.Select(world => world.Name), worldName ?? _gameState.WorldName), 0));
         // The player's input is set after the world loads, because LoadWorld copies the source from the world it
@@ -341,6 +348,7 @@ public partial class Play : Node
         else if (Pressed("new_game"))
         {
             _gameState = new GameState();
+            RunPlayClock();
             Reload();
             // A new game is saved at once, so that quitting straight after doesn't bring back the old game.
             if (_canSave)
@@ -500,15 +508,33 @@ public partial class Play : Node
         {
             _ = Quit();
         }
+        // A probe runs with nothing that pauses for it, and the movie writer records at a fixed frame rate with no player
+        // at the keys, so losing focus pauses neither.
+        else if (what == NotificationApplicationFocusOut && !_leaving && !IsProbing() && !OS.HasFeature("movie"))
+        {
+            _gameModeManager.OpenMenu();
+        }
+    }
+
+    /// <summary>Returns whether a probe has taken over the scene.</summary>
+    private bool IsProbing()
+    {
+#if TOOLS
+        return _probe is not null;
+#else
+        return false;
+#endif
     }
 
     /// <summary>
     /// Plays the death's fault, and quits the game once the fault has latched, when the window is closed. The game reads
-    /// no input meanwhile. Nothing is saved, because the save already stores the last save point.
+    /// no input meanwhile. Only the play time and the time of leaving are saved, because the save already stores the
+    /// last save point.
     /// </summary>
     private async TickTask Quit()
     {
         _quitting = true;
+        Leave();
         EnableInput(GameMode.Playing, reading: false);
         await _monitorSignal.Play(_realTimeScheduler.Tick, SignalFault.Death);
         Finalizers.RunPending();
@@ -517,7 +543,8 @@ public partial class Play : Node
 
     /// <summary>
     /// Plays the death's fault, and switches to the title screen once the fault has latched. The game reads no input
-    /// meanwhile. Nothing is saved, because the save already stores the last save point.
+    /// meanwhile. Only the play time and the time of leaving are saved, because the save already stores the last save
+    /// point.
     /// </summary>
     /// <remarks>
     /// Godot removes the current scene from the tree at once, so a change while the game's viewport is still passing on
@@ -529,6 +556,7 @@ public partial class Play : Node
         // Only the pause menu calls this, so the tree stays paused until the scene changes. With no input, the mode
         // can't change either, so nothing enables input again.
         EnableInput(_gameModeManager.GameMode, reading: false);
+        Leave();
         await _monitorSignal.Play(_realTimeScheduler.Tick, SignalFault.Death);
         // Closing the window starts Quit even while input is off. Its fault replaces this one, which ends the wait.
         if (_quitting)
@@ -697,7 +725,10 @@ public partial class Play : Node
             LoadWorld(_worldIndex);
             return;
         }
+        // The play time carries over, because the player spent it, even though what they did is undone.
+        PlayClock playClock = _gameState.PlayClock;
         _gameState = LoadGame();
+        _gameState.PlayClock = playClock;
         LoadWorld(Math.Max(IndexOf(_worlds.Select(world => world.Name), _gameState.WorldName), 0));
     }
 
@@ -739,12 +770,66 @@ public partial class Play : Node
     {
         try
         {
-            _saves.Save(UserState.Current.SaveSlot, _gameState.ToSave(DateTimeOffset.Now));
+            _saves.Save(UserState.Current.SaveSlot, _gameState.ToSave(DateTimeOffset.Now, SaveRoomName()));
             _hud.ShowSaved();
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
         {
             GD.PushError($"The game can't be saved: {e.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Returns the name of the room that contains the world's current save point, or with none, the room that contains
+    /// the player. A point on the edge between two rooms is in the first of them. Returns null if no room contains the
+    /// point.
+    /// </summary>
+    private string? SaveRoomName()
+    {
+        Vector2 point = _world.CurrentSavePoint?.MapCenter ?? _world.Player.Position.ToVector2();
+        return _world.World.RoomsNear(point, 0)
+            .OrderBy(near => near.Distance)
+            .Select(near => near.Room.Name)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Runs the play clock in every mode but the menu, and stops it in the menu, so that play time doesn't count the
+    /// time the menu is open. It stays stopped once the game is leaving.
+    /// </summary>
+    private void RunPlayClock() =>
+        _gameState.PlayClock.IsRunning = !_leaving && _gameModeManager.GameMode != GameMode.Menu;
+
+    /// <summary>
+    /// Stops the play clock, and writes its play time and the current time into the slot's save, so that the time
+    /// played since the last save point isn't lost. The rest of the save is unchanged, so the game still continues at
+    /// the save point. A slot with no save, as before the first save point of a new game, gets none. If the save can't
+    /// be read or written, it shows an error and writes nothing.
+    /// </summary>
+    private void Leave()
+    {
+        _leaving = true;
+        RunPlayClock();
+        if (!_canSave)
+        {
+            return;
+        }
+        try
+        {
+            if (_saves.Load(UserState.Current.SaveSlot) is SaveData save)
+            {
+                _saves.Save(
+                    UserState.Current.SaveSlot,
+                    save with { Saved = DateTimeOffset.Now, PlayTime = _gameState.PlayClock.PlayTime });
+            }
+        }
+        catch (System.IO.InvalidDataException e)
+        {
+            GD.PushError(e.Message);
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        {
+            GD.PushError($"The play time can't be saved: {e.Message}");
         }
     }
 

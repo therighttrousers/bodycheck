@@ -18,6 +18,7 @@ Relevant decision records:
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 - [083: Showing damage and health](../../../docs/decision-records/083-showing-damage-and-health.md)
 - [087: Save slots, user state, and menus for an artist](../../../docs/decision-records/087-save-slots-user-state-and-menus.md)
+- [089: A save's location and play time](../../../docs/decision-records/089-location-and-play-time.md)
 
 ## What it is
 
@@ -69,7 +70,8 @@ If the LDtk project (`levels/main.ldtk`) has an error, the error is shown. After
 
 `Play` shows and hides these overlays according to the game's mode:
 
-- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, with no fault of the monitor's signal, so that resuming doesn't disorient the player. Its Return to Title plays the death's fault and switches to `title.tscn` once the fault has latched. `Play` plays `MenuStyle`'s faults when the pause menu opens or closes a submenu (`087 §4.5`). Nothing is saved, because the save already stores the last save point. Leaving the tree, the mode manager unpauses the tree, and the muffler unmuffles the sound, so the title screen runs normally (`075 §1.4`).
+- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, with no fault of the monitor's signal, so that resuming doesn't disorient the player. Its Return to Title plays the death's fault and switches to `title.tscn` once the fault has latched. `Play` plays `MenuStyle`'s faults when the pause menu opens or closes a submenu (`087 §4.5`). Only the play time is saved then, as [Saving](#saving) describes. Leaving the tree, the mode manager unpauses the tree, and the muffler unmuffles the sound, so the title screen runs normally (`075 §1.4`).
+- When the window loses focus, `Play` opens the pause menu with the mode manager's `OpenMenu`, from any mode, because the game has nothing that a player would want to keep running in the background. It doesn't while a probe runs, while the movie writer records, or once the game is leaving (`089 §3.1`, `§3.2`).
 - The dialogue box shows only in the cutscene mode.
 - The interact prompt shows only while playing.
 - `Play` sets the letterbox's `Shown` while the cutscene's options ask for a letterbox.
@@ -80,7 +82,7 @@ A world can be replaced, for example on F5. `Play` drops the replaced world only
 
 ### Quitting
 
-The window's close request quits through a method of `Play`, so `Play` turns off the tree's automatic quit. The method stops reading input, plays the death's fault, and once the fault has latched, runs the pending finalizers, then quits. Quitting wins over a return to the title screen whose fault is still playing, because the change of scene would stop the task that quits. The finalizers run first because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe. Quitting saves nothing, because the save already stores the last save point, and `SaveStore` closes each file as it writes it, so no file needs flushing (`073 §1.5`).
+The window's close request quits through a method of `Play`, so `Play` turns off the tree's automatic quit. The method stops reading input, plays the death's fault, and once the fault has latched, runs the pending finalizers, then quits. Quitting wins over a return to the title screen whose fault is still playing, because the change of scene would stop the task that quits. The finalizers run first because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe. Quitting saves only the play time, as [Saving](#saving) describes, and `SaveStore` closes each file as it writes it, so no file needs flushing (`073 §1.5`).
 
 ### Music
 
@@ -90,7 +92,11 @@ The music has no place in the world. It is an `AudioStreamPlayer` in `play.tscn`
 
 The game is saved in the current slot of `UserState`, which the title screen sets (`087 §2.1`). A play scene started with `--scene` uses slot 0. At the start, `Play` loads the slot's save. If there is no save, a new game starts. If the save can't be read, that is shown as an error, and a new game starts.
 
-The game saves only at save points, apart from the new game of Ctrl+F5. It saves each time the world raises `SavePointActivated`, even for the save point that is already current, so that what the player did since the last save isn't lost (`080 §2.4`). The save happens once no cutscene is held, so that it never catches a cutscene beat halfway. Quitting writes nothing, because the file already holds the last save point. The new game started by Ctrl+F5 is saved at once. There is a save cooldown, `SaveCooldown`, 5 seconds of game time. Activating the save point of the last save again within it saves nothing, so stepping in and out of a save point's reach doesn't spin the save indicator again and again. Activating another save point always saves. Building a world sets the cooldown as though the world had just been saved at the save point it is built at. So the activation that a player starting at a save point makes saves nothing after a load, F5, a death or the save point keys, ';' and "'" (`065 §2.1`, `§3.1`, `080 §2.6`, `§2.7`). After each save that is written, `Play` calls the HUD's `ShowSaved`, which shows the save indicator (`079 §2.2`). Every frame, `Play` calls the HUD's `ShowHealth` with the player's health, its maximum health, and how many sources of continuous damage are on the player.
+The game saves only at save points, apart from the new game of Ctrl+F5. It saves each time the world raises `SavePointActivated`, even for the save point that is already current, so that what the player did since the last save isn't lost (`080 §2.4`). The save happens once no cutscene is held, so that it never catches a cutscene beat halfway. A save contains the name of the room that contains its save point, or with none, the room that contains the player, because a save point's reach can cross into the next room (`089 §1.2`). The new game started by Ctrl+F5 is saved at once. There is a save cooldown, `SaveCooldown`, 5 seconds of game time. Activating the save point of the last save again within it saves nothing, so stepping in and out of a save point's reach doesn't spin the save indicator again and again. Activating another save point always saves. Building a world sets the cooldown as though the world had just been saved at the save point it is built at. So the activation that a player starting at a save point makes saves nothing after a load, F5, a death or the save point keys, ';' and "'" (`065 §2.1`, `§3.1`, `080 §2.6`, `§2.7`). After each save that is written, `Play` calls the HUD's `ShowSaved`, which shows the save indicator (`079 §2.2`). Every frame, `Play` calls the HUD's `ShowHealth` with the player's health, its maximum health, and how many sources of continuous damage are on the player.
+
+### Play time
+
+`Play` runs the game state's play clock in every mode except the menu, so play time counts phasing and the map, and not the pause menu (`089 §2.2`). Putting the machine to sleep makes the window lose focus first, which opens the menu, so the time asleep doesn't count either (`089 §2.6`). A death carries the clock over to the game state read from the save, so a death doesn't take play time back (`089 §2.4`). Quitting and returning to the title stop the clock, read the slot's save, and write it back with its play time and the time it was saved replaced. The rest of the save is unchanged, so the game still continues at its save point. A slot with no save gets none (`089 §2.5`).
 
 ### The load freeze
 

@@ -44,7 +44,7 @@ public sealed partial class GameState : RefCounted, IGameState
     /// <summary>
     /// Creates a new game with a new story and player. Call <see cref="Populate"/> to add the world's entities.
     /// </summary>
-    public GameState() : this(DateTimeOffset.Now, story: null, player: null) { }
+    public GameState() : this(DateTimeOffset.Now, TimeSpan.Zero, story: null, player: null) { }
 
     /// <summary>Creates a new game and populates it with the entities of <paramref name="world"/>.</summary>
     /// <exception cref="ArgumentException">
@@ -57,7 +57,7 @@ public sealed partial class GameState : RefCounted, IGameState
     /// world's entities are created from their saved data.
     /// </summary>
     public GameState(SaveData save)
-        : this(save.Started, save.Story, save.Entities.GetValueOrDefault(Constants.PlayerId) as PlayerData)
+        : this(save.Started, save.PlayTime, save.Story, save.Entities.GetValueOrDefault(Constants.PlayerId) as PlayerData)
     {
         WorldName = save.WorldName;
         _visitedRooms.UnionWith(save.VisitedRooms);
@@ -76,10 +76,13 @@ public sealed partial class GameState : RefCounted, IGameState
         }
     }
 
-    /// <summary>Creates the story and the player, and registers the player. Called by the other constructors.</summary>
-    private GameState(DateTimeOffset started, StoryState? story, PlayerData? player)
+    /// <summary>
+    /// Creates the play clock, the story and the player, and registers the player. Called by the other constructors.
+    /// </summary>
+    private GameState(DateTimeOffset started, TimeSpan playTime, StoryState? story, PlayerData? player)
     {
         Started = started;
+        PlayClock = new PlayClock(playTime);
         Story = story ?? new();
         Player = new PlayerState(Constants.PlayerId, PlayerKindName, player ?? new());
         _entities[Player.Id] = Player;
@@ -90,11 +93,19 @@ public sealed partial class GameState : RefCounted, IGameState
     public DateTimeOffset Started { get; }
 
     /// <summary>
-    /// Creates a save of this game, stamped with <paramref name="saved"/> as the time it was saved. The save shares its
-    /// entity records and its story with this game, so write it before the game changes. It also includes the saved
-    /// data of entities in worlds that haven't been populated yet.
+    /// The clock of this game's play time, which starts stopped, from the play time of the save if there is one. The
+    /// game runs and stops it, and its play time is saved with the game. Set it to carry play time over to a game state
+    /// that replaces this one, as when a death reads the save again.
     /// </summary>
-    public SaveData ToSave(DateTimeOffset saved)
+    public PlayClock PlayClock { get; set; }
+
+    /// <summary>
+    /// Creates a save of this game, stamped with <paramref name="saved"/> as the time it was saved and with the play
+    /// time of <see cref="PlayClock"/>. <paramref name="roomName"/> is the room that a menu of saves shows as where the
+    /// game continues. The save shares its entity records and its story with this game, so write it before the game
+    /// changes. It also includes the saved data of entities in worlds that haven't been populated yet.
+    /// </summary>
+    public SaveData ToSave(DateTimeOffset saved, string? roomName)
     {
         // Start from the data of entities not yet created, so that saving doesn't lose it.
         var entities = new Dictionary<string, EntityData>(_saved);
@@ -110,6 +121,8 @@ public sealed partial class GameState : RefCounted, IGameState
             Version = SaveData.CurrentVersion,
             Started = Started,
             Saved = saved,
+            RoomName = roomName,
+            PlayTime = PlayClock.PlayTime,
             WorldName = WorldName,
             Story = Story,
             SavePointIds = new Dictionary<string, string>(_savePointIds),

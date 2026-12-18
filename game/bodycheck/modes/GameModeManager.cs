@@ -19,9 +19,10 @@ namespace BodyCheck.Modes;
 /// <see cref="GameMode.Cutscene"/>, so this node processes while the tree is paused. The manager changes the mode only
 /// in its physics tick, which runs before the world's. So each tick is played or paused as a whole: the world's turn
 /// and the engine's step both follow the state that the manager set at the start of the tick. Requests made at other
-/// times, through <see cref="RequestMenu"/>, <see cref="RequestMap"/> and <see cref="NotLookingAtMap"/>, wait for the
-/// manager's next physics tick, which applies them in the order they were made. The <see cref="Input"/> context's menu
-/// and map actions make the first two requests at the start of the tick. The menu and map requests each open or close
+/// times, through <see cref="RequestMenu"/>, <see cref="OpenMenu"/>, <see cref="RequestMap"/> and
+/// <see cref="NotLookingAtMap"/>, wait for the manager's next physics tick, which applies them in the order they were
+/// made. The <see cref="Input"/> context's menu and map actions make the requests of <see cref="RequestMenu"/> and
+/// <see cref="RequestMap"/> at the start of the tick. The menu and map requests each open or close
 /// their own screen. Made while the other is open, each opens its own. Closing the map goes through
 /// <see cref="GameMode.EndingMap"/> until the camera calls <see cref="NotLookingAtMap"/>. The menu and map return to the mode from before the pause, so a
 /// slowdown resumes where it stopped. While either is open, <see cref="SlowdownFactor"/> is 1. When the world requests
@@ -102,6 +103,12 @@ public partial class GameModeManager : Node
     public void RequestMenu() => _requests.Enqueue(Request.Menu);
 
     /// <summary>
+    /// Opens the menu on the next physics tick, as <see cref="RequestMenu"/> does, but leaves it open if it is open then.
+    /// The game calls this when its window loses focus.
+    /// </summary>
+    public void OpenMenu() => _requests.Enqueue(Request.OpenMenu);
+
+    /// <summary>
     /// Opens the map on the next physics tick, or starts closing it if it is open then. Opened from the menu, it
     /// replaces the menu.
     /// </summary>
@@ -144,6 +151,9 @@ public partial class GameModeManager : Node
                     GameMode.Phasing => GameModeState.Map,
                     GameMode.Cutscene => GameModeState.Map,
                 });
+                break;
+            case Request.OpenMenu when GameMode != GameMode.Menu:
+                SetGameModeState(GameModeState.Menu);
                 break;
             case Request.NotLookingAtMap when GameMode == GameMode.EndingMap:
                 SetGameModeState(null);
@@ -290,5 +300,5 @@ public partial class GameModeManager : Node
     }
 
     /// <summary>A request that waits for the manager's next physics tick.</summary>
-    private enum Request { Menu, Map, NotLookingAtMap }
+    private enum Request { Menu, OpenMenu, Map, NotLookingAtMap }
 }

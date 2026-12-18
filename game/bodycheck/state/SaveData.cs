@@ -39,8 +39,24 @@ public sealed record SaveData
     /// <summary>When the game began. It is saved so that a menu of saves can show it.</summary>
     public required DateTimeOffset Started { get; init; }
 
-    /// <summary>When the game was saved. It is saved so that a menu of saves can show it.</summary>
+    /// <summary>
+    /// When the game was saved, or when the player last left it, which updates the save's play time too. A menu of
+    /// saves shows it as when the game was last played.
+    /// </summary>
     public required DateTimeOffset Saved { get; init; }
+
+    /// <summary>
+    /// The name of the room that contains the save point the game was saved at, or, with no save point, the room the
+    /// player was in. A menu of saves shows it as where the game continues. Null if the save predates it, or the player
+    /// was in no room.
+    /// </summary>
+    public string? RoomName { get; set; }
+
+    /// <summary>
+    /// How long the game has been played, in real time, not counting the time the pause menu was open. A save from
+    /// before play time was saved starts at zero.
+    /// </summary>
+    public TimeSpan PlayTime { get; set; } = TimeSpan.Zero;
 
     /// <summary>The name of the world that the game was in, or null if none was set.</summary>
     public string? WorldName { get; set; }
