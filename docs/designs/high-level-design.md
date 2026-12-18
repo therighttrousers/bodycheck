@@ -10,6 +10,7 @@ Relevant decision records:
 - [037: Resizable platforms, and a first try at the game's style](../decision-records/037-resizable-platforms-and-first-style.md)
 - [070: Resetting entities](../decision-records/070-resetting-entities.md)
 - [085: The map's layout strategy](../decision-records/085-map-layout.md)
+- [090: Music, and areas](../decision-records/090-music-and-areas.md)
 
 ## Detailed design docs
 
@@ -20,7 +21,8 @@ Relevant decision records:
 - [models.md](models.md) covers what a 3D model must be, how the game places it, and the animation interface between code and art.
 - [dialogue.md](dialogue.md) covers how dialogue is written, shown, garbled and translated.
 - [interface.md](interface.md) covers the HUD, and the interface's text, its languages and their fonts.
-- [map.md](map.md) covers the map's layout strategy: its shape, the setting, and why each area is where it is.
+- [map.md](map.md) covers the map's layout strategy: its shape, the setting, what an area is, and why each area is where it is.
+- [music.md](music.md) covers which music plays, and how it changes.
 - [story.md](story.md) covers the story's introduction, themes, tensions, setting, story beats, climax and dialogue guidance.
 - [characters.md](characters.md) covers the characters that populate the game world.
 
@@ -51,6 +53,8 @@ The look should astonish a mid-1990s teenager. At the same time, it should still
 The player heals by standing still, and the healing starts after a delay. Save points are frequent. Quitting saves at the last save point, so it loses no world state and no inventory.
 
 Death restores everything and costs no resources. There are no ghosts to pick up or kill. Runbacks to a challenge are always short, and need only light use of the abilities that the challenge itself needs. Combat challenges with multiple stages have saves between the stages.
+
+A scripted event spans no save point, because a save made while the event has changed the game's state only partly can leave the game unwinnable. For the same reason, scripts and routes activate save points directly only with care, and avoid it where they can. An example of an acceptable one is the route that closes the outer door behind the player, whose last action activates a save point. (`090 §2.2`)
 
 Frequent failure is acceptable as long as it is cheap and not too frequent. This is to be watched in playtesting, because progression makes traversal harder. A stretch goal is a few challenges where failing brings a benefit. That requires some change to survive the restore that follows death.
 

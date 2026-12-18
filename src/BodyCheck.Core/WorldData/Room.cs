@@ -44,15 +44,18 @@ public sealed class Room : IOffsetTileGrid
     /// The width, in tiles, of the band across the room's edges over which its environment blends into nearby ones.
     /// Half the band is inside the room. Zero switches the environment at the edge. Must be 0 or more.
     /// </param>
+    /// <param name="area">The named place that the room is in.</param>
     /// <exception cref="ArgumentException">
     /// Thrown if an entity is invalid, the camera boundary's size differs from the tiles, or the blend is negative or
     /// NaN.
     /// </exception>
     public Room(
         string name, Vector2I origin, TileGrid tiles, IEnumerable<EntityConfig> entityConfigs, bool[,]? cameraBoundary = null,
-        RoomEnvironment environment = RoomEnvironment.Default, float environmentBlend = DefaultEnvironmentBlend)
+        RoomEnvironment environment = RoomEnvironment.Default, float environmentBlend = DefaultEnvironmentBlend,
+        Area area = Area.None)
     {
         Name = name;
+        Area = area;
         Environment = environment;
         // Written as a negated comparison, so that NaN is rejected too.
         if (!(environmentBlend >= 0))
@@ -247,6 +250,9 @@ public sealed class Room : IOffsetTileGrid
 
     /// <summary>The room's bounds in world coordinates.</summary>
     public Rect2I Bounds => new(Origin, Size);
+
+    /// <summary>The named place that the room is in, or <see cref="Area.None"/> if it is in none yet.</summary>
+    public Area Area { get; }
 
     /// <summary>The room's environment. Rooms near the camera blend their environments.</summary>
     public RoomEnvironment Environment { get; }

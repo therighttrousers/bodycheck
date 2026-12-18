@@ -31,7 +31,8 @@
 			"id": "V_String",
 			"params": ["Outside"]
 		}] },
-		{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 0, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [0] }] }
+		{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 0, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [0] }] },
+		{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "None", "__tile": null, "defUid": 314, "realEditorValues": [] }
 	],
 	"layerInstances": [
 		{

@@ -51,13 +51,13 @@ public class LdtkReaderTest
     /// separate level file. Its pixel width is width times 16, unless <paramref name="pxWid"/> is given, for a level
     /// whose width in pixels differs from its layers' width. The indices in <paramref name="solid"/> and
     /// <paramref name="boundary"/> are the tiles that are set, counted from the top left in reading order. The level
-    /// contains the entities and control entities it receives, and its Environment and EnvironmentBlend fields have the
-    /// values given, which default to Default and 6.
+    /// contains the entities and control entities it receives, and its Environment, EnvironmentBlend and Area fields
+    /// have the values given, which default to Default, 6 and None.
     /// </summary>
     private static string Level(
         int worldX, int worldY, string entities = "", int[]? solid = null, int width = 20, int height = 15,
         int? pxWid = null, int worldDepth = 0, string identifier = "Test", string control = "", int[]? boundary = null,
-        string environment = "Default", string environmentBlend = "6")
+        string environment = "Default", string environmentBlend = "6", string area = "None")
     {
         string Grid(int[]? set)
         {
@@ -73,7 +73,8 @@ public class LdtkReaderTest
               "worldDepth": {{worldDepth}}, "externalRelPath": null,
               "fieldInstances": [
                 { "__identifier": "Environment", "__value": "{{environment}}" },
-                { "__identifier": "EnvironmentBlend", "__value": {{environmentBlend}} } ],
+                { "__identifier": "EnvironmentBlend", "__value": {{environmentBlend}} },
+                { "__identifier": "Area", "__value": "{{area}}" } ],
               "layerInstances": [
                 { "__identifier": "SolidGeometry", "__type": "IntGrid", "__cWid": {{width}}, "__cHei": {{height}}, "__gridSize": 16,
                   "__pxTotalOffsetX": 0, "__pxTotalOffsetY": 0,
@@ -189,6 +190,16 @@ public class LdtkReaderTest
             var e = Thrown<InvalidDataException>(() => ReadOne(Project(level)));
             AssertThat(e.Message).StartsWith("test.ldtk: ");
         }
+    }
+
+    [TestCase]
+    public void Reads_each_levels_area_by_name()
+    {
+        Room room = ReadOne(Project(Level(0, 0, PlayerStart, area: "Entrance"))).Rooms.Single();
+
+        AssertThat(room.Area).IsEqual(Area.Entrance);
+        var e = Thrown<InvalidDataException>(() => ReadOne(Project(Level(0, 0, PlayerStart, area: "Moon"))));
+        AssertThat(e.Message).StartsWith("test.ldtk: ");
     }
 
     /// <summary>

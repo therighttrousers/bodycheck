@@ -113,7 +113,7 @@ public class SaveTest
         state.Player.CanPhase = false;
         state.Story.TheCall.InnerDoorWontCloseReason = 2;
         state.PlayClock = new PlayClock(TimeSpan.FromHours(1));
-        SaveData saved = state.ToSave(DateTimeOffset.Now, roomName: "Start room");
+        SaveData saved = state.ToSave(DateTimeOffset.Now, areaName: "Entrance");
         // A door from a world not entered yet, which the save must keep.
         saved = saved with
         {
@@ -133,14 +133,14 @@ public class SaveTest
         AssertThat(loaded.Started).IsEqual(state.Started);
         AssertThat(loaded.PlayClock.PlayTime).IsEqual(TimeSpan.FromHours(1));
         AssertThat(loaded.PlayClock.IsRunning).IsFalse();
-        AssertThat(_store.Load(SaveStore.FirstSlot)!.RoomName).IsEqual("Start room");
+        AssertThat(_store.Load(SaveStore.FirstSlot)!.AreaName).IsEqual("Entrance");
         AssertThat(loaded.WorldName).IsEqual(world.Name);
         AssertThat(loaded.GetSavePointId(world.Name)).IsEqual("save-point");
         AssertThat(loaded.Player.CanPhase).IsFalse();
         AssertThat(loaded.Story.TheCall.InnerDoorWontCloseReason).IsEqual(2);
         AssertThat(loaded.GetEntity<DoorState>("door").LastAction).IsEqual("Open");
         AssertThat(loaded.GetEntity<SwitchState>("trigger").IsOn).IsFalse();
-        AssertThat(loaded.ToSave(DateTimeOffset.Now, roomName: null).Entities["elsewhere"]).IsEqual(new DoorData { LastAction = OpenableAction.Close });
+        AssertThat(loaded.ToSave(DateTimeOffset.Now, areaName: null).Entities["elsewhere"]).IsEqual(new DoorData { LastAction = OpenableAction.Close });
     }
 
     /// <summary>
@@ -208,9 +208,9 @@ public class SaveTest
 
         SaveData save = _store.Load(SaveStore.FirstSlot)!;
 
-        // The file predates CanSpawn, the story, the room and the play time, so they take their defaults.
+        // The file predates CanSpawn, the story, the area and the play time, so they take their defaults.
         AssertThat(save.Entities["player"]).IsEqual(new PlayerData { CanPhase = false, CanSpawn = true });
-        AssertThat(save.RoomName).IsNull();
+        AssertThat(save.AreaName).IsNull();
         AssertThat(save.PlayTime).IsEqual(TimeSpan.Zero);
         AssertThat(save.Entities["door"]).IsEqual(new DoorData { LastAction = OpenableAction.None });
         AssertThat(new GameState(save).Story.TheCall.InnerDoorWontCloseReason).IsEqual(0);
@@ -281,7 +281,7 @@ public class SaveTest
     public void A_save_of_another_version_is_kept_aside()
     {
         // A save from another version, which the game does not read.
-        _store.Save(SaveStore.FirstSlot, new GameState().ToSave(DateTimeOffset.Now, roomName: null) with { Version = 2 });
+        _store.Save(SaveStore.FirstSlot, new GameState().ToSave(DateTimeOffset.Now, areaName: null) with { Version = 2 });
 
         Thrown<InvalidDataException>(() => _store.Load(SaveStore.FirstSlot));
         AssertThat(_store.Load(SaveStore.FirstSlot)).IsNull();
@@ -293,7 +293,7 @@ public class SaveTest
         // Before the first save, the directory doesn't exist.
         AssertThat(_store.GetGameSaveSlots()).IsEmpty();
 
-        SaveData save = new GameState().ToSave(DateTimeOffset.Now, roomName: null);
+        SaveData save = new GameState().ToSave(DateTimeOffset.Now, areaName: null);
         _store.Save(0, save);
         _store.Save(2, save);
         // A file kept aside doesn't count as a save.

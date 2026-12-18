@@ -770,7 +770,8 @@ public partial class Play : Node
     {
         try
         {
-            _saves.Save(UserState.Current.SaveSlot, _gameState.ToSave(DateTimeOffset.Now, SaveRoomName()));
+            string? areaName = SaveRoom() is Room room ? AreaNames.ToSaved(room.Area) : null;
+            _saves.Save(UserState.Current.SaveSlot, _gameState.ToSave(DateTimeOffset.Now, areaName));
             _hud.ShowSaved();
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
@@ -780,16 +781,15 @@ public partial class Play : Node
     }
 
     /// <summary>
-    /// Returns the name of the room that contains the world's current save point, or with none, the room that contains
-    /// the player. A point on the edge between two rooms is in the first of them. Returns null if no room contains the
-    /// point.
+    /// Returns the room that contains the world's current save point, or with none, the room that contains the player.
+    /// A point on the edge between two rooms is in the first of them. Returns null if no room contains the point.
     /// </summary>
-    private string? SaveRoomName()
+    private Room? SaveRoom()
     {
         Vector2 point = _world.CurrentSavePoint?.MapCenter ?? _world.Player.Position.ToVector2();
         return _world.World.RoomsNear(point, 0)
             .OrderBy(near => near.Distance)
-            .Select(near => near.Room.Name)
+            .Select(near => near.Room)
             .FirstOrDefault();
     }
 
