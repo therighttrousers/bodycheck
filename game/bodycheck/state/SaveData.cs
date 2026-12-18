@@ -53,6 +53,13 @@ public sealed record SaveData
     public string? RoomName { get; set; }
 
     /// <summary>
+    /// The name of the area that contains <see cref="RoomName"/>, as <see cref="AreaNames.ToSaved"/> writes it. A menu
+    /// of saves shows it, translated, as where the game continues. Null if the save predates areas, or the room is in
+    /// no area.
+    /// </summary>
+    public string? AreaName { get; set; }
+
+    /// <summary>
     /// How long the game has been played, in real time, not counting the time the pause menu was open. A save from
     /// before play time was saved starts at zero.
     /// </summary>

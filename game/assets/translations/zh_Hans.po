@@ -127,3 +127,15 @@ msgstr "互动"
 msgctxt "interact prompt"
 msgid "Talk"
 msgstr "交谈"
+
+#. TRANSLATORS: The name of the area outdoors, from where the player starts to the facility's entrance.
+#: bodycheck/state/AreaNames.cs
+msgctxt "area"
+msgid "Outside"
+msgstr "户外"
+
+#. TRANSLATORS: The name of the area just inside the facility's entrance.
+#: bodycheck/state/AreaNames.cs
+msgctxt "area"
+msgid "Entrance"
+msgstr "入口"

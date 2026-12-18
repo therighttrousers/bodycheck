@@ -68,7 +68,8 @@ public partial class FileSelectMenu : Control
                 FileButton fileButton = GD.Load<PackedScene>("res://assets/menus/file_button.tscn").Instantiate<FileButton>();
                 button = fileButton;
                 _filesVBox.AddChild(button);
-                fileButton.Location = save.RoomName ?? "";
+                // A save in no area, or from before areas, shows its room's name instead.
+                fileButton.Location = AreaNames.Translate(save.AreaName) ?? save.RoomName ?? "";
                 fileButton.LastPlayed = save.Saved.ToString("yyyy-MM-dd HH:mm");
                 fileButton.Duration = FormatPlayTime(save.PlayTime);
             }
