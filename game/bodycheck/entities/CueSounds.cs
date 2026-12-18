@@ -5,56 +5,40 @@ using Godot;
 namespace BodyCheck.Entities;
 
 /// <summary>
-/// Plays the sounds for the cues of the <see cref="Entity"/> above it in the scene tree. Each sound is a direct child
-/// of this node: an <c>AudioStreamPlayer</c> or <c>AudioStreamPlayer3D</c> named after the <see cref="EntityCue"/> it
-/// plays, such as <c>DoorOpened</c>. A child of another type, or a cue with no child, is silent.
+/// Plays a sound for each cue of the entity whose visual contains this node. Put it in an entity's visual, set its bus,
+/// and map each cue to its sound in <see cref="Streams"/>. A cue missing from the map is silent. The sounds overlap, so
+/// a cue doesn't cut off an earlier cue's sound. This node sets its own <c>Stream</c>, so leave that property empty.
 /// </summary>
 [GlobalClass]
-public partial class CueSounds : Node3D
+public partial class CueSounds : AudioStreamPlayer3D, ICuePresenter
 {
-    /// <summary>
-    /// The entity whose cues this node plays, or null when no <see cref="Entity"/> is above it in the tree.
-    /// </summary>
-    private Entity? _entity;
+    /// <summary>The sound for each cue.</summary>
+    [Export]
+    public Godot.Collections.Dictionary<EntityCue, AudioStream> Streams { get; set; } = new();
 
     /// <summary>
-    /// Subscribes to the nearest entity above this node. This runs each time the node enters the tree, so the
-    /// subscription follows the node in and out of the tree.
+    /// The volume of each cue's sound, in decibels, added to the node's own volume. A cue missing from the map plays at
+    /// 0 dB.
     /// </summary>
-    public override void _EnterTree()
-    {
-        for (Node? node = GetParent(); node is not null; node = node.GetParent())
-        {
-            if (node is Entity entity)
-            {
-                _entity = entity;
-                _entity.CueRaised += Play;
-                return;
-            }
-        }
-    }
+    [Export]
+    public Godot.Collections.Dictionary<EntityCue, float> VolumesDb { get; set; } = new();
 
-    /// <summary>Unsubscribes, so the entity doesn't call this node after it leaves the tree.</summary>
-    public override void _ExitTree()
-    {
-        if (_entity is not null)
-        {
-            _entity.CueRaised -= Play;
-            _entity = null;
-        }
-    }
+    /// <summary>Gives the node a stream that plays any number of sounds at once.</summary>
+    public override void _Ready() => Stream = new AudioStreamPolyphonic();
 
-    /// <summary>Plays the sound for <paramref name="cue"/>, if this node has a player named for it.</summary>
-    private void Play(EntityCue cue)
+    /// <summary>Plays the sound for <paramref name="cue"/>, if <see cref="Streams"/> has one.</summary>
+    public void Present(EntityCue cue)
     {
-        switch (GetNodeOrNull(cue.ToString()))
+        if (!Streams.TryGetValue(cue, out AudioStream? stream))
         {
-            case AudioStreamPlayer player:
-                player.Play();
-                break;
-            case AudioStreamPlayer3D player:
-                player.Play();
-                break;
+            return;
         }
+        // The polyphonic stream never ends, so it is started once, by the first cue that has a sound.
+        if (!Playing)
+        {
+            Play();
+        }
+        VolumesDb.TryGetValue(cue, out float volumeDb);
+        ((AudioStreamPlaybackPolyphonic)GetStreamPlayback()).PlayStream(stream, volumeDb: volumeDb);
     }
 }
