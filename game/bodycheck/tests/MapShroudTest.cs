@@ -36,7 +36,7 @@ public class MapShroudTest
         AssertThat(shroud.IsClear(9, 2)).IsTrue();
         AssertThat(shroud.IsClear(10, 2)).IsFalse();
 
-        var loaded = new GameState(run.State.ToSave(DateTimeOffset.Now));
+        var loaded = new GameState(run.State.ToSave(DateTimeOffset.Now, roomName: null));
         AssertThat(loaded.IsRoomVisited("Test")).IsTrue();
         run.Free();
     }
