@@ -12,6 +12,7 @@ Relevant decision records:
 - [071: Every engine step follows a played turn](../../../docs/decision-records/071-every-step-follows-a-played-turn.md)
 - [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
 - [077: Interface sounds](../../../docs/decision-records/077-interface-sounds.md)
+- [089: A save's location and play time](../../../docs/decision-records/089-location-and-play-time.md)
 
 ## What it is
 
@@ -39,7 +40,7 @@ The viewport's container processes always, so that it forwards input to the view
 
 Any one tick is played or paused, and never both. On a played tick the world has its turn and the engine steps, and on a paused tick neither happens. `GameModeManager` is the only code that pauses or unpauses the game. It does so only in its physics tick, which has a priority one below the world's, so it runs before the world's turn and the engine's step both (`071 §1.1`, `§1.2`).
 
-The manager reads the menu and map actions at the start of its physics tick, and `RequestMenu` and `RequestMap` request the same from code. `NotLookingAtMap` arrives in the camera's physics tick. The manager queues these requests, and applies them on its next physics tick, oldest first. It then changes the mode as the world's requests for a cutscene or a pause require, as they stood at the end of the last tick. The world's requests are standing state, not events, so the manager reconciles the mode with them on every tick. They change the mode only in the modes the world controls, which are playing, slowing for a phase, phasing and cutscenes, so they never override the menu or the map. Last, if the tick is paused for phasing, it calls `WorldNode.StepPaused`.
+The manager reads the menu and map actions at the start of its physics tick, and `RequestMenu` and `RequestMap` request the same from code. `OpenMenu` opens the menu as `RequestMenu` does, but doesn't close a menu that is open, so that the game can open the menu when its window loses focus (`089 §3.2`). `NotLookingAtMap` arrives in the camera's physics tick. The manager queues these requests, and applies them on its next physics tick, oldest first. It then changes the mode as the world's requests for a cutscene or a pause require, as they stood at the end of the last tick. The world's requests are standing state, not events, so the manager reconciles the mode with them on every tick. They change the mode only in the modes the world controls, which are playing, slowing for a phase, phasing and cutscenes, so they never override the menu or the map. Last, if the tick is paused for phasing, it calls `WorldNode.StepPaused`.
 
 On every physics tick, `GameModeManager` sets the engine's time scale to the `GameplaySpeed` feature multiplied by the slowdown factor (`030 §1.1`). When it leaves the tree, it unpauses the tree and sets the time scale to 1, and `Muffler` disables its filter, so that the next top-level scene, such as the title screen, isn't paused, slowed or muffled.
 
