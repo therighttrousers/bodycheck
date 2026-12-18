@@ -101,12 +101,11 @@ public sealed partial class GameState : RefCounted, IGameState
 
     /// <summary>
     /// Creates a save of this game, stamped with <paramref name="saved"/> as the time it was saved and with the play
-    /// time of <see cref="PlayClock"/>. <paramref name="roomName"/> and <paramref name="areaName"/> are the room and
-    /// the area that a menu of saves shows as where the game continues, and <paramref name="areaName"/> is written by
-    /// <see cref="AreaNames.ToSaved"/>. The save shares its entity records and its story with this game, so write it
+    /// time of <see cref="PlayClock"/>. <paramref name="areaName"/> is the area that a menu of saves shows as where the
+    /// game continues, as <see cref="AreaNames.ToSaved"/> writes it. The save shares its entity records and its story with this game, so write it
     /// before the game changes. It also includes the saved data of entities in worlds that haven't been populated yet.
     /// </summary>
-    public SaveData ToSave(DateTimeOffset saved, string? roomName, string? areaName)
+    public SaveData ToSave(DateTimeOffset saved, string? areaName)
     {
         // Start from the data of entities not yet created, so that saving doesn't lose it.
         var entities = new Dictionary<string, EntityData>(_saved);
@@ -122,7 +121,6 @@ public sealed partial class GameState : RefCounted, IGameState
             Version = SaveData.CurrentVersion,
             Started = Started,
             Saved = saved,
-            RoomName = roomName,
             AreaName = areaName,
             PlayTime = PlayClock.PlayTime,
             WorldName = WorldName,

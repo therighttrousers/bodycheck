@@ -770,10 +770,8 @@ public partial class Play : Node
     {
         try
         {
-            Room? room = SaveRoom();
-            _saves.Save(
-                UserState.Current.SaveSlot,
-                _gameState.ToSave(DateTimeOffset.Now, room?.Name, room is null ? null : AreaNames.ToSaved(room.Area)));
+            string? areaName = SaveRoom() is Room room ? AreaNames.ToSaved(room.Area) : null;
+            _saves.Save(UserState.Current.SaveSlot, _gameState.ToSave(DateTimeOffset.Now, areaName));
             _hud.ShowSaved();
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)

@@ -46,16 +46,9 @@ public sealed record SaveData
     public required DateTimeOffset Saved { get; init; }
 
     /// <summary>
-    /// The name of the room that contains the save point the game was saved at, or, with no save point, the room the
-    /// player was in. A menu of saves shows it as where the game continues. Null if the save predates it, or the player
-    /// was in no room.
-    /// </summary>
-    public string? RoomName { get; set; }
-
-    /// <summary>
-    /// The name of the area that contains <see cref="RoomName"/>, as <see cref="AreaNames.ToSaved"/> writes it. A menu
-    /// of saves shows it, translated, as where the game continues. Null if the save predates areas, or the room is in
-    /// no area.
+    /// The name of the area that contains the save point the game was saved at, or, with no save point, the area the
+    /// player was in, as <see cref="AreaNames.ToSaved"/> writes it. A menu of saves shows it, translated, as where the
+    /// game continues. Null if the save predates areas, or the room is in no area.
     /// </summary>
     public string? AreaName { get; set; }
 

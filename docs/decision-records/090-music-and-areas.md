@@ -26,6 +26,8 @@ Anti-goals:
 - Synchronising event music with area music at the handover between them (§1.7).
 - Building the music director in this change. This change adds areas, and shows them on the file select menu's buttons.
 
+This record supersedes `089 §1.1`, which made a save's location the name of its room (§3.7).
+
 ## 1. Music and the game's state
 
 - [x] 1.1 Is the music a record of what has played, or derived from the game's state?
@@ -136,11 +138,13 @@ Anti-goals:
   - (a) The save stores the area's name.
   - (b) The file select menu derives the area from the room's name.
 
-  Decision (Neil, as Claude suggested): (a). The room's name and the play time are already snapshots that only the menu shows. Deriving the area requires reading the levels before the file select menu is shown, which costs time at startup for a label. A renamed level or area makes an old save's location stale under either option.
+  Decision (Neil, as Claude suggested): (a). The play time is already a snapshot that only the menu shows. Deriving the area requires reading the levels before the file select menu is shown, which costs time at startup for a label. A renamed level or area makes an old save's location stale under either option.
 
-- [x] 3.7 What does a file button show as the location?
+- [x] 3.7 What does a file button show as the location, and does a save still store its room's name?
 
-  Decision (Claude, following 3.6): the area's name, translated. A save in no area, or from before areas, shows the room's name, as before.
+  `089 §1.1` made the location the name of the save's room, until areas existed. With areas, the room's name would only be shown for a save in no area, or from before areas.
+
+  Decision (Neil): the file button shows the area's name, translated, and nothing for a save in no area. The save no longer stores the room's name, to make the save smaller. Nobody has saves worth keeping yet, and reading a save skips a property that the game no longer has, so old saves still load.
 
 - [x] 3.8 How is an area's name shown to the player?
 
