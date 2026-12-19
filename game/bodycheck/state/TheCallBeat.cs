@@ -11,7 +11,7 @@ public sealed partial class TheCallBeat : RefCounted
     public int InnerDoorWontCloseReason { get; set; }
 
     /// <summary>
-    /// How many of the Voice's pleas the player has heard, from 0 to 3. The last line of each plea in
+    /// How many of the Voice's pleas the player has started to hear, from 0 to 3. The first line of each plea in
     /// <c>TheCall.dialogue</c> sets it, and the call's music follows it.
     /// </summary>
     public int PleasHeard { get; set; }

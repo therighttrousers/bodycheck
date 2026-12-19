@@ -5,6 +5,18 @@ using Godot;
 
 namespace BodyCheck.Music;
 
+/// <summary>How the director changes from one stream to another.</summary>
+public enum MusicChange
+{
+    /// <summary>
+    /// The new stream fades in and the old one fades out, each over <see cref="MusicDirector.FadeTime"/>. From or to
+    /// silence, this fades in or out. Between two streams, it is a crossfade.
+    /// </summary>
+    Fade,
+    /// <summary>The old stream stops and the new one starts at full volume, both at once.</summary>
+    Cut,
+}
+
 /// <summary>
 /// Music for the director to play: a stream, and optionally the name of a clip in it. A cue with no stream is silence.
 /// </summary>
@@ -13,11 +25,15 @@ namespace BodyCheck.Music;
 /// The name of a clip in <paramref name="Stream"/>, which must then be an <see cref="AudioStreamInteractive"/>, or null
 /// for the stream's own <see cref="AudioStreamInteractive.InitialClip"/>.
 /// </param>
+/// <param name="Change">
+/// How the director changes to this cue's stream from another. A change of clip within one stream ignores it, because
+/// the stream's own transitions apply.
+/// </param>
 /// <param name="Serial">
 /// Tells cues that name the same music apart, so that cueing the same clip again is a change. Each push or change of
 /// an event cue gets a new serial. An area's cue has serial 0.
 /// </param>
-public readonly record struct MusicCue(AudioStream? Stream, StringName? Clip, int Serial);
+public readonly record struct MusicCue(AudioStream? Stream, StringName? Clip, MusicChange Change, int Serial);
 
 /// <summary>
 /// The event cues, which scripts push to play music for an event. The newest cue plays, instead of the area's music,
@@ -47,9 +63,10 @@ public sealed class MusicCues
     /// The name of a clip in <paramref name="stream"/>, which must then be an <see cref="AudioStreamInteractive"/>, or
     /// null for the stream's initial clip.
     /// </param>
-    public Handle Push(AudioStream? stream, StringName? clip = null)
+    /// <param name="change">How the director changes to <paramref name="stream"/> from the music that plays.</param>
+    public Handle Push(AudioStream? stream, StringName? clip = null, MusicChange change = MusicChange.Fade)
     {
-        var handle = new Handle(this, new MusicCue(stream, clip, _nextSerial++));
+        var handle = new Handle(this, new MusicCue(stream, clip, change, _nextSerial++));
         _handles.Add(handle);
         Changed?.Invoke();
         return handle;
@@ -70,15 +87,15 @@ public sealed class MusicCues
         public MusicCue Cue { get; private set; }
 
         /// <summary>
-        /// Replaces this handle's cue with <paramref name="stream"/> at <paramref name="clip"/>, as
-        /// <see cref="Push"/> would. Cueing the same clip again is a change, so the director switches to it again.
-        /// Does nothing once the handle is disposed of.
+        /// Replaces this handle's cue with <paramref name="stream"/> at <paramref name="clip"/>, changed to as
+        /// <paramref name="change"/> says, as <see cref="Push"/> would. Cueing the same clip again is a change, so the
+        /// director switches to it again. Does nothing once the handle is disposed of.
         /// </summary>
-        public void Change(AudioStream? stream, StringName? clip = null)
+        public void Change(AudioStream? stream, StringName? clip = null, MusicChange change = MusicChange.Fade)
         {
             if (_owner._handles.Contains(this))
             {
-                Cue = new MusicCue(stream, clip, _owner._nextSerial++);
+                Cue = new MusicCue(stream, clip, change, _owner._nextSerial++);
                 _owner.Changed?.Invoke();
             }
         }

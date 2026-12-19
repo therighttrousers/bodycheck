@@ -19,8 +19,8 @@ namespace BodyCheck.Music;
 /// The director states only where the music should go: a stream, and optionally a clip in it. A change to a clip of
 /// the stream that is playing switches clips within the stream, so the stream's own transitions apply. If the clip
 /// that is playing, or the clip that a switch is waiting to reach, already advances to the new clip by auto-advance,
-/// the director lets it get there instead of switching. A change to another stream fades between the two streams over
-/// <see cref="FadeTime"/>. At most two streams play at once.
+/// the director lets it get there instead of switching. A change to another stream, or to or from silence, fades or
+/// cuts, as the cue's <see cref="MusicChange"/> says. The area's music always fades. At most two streams play at once.
 /// </para>
 /// <para>
 /// The area's music plays at the sum of each room's weight times its <see cref="Room.MusicVolume"/>, over the rooms
@@ -33,7 +33,7 @@ namespace BodyCheck.Music;
 /// </remarks>
 public partial class MusicDirector : Node
 {
-    /// <summary>How long, in real seconds, a fade between two streams takes.</summary>
+    /// <summary>How long, in real seconds, a fade in, a fade out or a crossfade takes.</summary>
     public const double FadeTime = 1;
 
     /// <summary>The autoload's instance.</summary>
@@ -136,7 +136,7 @@ public partial class MusicDirector : Node
             }
             else
             {
-                (desired, isEvent) = (new MusicCue(AreaStream(_activeArea.Current!.Value), null, 0), false);
+                (desired, isEvent) = (new MusicCue(AreaStream(_activeArea.Current!.Value), null, MusicChange.Fade, 0), false);
             }
         }
         _appliedIsEvent = isEvent;
@@ -149,13 +149,14 @@ public partial class MusicDirector : Node
 
     /// <summary>
     /// Makes <paramref name="cue"/> the music that plays: switches clips if its stream is playing, and otherwise starts
-    /// its stream and fades out the stream that was playing.
+    /// its stream and fades out or stops the stream that was playing, as the cue's <see cref="MusicChange"/> says.
     /// </summary>
     private void Apply(MusicCue cue, bool isEvent)
     {
+        bool cut = cue.Change == MusicChange.Cut;
         if (cue.Stream is null)
         {
-            Demote();
+            Demote(cut);
             return;
         }
         if (_active?.Source == cue.Stream)
@@ -165,33 +166,48 @@ public partial class MusicDirector : Node
         }
         if (_fading?.Source == cue.Stream)
         {
-            // The music that was fading out is chosen again, so it fades back in from where it is.
+            // The music that was fading out is chosen again, so it fades back in from where it is, or with a cut,
+            // returns to full volume at once.
             (_active, _fading) = (_fading, _active);
+            if (cut)
+            {
+                _fading?.Stop();
+                _fading = null;
+                _active!.Envelope = 1;
+            }
             Switch(_active!, cue);
             return;
         }
         if (ClipIndex(cue) is not int clip)
         {
-            Demote();
+            Demote(cut);
             return;
         }
-        // Nothing to fade from means nothing to fade over, so the music starts at full volume.
-        bool audible = _active is not null || _fading?.Player.VolumeLinear > 0;
         _fading?.Stop();
         _fading = _active;
+        if (cut)
+        {
+            _fading?.Stop();
+            _fading = null;
+        }
         _active = _voices.First(voice => voice != _fading);
-        _active.Start(cue.Stream, clip, audible ? 0 : 1, isEvent ? 1 : 0);
+        _active.Start(cue.Stream, clip, cut ? 1 : 0, isEvent ? 1 : 0);
     }
 
-    /// <summary>Fades out the music that plays, so that nothing is chosen.</summary>
-    private void Demote()
+    /// <summary>Fades out or stops the music that plays, so that nothing plays.</summary>
+    /// <param name="cut">Whether to stop the music at once instead of fading it out.</param>
+    private void Demote(bool cut)
     {
         if (_active is null)
         {
             return;
         }
         _fading?.Stop();
-        _fading = _active;
+        _fading = cut ? null : _active;
+        if (cut)
+        {
+            _active.Stop();
+        }
         _active = null;
     }
 
@@ -212,13 +228,11 @@ public partial class MusicDirector : Node
         {
             return;
         }
-#if TOOLS
         if (!HasTransition(stream, current, target))
         {
             GD.PushWarning($"{stream.ResourcePath} has no transition from {stream.GetClipName(current)} to "
                 + $"{stream.GetClipName(target)}, so the switch between them is Godot's default.");
         }
-#endif
         playback.SwitchToClip(target);
         voice.RequestedClip = target;
     }
@@ -247,7 +261,6 @@ public partial class MusicDirector : Node
         return path.Skip(Math.Max(at, 0)).Contains(target);
     }
 
-#if TOOLS
     /// <summary>Returns whether the stream defines a transition from one clip to another, directly or for any clip.</summary>
     private static bool HasTransition(AudioStreamInteractive stream, int from, int to)
     {
@@ -255,7 +268,6 @@ public partial class MusicDirector : Node
         return stream.HasTransition(from, to) || stream.HasTransition(from, any) || stream.HasTransition(any, to)
             || stream.HasTransition(any, any);
     }
-#endif
 
     /// <summary>
     /// Returns the index of the cue's clip, the stream's initial clip if the cue names none, or -1 for a stream that

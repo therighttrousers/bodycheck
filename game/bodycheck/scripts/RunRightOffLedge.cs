@@ -13,9 +13,10 @@ namespace BodyCheck.Scripts;
 
 /// <summary>
 /// Starts the call with the Voice. The player runs right until they leave a ledge, in a cutscene that lasts until they
-/// land, or until <see cref="RunOffLedgeTimeout"/> has passed if they never leave the ledge. The call's music plays from its intro
-/// until the player has heard the Voice's third plea, which <see cref="TheCallBeat.PleasHeard"/> counts. It plays an
-/// accent after the first plea, and the call's ending after the third.
+/// land, or until <see cref="RunOffLedgeTimeout"/> has passed if they never leave the ledge. The call's music cuts in
+/// at its intro, and plays until the player starts to hear the Voice's third plea, which
+/// <see cref="TheCallBeat.PleasHeard"/> counts. It plays an accent as each of the first two pleas starts, and the
+/// call's ending as the third starts.
 /// </summary>
 /// <remarks>
 /// The call's music ends with the ending's cue, which advances to the area's music by itself. The area plays the same
@@ -37,7 +38,7 @@ public class RunRightOffLedge(GameState gameState, MusicCues musicCues) : IScrip
     {
         // The Call's audio stream is the same as the area's.
         var stream = AreaMusic.StreamOf(Area.Outside);
-        using MusicCues.Handle music = musicCues.Push(stream, "Intro");
+        using MusicCues.Handle music = musicCues.Push(stream, "Intro", MusicChange.Cut);
         await RunOffLedge(world);
 
         TheCallBeat call = gameState.Story.TheCall;

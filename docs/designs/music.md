@@ -21,7 +21,7 @@ A cue is a stream and, optionally, the name of a clip in it. A cue with no strea
 
 A clip's name refers to a clip that the stream, an `AudioStreamInteractive`, defines, so any number of cues can name clips of one stream. Cues that share a stream play in one playback, so the stream's transitions apply between their clips. Event music that varies the area's music belongs in the area's stream, and unrelated event music, such as a chase's, has a stream of its own.
 
-How a stream reaches a clip is authored in the stream, in the Godot editor, such as a transition at the next bar, or a chain of clips that auto-advance. A stream defines a transition to each clip that is cued while another clip of it plays. In the editor's build, the director warns about a switch with no transition. (`090 §1.2`, `091 §3.3`)
+How a stream reaches a clip is authored in the stream, in the Godot editor, such as a transition at the next bar, or a chain of clips that auto-advance. A stream defines a transition to each clip that is cued while another clip of it plays. The director warns about a switch with no transition. (`090 §1.2`, `091 §3.3`)
 
 ## The music director
 
@@ -33,8 +33,10 @@ The `MusicDirector` chooses what plays, and states only destinations. It chooses
 A change of cue applies at once, so a script can change its cue and end in the same tick (`091 §3.5`). Then:
 
 - **Another clip of the stream that plays:** the director switches clips within the stream. If the stream already advances to the clip by auto-advance, from the clip that plays or from the clip it was last asked to play, the director lets it get there instead. (`091 §3.2`)
-- **Another stream:** the director fades between the two streams over the fade's time. At most two streams play at once. (`090 §4.1`)
-- **A stream that isn't playing:** the stream starts at the cue's clip, running no transition, and at full volume if nothing else plays. (`091 §3.1`, `§3.7`)
+- **Another stream, or silence:** the director fades or cuts, as the cue's `MusicChange` states. `Fade`, the default, fades in the new stream and fades out the old one over `MusicDirector.FadeTime`, which is a fade in or a fade out from or to silence, and a crossfade between streams. `Cut` stops the old stream and starts the new one at full volume, which is a cut in or a cut off. The area's music always fades. At most two streams play at once. (`090 §4.1`, `091 §3.7`)
+- **A stream that isn't playing** starts at the cue's clip, running no transition. (`091 §3.1`)
+
+A cutscene that changes the music fades the area's music out by cueing silence, waits for the fade, then cuts in its own music.
 
 The director is an autoload, so music lasts across changes of scene. `Play` has it follow each world that it builds, and has it stop following when the scene leaves, which fades the music out. The director chooses nothing for a new world until the world's first tick has run, so a script that the world's start sets off cues its music first. Until then, the music that plays continues, and if the music chosen then is the same, it continues, so a death doesn't restart it. (`090 §1.4`, `091 §3.4`)
 
@@ -44,7 +46,7 @@ A script cues the music of an event that has an end. It receives the event cues 
 
 A scripted event spans no save point, as the [high-level design](high-level-design.md#experimentation-and-failure-have-low-cost) requires. So a script that cues music never needs to resume after a death.
 
-The call with the Voice is `RunRightOffLedge`. It cues `Intro` at the spawn, `Accent1` after the first plea, and `Accent2` after the third, where it ends. `TheCallBeat.PleasHeard` counts the pleas. `Accent2` advances to the area's music, `MainLoop`, by itself. (`090 §2.4`, `091 §4.2`)
+The call with the Voice is `RunRightOffLedge`. It cuts in at `Intro` at the spawn, cues `Accent1` as each of the first two pleas starts, and `Accent2` as the third starts, where it ends. `TheCallBeat.PleasHeard` counts the pleas. `Accent2` advances to the area's music, `MainLoop`, by itself. (`090 §2.4`, `091 §4.2`)
 
 ## Areas' music
 
@@ -65,4 +67,3 @@ Between two loud areas, the old music fades out by position as the camera crosse
 ## Open questions
 
 - Event music that is a variation on area music may need to hand over to a clip or a beat of the area's music on the frame that the event ends. Whether it does depends on what else the director can do. (`090 §1.7`)
-- The margin for changing the active area, `ActiveArea.Margin`, and the fade's time, `MusicDirector.FadeTime`, are to be tuned by ear (`090 §4.5`). So is the transition from any clip to `Intro`.

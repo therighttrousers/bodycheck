@@ -1,6 +1,6 @@
 # 091: Building the music director
 
-Status: closed. The outcomes are in [music.md](../designs/music.md), [map.md](../designs/map.md#areas), and the architecture docs of WorldData, Levels, Scripts, `music/`, `scripts/`, `scenes/` and `environments/`. Nothing new is left open; `090 §1.7` and `090 §4.5` remain in music.md's open questions.
+Status: closed. The outcomes are in [music.md](../designs/music.md), [map.md](../designs/map.md#areas), and the architecture docs of WorldData, Levels, Scripts, `music/`, `scripts/`, `scenes/` and `environments/`. Nothing new is left open, and `090 §1.7` remains in music.md's open questions. Neil settled `090 §4.5` by ear: the margin of 0.2 and the fade's time of 1 second stay.
 
 ## Context
 
@@ -81,7 +81,9 @@ Anti-goals:
 
   The call's script cues `Intro` again after a death before the first save point, while the old music, such as `Loop2`, still plays. The stream had no transition to `Intro`, and Godot's docs don't say what a switch without one does.
 
-  Decision (Neil, as Claude suggested): the stream defines a transition from any clip to `Intro`. In the editor's build, the director warns when it switches between two clips with no transition between them, directly or for any clip, as a check on transitions that were never authored. Neil will lay down spikes in the tutorial area to hear the transition.
+  Decision (Neil, as Claude suggested): the stream defines a transition from any clip to `Intro`. The director warns when it switches between two clips with no transition between them, directly or for any clip, as a check on transitions that were never authored. Neil laid down spikes in the tutorial area to hear the transition.
+
+  Claude first made the warning editor-only. Neil asked for it in every build, because it costs four lookups per switch, and the fewer differences between Debug and Release, the fewer surprises and the easier a release is to debug. Decision (Neil): every build.
 
 - [x] 3.4 How does the director avoid playing the area's music before a script's cue at the world's start? This settles `090 §1.6`.
 
@@ -101,17 +103,21 @@ Anti-goals:
 
 - [x] 3.7 How does music start from silence?
 
-  Decision (Claude, during implementation): at full volume at once, because nothing plays to fade over. The rooms' volumes still apply to an area's music.
+  Claude first started music at full volume whenever nothing was audible, because there was nothing to fade over. That gave a cut in after a fade out had finished, but no fade in from silence, no cut off, and a crossfade instead of a cut in when a fade out hadn't quite finished. It also made music step to its rooms' level when the camera walked from a room in `None` into a loud area.
+
+  Neil asked for changes without a fade, for cutscenes that fade out the area's music and then start new music without fading it in.
+
+  Decision (Neil, as Claude suggested): a cue states how the director changes to it, as a `MusicChange`: `Fade`, the default, or `Cut`. A fade fades in the new stream and fades out the old one, so from or to silence it is a fade in or a fade out, and between streams a crossfade. A cut stops the old stream and starts the new one at full volume, so it is a cut in or a cut off. A change of clip within one stream ignores it, because the stream's transitions apply. The area's music always fades. `FadeTime` stays one constant. The rule about starting at full volume is gone, so a new game, or a return from the title screen, fades in, and the call's script cuts in at `Intro`.
 
 ## 4. The call
 
 - [x] 4.1 How does the script know which plea the player has heard?
 
-  Decision (Claude, following `090 §2.4`): `TheCallBeat.PleasHeard`, which the last line of each plea in `TheCall.dialogue` sets to 1, 2 or 3.
+  Decision (Claude, following `090 §2.4`): `TheCallBeat.PleasHeard`, which a line of each plea in `TheCall.dialogue` sets to 1, 2 or 3. Claude put the line last. Neil moved it first, because the accents work better as a plea starts.
 
 - [x] 4.2 What does the script cue?
 
-  Decision (Claude): `Intro` at the start, `Accent1` after the first plea, and `Accent2` after the third, which is where the script ends. The second plea changes nothing in the music yet.
+  Decision (Claude, then Neil): `Intro` at the start, `Accent1` as each of the first two pleas starts, and `Accent2` as the third starts, which is where the script ends. Neil merged the clips `Loop1` and `Loop2`, added transitions from any clip to `Accent1` and `Accent2`, for a player who hurries through the dialogue and the platforming, and gave each clip's import a BPM.
 
 - [x] 4.3 How does the run's timeout end the run without ending the script?
 
