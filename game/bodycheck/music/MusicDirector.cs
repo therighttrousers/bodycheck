@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-using BodyCheck.Core.Tasks;
+using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
 
 using Godot;
@@ -20,12 +20,15 @@ namespace BodyCheck.Music;
 /// the stream that is playing switches clips within the stream, so the stream's own transitions apply. If the clip
 /// that is playing, or the clip that a switch is waiting to reach, already advances to the new clip by auto-advance,
 /// the director lets it get there instead of switching. A change to another stream, or to or from silence, fades or
-/// cuts, as the cue's <see cref="MusicChange"/> says. The area's music always fades. At most two streams play at once.
+/// cuts, as the cue's <see cref="MusicChange"/> says. The area's music fades, except as <see cref="Follow"/>'s
+/// first change says. At most two streams play at once.
 /// </para>
 /// <para>
 /// The area's music plays at the sum of each room's weight times its <see cref="Room.MusicVolume"/>, over the rooms
 /// whose area plays the same stream, so that the volume follows the camera smoothly, and a silent room never makes its
-/// area's music louder. Event cues play at full volume.
+/// area's music louder. After a world is followed, the volume moves to the new camera position's over
+/// <see cref="FadeTime"/>, so that a jump of the camera, such as to a save point after a death, doesn't step it. Event
+/// cues play at full volume.
 /// </para>
 /// <para>
 /// The design is in <c>docs/designs/music.md</c>.
@@ -47,10 +50,14 @@ public partial class MusicDirector : Node
     private Voice? _active;
     private Voice? _fading;
 
-    // The world being followed, the tick that tells whether it has started, and the centre of the play view.
-    private World? _world;
-    private ITick? _tick;
+    // The world being followed, and the centre of the play view.
+    private WorldNode? _world;
     private Func<Vector2> _viewCentre = () => Vector2.Zero;
+    // How the area's music changes in the next choice for the world being followed, and in every later choice.
+    private MusicChange _areaChange = MusicChange.Fade;
+    // How far the voices that played when the world was followed have moved from their old level to their new one,
+    // from 0 to 1.
+    private float _ramp = 1;
     private ActiveArea _activeArea = new();
     // Each area's stream, loaded the first time the area is near the camera in the world being followed.
     private readonly Dictionary<Area, AudioStream?> _areaStreams = [];
@@ -78,27 +85,35 @@ public partial class MusicDirector : Node
 
     /// <summary>
     /// Follows <paramref name="world"/>, so that its rooms and the event cues choose the music. Call it each time a
-    /// world is built. The music that is playing continues until the world's first tick has run, so that a script
-    /// that the world's start sets off cues its music first. If the music chosen then is what is playing, it continues,
-    /// so a death doesn't restart it.
+    /// world is built. The music that is playing continues until the world has started, so that a script that the
+    /// world's start sets off cues its music first. If the music chosen then is what is playing, it continues, so a
+    /// death doesn't restart it, and its volume moves to the new camera position's over <see cref="FadeTime"/>.
     /// </summary>
-    /// <param name="world">The world's data.</param>
-    /// <param name="tick">The world's tick. The world has started once its time is above 0.</param>
+    /// <param name="world">The world, which has started once <see cref="WorldNode.Started"/> is true.</param>
     /// <param name="viewCentre">The centre of the play view, in the world's coordinates, which chooses the rooms.</param>
-    public void Follow(World world, ITick tick, Func<Vector2> viewCentre)
+    /// <param name="firstChange">
+    /// How the director changes to the area's music if the first music it chooses for the world is the area's. Pass
+    /// <see cref="MusicChange.Cut"/> for the first world of a session, so that its music doesn't fade in.
+    /// </param>
+    public void Follow(WorldNode world, Func<Vector2> viewCentre, MusicChange firstChange)
     {
         _world = world;
-        _tick = tick;
         _viewCentre = viewCentre;
+        _areaChange = firstChange;
         _activeArea = new ActiveArea();
         _areaStreams.Clear();
+        _ramp = 0;
+        foreach (Voice voice in _voices)
+        {
+            voice.LevelBefore = voice.Level;
+            voice.Ramping = true;
+        }
     }
 
     /// <summary>Stops following a world, so that the music fades out. Call it when the play scene leaves.</summary>
     public void Unfollow()
     {
         _world = null;
-        _tick = null;
         _areaStreams.Clear();
     }
 
@@ -117,18 +132,18 @@ public partial class MusicDirector : Node
     {
         MusicCue desired;
         bool isEvent;
-        if (_world is null || _tick is null)
+        if (_world is null)
         {
             desired = default;
             isEvent = false;
         }
-        else if (_tick.Time <= 0)
+        else if (!_world.Started)
         {
             return;
         }
         else
         {
-            _weights = _world.RoomWeights(_viewCentre());
+            _weights = _world.World.RoomWeights(_viewCentre());
             _activeArea.Update(_weights);
             if (Cues.Top is MusicCue top)
             {
@@ -140,10 +155,12 @@ public partial class MusicDirector : Node
             }
         }
         _appliedIsEvent = isEvent;
+        MusicChange areaChange = _areaChange;
+        _areaChange = MusicChange.Fade;
         if (desired != _applied)
         {
             _applied = desired;
-            Apply(desired, isEvent);
+            Apply(isEvent ? desired : desired with { Change = areaChange }, isEvent);
         }
     }
 
@@ -303,7 +320,12 @@ public partial class MusicDirector : Node
     /// <param name="step">How far an envelope moves this frame, as a fraction of a whole fade.</param>
     private void Fade(float step)
     {
-        bool following = _world is not null;
+        // The voices' levels follow the camera once the world has started, and before that keep the old world's.
+        bool following = _world is { Started: true };
+        if (following)
+        {
+            _ramp = Mathf.MoveToward(_ramp, 1, step);
+        }
         if (_active is not null)
         {
             _active.Envelope = Mathf.MoveToward(_active.Envelope, 1, step);
@@ -317,7 +339,9 @@ public partial class MusicDirector : Node
         {
             if (following)
             {
-                voice.Level = Level(voice.Source);
+                float level = Level(voice.Source);
+                voice.Level = voice.Ramping ? Mathf.Lerp(voice.LevelBefore, level, _ramp) : level;
+                voice.Ramping &= _ramp < 1;
             }
             voice.Player.VolumeLinear = voice.Envelope * Mathf.Lerp(voice.Level, 1, voice.EventWeight);
         }
@@ -369,6 +393,12 @@ public partial class MusicDirector : Node
         /// <summary>How loud the rooms near the camera play the voice's stream, when no event cue plays it.</summary>
         public float Level { get; set; }
 
+        /// <summary>The voice's level when the world was last followed, which its level moves from.</summary>
+        public float LevelBefore { get; set; }
+
+        /// <summary>Whether the voice's level is moving from its old world's level to its new world's.</summary>
+        public bool Ramping { get; set; }
+
         /// <summary>
         /// Plays <paramref name="stream"/> from <paramref name="clip"/>, or from its start for -1. An interactive stream
         /// is played from a copy whose initial clip is <paramref name="clip"/>, so that starting runs no transition.
@@ -377,6 +407,7 @@ public partial class MusicDirector : Node
         {
             Source = stream;
             RequestedClip = clip;
+            Ramping = false;
             Envelope = envelope;
             EventWeight = eventWeight;
             AudioStream played = stream;

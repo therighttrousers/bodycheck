@@ -670,7 +670,9 @@ public partial class Play : Node
             _world.AddChild(new LookProps(_world.World.Size));
         }
         _world.AddChild(new EnvironmentMixer(world, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
-        MusicDirector.Current.Follow(world, _world.Tick, () => _cameraRig.ViewCentre);
+        // The first world of the scene cuts in its area's music, so that the game doesn't start with a fade in.
+        MusicDirector.Current.Follow(
+            _world, () => _cameraRig.ViewCentre, old is null ? MusicChange.Cut : MusicChange.Fade);
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));
         _worldView.Viewport.AddChild(_world);
         _cameraRig.Follow(_world);

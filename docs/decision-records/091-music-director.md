@@ -89,7 +89,11 @@ Anti-goals:
 
   A world fires its triggers, which start its scripts, on its second tick, before its scheduler's time first rises above 0.
 
-  Decision (Claude): `Follow` receives the world's tick, and the director chooses nothing for the world until the tick's time is above 0. Until then, the music that plays continues, so after a death it carries on.
+  Claude first had `Follow` receive the world's tick, and the director choose nothing for the world until the tick's time was above 0. Neil asked whether that relied on an order, such as of `Play._PhysicsProcess` and `MusicDirector._Process`. It didn't, but it relied on an order inside `WorldNode`, inferred and not stated: that the triggers fire before the scheduler's time first rises.
+
+  Neil also considered starting the area's music from a trigger, so that there would be no race between the area's music and an event's. Claude advised against it: the area's cue must follow the camera across areas for the rest of the session, so a script that pushed it would need the director's logic anyway, would have to run forever, and would have to be placed in every world, and the order of the two cues would move into the order of the world's controls.
+
+  Decision (Neil, as Claude suggested): `WorldNode.Started` states that the world's first trigger check, which fires its world-start triggers, has run. `Follow` receives the world, and the director chooses nothing for it until it has started. Until then, the music that plays continues, so after a death it carries on.
 
 - [x] 3.5 When does a change to a cue apply?
 
@@ -107,7 +111,19 @@ Anti-goals:
 
   Neil asked for changes without a fade, for cutscenes that fade out the area's music and then start new music without fading it in.
 
-  Decision (Neil, as Claude suggested): a cue states how the director changes to it, as a `MusicChange`: `Fade`, the default, or `Cut`. A fade fades in the new stream and fades out the old one, so from or to silence it is a fade in or a fade out, and between streams a crossfade. A cut stops the old stream and starts the new one at full volume, so it is a cut in or a cut off. A change of clip within one stream ignores it, because the stream's transitions apply. The area's music always fades. `FadeTime` stays one constant. The rule about starting at full volume is gone, so a new game, or a return from the title screen, fades in, and the call's script cuts in at `Intro`.
+  Decision (Neil, as Claude suggested): a cue states how the director changes to it, as a `MusicChange`: `Fade`, the default, or `Cut`. A fade fades in the new stream and fades out the old one, so from or to silence it is a fade in or a fade out, and between streams a crossfade. A cut stops the old stream and starts the new one at full volume, so it is a cut in or a cut off. A change of clip within one stream ignores it, because the stream's transitions apply. The area's music always fades. `FadeTime` stays one constant. The rule about starting at full volume is gone, and the call's script cuts in at `Intro`.
+
+- [x] 3.8 Does the first world's music fade in?
+
+  Under §3.7, a new game, or a return from the title screen, faded in.
+
+  Decision (Neil, as Claude suggested): `Follow` receives the `MusicChange` for the area's music if it is the first music chosen for the world. `Play` passes `Cut` for the first world that it builds, and `Fade` for the others. After most deaths, the stream that plays is the one chosen, so nothing changes.
+
+- [x] 3.9 What happens to the volume when the camera jumps?
+
+  Neil asked what happens if the player dies and starts again at a save point in a silent room of the same area. The stream continued, but its volume came straight from the rooms at the new camera position, so it stepped to 0. A jump into a loud room stepped up in the same way, and so did F5 and the keys that move between save points.
+
+  Decision (Neil, as Claude suggested): for `FadeTime` after each `Follow`, once the world has started, the volume of each stream that played when the world was followed moves from its old level to the level at the new camera position. In play, the volume follows position exactly, so `EnvironmentBlend` 0 still shows mistakes in the weights.
 
 ## 4. The call
 

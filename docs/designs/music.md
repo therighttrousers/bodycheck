@@ -33,12 +33,12 @@ The `MusicDirector` chooses what plays, and states only destinations. It chooses
 A change of cue applies at once, so a script can change its cue and end in the same tick (`091 §3.5`). Then:
 
 - **Another clip of the stream that plays:** the director switches clips within the stream. If the stream already advances to the clip by auto-advance, from the clip that plays or from the clip it was last asked to play, the director lets it get there instead. (`091 §3.2`)
-- **Another stream, or silence:** the director fades or cuts, as the cue's `MusicChange` states. `Fade`, the default, fades in the new stream and fades out the old one over `MusicDirector.FadeTime`, which is a fade in or a fade out from or to silence, and a crossfade between streams. `Cut` stops the old stream and starts the new one at full volume, which is a cut in or a cut off. The area's music always fades. At most two streams play at once. (`090 §4.1`, `091 §3.7`)
+- **Another stream, or silence:** the director fades or cuts, as the cue's `MusicChange` states. `Fade`, the default, fades in the new stream and fades out the old one over `MusicDirector.FadeTime`, which is a fade in or a fade out from or to silence, and a crossfade between streams. `Cut` stops the old stream and starts the new one at full volume, which is a cut in or a cut off. The area's music fades, except as the first music of the play scene's first world, which cuts in. At most two streams play at once. (`090 §4.1`, `091 §3.7`, `§3.8`)
 - **A stream that isn't playing** starts at the cue's clip, running no transition. (`091 §3.1`)
 
 A cutscene that changes the music fades the area's music out by cueing silence, waits for the fade, then cuts in its own music.
 
-The director is an autoload, so music lasts across changes of scene. `Play` has it follow each world that it builds, and has it stop following when the scene leaves, which fades the music out. The director chooses nothing for a new world until the world's first tick has run, so a script that the world's start sets off cues its music first. Until then, the music that plays continues, and if the music chosen then is the same, it continues, so a death doesn't restart it. (`090 §1.4`, `091 §3.4`)
+The director is an autoload, so music lasts across changes of scene. `Play` has it follow each world that it builds, and has it stop following when the scene leaves, which fades the music out. The director chooses nothing for a new world until `WorldNode.Started` states that the world's start triggers have fired, so a script that the world's start sets off cues its music first. Until then, the music that plays continues, and if the music chosen then is the same, it continues, so a death doesn't restart it. The first world of the play scene cuts in its area's music, and later worlds fade it. (`090 §1.4`, `091 §3.4`, `§3.8`)
 
 ## Scripts and music
 
@@ -62,7 +62,7 @@ The volume is premultiplied into each stream's gain, so that a silent room never
 - Each stream has a timed envelope, `eₛ`. The active stream's envelope rises to 1 over the fade's time, and the previous stream's envelope falls to 0.
 - The stream's gain is `gₛ = eₛ·Pₛ`. While an event cue plays a stream, its gain moves from `eₛ·Pₛ` to `eₛ` over the fade's time. (`091 §3.6`)
 
-Between two loud areas, the old music fades out by position as the camera crosses the band, and the new music fades in by time when the active area changes. Volume changes within an area follow the camera's position, over the rooms' blend bands.
+Between two loud areas, the old music fades out by position as the camera crosses the band, and the new music fades in by time when the active area changes. Volume changes within an area follow the camera's position, over the rooms' blend bands. After each world is built, such as at a save point after a death, the volume moves to the new camera position's over the fade's time, so that the camera's jump doesn't step it. (`091 §3.9`)
 
 ## Open questions
 
