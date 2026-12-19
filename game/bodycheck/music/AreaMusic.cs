@@ -20,7 +20,7 @@ public static class AreaMusic
     private static readonly Dictionary<Area, string> Paths = new()
     {
         [Area.Outside] = "res://assets/music/invention13_interactive.tres",
-        [Area.Entrance] = "res://assets/music/invention13_interactive.tres",
+        [Area.Entrance] = "res://assets/music/placeholders/339982__fullmetaljedi__jazz01-140bpm.wav",
     };
 
     /// <summary>Returns the stream of <paramref name="area"/>, or null if the area is silent.</summary>

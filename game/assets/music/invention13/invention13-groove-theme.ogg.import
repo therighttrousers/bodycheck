@@ -14,6 +14,6 @@ dest_files=["res://.godot/imported/invention13-groove-theme.ogg-13bf7051955bc5cb
 
 loop=false
 loop_offset=0
-bpm=0
+bpm=160.0
 beat_count=0
 bar_beats=4

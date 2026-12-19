@@ -3,6 +3,7 @@ using BodyCheck.Core.Controllers;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.Scripts;
 using BodyCheck.Core.Tasks;
+using BodyCheck.Core.WorldData;
 using BodyCheck.Music;
 using BodyCheck.State;
 
@@ -12,7 +13,7 @@ namespace BodyCheck.Scripts;
 
 /// <summary>
 /// Starts the call with the Voice. The player runs right until they leave a ledge, in a cutscene that lasts until they
-/// land, or until <see cref="Timeout"/> has passed if they never leave the ledge. The call's music plays from its intro
+/// land, or until <see cref="RunOffLedgeTimeout"/> has passed if they never leave the ledge. The call's music plays from its intro
 /// until the player has heard the Voice's third plea, which <see cref="TheCallBeat.PleasHeard"/> counts. It plays an
 /// accent after the first plea, and the call's ending after the third.
 /// </summary>
@@ -29,20 +30,20 @@ public class RunRightOffLedge(GameState gameState, MusicCues musicCues) : IScrip
     /// The game seconds that the run may take. A run and fall take about 1.5 game seconds, so the timeout ends the
     /// cutscene early only when the player can't run off the ledge, instead of leaving it open forever.
     /// </summary>
-    private const double Timeout = 2;
-
-    /// <summary>The stream of the call's music, which is also the area's.</summary>
-    private const string CallMusic = "res://assets/music/invention13_interactive.tres";
+    private const double RunOffLedgeTimeout = 2;
 
     /// <summary>Runs the script.</summary>
     public async TickTask Run(IScriptWorld world)
     {
-        var stream = GD.Load<AudioStream>(CallMusic);
+        // The Call's audio stream is the same as the area's.
+        var stream = AreaMusic.StreamOf(Area.Outside);
         using MusicCues.Handle music = musicCues.Push(stream, "Intro");
         await RunOffLedge(world);
 
         TheCallBeat call = gameState.Story.TheCall;
         await world.Tick.While(() => call.PleasHeard < 1);
+        music.Change(stream, "Accent1");
+        await world.Tick.While(() => call.PleasHeard < 2);
         music.Change(stream, "Accent1");
         await world.Tick.While(() => call.PleasHeard < 3);
         music.Change(stream, "Accent2");
@@ -55,7 +56,7 @@ public class RunRightOffLedge(GameState gameState, MusicCues musicCues) : IScrip
     private static async TickTask RunOffLedge(IScriptWorld world)
     {
         using var cutscene = world.RequestCutscene(new() { Letterbox = true });
-        double endTime = world.Tick.Time + Timeout;
+        double endTime = world.Tick.Time + RunOffLedgeTimeout;
         bool InTime() => world.Tick.Time < endTime;
 
         PlayerEntity player = world.Player;
