@@ -54,9 +54,6 @@ public partial class EnvironmentMixer : Node3D
     private readonly PropertyMix _skyMix;
     // The weights last applied, so that Mix does nothing when they haven't changed.
     private readonly float[] _weights;
-    // Rooms farther than this from a point, measured from their edges, have zero weight there. A room's weight is zero
-    // once a point is half its blend beyond the room's edge, so this is half the largest blend.
-    private readonly float _reach;
 
     /// <summary>
     /// Creates a mixer for the environments of the rooms in <paramref name="world"/>. Add the mixer to the scene tree
@@ -85,7 +82,6 @@ public partial class EnvironmentMixer : Node3D
         _kinds = [.. world.Rooms.Select(room => room.Environment).Distinct()];
         _scenes = [.. _kinds.Select(AssetLibrary.GetEnvironment), AssetLibrary.GetMapEnvironment()];
         _weights = new float[_scenes.Length];
-        _reach = world.Rooms.Max(room => room.EnvironmentBlend) / 2;
 
         var environments = new Godot.Environment[_scenes.Length];
         var skies = new ProceduralSkyMaterial[_scenes.Length];
@@ -181,43 +177,19 @@ public partial class EnvironmentMixer : Node3D
     }
 
     /// <summary>
-    /// Returns each kind's weight at <paramref name="point"/>, in the order of <see cref="_kinds"/>. Each room near the
-    /// point contributes its <see cref="Weight(float, float)"/>, the rooms of one kind add up, and the totals are
-    /// scaled to sum to one. A point that no room's blend reaches uses the environment of the nearest room.
+    /// Returns each kind's weight at <paramref name="point"/>, in the order of <see cref="_kinds"/>. A kind's weight is
+    /// the sum of its rooms' weights from <see cref="World.RoomWeights"/>, so the weights add up to 1.
     /// </summary>
     /// <param name="point">The point, in the world's 2D coordinates.</param>
     private float[] Weights(Vector2 point)
     {
         var weights = new float[_kinds.Length];
-        foreach ((Room room, float distance) in _world.RoomsNear(point, _reach))
+        foreach ((Room room, float weight) in _world.RoomWeights(point))
         {
-            weights[Array.IndexOf(_kinds, room.Environment)] += Weight(distance, room.EnvironmentBlend);
-        }
-        // Several rooms of one kind add up. Normalising makes the shares sum to one.
-        float total = weights.Sum();
-        if (total <= 0)
-        {
-            // No room's blend reaches the point, so the nearest room's environment is used in full.
-            Room nearest = _world.RoomsNear(point, float.PositiveInfinity).MinBy(near => near.Distance).Room;
-            weights[Array.IndexOf(_kinds, nearest.Environment)] = 1;
-            return weights;
-        }
-        for (int i = 0; i < weights.Length; i++)
-        {
-            weights[i] /= total;
+            weights[Array.IndexOf(_kinds, room.Environment)] += weight;
         }
         return weights;
     }
-
-    /// <summary>
-    /// Returns a room's weight at a signed distance from the room's edge, which is negative inside the room and
-    /// positive outside. The weight is 1 at half of <paramref name="blend"/>, the room's
-    /// <see cref="Room.EnvironmentBlend"/>, inside the edge, and 0 at half of it outside, changing linearly between.
-    /// Every room weighs 0.5 on its edge, whatever its blend, so two rooms that meet weigh a half each on the edge
-    /// between them. With no blend, the weight steps at the edge.
-    /// </summary>
-    private static float Weight(float distance, float blend) =>
-        blend > 0 ? Mathf.Clamp(0.5f - distance / blend, 0, 1) : distance < 0 ? 1 : distance > 0 ? 0 : 0.5f;
 
     /// <summary>
     /// Returns a sky material that stands for <paramref name="environment"/>, so that every kind has a sky to mix. For

@@ -46,6 +46,25 @@ public class WorldTest
     }
 
     /// <summary>
+    /// Two 10 by 10 rooms that meet, each with the default blend of 6 tiles. The point is in the middle of the rows.
+    /// </summary>
+    [TestCase(10, "Left", 0.5f, "Right", 0.5f)] // On the edge, each room weighs a half
+    [TestCase(5, "Left", 1f, null, 0f)] // Beyond the blend, only the left room weighs
+    [TestCase(100, "Right", 1f, null, 0f)] // Beyond every blend, the nearest room weighs everything
+    public void Weighs_rooms_by_how_far_a_point_is_into_them(
+        float x, string first, float firstWeight, string? second, float secondWeight)
+    {
+        string rows = string.Join("\n", Enumerable.Repeat("..........", 9));
+        var world = new World(
+            "Test", [Room.FromText("Left", "P.........\n" + rows), Room.FromText("Right", rows + "\n..........", new Vector2I(10, 0))]);
+
+        var weights = world.RoomWeights(new Vector2(x, 5)).Select(near => (near.Room.Name, near.Weight)).ToArray();
+
+        (string, float)[] expected = second is null ? [(first, firstWeight)] : [(first, firstWeight), (second, secondWeight)];
+        AssertThat(weights).IsEqual(expected);
+    }
+
+    /// <summary>
     /// The left room is 3 by 2, and the right room is also 3 by 2. The second is one tile to the right of the first,
     /// with an empty column between them, and one tile up.
     /// </summary>

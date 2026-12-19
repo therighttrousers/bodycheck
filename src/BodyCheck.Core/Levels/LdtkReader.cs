@@ -234,7 +234,8 @@ public static class LdtkReader
                 level.Identifier, origin, tiles, entityConfigs, cameraBoundary,
                 ReadLevelField(path, level, "Environment", LdtkJsonContext.Default.RoomEnvironment),
                 ReadLevelField(path, level, "EnvironmentBlend", LdtkJsonContext.Default.Single),
-                ReadLevelField(path, level, "Area", LdtkJsonContext.Default.Area));
+                ReadLevelField(path, level, "Area", LdtkJsonContext.Default.Area),
+                ReadLevelField(path, level, "MusicVolume", LdtkJsonContext.Default.Single));
         }
         catch (ArgumentException e)
         {

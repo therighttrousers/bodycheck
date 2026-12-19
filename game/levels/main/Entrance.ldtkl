@@ -35,7 +35,8 @@
 		{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{
 			"id": "V_String",
 			"params": ["Entrance"]
-		}] }
+		}] },
+		{ "__identifier": "MusicVolume", "__type": "Float", "__value": 1, "__tile": null, "defUid": 315, "realEditorValues": [] }
 	],
 	"layerInstances": [
 		{

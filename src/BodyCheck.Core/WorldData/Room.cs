@@ -45,17 +45,27 @@ public sealed class Room : IOffsetTileGrid
     /// Half the band is inside the room. Zero switches the environment at the edge. Must be 0 or more.
     /// </param>
     /// <param name="area">The named place that the room is in.</param>
+    /// <param name="musicVolume">
+    /// How loud the room plays its area's music, from 0 for silence to 1 for full volume.
+    /// </param>
     /// <exception cref="ArgumentException">
-    /// Thrown if an entity is invalid, the camera boundary's size differs from the tiles, or the blend is negative or
-    /// NaN.
+    /// Thrown if an entity is invalid, the camera boundary's size differs from the tiles, the blend is negative or NaN,
+    /// or the music's volume is outside 0 to 1.
     /// </exception>
     public Room(
         string name, Vector2I origin, TileGrid tiles, IEnumerable<EntityConfig> entityConfigs, bool[,]? cameraBoundary = null,
         RoomEnvironment environment = RoomEnvironment.Default, float environmentBlend = DefaultEnvironmentBlend,
-        Area area = Area.None)
+        Area area = Area.None, float musicVolume = 1)
     {
         Name = name;
         Area = area;
+        // Written as a negated comparison, so that NaN is rejected too.
+        if (!(musicVolume is >= 0 and <= 1))
+        {
+            throw new ArgumentException(
+                $"In room '{name}', the music's volume is {musicVolume}, not from 0 to 1.", nameof(musicVolume));
+        }
+        MusicVolume = musicVolume;
         Environment = environment;
         // Written as a negated comparison, so that NaN is rejected too.
         if (!(environmentBlend >= 0))
@@ -253,6 +263,12 @@ public sealed class Room : IOffsetTileGrid
 
     /// <summary>The named place that the room is in, or <see cref="Area.None"/> if it is in none yet.</summary>
     public Area Area { get; }
+
+    /// <summary>
+    /// How loud the room plays its area's music, from 0 for silence to 1 for full volume. Rooms near the camera blend
+    /// their volumes with the weights of <see cref="World.RoomWeights"/>.
+    /// </summary>
+    public float MusicVolume { get; }
 
     /// <summary>The room's environment. Rooms near the camera blend their environments.</summary>
     public RoomEnvironment Environment { get; }
