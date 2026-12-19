@@ -3,6 +3,7 @@
 Relevant decision records:
 - [085: The map's layout strategy](../decision-records/085-map-layout.md)
 - [090: Music, and areas](../decision-records/090-music-and-areas.md)
+- [091: Building the music director](../decision-records/091-music-director.md)
 
 This doc covers the map's layout strategy: its shape, the setting, and why each area is where it is. It isn't a map. A planar graph of areas, each with a story beat, is to be derived from it. What an area is in the data is in [Areas](#areas).
 
@@ -88,7 +89,7 @@ An area is a named place, a group of rooms. It names where the player is, for th
 
 Areas and environments are independent. Two areas can share a look, such as two maintenance ways, and one area can contain a room with a look of its own. Areas have no relationship with story beats in the data either, because a beat can cross areas, and an area can have several beats.
 
-Each level has an LDtk enum field, `Area`. Its default, `None`, means that the room is in no area yet, so a playtester who makes levels needn't assign areas (`090 §3.3`). The areas now are `Outside`, for the levels `Outside` and `OutsideToEntrance`, and `Entrance`, for `Entrance` and `MainElevators` (`090 §3.4`). To add an area, add a value to the enum in LDtk and to the C# enum `Area`, with the same name, and give it a name to show in `AreaNames`.
+Each level has an LDtk enum field, `Area`. Its default, `None`, means that the room is in no area yet, so a playtester who makes levels needn't assign areas (`090 §3.3`). The areas now are `Outside`, for the levels `Outside` and `OutsideToEntrance`, and `Entrance`, for `Entrance` and `MainElevators` (`090 §3.4`). To add an area, add a value to the enum in LDtk and to the C# enum `Area`, with the same name, give it a name to show in `AreaNames`, and give it music in `AreaMusic` (`091 §2.2`).
 
 ## Open questions
 

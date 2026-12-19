@@ -4,6 +4,7 @@ Relevant decision records:
 - [061: Environments per room](../../../docs/decision-records/061-room-environments.md)
 - [062: Background layers](../../../docs/decision-records/062-background-layers.md)
 - [068: What the map draws, and how it looks](../../../docs/decision-records/068-map-rendering.md)
+- [091: Building the music director](../../../docs/decision-records/091-music-director.md)
 
 ## What it is
 
@@ -25,11 +26,7 @@ The mixer blends these environments according to where the play view is, and how
 
 The mixer works out the weights each frame, from the centre of the play view in the plane of the world (`061 §3.2`). The mixer's caller reports that centre. It stays put while the camera shows the map, so that zooming out and in doesn't cross the edges of rooms (`068 §3.1`).
 
-Each room near that point has the weight `clamp(0.5 - d / w, 0, 1)`. Here `d` is the signed distance of the room, as the world's `RoomsNear` gives it, and `w` is the room's own blend, its `EnvironmentBlend`.
-
-Two rooms that meet each weigh a half on their shared edge, even if their widths differ. A room with a width of 0 weighs 1 inside itself, 0 outside itself, and a half on its edge.
-
-The weight of an environment is the sum of the weights of its rooms. The weights are then scaled so that they sum to 1. If no room is within half its own width of the point, the look is the environment of the nearest room (`061 §3.3`, `§3.4`).
+Each room's weight at that point comes from the world's `RoomWeights`, which WorldData's doc describes, because the music blends by the same weights (`091 §1.1`). The weight of an environment is the sum of the weights of its rooms, so the environments' weights add up to 1 (`061 §3.3`, `§3.4`).
 
 A level sets the width of each of its rooms. The default width is 6 tiles. `Outside` and `OutsideToEntrance` use 10 tiles, `TestingOutside` uses 0, and the other levels use the default.
 

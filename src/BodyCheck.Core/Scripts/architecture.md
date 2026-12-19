@@ -15,6 +15,7 @@ Relevant decision records:
 - [064: Starting again at a respawn](../../../docs/decision-records/064-starting-again-at-a-respawn.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [066: Actions that name what they do](../../../docs/decision-records/066-actions-that-name-what-they-do.md)
+- [091: Building the music director](../../../docs/decision-records/091-music-director.md)
 
 ## What it is
 
@@ -78,9 +79,9 @@ The scripts belong to the game and live in the game's project, so that level des
 
 `IScriptLibrary` also says whether a name belongs to a script that receives entities of given classes. The world checks its scripts this way when it is built, before it has any entities.
 
-A script receives the entities its `Script` entity gives through its one public constructor, as `ScriptArguments` defines (`056 §2.2, §2.3`). A constructor parameter whose type is an entity type receives the next entity, and that entity must be of the parameter's type. A last parameter of type `IReadOnlyList` of an entity type receives all the entities that are left, each of which must be of its element type. That lets a script declare that it is about any number of entities. Every entity given must be received by some parameter, and a script with no constructor parameters receives no entities.
+A script receives the entities its `Script` entity gives through its one public constructor, as `ScriptArguments` defines (`056 §2.2, §2.3`). A constructor parameter whose type is an entity type receives the next entity, and that entity must be of the parameter's type. A last parameter of type `IReadOnlyList` of an entity type receives all the entities that are left, each of which must be of its element type. That lets a script declare that it is about any number of entities. Every entity given must be received by some parameter, and a script with no entity parameters receives no entities.
 
-For now, constructor parameters are a script's only arguments. Other kinds of argument can be added beside entities later, without replacing anything (`056 §2.2, §2.3`).
+Any other constructor parameter receives a service that the game supplies for its type, such as the game's state, so that a script can use the game's own types while Core knows nothing of them (`091 §1.3`). The game's library gives `ScriptArguments` a function that returns the service for a type, and a parameter with no service makes the match fail, so the world's check when it is built catches it. Constructor parameters are a script's only arguments (`056 §2.2, §2.3`).
 
 ### What a script sees
 
