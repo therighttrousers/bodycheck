@@ -5,10 +5,11 @@ using BodyCheck.Core.Entities;
 namespace BodyCheck.Core.Scripts;
 
 /// <summary>
-/// Matches a script's constructor to the entities it is given. Each entity parameter receives the next entity, in
-/// order, and must be of its type. A final <see cref="IReadOnlyList{T}"/> parameter of an entity type receives all the
-/// entities that are left, and each must be of its element type. Every entity must be received, so a script with no
-/// parameters receives no entities. Any other parameter type makes the match fail.
+/// Matches a script's constructor to the entities it is given, and to the services that the game supplies. Each entity
+/// parameter receives the next entity, in order, and must be of its type. A final <see cref="IReadOnlyList{T}"/>
+/// parameter of an entity type receives all the entities that are left, and each must be of its element type. Every
+/// entity must be received, so a script with no entity parameters receives no entities. Any other parameter receives
+/// the service that the game supplies for its type, such as the game's state, and with none, makes the match fail.
 /// </summary>
 public static class ScriptArguments
 {
@@ -19,9 +20,14 @@ public static class ScriptArguments
     /// </summary>
     /// <param name="script">The class of the script.</param>
     /// <param name="entityTypes">The types of the entities.</param>
-    public static ConstructorInfo? Constructor(Type script, IReadOnlyList<Type> entityTypes) =>
+    /// <param name="services">
+    /// Returns the service for a parameter's type, or null if there is none. Supply the same function to
+    /// <see cref="For"/>. Null means that there are no services.
+    /// </param>
+    public static ConstructorInfo? Constructor(
+        Type script, IReadOnlyList<Type> entityTypes, Func<Type, object?>? services = null) =>
         script.GetConstructors() is [ConstructorInfo constructor]
-            && Bind(constructor.GetParameters(), entityTypes, entities: null) is not null
+            && Bind(constructor.GetParameters(), entityTypes, entities: null, services) is not null
             ? constructor
             : null;
 
@@ -30,13 +36,16 @@ public static class ScriptArguments
     /// <see cref="ArgumentException"/> if the constructor can't receive them.
     /// </summary>
     /// <remarks>
-    /// Pass a constructor that <see cref="Constructor"/> returned for the same entity types.
+    /// Pass a constructor that <see cref="Constructor"/> returned for the same entity types and services.
     /// </remarks>
-    public static object[] For(ConstructorInfo constructor, IReadOnlyList<Entity> entities) =>
-        Bind(constructor.GetParameters(), [.. entities.Select(entity => entity.GetType())], entities)
+    public static object[] For(
+        ConstructorInfo constructor, IReadOnlyList<Entity> entities, Func<Type, object?>? services = null) =>
+        Bind(constructor.GetParameters(), [.. entities.Select(entity => entity.GetType())], entities, services)
             ?? throw new ArgumentException($"{constructor.DeclaringType} can't receive these entities.", nameof(entities));
 
-    private static object[]? Bind(ParameterInfo[] parameters, IReadOnlyList<Type> types, IReadOnlyList<Entity>? entities)
+    private static object[]? Bind(
+        ParameterInfo[] parameters, IReadOnlyList<Type> types, IReadOnlyList<Entity>? entities,
+        Func<Type, object?>? services)
     {
         var arguments = new object[parameters.Length];
         int next = 0;
@@ -72,6 +81,10 @@ public static class ScriptArguments
                     arguments[i] = rest;
                 }
                 next = types.Count;
+            }
+            else if (services?.Invoke(type) is object service)
+            {
+                arguments[i] = service;
             }
             else
             {

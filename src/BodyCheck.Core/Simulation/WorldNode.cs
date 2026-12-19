@@ -760,6 +760,12 @@ public partial class WorldNode : Node3D, IScriptWorld
     public ITick Tick => _scheduler.Tick;
 
     /// <summary>
+    /// Whether the world has started: its first trigger check has run, which fires its
+    /// <see cref="TriggerFiredBy.WorldStart"/> triggers, so the scripts that the world's start sets off have begun.
+    /// </summary>
+    public bool Started => _started;
+
+    /// <summary>
     /// Stops the world's tasks, and frees the node at the end of the frame. Whatever replaces a world calls this
     /// instead of freeing the world, so that what runs in it can clean up. It throws when called from code that runs
     /// inside the world's tasks, since they can't stop while they run.

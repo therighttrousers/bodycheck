@@ -19,6 +19,7 @@ using BodyCheck.Visuals;
 using BodyCheck.Look;
 using BodyCheck.Menus;
 using BodyCheck.Modes;
+using BodyCheck.Music;
 using BodyCheck.Overlays;
 using BodyCheck.Scripts;
 using BodyCheck.Shroud;
@@ -482,6 +483,9 @@ public partial class Play : Node
     private static int IndexOf(IEnumerable<string> names, string? name) =>
         names.ToList().FindIndex(other => other.Equals(name, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Stops the music from following the world, so that it fades out as the scene leaves.</summary>
+    public override void _ExitTree() => MusicDirector.Current.Unfollow();
+
     /// <summary>
     /// Shows the player's health on the HUD and continuous damage on the monitor's signal, and reports the tile under
     /// the mouse, each frame.
@@ -607,7 +611,7 @@ public partial class Play : Node
             _assets,
             savePointId: _gameState.GetSavePointId(world.Name),
             dialogue: _dialogueBox,
-            scripts: new ScriptLibrary());
+            scripts: new ScriptLibrary(_gameState, MusicDirector.Current.Cues));
         _world.PlayerController.UserInputSource = old?.PlayerController.UserInputSource;
         // At a save point, the freeze gives the player time to see where they are. At the PlayerStart, the player runs
         // in from where the world starts it, so it isn't frozen.
@@ -666,6 +670,9 @@ public partial class Play : Node
             _world.AddChild(new LookProps(_world.World.Size));
         }
         _world.AddChild(new EnvironmentMixer(world, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
+        // The first world of the scene cuts in its area's music, so that the game doesn't start with a fade in.
+        MusicDirector.Current.Follow(
+            _world, () => _cameraRig.ViewCentre, old is null ? MusicChange.Cut : MusicChange.Fade);
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));
         _worldView.Viewport.AddChild(_world);
         _cameraRig.Follow(_world);

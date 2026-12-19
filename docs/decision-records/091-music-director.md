@@ -1,0 +1,142 @@
+# 091: Building the music director
+
+Status: closed. The outcomes are in [music.md](../designs/music.md), [map.md](../designs/map.md#areas), and the architecture docs of WorldData, Levels, Scripts, `music/`, `scripts/`, `scenes/` and `environments/`. Nothing new is left open, and `090 §1.7` remains in music.md's open questions. Neil settled `090 §4.5` by ear: the margin of 0.2 and the fade's time of 1 second stay.
+
+## Context
+
+The inciting event (2026-12-18) was building the `MusicDirector` that `090` designed, and scripting the music of the call with the Voice. Planning the code raised questions that `090` didn't answer, and one answer replaces `090 §3.5`.
+
+Goals:
+
+- Area music and event cues, as `090` designed them.
+- The call's music, from the spawn to the third plea.
+- Little to author per area, and nothing to author per clip that a stream already names.
+
+Anti-goals:
+
+- Tuning the fade's time and the margin of the active area by ear (`090 §4.5`). Neil is finding music for the `Entrance` area that is as different as possible from Invention 13, for tuning.
+
+## 1. Where the parts belong
+
+- [x] 1.1 Where does the rule for rooms' weights belong?
+
+  `EnvironmentMixer` computed each room's weight at the centre of the play view. The music needs the same weights (`090 §4.2`), and so will area banners (`090 §3.9`).
+
+  Decision (Neil, as Claude suggested): `World.RoomWeights`, in WorldData, beside `RoomsNear`. It contains the reach, the weight of each room and the fallback to the nearest room, so environments, music and banners share one rule. `EnvironmentMixer` adds the weights up by environment. `EnvironmentBlend` 0 is supported, though no level uses it in play, because its hard edge shows any mistake in the weights. It has caught a bug in the past, and it does the same for the music's volume.
+
+- [x] 1.2 Where does the rule for the active area belong?
+
+  Decision (Claude): in `ActiveArea`, a class of its own in `music/`, with its contract documented, so that it is easy to move to the game's root when banners need it.
+
+- [x] 1.3 What do scripts receive to cue music?
+
+  Decision (Claude): `MusicCues`, a plain object that contains the event cues, which the director owns. Tests make their own, so they need neither the autoload nor a fake.
+
+## 2. Cues
+
+- [x] 2.1 How does a cue name its music?
+
+  Options:
+
+  - (a) `MusicCue`, a resource with a stream and an optional clip name, edited in the inspector.
+  - (b) An `AudioStream`, and an optional clip name.
+
+  Neil pointed out that, under (a), an area's file would exist only to contain a clip name, and that an area whose stream has no clips would have a clip to leave empty. Setting `invention13_interactive.tres`'s initial clip to `MainLoop` makes the stream itself the area's music.
+
+  Decision (Neil): (b). An area's music is a stream, which plays from its own initial clip. A script cues a stream and, optionally, the name of a clip in it. A clip's name refers to a clip that the stream defines, so any number of cues can name clips of one stream. Cues that share a stream play in one playback, so the stream's transitions apply between their clips, which is why event music that varies the area's music belongs in the area's stream.
+
+- [x] 2.2 How does an area find its stream?
+
+  `090 §3.5` found an area's music by convention, from the area's name in snake case. Under §2.1, each area's file would be a separate stream, and two areas could only share music as two instances of it, so the director would fade between identical music at their edge.
+
+  Decision (Neil, as Claude suggested): a table in `AreaMusic`, from each `Area` to a stream's path. Areas with the same path share one instance, so the music continues across their edge. Adding an area already requires C#, the enum's value and its name in `AreaNames`, so the table adds no step. This supersedes `090 §3.5`.
+
+- [x] 2.3 How do scripts refer to streams?
+
+  Scripts aren't nodes, so they have no exported fields, and the world's check when it is built doesn't see what a script loads.
+
+  Options:
+
+  - (a) A path to a resource for each cue.
+  - (b) A constant path to the stream in the script, and clip names in the code.
+  - (c) A convention for events' music, like `090 §3.5`'s for areas.
+
+  Decision (Neil, as Claude suggested): (b), with a `res://` path, as `AssetLibrary` uses. A wrong path fails when the script runs, with the path in the error. Checking paths when a world is built can wait until a typo costs something.
+
+## 3. Playing cues
+
+- [x] 3.1 How does a stream start at a clip?
+
+  Switching to a clip after starting a stream would run a transition from the initial clip.
+
+  Decision (Claude): the director plays a copy of the stream, with its initial clip set to the cue's clip, so that starting runs no transition.
+
+- [x] 3.2 What if the stream already advances to the cued clip?
+
+  Decision (Neil, as Claude suggested): the director lets auto-advance reach the clip instead of switching. Example: the call's script cues `Accent2` and ends. The area's cue, `MainLoop`, then plays, but `Accent2` advances to `Theme`, `End` and `MainLoop` by itself, so nothing interrupts it.
+
+  During implementation, Claude found that a switch can wait, such as for the end of a loop. Until it happens, the clip that plays isn't the clip that was cued. So the director follows the auto-advance from the clip it requested last: the stream will play all of that path if it hasn't reached it yet, or the rest of the path from where it is.
+
+- [x] 3.3 What if a stream defines no transition to a cued clip?
+
+  The call's script cues `Intro` again after a death before the first save point, while the old music, such as `Loop2`, still plays. The stream had no transition to `Intro`, and Godot's docs don't say what a switch without one does.
+
+  Decision (Neil, as Claude suggested): the stream defines a transition from any clip to `Intro`. The director warns when it switches between two clips with no transition between them, directly or for any clip, as a check on transitions that were never authored. Neil laid down spikes in the tutorial area to hear the transition.
+
+  Claude first made the warning editor-only. Neil asked for it in every build, because it costs four lookups per switch, and the fewer differences between Debug and Release, the fewer surprises and the easier a release is to debug. Decision (Neil): every build.
+
+- [x] 3.4 How does the director avoid playing the area's music before a script's cue at the world's start? This settles `090 §1.6`.
+
+  A world fires its triggers, which start its scripts, on its second tick, before its scheduler's time first rises above 0.
+
+  Claude first had `Follow` receive the world's tick, and the director choose nothing for the world until the tick's time was above 0. Neil asked whether that relied on an order, such as of `Play._PhysicsProcess` and `MusicDirector._Process`. It didn't, but it relied on an order inside `WorldNode`, inferred and not stated: that the triggers fire before the scheduler's time first rises.
+
+  Neil also considered starting the area's music from a trigger, so that there would be no race between the area's music and an event's. Claude advised against it: the area's cue must follow the camera across areas for the rest of the session, so a script that pushed it would need the director's logic anyway, would have to run forever, and would have to be placed in every world, and the order of the two cues would move into the order of the world's controls.
+
+  Decision (Neil, as Claude suggested): `WorldNode.Started` states that the world's first trigger check, which fires its world-start triggers, has run. `Follow` receives the world, and the director chooses nothing for it until it has started. Until then, the music that plays continues, so after a death it carries on.
+
+- [x] 3.5 When does a change to a cue apply?
+
+  Under §3.2, the call's script changes its cue to `Accent2` and ends in the same tick. If the director chose only once per frame, it would never see `Accent2`.
+
+  Decision (Claude, during implementation): `MusicCues` raises `Changed` on each push, change and disposal, and the director applies the change at once.
+
+- [x] 3.6 How loud is an event cue that plays the area's own stream?
+
+  Decision (Claude, during implementation): the stream's volume moves from its rooms' level to full volume over the fade's time, and back when the event's cue is gone.
+
+- [x] 3.7 How does music start from silence?
+
+  Claude first started music at full volume whenever nothing was audible, because there was nothing to fade over. That gave a cut in after a fade out had finished, but no fade in from silence, no cut off, and a crossfade instead of a cut in when a fade out hadn't quite finished. It also made music step to its rooms' level when the camera walked from a room in `None` into a loud area.
+
+  Neil asked for changes without a fade, for cutscenes that fade out the area's music and then start new music without fading it in.
+
+  Decision (Neil, as Claude suggested): a cue states how the director changes to it, as a `MusicChange`: `Fade`, the default, or `Cut`. A fade fades in the new stream and fades out the old one, so from or to silence it is a fade in or a fade out, and between streams a crossfade. A cut stops the old stream and starts the new one at full volume, so it is a cut in or a cut off. A change of clip within one stream ignores it, because the stream's transitions apply. The area's music always fades. `FadeTime` stays one constant. The rule about starting at full volume is gone, and the call's script cuts in at `Intro`.
+
+- [x] 3.8 Does the first world's music fade in?
+
+  Under §3.7, a new game, or a return from the title screen, faded in.
+
+  Decision (Neil, as Claude suggested): `Follow` receives the `MusicChange` for the area's music if it is the first music chosen for the world. `Play` passes `Cut` for the first world that it builds, and `Fade` for the others. After most deaths, the stream that plays is the one chosen, so nothing changes.
+
+- [x] 3.9 What happens to the volume when the camera jumps?
+
+  Neil asked what happens if the player dies and starts again at a save point in a silent room of the same area. The stream continued, but its volume came straight from the rooms at the new camera position, so it stepped to 0. A jump into a loud room stepped up in the same way, and so did F5 and the keys that move between save points.
+
+  Decision (Neil, as Claude suggested): for `FadeTime` after each `Follow`, once the world has started, the volume of each stream that played when the world was followed moves from its old level to the level at the new camera position. In play, the volume follows position exactly, so `EnvironmentBlend` 0 still shows mistakes in the weights.
+
+## 4. The call
+
+- [x] 4.1 How does the script know which plea the player has heard?
+
+  Decision (Claude, following `090 §2.4`): `TheCallBeat.PleasHeard`, which a line of each plea in `TheCall.dialogue` sets to 1, 2 or 3. Claude put the line last. Neil moved it first, because the accents work better as a plea starts.
+
+- [x] 4.2 What does the script cue?
+
+  Decision (Claude, then Neil): `Intro` at the start, `Accent1` as each of the first two pleas starts, and `Accent2` as the third starts, which is where the script ends. Neil merged the clips `Loop1` and `Loop2`, added transitions from any clip to `Accent1` and `Accent2`, for a player who hurries through the dialogue and the platforming, and gave each clip's import a BPM.
+
+- [x] 4.3 How does the run's timeout end the run without ending the script?
+
+  `RunRightOffLedge` cancelled its waits when its time was up, by waiting on a scoped tick, so the script finished cancelled. Its music now continues after the run, so a cancellation would end the music too.
+
+  Decision (Claude, during implementation): the run's waits end when the player lands or the time is up, as conditions of `While`, so the run ends without a cancellation.

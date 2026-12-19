@@ -51,13 +51,14 @@ public class LdtkReaderTest
     /// separate level file. Its pixel width is width times 16, unless <paramref name="pxWid"/> is given, for a level
     /// whose width in pixels differs from its layers' width. The indices in <paramref name="solid"/> and
     /// <paramref name="boundary"/> are the tiles that are set, counted from the top left in reading order. The level
-    /// contains the entities and control entities it receives, and its Environment, EnvironmentBlend and Area fields
-    /// have the values given, which default to Default, 6 and None.
+    /// contains the entities and control entities it receives, and its Environment, EnvironmentBlend, Area and
+    /// MusicVolume fields have the values given, which default to Default, 6, None and 1.
     /// </summary>
     private static string Level(
         int worldX, int worldY, string entities = "", int[]? solid = null, int width = 20, int height = 15,
         int? pxWid = null, int worldDepth = 0, string identifier = "Test", string control = "", int[]? boundary = null,
-        string environment = "Default", string environmentBlend = "6", string area = "None")
+        string environment = "Default", string environmentBlend = "6", string area = "None",
+        string musicVolume = "1")
     {
         string Grid(int[]? set)
         {
@@ -74,7 +75,8 @@ public class LdtkReaderTest
               "fieldInstances": [
                 { "__identifier": "Environment", "__value": "{{environment}}" },
                 { "__identifier": "EnvironmentBlend", "__value": {{environmentBlend}} },
-                { "__identifier": "Area", "__value": "{{area}}" } ],
+                { "__identifier": "Area", "__value": "{{area}}" },
+                { "__identifier": "MusicVolume", "__value": {{musicVolume}} } ],
               "layerInstances": [
                 { "__identifier": "SolidGeometry", "__type": "IntGrid", "__cWid": {{width}}, "__cHei": {{height}}, "__gridSize": 16,
                   "__pxTotalOffsetX": 0, "__pxTotalOffsetY": 0,
@@ -200,6 +202,19 @@ public class LdtkReaderTest
         AssertThat(room.Area).IsEqual(Area.Entrance);
         var e = Thrown<InvalidDataException>(() => ReadOne(Project(Level(0, 0, PlayerStart, area: "Moon"))));
         AssertThat(e.Message).StartsWith("test.ldtk: ");
+    }
+
+    [TestCase]
+    public void Reads_each_levels_music_volume_from_0_to_1()
+    {
+        Room room = ReadOne(Project(Level(0, 0, PlayerStart, musicVolume: "0.5"))).Rooms.Single();
+
+        AssertThat(room.MusicVolume).IsEqual(0.5f);
+        foreach (string volume in (string[])["-0.1", "1.1", "null"])
+        {
+            var e = Thrown<InvalidDataException>(() => ReadOne(Project(Level(0, 0, PlayerStart, musicVolume: volume))));
+            AssertThat(e.Message).StartsWith("test.ldtk: ");
+        }
     }
 
     /// <summary>

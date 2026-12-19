@@ -1,0 +1,59 @@
+[gd_resource type="AudioStreamInteractive" format=3 uid="uid://cadbqv8s17fsa"]
+
+[ext_resource type="AudioStream" uid="uid://hyc5fxedmu3x" path="res://assets/music/invention13/invention13-groove-intro.ogg" id="1_ndx1j"]
+[ext_resource type="AudioStream" uid="uid://baeyqegv6boy2" path="res://assets/music/invention13/invention13-groove-loop.ogg" id="2_sp23k"]
+[ext_resource type="AudioStream" uid="uid://c2eq8fqyahhkp" path="res://assets/music/invention13/invention13-groove-accent1.ogg" id="3_sp23k"]
+[ext_resource type="AudioStream" uid="uid://bxdq0urvhdkmx" path="res://assets/music/invention13/invention13-groove-accent2.ogg" id="4_o21th"]
+[ext_resource type="AudioStream" uid="uid://dpskwhsd4kbgj" path="res://assets/music/invention13/invention13-groove-theme.ogg" id="5_lhi2j"]
+[ext_resource type="AudioStream" uid="uid://djxofx0ursnsd" path="res://assets/music/invention13/invention13-groove-end.ogg" id="6_33qqp"]
+[ext_resource type="AudioStream" uid="uid://b21ht0xyd85ic" path="res://assets/music/invention13/invention13-groove.ogg" id="7_14rvd"]
+
+[resource]
+clip_count = 7
+clip_0/name = &"Intro"
+clip_0/stream = ExtResource("1_ndx1j")
+clip_0/auto_advance = 1
+clip_0/next_clip = 1
+clip_1/name = &"Loop"
+clip_1/stream = ExtResource("2_sp23k")
+clip_1/auto_advance = 0
+clip_2/name = &"Accent1"
+clip_2/stream = ExtResource("3_sp23k")
+clip_2/auto_advance = 1
+clip_2/next_clip = 1
+clip_3/name = &"Accent2"
+clip_3/stream = ExtResource("4_o21th")
+clip_3/auto_advance = 1
+clip_3/next_clip = 4
+clip_4/name = &"Theme"
+clip_4/stream = ExtResource("5_lhi2j")
+clip_4/auto_advance = 1
+clip_4/next_clip = 5
+clip_5/name = &"End"
+clip_5/stream = ExtResource("6_33qqp")
+clip_5/auto_advance = 1
+clip_5/next_clip = 6
+clip_6/name = &"MainLoop"
+clip_6/stream = ExtResource("7_14rvd")
+clip_6/auto_advance = 0
+initial_clip = 6
+_transitions = {
+Vector2i(-1, 0): {
+"fade_beats": 1.0,
+"fade_mode": 0,
+"from_time": 0,
+"to_time": 1
+},
+Vector2i(-1, 2): {
+"fade_beats": 1.0,
+"fade_mode": 0,
+"from_time": 2,
+"to_time": 1
+},
+Vector2i(-1, 3): {
+"fade_beats": 1.0,
+"fade_mode": 0,
+"from_time": 2,
+"to_time": 1
+}
+}

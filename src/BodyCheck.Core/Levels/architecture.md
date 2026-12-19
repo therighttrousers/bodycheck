@@ -20,6 +20,7 @@ Relevant decision records:
 - [057: Tile kinds](../../../docs/decision-records/057-tile-kinds.md)
 - [061: Environments per room](../../../docs/decision-records/061-room-environments.md)
 - [090: Music, and areas](../../../docs/decision-records/090-music-and-areas.md)
+- [091: Building the music director](../../../docs/decision-records/091-music-director.md)
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [088: The interact prompt's button and text](../../../docs/decision-records/088-interact-prompt.md)
@@ -54,7 +55,7 @@ The reader moves all of a world's levels together, so that the leftmost edge of 
 
 Each level has exactly one layer of each of four names, given by `LdtkLayerName`: `SolidGeometry` and `CameraBoundary`, which are IntGrid layers, and `Entities` and `Control`, which are entity layers. A layer with any other name fails to read. Each layer must be a grid of cells that covers the level exactly.
 
-A level saved in its own file is read whole from that file: its layers, its fields (`Environment`, `EnvironmentBlend` and `Area`), its identifier and its size. Only the level's place comes from the project.
+A level saved in its own file is read whole from that file: its layers, its fields (`Environment`, `EnvironmentBlend`, `Area` and `MusicVolume`), its identifier and its size. Only the level's place comes from the project.
 
 ## Tiles and the camera boundary
 
@@ -64,7 +65,7 @@ In the `CameraBoundary` layer, 1 marks a tile the camera keeps out of view, and 
 
 ## Level fields
 
-Each level's `Environment` field gives its room's `RoomEnvironment`, by name. Its `EnvironmentBlend` field gives the width of the blend, as a float (`061 §2.2`, `§3.4`). Its `Area` field gives its room's `Area`, by name (`090 §3.3`). The reader rejects a level without any of the three fields, an `Environment` name that isn't a `RoomEnvironment`, and an `Area` name that isn't an `Area`.
+Each level's `Environment` field gives its room's `RoomEnvironment`, by name. Its `EnvironmentBlend` field gives the width of the blend, as a float (`061 §2.2`, `§3.4`). Its `Area` field gives its room's `Area`, by name (`090 §3.3`). Its `MusicVolume` field gives the room's music volume, as a float from 0 to 1 (`090 §4.3`). The reader rejects a level without any of the four fields, an `Environment` name that isn't a `RoomEnvironment`, an `Area` name that isn't an `Area`, and a volume outside 0 to 1.
 
 ## Entities
 

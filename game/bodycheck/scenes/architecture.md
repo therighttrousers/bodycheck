@@ -20,6 +20,7 @@ Relevant decision records:
 - [087: Save slots, user state, and menus for an artist](../../../docs/decision-records/087-save-slots-user-state-and-menus.md)
 - [089: A save's location and play time](../../../docs/decision-records/089-location-and-play-time.md)
 - [090: Music, and areas](../../../docs/decision-records/090-music-and-areas.md)
+- [091: Building the music director](../../../docs/decision-records/091-music-director.md)
 
 ## What it is
 
@@ -87,7 +88,7 @@ The window's close request quits through a method of `Play`, so `Play` turns off
 
 ### Music
 
-The music has no place in the world. It is an `AudioStreamPlayer` in `play.tscn`, which processes always, so the music keeps playing while the game is paused, and it loops by its import settings (`021 §5.1`).
+The music is the `MusicDirector`'s, an autoload, so that it lasts across changes of scene ([music.md](../../../docs/designs/music.md)). `Play` has the director follow each world that it builds, with the centre of the play view, and has it stop following in `_ExitTree`, which fades the music out. The first world that `Play` builds cuts in its music, and later worlds fade it (`091 §3.4`, `§3.8`). Each world's `ScriptLibrary` receives the game's state and the director's event cues, for the scripts that read the story and cue music.
 
 ### Saving
 
