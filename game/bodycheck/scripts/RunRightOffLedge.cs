@@ -1,47 +1,73 @@
-using System;
-
 using BodyCheck.Core;
 using BodyCheck.Core.Controllers;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.Scripts;
 using BodyCheck.Core.Tasks;
+using BodyCheck.Music;
+using BodyCheck.State;
+
+using Godot;
 
 namespace BodyCheck.Scripts;
 
 /// <summary>
-/// Makes the player run right until they leave a ledge, then waits until they land. The script requests a cutscene
-/// while it runs. Its waits are cancelled once <see cref="Timeout"/> has passed, so it ends then even if the player
-/// never leaves the ledge.
+/// Starts the call with the Voice. The player runs right until they leave a ledge, in a cutscene that lasts until they
+/// land, or until <see cref="Timeout"/> has passed if they never leave the ledge. The call's music plays from its intro
+/// until the player has heard the Voice's third plea, which <see cref="TheCallBeat.PleasHeard"/> counts. It plays an
+/// accent after the first plea, and the call's ending after the third.
 /// </summary>
-public class RunRightOffLedge : IScript
+/// <remarks>
+/// The call's music ends with the ending's cue, which advances to the area's music by itself. The area plays the same
+/// stream, so the director lets the ending play out after the script ends. The script ends at the third plea, before
+/// the player can reach a save point, because a scripted event must not span a save point.
+/// </remarks>
+/// <param name="gameState">The game's state, whose story counts the pleas.</param>
+/// <param name="musicCues">The event cues, for the call's music.</param>
+public class RunRightOffLedge(GameState gameState, MusicCues musicCues) : IScript
 {
     /// <summary>
-    /// The game seconds the script may run before its waits are cancelled. A run and fall take about 1.5 game seconds,
-    /// so the timeout ends the script early only when the player can't run off the ledge. That releases the cutscene
-    /// instead of leaving it open forever.
+    /// The game seconds that the run may take. A run and fall take about 1.5 game seconds, so the timeout ends the
+    /// cutscene early only when the player can't run off the ledge, instead of leaving it open forever.
     /// </summary>
     private const double Timeout = 2;
 
-    /// <summary>Runs the script. The cutscene it requests ends when the script ends.</summary>
+    /// <summary>The stream of the call's music, which is also the area's.</summary>
+    private const string CallMusic = "res://assets/music/invention13_interactive.tres";
+
+    /// <summary>Runs the script.</summary>
     public async TickTask Run(IScriptWorld world)
     {
-        using IDisposable cutscene = world.RequestCutscene(new() { Letterbox = true });
+        var stream = GD.Load<AudioStream>(CallMusic);
+        using MusicCues.Handle music = musicCues.Push(stream, "Intro");
+        await RunOffLedge(world);
 
-        // Each wait below is cancelled once the time reaches endTime, which cancels this task, so Run finishes
-        // cancelled. The using block still releases the cutscene.
+        TheCallBeat call = gameState.Story.TheCall;
+        await world.Tick.While(() => call.PleasHeard < 1);
+        music.Change(stream, "Accent1");
+        await world.Tick.While(() => call.PleasHeard < 3);
+        music.Change(stream, "Accent2");
+    }
+
+    /// <summary>
+    /// Makes the player run right until they leave the ledge, then waits until they land or the time is up. Requests a
+    /// cutscene while it runs.
+    /// </summary>
+    private static async TickTask RunOffLedge(IScriptWorld world)
+    {
+        using var cutscene = world.RequestCutscene(new() { Letterbox = true });
         double endTime = world.Tick.Time + Timeout;
-        ITick tick = world.Tick.Scoped(() => world.Tick.Time < endTime);
+        bool InTime() => world.Tick.Time < endTime;
 
         PlayerEntity player = world.Player;
         PlayerController controller = world.PlayerController;
 
         // Run right, as the player's input, until they leave the ground.
         controller.ScriptedInput = new PlayerInput(XAxis: 1);
-        await tick.While(() => player.OnGround);
+        await world.Tick.While(() => player.OnGround && InTime());
 
         // Set no input, so the player falls without steering. The camera's lead to the right hints that they should go
         // right next. Their input returns when the cutscene ends.
         controller.ScriptedInput = new PlayerInput();
-        await tick.While(() => !player.OnGround);
+        await world.Tick.While(() => !player.OnGround && InTime());
     }
 }
