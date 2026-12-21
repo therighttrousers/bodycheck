@@ -7,6 +7,7 @@ Relevant decision records:
 - [087: Save slots, user state, and menus for an artist](../../../docs/decision-records/087-save-slots-user-state-and-menus.md)
 - [089: A save's location and play time](../../../docs/decision-records/089-location-and-play-time.md)
 - [090: Music, and areas](../../../docs/decision-records/090-music-and-areas.md)
+- [092: Deleting saves, and confirming it](../../../docs/decision-records/092-deleting-saves.md)
 
 ## What it is
 
@@ -52,9 +53,11 @@ A saved property is `{ get; set; }` with an initializer that says how a new game
 
 Loading is lazy. A `GameState` made from a save creates only the player's state itself, from the player's saved data if there is any. Saved data that no world has populated yet is kept. It is written to the next save unchanged, so a save keeps the worlds that weren't entered in this session. Saved data whose ID is in no level is never used, and it remains in the save (`065 §3.3`).
 
-`SaveStore` reads and writes saves. A slot is a number, from 0 to 99, and each slot has its own file, `game-NN.json`, where `NN` is the slot in two digits, in one directory that `SaveStore` receives as a parameter, so the tests can use a temporary one. The game's directory is `user://saves` (`065 §3.4`, `087 §1.1`, `§1.2`). The prefix `game-` leaves room for files of other kinds in the directory. `GetGameSaveSlots` reports which slots contain a save, for the file select menu.
+`SaveStore` reads, writes and deletes saves. A slot is a number, from 0 to 99, and each slot has its own file, `game-NN.json`, where `NN` is the slot in two digits, in one directory that `SaveStore` receives as a parameter, so the tests can use a temporary one. The game's directory is `user://saves` (`065 §3.4`, `087 §1.1`, `§1.2`). The prefix `game-` leaves room for files of other kinds in the directory. `GetGameSaveSlots` reports which slots contain a save, for the file select menu.
 
 `SaveStore` writes a temporary file and then renames it over the old file, so that a crash during writing leaves the last save intact. A file that can't be read, doesn't parse, or has a different version is renamed to `game-NN.bad.json`, so that a new game doesn't overwrite it. Loading such a file throws.
+
+Reading, writing and deleting report every failure of the file system or of the data as a `SaveStoreException`, so that callers catch one type. Its message includes the reason, so that a caller can log the message alone (`092 §1.5`).
 
 ## Play time
 
