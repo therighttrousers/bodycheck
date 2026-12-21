@@ -1,0 +1,65 @@
+[gd_scene format=3 uid="uid://l1siqwvnfasy"]
+
+[ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="1_u33x2"]
+[ext_resource type="Script" uid="uid://b55t51s7h2dae" path="res://bodycheck/menus/ConfirmationOverlay.cs" id="2_syuy4"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jv3jo"]
+bg_color = Color(0, 0, 0, 0.7529412)
+
+[node name="CanvasLayer" type="CanvasLayer" unique_id=1780780308]
+script = ExtResource("2_syuy4")
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=1674920173]
+custom_minimum_size = Vector2(320, 240)
+custom_maximum_size = Vector2(320, 240)
+offset_right = 320.0
+offset_bottom = 240.0
+theme = ExtResource("1_u33x2")
+theme_override_styles/panel = SubResource("StyleBoxFlat_jv3jo")
+
+[node name="MarginContainer" type="MarginContainer" parent="PanelContainer" unique_id=13526552]
+layout_mode = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 40
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 40
+
+[node name="CenterContainer" type="CenterContainer" parent="PanelContainer/MarginContainer" unique_id=1508670790]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/MarginContainer/CenterContainer" unique_id=1486014284]
+layout_mode = 2
+
+[node name="MessageLabel" type="Label" parent="PanelContainer/MarginContainer/CenterContainer/VBoxContainer" unique_id=796613208]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+tooltip_auto_translate_mode = 2
+text = "Do you want to do the thing? I wouldn't recommend it. Things haven't worked out well for people and things that do the thing. Anyway, this overlay should have the MessageText property set."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Spacer" type="Control" parent="PanelContainer/MarginContainer/CenterContainer/VBoxContainer" unique_id=35005327]
+layout_mode = 2
+
+[node name="CenterContainer" type="CenterContainer" parent="PanelContainer/MarginContainer/CenterContainer/VBoxContainer" unique_id=1891109498]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HBoxContainer" type="HBoxContainer" parent="PanelContainer/MarginContainer/CenterContainer/VBoxContainer/CenterContainer" unique_id=1845812998]
+layout_mode = 2
+
+[node name="OkButton" type="Button" parent="PanelContainer/MarginContainer/CenterContainer/VBoxContainer/CenterContainer/HBoxContainer" unique_id=236214817]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_auto_translate_mode = 2
+text = "Ok"
+
+[node name="Spacer" type="Control" parent="PanelContainer/MarginContainer/CenterContainer/VBoxContainer/CenterContainer/HBoxContainer" unique_id=1480474943]
+layout_mode = 2
+
+[node name="CancelButton" type="Button" parent="PanelContainer/MarginContainer/CenterContainer/VBoxContainer/CenterContainer/HBoxContainer" unique_id=565733409]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_auto_translate_mode = 2
+text = "Cancel"

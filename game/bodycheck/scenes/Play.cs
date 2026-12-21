@@ -755,7 +755,7 @@ public partial class Play : Node
         {
             return _saves.Load(UserState.Current.SaveSlot) is SaveData save ? new GameState(save) : new GameState();
         }
-        catch (System.IO.InvalidDataException e)
+        catch (SaveStoreException e)
         {
             GD.PushError(e.Message);
             return new GameState();
@@ -786,7 +786,7 @@ public partial class Play : Node
             _saves.Save(UserState.Current.SaveSlot, _gameState.ToSave(DateTimeOffset.Now, areaName));
             _hud.ShowSaved();
         }
-        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        catch (SaveStoreException e)
         {
             GD.PushError($"The game can't be saved: {e.Message}");
         }
@@ -835,11 +835,7 @@ public partial class Play : Node
                     save with { Saved = DateTimeOffset.Now, PlayTime = _gameState.PlayClock.PlayTime });
             }
         }
-        catch (System.IO.InvalidDataException e)
-        {
-            GD.PushError(e.Message);
-        }
-        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        catch (SaveStoreException e)
         {
             GD.PushError($"The play time can't be saved: {e.Message}");
         }

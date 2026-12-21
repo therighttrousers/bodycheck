@@ -234,7 +234,25 @@ script = ExtResource("1_pn53s")
 action = SubResource("Resource_hcf4j")
 input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_stv62"), SubResource("Resource_1dgp8"), SubResource("Resource_ygpyo"), SubResource("Resource_lwkyc")])
 
+[sub_resource type="Resource" id="Resource_canc1"]
+script = ExtResource("2_42bk3")
+name = &"ui_cancel"
+block_lower_priority_actions = false
+
+[sub_resource type="Resource" id="Resource_canc2"]
+script = ExtResource("4_pvca2")
+key = 4194305
+
+[sub_resource type="Resource" id="Resource_canc3"]
+script = ExtResource("3_bp8ap")
+input = SubResource("Resource_canc2")
+
+[sub_resource type="Resource" id="Resource_canc4"]
+script = ExtResource("1_pn53s")
+action = SubResource("Resource_canc1")
+input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_canc3")])
+
 [resource]
 script = ExtResource("9_52qas")
 display_name = "Menu"
-mappings = Array[ExtResource("1_pn53s")]([SubResource("Resource_ybnm5"), SubResource("Resource_fiv5h"), SubResource("Resource_tgpc7"), SubResource("Resource_n3ybu"), SubResource("Resource_v5b0t")])
+mappings = Array[ExtResource("1_pn53s")]([SubResource("Resource_ybnm5"), SubResource("Resource_fiv5h"), SubResource("Resource_tgpc7"), SubResource("Resource_n3ybu"), SubResource("Resource_v5b0t"), SubResource("Resource_canc4")])

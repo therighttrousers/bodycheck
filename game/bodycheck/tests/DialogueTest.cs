@@ -156,7 +156,7 @@ public class DialogueTest
         _run = new RoomRun(RoomWithDoor(name: "Gate"));
         var translation = new Translation { Locale = "eo" };
         translation.AddMessage("Gate", "Pordego", "entity name");
-        translation.AddMessage("B-CON", "B-KON", "kind");
+        translation.AddMessage("B-CON", "B-KON", "entity kind");
         // Add the translation for this test only. The locale is restored and the translation removed in finally, so
         // other tests see the usual names.
         string locale = TranslationServer.GetLocale();

@@ -20,6 +20,12 @@ public enum CanvasRole
     /// <summary>The game's interface, such as dialogue and menus, which no <see cref="PostProcess"/> changes.</summary>
     Interface = 2,
 
+    /// <summary>
+    /// What covers the rest of the <see cref="Interface"/> until the player answers it, such as a confirmation. It needs
+    /// a layer of its own, because Godot doesn't draw a canvas layer above its parent's if both have the same number.
+    /// </summary>
+    Modal = 3,
+
     /// <summary>Debugging information and errors, which nothing covers.</summary>
-    Debug = 3,
+    Debug = 4,
 }

@@ -3,6 +3,7 @@
 Relevant decision records:
 - [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
 - [076: Upgrading to Godot 4.8](../../../docs/decision-records/076-godot-4.8.md)
+- [092: Deleting saves, and confirming it](../../../docs/decision-records/092-deleting-saves.md)
 
 ## What it is
 
@@ -39,7 +40,7 @@ Each context is a resource in `game/assets/input/`:
 - **debug:** the keys for debugging and playtesting. It is enabled in every mode. Every key in it matches exactly, so Ctrl+F5 doesn't count as F5.
 - **play:** the player's movement, jump, phase and spawn. It is enabled while playing, slowing for a phase and phasing.
 - **dialogue:** advancing a dialogue and choosing a response. It is enabled in cutscenes.
-- **menu:** Godot's `ui_accept` and the four `ui_*` directions. It is enabled in the menu.
+- **menu:** Godot's `ui_accept`, `ui_cancel` and the four `ui_*` directions. It is enabled in the menu.
 
 The top-level scene enables and disables the contexts as the mode changes. It disables every context while it plays a transition to another scene, so that no key or button acts during it.
 
@@ -50,6 +51,10 @@ When a context is enabled, each of its buttons reads as released until it is rel
 ### Godot's controls
 
 Godot's controls react to the `ui_*` actions, so the menu context sends its actions to Godot as `InputEventAction`s. While `GameInput` is in the tree, the `ui_*` actions have no keys or buttons of their own. Otherwise a focused button would react both to a key and to the action that G.U.I.D.E sends for it, and press twice. The mouse still reaches controls directly. A control can't react to the raw key, because Godot's buttons never accept the `ui_accept` event.
+
+Godot doesn't match a button's `Shortcut` against an `InputEventAction`, so a shortcut for a `ui_*` action does nothing while `GameInput` is in the tree. Handle the action in `_UnhandledInput` instead (`092 §2.1`).
+
+Escape is both the menu context's `ui_cancel` and the modes context's `menu`. In `menu.tres`, `ui_cancel` has `block_lower_priority_actions` off. Otherwise G.U.I.D.E could let it block `menu`, and Escape wouldn't close the pause menu (`092 §2.2`).
 
 ### The fullscreen shortcut
 

@@ -240,7 +240,7 @@ public sealed partial class GameState : RefCounted, IGameState
     };
 
     /// <summary>The translation context for kind names. It keeps them apart from entity names.</summary>
-    internal const string KindContext = "kind";
+    internal const string KindContext = "entity kind";
 
     /// <summary>The translation context for the given names of entities.</summary>
     internal const string NameContext = "entity name";
