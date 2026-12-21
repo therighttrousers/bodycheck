@@ -6,6 +6,7 @@ using BodyCheck.Core.Levels;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
 using BodyCheck.Dialogue;
+using BodyCheck.Music;
 using BodyCheck.Scripts;
 using BodyCheck.State;
 using BodyCheck.Visuals;
@@ -41,7 +42,7 @@ public class GameWorldsTest
             {
                 var state = new GameState(world);
                 dialogue.GameState = state;
-                var node = WorldNode.Build(world, state, new AssetLibrary(), dialogue: dialogue, scripts: new ScriptLibrary());
+                var node = WorldNode.Build(world, state, new AssetLibrary(), dialogue: dialogue, scripts: new ScriptLibrary(state, new MusicCues()));
                 dialogue.World = node;
                 try
                 {

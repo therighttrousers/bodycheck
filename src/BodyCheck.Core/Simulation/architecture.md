@@ -29,6 +29,7 @@ Relevant decision records:
 - [078: Tile colliders as one surface mesh](../../../docs/decision-records/078-tile-surface-mesh.md)
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 - [084: Blocks in tunnels, and spike leniency](../../../docs/decision-records/084-blocks-in-tunnels-and-spike-leniency.md)
+- [091: Building the music director](../../../docs/decision-records/091-music-director.md)
 
 ## What it is
 
@@ -118,7 +119,7 @@ The world fires triggers in each played tick that runs its scheduler, just befor
 
 A touch trigger is fired when its area contains the player and didn't when last asked. A trigger has contained nothing before it is first asked, so a player that starts in a touch trigger fires it (`048 §1.5`). A trigger tracks whether its area contained the player whether it is on or off. So a trigger turned on with the player already inside it waits for the player to enter again (`052 §1.4`).
 
-A start trigger, `TriggerFiredBy.WorldStart`, is fired in the first tick that fires triggers, if it is on then. A start trigger that is off then is never fired, even if it is turned on later (`056 §1.2`).
+A start trigger, `TriggerFiredBy.WorldStart`, is fired in the first tick that fires triggers, if it is on then. A start trigger that is off then is never fired, even if it is turned on later (`056 §1.2`). `WorldNode.Started` is true once that first check has run, so that something outside the world, such as the music, can wait for the scripts that the world's start sets off (`091 §3.4`).
 
 An interact trigger is fired when its area contains the player, the player is on the ground, and the player's controller's `InteractJustPressed` reports that interact was just pressed in this tick. Interact is the up input. This happens only while the game is playing (`052 §2.3`, `§2.4`).
 

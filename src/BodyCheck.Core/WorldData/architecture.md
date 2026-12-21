@@ -13,6 +13,7 @@ Relevant decision records:
 - [057: Tile kinds](../../../docs/decision-records/057-tile-kinds.md)
 - [061: Environments per room](../../../docs/decision-records/061-room-environments.md)
 - [090: Music, and areas](../../../docs/decision-records/090-music-and-areas.md)
+- [091: Building the music director](../../../docs/decision-records/091-music-director.md)
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [064: Starting again at a respawn](../../../docs/decision-records/064-starting-again-at-a-respawn.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
@@ -40,7 +41,9 @@ A world has exactly one `PlayerStart` among its rooms (`013 §2.3`, `§3.2`). A 
 
 A world can say which rooms are near a point. `RoomsNear` gives the rooms within a distance of a point, each with its signed distance from the point (`061 §2.3`). The signed distance is below 0 inside the room. There, its size is how far the point is from the room's nearest edge.
 
-A `Room` has a name, an origin in world coordinates, a tile grid and a configuration for each entity that starts in it. The room's tiles and entity starts are in its own coordinates (`013 §2.1`, `§2.2`). A `Room` also has an environment, a `RoomEnvironment`, which is the lighting and sky the game draws the room with (`061 §2.1`, `§3.4`). The room's `EnvironmentBlend` is the (nonnegative) width, in tiles, of the band across its edges in which its environment blends with its neighbours'. A `Room` is also in an `Area`, the named place that contains it, which is independent of its environment. `Area.None` means that the room is in no area yet (`090 §3.1`, `§3.3`).
+`RoomWeights` gives each room's weight at a point, for blending what rooms have, such as their environments and their music, so that it changes smoothly between rooms (`091 §1.1`). A room weighs `clamp(0.5 - d / w, 0, 1)`, where `d` is its signed distance and `w` is its `EnvironmentBlend`, and the weights are scaled so that they add up to 1. Two rooms that meet each weigh a half on their shared edge, whatever their blends. A room with a blend of 0 weighs 1 inside, 0 outside and a half on its edge, so its weight steps there, which shows any mistake in the weights. A point that no room's blend reaches gives the nearest room all the weight (`061 §3.3`, `§3.4`).
+
+A `Room` has a name, an origin in world coordinates, a tile grid and a configuration for each entity that starts in it. The room's tiles and entity starts are in its own coordinates (`013 §2.1`, `§2.2`). A `Room` also has an environment, a `RoomEnvironment`, which is the lighting and sky the game draws the room with (`061 §2.1`, `§3.4`). The room's `EnvironmentBlend` is the (nonnegative) width, in tiles, of the band across its edges in which its environment blends with its neighbours'. A `Room` is also in an `Area`, the named place that contains it, which is independent of its environment. `Area.None` means that the room is in no area yet (`090 §3.1`, `§3.3`). The room's `MusicVolume`, from 0 to 1, is how loud it plays its area's music (`090 §4.3`). A text room's volume is 1.
 
 ## Entity configurations
 

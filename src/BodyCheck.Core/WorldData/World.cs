@@ -23,6 +23,10 @@ public sealed class World
     /// </summary>
     public const int ActivationReach = 2;
 
+    // Rooms farther than this from a point, measured from their edges, have no weight there. A room's weight is zero
+    // once a point is half its blend beyond the room's edge, so this is half the largest blend.
+    private readonly float _blendReach;
+
     private readonly TileGrid _tiles;
     private readonly bool[,] _cameraBoundary;
 
@@ -48,6 +52,7 @@ public sealed class World
         {
             throw new ArgumentException($"World '{name}' has no rooms.", nameof(rooms));
         }
+        _blendReach = Rooms.Max(room => room.EnvironmentBlend) / 2;
         for (int i = 0; i < Rooms.Count; i++)
         {
             if (Rooms[i].Origin.X < 0 || Rooms[i].Origin.Y < 0)
@@ -323,6 +328,42 @@ public sealed class World
                 Room: room,
                 Distance: Boxes.SignedDistance(point, room.Origin + (Vector2)room.Size / 2, (Vector2)room.Size / 2)))
             .Where(near => near.Distance <= distance);
+
+    /// <summary>
+    /// Returns the weight of each room at <paramref name="point"/>, for blending what rooms have, such as their
+    /// environments or their music, so that it changes smoothly between rooms. The weights are positive and add up to
+    /// 1, and the rooms come in the order of <see cref="Rooms"/>. Rooms with no weight are left out. A point that no
+    /// room's blend reaches gives the nearest room all the weight.
+    /// </summary>
+    /// <remarks>
+    /// A room weighs 1 at half its <see cref="Room.EnvironmentBlend"/> inside its edge, and 0 at half of it outside,
+    /// changing linearly between, before the weights are scaled to add up to 1. So two rooms that meet weigh a half
+    /// each on the edge between them, whatever their blends. A room with no blend weighs 1 inside, 0 outside and a half
+    /// on its edge, so its weight steps there.
+    /// </remarks>
+    /// <param name="point">The point, in world coordinates.</param>
+    public IReadOnlyList<(Room Room, float Weight)> RoomWeights(Vector2 point)
+    {
+        (Room Room, float Weight)[] weights =
+        [
+            .. RoomsNear(point, _blendReach)
+                .Select(near => (near.Room, Weight: BlendWeight(near.Distance, near.Room.EnvironmentBlend)))
+                .Where(near => near.Weight > 0)
+        ];
+        float total = weights.Sum(near => near.Weight);
+        if (total <= 0)
+        {
+            return [(RoomsNear(point, float.PositiveInfinity).MinBy(near => near.Distance).Room, 1)];
+        }
+        return [.. weights.Select(near => (near.Room, near.Weight / total))];
+    }
+
+    /// <summary>
+    /// Returns a room's weight before scaling, at a signed distance from the room's edge, which is negative inside the
+    /// room, for the room's blend width.
+    /// </summary>
+    private static float BlendWeight(float distance, float blend) =>
+        blend > 0 ? Math.Clamp(0.5f - distance / blend, 0, 1) : distance < 0 ? 1 : distance > 0 ? 0 : 0.5f;
 
     /// <summary>The world's size in tiles, from its bottom-left corner to its far corner.</summary>
     public Vector2I Size { get; }

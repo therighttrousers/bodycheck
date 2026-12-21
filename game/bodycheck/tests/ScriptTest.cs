@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 
 using BodyCheck.Core;
@@ -265,6 +266,26 @@ public class ScriptTest
         AssertThat(ScriptArguments.Constructor(typeof(RestThenRobot), robotAndBlocks)).IsNull();
         // TakesABlock receives exactly one entity.
         AssertThat(ScriptArguments.Constructor(typeof(TakesABlock), [typeof(Entity), typeof(Entity)])).IsNull();
+    }
+
+    /// <summary>A parameter that isn't an entity receives the service for its type, and with none, fails the match.</summary>
+    [TestCase]
+    public void A_script_takes_services_through_its_constructor_by_type()
+    {
+        var story = new StoryState();
+        object? Services(Type type) => type == typeof(StoryState) ? story : null;
+
+        AssertThat(ScriptArguments.Constructor(typeof(ReadsTheStory), [])).IsNull();
+        ConstructorInfo constructor = ScriptArguments.Constructor(typeof(ReadsTheStory), [], Services)!;
+        AssertThat(constructor).IsNotNull();
+        AssertThat(ScriptArguments.For(constructor, [], Services)).IsEqual(new object[] { story });
+    }
+
+    private sealed class ReadsTheStory(StoryState story) : IScript
+    {
+        public StoryState Story { get; } = story;
+
+        public TickTask Run(IScriptWorld world) => TickTask.Finished;
     }
 
     private sealed class RobotThenRest(RobotEntity robot, IReadOnlyList<Entity> rest) : IScript
