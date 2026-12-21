@@ -2,6 +2,7 @@
 
 [ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="1_u33x2"]
 [ext_resource type="Script" uid="uid://b55t51s7h2dae" path="res://bodycheck/menus/ConfirmationOverlay.cs" id="2_syuy4"]
+[ext_resource type="Script" uid="uid://2e6wy0blge7m" path="res://bodycheck/menus/CancelButton.cs" id="9_cancel"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jv3jo"]
 bg_color = Color(0, 0, 0, 0.7529412)
@@ -63,3 +64,4 @@ unique_name_in_owner = true
 layout_mode = 2
 tooltip_auto_translate_mode = 2
 text = "Cancel"
+script = ExtResource("9_cancel")

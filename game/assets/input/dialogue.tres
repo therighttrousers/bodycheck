@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://rvttn472ix6v" path="res://addons/guide/inputs/guide_input_joy_button.gd" id="7_ecegy"]
 [ext_resource type="Script" uid="uid://cv0cs608bucqr" path="res://addons/guide/inputs/guide_input_joy_direction.gd" id="8_0b156"]
 [ext_resource type="Script" uid="uid://dsa1dnifd6w32" path="res://addons/guide/guide_mapping_context.gd" id="9_6d217"]
+[ext_resource type="Script" uid="uid://0ftywv2vw7au" path="res://bodycheck/input/ui_joy_button.gd" id="10_uijoy"]
 
 [sub_resource type="Resource" id="Resource_wuf5w"]
 script = ExtResource("2_hoqt8")
@@ -31,7 +32,7 @@ script = ExtResource("3_5yybi")
 input = SubResource("Resource_e0eqa")
 
 [sub_resource type="Resource" id="Resource_gqxpi"]
-script = ExtResource("7_ecegy")
+script = ExtResource("10_uijoy")
 
 [sub_resource type="Resource" id="Resource_0s2ka"]
 script = ExtResource("3_5yybi")

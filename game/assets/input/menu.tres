@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://rvttn472ix6v" path="res://addons/guide/inputs/guide_input_joy_button.gd" id="7_oikn3"]
 [ext_resource type="Script" uid="uid://cv0cs608bucqr" path="res://addons/guide/inputs/guide_input_joy_direction.gd" id="8_oys6i"]
 [ext_resource type="Script" uid="uid://dsa1dnifd6w32" path="res://addons/guide/guide_mapping_context.gd" id="9_52qas"]
+[ext_resource type="Script" uid="uid://0ftywv2vw7au" path="res://bodycheck/input/ui_joy_button.gd" id="10_uijoy"]
 
 [sub_resource type="Resource" id="Resource_u0kb4"]
 script = ExtResource("2_42bk3")
@@ -55,7 +56,7 @@ script = ExtResource("3_bp8ap")
 input = SubResource("Resource_ojd2b")
 
 [sub_resource type="Resource" id="Resource_k5f85"]
-script = ExtResource("7_oikn3")
+script = ExtResource("10_uijoy")
 
 [sub_resource type="Resource" id="Resource_lhwjt"]
 script = ExtResource("3_bp8ap")
@@ -247,10 +248,18 @@ key = 4194305
 script = ExtResource("3_bp8ap")
 input = SubResource("Resource_canc2")
 
+[sub_resource type="Resource" id="Resource_canc5"]
+script = ExtResource("10_uijoy")
+role = 1
+
+[sub_resource type="Resource" id="Resource_canc6"]
+script = ExtResource("3_bp8ap")
+input = SubResource("Resource_canc5")
+
 [sub_resource type="Resource" id="Resource_canc4"]
 script = ExtResource("1_pn53s")
 action = SubResource("Resource_canc1")
-input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_canc3")])
+input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_canc3"), SubResource("Resource_canc6")])
 
 [resource]
 script = ExtResource("9_52qas")

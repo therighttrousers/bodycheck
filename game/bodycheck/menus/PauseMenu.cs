@@ -11,9 +11,9 @@ namespace BodyCheck.Menus;
 /// with Resume focused.
 /// </summary>
 /// <remarks>
-/// The scene must contain controls with the unique names <c>Main</c>, <c>Resume</c>, <c>Options</c> and
-/// <c>ReturnToTitle</c>, and an <see cref="OptionsMenu"/> with the unique name <c>OptionsMenu</c>. The rest of its
-/// layout is free to change.
+/// The scene must contain controls with the unique names <c>Main</c>, <c>Options</c> and <c>ReturnToTitle</c>, a
+/// <see cref="CancelButton"/> with the unique name <c>Resume</c>, and an <see cref="OptionsMenu"/> with the unique name
+/// <c>OptionsMenu</c>. The rest of its layout is free to change.
 /// </remarks>
 public partial class PauseMenu : CanvasLayer
 {
@@ -41,7 +41,7 @@ public partial class PauseMenu : CanvasLayer
         ProcessMode = ProcessModeEnum.Always;
 
         _main = GetNode<Control>("%Main");
-        _resume = GetNode<Button>("%Resume");
+        _resume = GetNode<CancelButton>("%Resume");
         _options = GetNode<Button>("%Options");
         _optionsMenu = GetNode<OptionsMenu>("%OptionsMenu");
 

@@ -10,8 +10,8 @@ namespace BodyCheck.Menus;
 /// it, and hides it again on <see cref="Closed"/>.
 /// </summary>
 /// <remarks>
-/// The scene must contain a <c>TabContainer</c> with the unique name <c>Tabs</c> and a <c>Button</c> with the unique
-/// name <c>Back</c>. The tabs and their controls are free to change.
+/// The scene must contain a <c>TabContainer</c> with the unique name <c>Tabs</c> and a
+/// <see cref="CancelButton"/> with the unique name <c>Back</c>. The tabs and their controls are free to change.
 /// </remarks>
 public partial class OptionsMenu : Control
 {
@@ -23,7 +23,7 @@ public partial class OptionsMenu : Control
     public override void _Ready()
     {
         _tabs = GetNode<TabContainer>("%Tabs");
-        GetNode<Button>("%Back").Pressed += () => Closed?.Invoke();
+        GetNode<CancelButton>("%Back").Pressed += () => Closed?.Invoke();
     }
 
     /// <summary>Shows the screen on its first tab, with the tabs focused, so that left and right switch tabs.</summary>

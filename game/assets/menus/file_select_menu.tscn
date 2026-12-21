@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://d1nnfg573bpav" path="res://assets/menus/file_button.tscn" id="3_43a0k"]
 [ext_resource type="PackedScene" uid="uid://4o7vckoyyqpy" path="res://assets/menus/file_new_button.tscn" id="4_jv3jo"]
 [ext_resource type="PackedScene" uid="uid://l1siqwvnfasy" path="res://assets/menus/confirmation_overlay.tscn" id="5_de4k7"]
+[ext_resource type="Script" uid="uid://2e6wy0blge7m" path="res://bodycheck/menus/CancelButton.cs" id="9_cancel"]
 
 [node name="FileSelectMenu" type="Control" unique_id=1321567760]
 layout_mode = 3
@@ -61,8 +62,8 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Back"
+script = ExtResource("9_cancel")
 
 [node name="DeleteOverlay" parent="." unique_id=1674920173 instance=ExtResource("5_de4k7")]
 unique_name_in_owner = true
 visible = false
-layout_mode = 0

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dkdra578ygjg4" path="res://bodycheck/menus/PauseMenu.cs" id="1_pause"]
 [ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="2_theme"]
+[ext_resource type="Script" uid="uid://2e6wy0blge7m" path="res://bodycheck/menus/CancelButton.cs" id="3_aar25"]
 [ext_resource type="PackedScene" uid="uid://xao3nheedcnk" path="res://assets/menus/options_menu.tscn" id="3_options"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_aar25"]
@@ -46,10 +47,12 @@ horizontal_alignment = 1
 [node name="Spacer" type="Control" parent="Screen/Main/Items" unique_id=1248054737]
 layout_mode = 2
 
-[node name="Resume" type="Button" parent="Screen/Main/Items" unique_id=1103536866]
+[node name="Resume" type="Button" parent="Screen/Main/Items" unique_id=1704119980]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Resume"
+script = ExtResource("3_aar25")
+metadata/_custom_type_script = "uid://2e6wy0blge7m"
 
 [node name="Options" type="Button" parent="Screen/Main/Items" unique_id=1155958831]
 unique_name_in_owner = true
