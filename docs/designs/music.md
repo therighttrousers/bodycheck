@@ -28,9 +28,9 @@ How a stream reaches a clip is authored in the stream, in the Godot editor, such
 The `MusicDirector` chooses what plays, and states only destinations. Its `MusicPlayer` decides how to change to each. The director chooses from two kinds of cue (`090 §1.3`, `091 §5.5`):
 
 - **The area's cue:** the stream of the area that the camera is in, from its initial clip, at the volume of the room with the most weight. Where an area's music is to change for good after an event, C# code outside the scripts will choose it from the game's state, because a script that has ended can't apply the change again after a reload. (`090 §2.1`)
-- **Event cues.** A script pushes one, and it lasts until the script disposes of the handle, such as when the script ends or is cancelled. Scripts unwind when the world is rebuilt, so an event's music ends with them, and nothing is saved. The newest event cue takes precedence over the area's cue.
+- **Event cues.** A script pushes one, and it lasts until the script disposes of the handle, such as when the script ends or is cancelled. Scripts unwind when the world is rebuilt, so an event's music ends with them, and nothing is saved. The newest event cue takes precedence over the area's cue. Each world has its own set of event cues, and the director plays only the set of the world that it follows, so a cue that a script fails to dispose of ends with its world instead of playing in a later scene. (`091 §5.9`)
 
-While the director follows no world, as on the title screen, it plays only event cues. The title's music is one. (`091 §5.8`)
+While the director follows no world, as on the title screen, it plays only the cues of its own set. The title's music is one. (`091 §5.8`)
 
 A change of cue applies at once, so a script can change its cue and end in the same tick (`091 §3.5`). Then the player changes to it:
 
@@ -41,11 +41,11 @@ A change of cue applies at once, so a script can change its cue and end in the s
 
 So a cutscene's cue, with the default change, fades the area's music out and then starts the cutscene's music.
 
-The director is an autoload, so music lasts across changes of scene. `Play` has it follow each world that it builds, and has it stop following when the scene leaves, which fades the music out. Before it returns to the title screen, `Play` stops the world's tasks, so that the scripts' cues end with the scene. The director chooses nothing for a new world until `WorldNode.Started` states that the world's start triggers have fired, so a script that the world's start sets off cues its music first. Until then, the music that plays continues, and if the music chosen then is the same, it continues, so a death doesn't restart it. (`090 §1.4`, `091 §3.4`, `§5.6`)
+The director is an autoload, so music lasts across changes of scene. `Play` has it follow each world that it builds, and has it stop following when the scene leaves, which fades the music out. Before it returns to the title screen, `Play` stops the world's tasks, so that the scripts release what they hold. The director chooses nothing for a new world until `WorldNode.Started` states that the world's start triggers have fired, so a script that the world's start sets off cues its music first. Until then, the music that plays continues, and if the music chosen then is the same, it continues, so a death doesn't restart it. (`090 §1.4`, `091 §3.4`, `§5.6`)
 
 ## Scripts and music
 
-A script cues the music of an event that has an end. It receives the event cues and the game's state as constructor parameters, which `ScriptLibrary` supplies by type, so Core needs no music interface. It names its stream by a constant `res://` path. (`090 §2.3`, `091 §2.3`)
+A script cues the music of an event that has an end. It receives its world's event cues and the game's state as constructor parameters, which `ScriptLibrary` supplies by type, so Core needs no music interface. It names its stream by a constant `res://` path. (`090 §2.3`, `091 §2.3`)
 
 A scripted event spans no save point, as the [high-level design](high-level-design.md#experimentation-and-failure-have-low-cost) requires. So a script that cues music never needs to resume after a death.
 

@@ -11,11 +11,15 @@ namespace BodyCheck.Music;
 
 /// <summary>
 /// Chooses the music, and has a <see cref="MusicPlayer"/> play it. It is an autoload, so the music outlasts changes of
-/// scene, and <see cref="Current"/> is the only instance. It plays the newest of <see cref="Cues"/>. With none, while
-/// it follows a world, it plays the music of the area that the camera is in, and while it follows no world, it is
-/// silent.
+/// scene, and <see cref="Current"/> is the only instance. While it follows a world, it plays the newest of the world's
+/// event cues, or with none, the music of the area that the camera is in. While it follows no world, it plays the
+/// newest of <see cref="Cues"/>, or with none, silence.
 /// </summary>
 /// <remarks>
+/// <para>
+/// Each world has event cues of its own, so that a cue that a script fails to dispose of ends with its world instead
+/// of playing in a later scene.
+/// </para>
 /// <para>
 /// The director states only which music should play, as a <see cref="MusicCue"/>, and the player decides how to change
 /// to it. The area's music fades out the music before it, and plays at the <see cref="Room.MusicVolume"/> of the room
@@ -33,11 +37,12 @@ public partial class MusicDirector : Node
 
     private MusicPlayer Player { get; } = new();
 
-    /// <summary>The event cues, which take precedence over the area's music. Give them to the scripts.</summary>
+    /// <summary>The cues that play while the director follows no world, such as the title screen's music.</summary>
     public MusicCues Cues { get; } = new();
 
-    // The world being followed, and the centre of the play view.
+    // The world being followed, its event cues, and the centre of the play view.
     private WorldNode? _world;
+    private MusicCues? _worldCues;
     private Func<Vector2> _viewCentre = () => Vector2.Zero;
     private ActiveArea _activeArea = new();
     // Each area's stream, loaded the first time the area is near the camera in the world being followed.
@@ -60,15 +65,17 @@ public partial class MusicDirector : Node
     }
 
     /// <summary>
-    /// Follows <paramref name="world"/>, so that its rooms and the event cues choose the music. Call it each time a
-    /// world is built. The music that is playing continues until the world has started, so that a script that the
-    /// world's start sets off cues its music first. If the music chosen then is what is playing, it continues, so a
-    /// death doesn't restart it.
+    /// Follows <paramref name="world"/>, so that its rooms and <paramref name="cues"/> choose the music. Call it each
+    /// time a world is built. The music that is playing continues until the world has started, so that a script that
+    /// the world's start sets off cues its music first. If the music chosen then is what is playing, it continues, so
+    /// a death doesn't restart it.
     /// </summary>
     /// <param name="world">The world, which has started once <see cref="WorldNode.Started"/> is true.</param>
+    /// <param name="cues">The world's event cues, which its scripts push. Give each world a new set.</param>
     /// <param name="viewCentre">The centre of the play view, in the world's coordinates, which chooses the rooms.</param>
-    public void Follow(WorldNode world, Func<Vector2> viewCentre)
+    public void Follow(WorldNode world, MusicCues cues, Func<Vector2> viewCentre)
     {
+        SetWorldCues(cues);
         _world = world;
         _viewCentre = viewCentre;
         _activeArea = new ActiveArea();
@@ -82,9 +89,24 @@ public partial class MusicDirector : Node
     /// </summary>
     public void Unfollow()
     {
+        SetWorldCues(null);
         _world = null;
         _areaStreams.Clear();
         _areaCue = null;
+    }
+
+    // Listens to the changes of the cues of the world that is followed, and of no others.
+    private void SetWorldCues(MusicCues? cues)
+    {
+        if (_worldCues is not null)
+        {
+            _worldCues.Changed -= Choose;
+        }
+        _worldCues = cues;
+        if (_worldCues is not null)
+        {
+            _worldCues.Changed += Choose;
+        }
     }
 
     public override void _Process(double ignoredDelta)
@@ -112,7 +134,7 @@ public partial class MusicDirector : Node
                 _areaCue = new MusicCue(stream, null, MusicChange.FadeOut, volume);
             }
         }
-        var desired = Cues.Top ?? _areaCue;
+        var desired = _worldCues is null ? Cues.Top : _worldCues.Top ?? _areaCue;
         if (desired != _applied)
         {
             _applied = desired;

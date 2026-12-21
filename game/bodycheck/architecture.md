@@ -90,7 +90,7 @@ No part uses `scenes/`.
 - `scenes/` uses `camera/`, `environments/`, `modes/`, `overlays/`, `dialogue/` and `debugging/` to assemble a world with its camera, environments, mode, overlays, dialogue box and debug tools.
 - `scenes/` uses `menus/` to show the main menu on the title screen, and the pause menu in the menu mode, and to start, resume, return to the title screen or quit when the player chooses to.
 - `scenes/` uses `shroud/` to add the shroud to each world.
-- `scenes/` uses `music/` to have the music director follow each world, to give each world's scripts the event cues, and to cue the title screen's music.
+- `scenes/` uses `music/` to have the music director follow each world, to give each world's scripts that world's music cues, and to cue the title screen's music.
 - `scenes/` uses `hud/` to show the HUD over the world, and to show in it that the game has been saved.
 - `scenes/` uses `look/` for the low-resolution view, in which it puts the title's art and the main menu, or the world, the camera and the in-world overlays, and for the colour pass, stepped animation, the keys that switch the look, and the props of the world named `Look`.
 - `scenes/` uses `input/` to create the game's input, to enable the menu's input context on the title screen and the input contexts that suit each mode, to give the player's controller the user's input, and to read the playtesters' keys.

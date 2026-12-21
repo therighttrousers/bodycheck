@@ -567,8 +567,9 @@ public partial class Play : Node
         {
             return;
         }
-        // Stopping the world unwinds its scripts, so that the music cues that they pushed don't outlive the scene. The
-        // director stops following first, so that a script's cue gives way to silence and not to the area's music.
+        // Stopping the world unwinds its scripts, so that what they hold, such as an entity that a reset has frozen, is
+        // released. The director stops following first, so that a script's music cue gives way to silence and not to
+        // the area's music.
         MusicDirector.Current.Unfollow();
         _world.StopAndQueueFree();
         GetTree().ChangeSceneToFile(TitlePath);
@@ -609,13 +610,15 @@ public partial class Play : Node
         // The game state is populated from the world before the world is built, so the new world reads the state.
         _gameState.Populate(world);
         _gameState.WorldName = world.Name;
+        // Each world has its own music cues, so that a script's cue can't outlive its world.
+        var musicCues = new MusicCues();
         _world = WorldNode.Build(
             world,
             _gameState,
             _assets,
             savePointId: _gameState.GetSavePointId(world.Name),
             dialogue: _dialogueBox,
-            scripts: new ScriptLibrary(_gameState, MusicDirector.Current.Cues));
+            scripts: new ScriptLibrary(_gameState, musicCues));
         _world.PlayerController.UserInputSource = old?.PlayerController.UserInputSource;
         // At a save point, the freeze gives the player time to see where they are. At the PlayerStart, the player runs
         // in from where the world starts it, so it isn't frozen.
@@ -674,7 +677,7 @@ public partial class Play : Node
             _world.AddChild(new LookProps(_world.World.Size));
         }
         _world.AddChild(new EnvironmentMixer(world, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
-        MusicDirector.Current.Follow(_world, () => _cameraRig.ViewCentre);
+        MusicDirector.Current.Follow(_world, musicCues, () => _cameraRig.ViewCentre);
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));
         _worldView.Viewport.AddChild(_world);
         _cameraRig.Follow(_world);

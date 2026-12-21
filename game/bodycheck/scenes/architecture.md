@@ -88,7 +88,7 @@ The window's close request quits through a method of `Play`, so `Play` turns off
 
 ### Music
 
-The music is the `MusicDirector`'s, an autoload, so that it lasts across changes of scene ([music.md](../../../docs/designs/music.md)). `Play` has the director follow each world that it builds, with the centre of the play view, and has it stop following in `_ExitTree`, which fades the music out. Before it returns to the title screen, it has the director stop following and then stops the world's tasks, so that the scripts' music cues don't outlive the scene (`091 §3.4`, `§5.6`). `Title` pushes its own music as an event cue, and disposes of it as it leaves (`091 §5.8`). Each world's `ScriptLibrary` receives the game's state and the director's event cues, for the scripts that read the story and cue music.
+The music is the `MusicDirector`'s, an autoload, so that it lasts across changes of scene ([music.md](../../../docs/designs/music.md)). `Play` gives each world that it builds a new set of music cues, and has the director follow the world, with its cues and the centre of the play view. It has the director stop following in `_ExitTree`, which fades the music out. Before it returns to the title screen, it has the director stop following and then stops the world's tasks, so that the scripts release what they hold (`091 §3.4`, `§5.6`, `§5.9`). `Title` pushes its own music onto the director's own cues, and disposes of it as it leaves (`091 §5.8`). Each world's `ScriptLibrary` receives the game's state and the world's music cues, for the scripts that read the story and cue music.
 
 ### Saving
 

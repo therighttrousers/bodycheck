@@ -181,7 +181,7 @@ Neil played with the director, backed out of his changes to the levels' areas an
 
   Neil heard Invention 13 on the title screen, and heard `Accent1` and `Intro` played when `Accent2` was cued. A trace showed that returning to the title screen freed the world without stopping its tasks, so a script's `using` never disposed of its cue. The cue stayed in the autoload's `MusicCues`, below the cues pushed later, and played whenever the cues above it were disposed of.
 
-  Decision (Claude, during implementation): `Play` stops following the world and then stops the world's tasks, with `WorldNode.StopAndQueueFree`, before it changes to the title screen. Stopping following first means that a script's cue gives way to silence, not to the area's music.
+  Decision (Claude, during implementation): `Play` stops following the world and then stops the world's tasks, with `WorldNode.StopAndQueueFree`, before it changes to the title screen. Stopping following first means that a script's cue gives way to silence, not to the area's music. The same leak had left entities in `ResetEntities`' static set, though no harm came of it, since each new world has new entities.
 
 - [x] 5.7 Is `Accent1` played again when a plea starts while it plays?
 
@@ -190,3 +190,9 @@ Neil played with the director, backed out of his changes to the levels' areas an
 - [x] 5.8 What plays on the title screen?
 
   Decision (Neil): a CC0 placeholder drum loop, which the title pushes as an event cue, because the director plays only event cues while it follows no world. The title disposes of the cue as it leaves, and waits for the fade.
+
+- [x] 5.9 How can a cue never outlive its world?
+
+  Neil wanted to rely on a return to the title screen resetting all the state that matters to a test. `MusicDirector` is the only state of the game's own that outlives scenes and can contain stale game state. §5.6 fixed one way for a cue to leak, but any other path that frees a world without stopping it would leak again. A warning when cues are left over at `Unfollow` or `Follow` can't work, because a rebuild follows the new world before it stops the old one.
+
+  Decision (Neil, as Claude suggested): each world has its own `MusicCues`, which `Play` creates for it and gives to its `ScriptLibrary` and to `Follow`. The director plays only the cues of the world that it follows, and listens only to their changes. While it follows no world, it plays the cues of its own `MusicDirector.Cues`, which the title screen uses.
