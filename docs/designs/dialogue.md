@@ -56,7 +56,7 @@ A door that hides in the ceiling carries a trigger that moves with it out of rea
 
 Where several triggers could be fired, the player fires only one. The order of preference is: a trigger that moves with an entity before one that doesn't; then the nearest entity first, measured box to box; otherwise the first in the order of the world's controls. The interact prompt over the trigger shows which one is chosen. (`063 §2.3`)
 
-Routes turn the trigger on and off, according to whether there is something to say. The door of `Entrance` starts off, so its talk trigger is off at the start. The `Sequence` that shuts that door ends by turning the trigger on, so the door says nothing while it is open. (`052 §1.3`)
+Routes turn the trigger on and off, according to whether there is something to say. The door of `Vestibule` starts off, so its talk trigger is off at the start. The `Sequence` that shuts that door ends by turning the trigger on, so the door says nothing while it is open. (`052 §1.3`)
 
 The speaker is a name in the dialogue file, such as `Door`, and the speaker has an avatar if one exists under that name. (`052 §2.5`)
 

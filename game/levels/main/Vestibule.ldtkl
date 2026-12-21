@@ -8,7 +8,7 @@
 		"appVersion": "1.5.3",
 		"url": "https://ldtk.io"
 	},
-	"identifier": "Entrance",
+	"identifier": "Vestibule",
 	"iid": "4529bdd0-bde0-11f1-a170-3b125b576337",
 	"uid": 235,
 	"worldX": -16,
@@ -32,9 +32,9 @@
 			"params": ["DarkCave"]
 		}] },
 		{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [{ "id": "V_Float", "params": [6] }] },
-		{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{
+		{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Outside", "__tile": null, "defUid": 314, "realEditorValues": [{
 			"id": "V_String",
-			"params": ["Entrance"]
+			"params": ["Outside"]
 		}] },
 		{ "__identifier": "MusicVolume", "__type": "Float", "__value": 1, "__tile": null, "defUid": 315, "realEditorValues": [] }
 	],
