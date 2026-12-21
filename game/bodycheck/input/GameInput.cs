@@ -70,7 +70,8 @@ public partial class GameInput : Node
 
     /// <summary>
     /// The menu's input, whose actions are named after the Godot actions that they are sent as: <c>ui_accept</c>,
-    /// <c>ui_up</c>, <c>ui_down</c>, <c>ui_left</c> and <c>ui_right</c>.
+    /// <c>ui_cancel</c>, <c>ui_up</c>, <c>ui_down</c>, <c>ui_left</c> and <c>ui_right</c>. Godot doesn't match them against
+    /// a button's <c>Shortcut</c>, so handle <c>ui_cancel</c> in <c>_UnhandledInput</c> instead.
     /// </summary>
     public InputContext Menu { get; }
 

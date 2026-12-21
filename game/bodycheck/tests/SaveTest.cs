@@ -271,7 +271,7 @@ public class SaveTest
         string path = Path.Combine(_directory, "game-00.json");
         File.WriteAllText(path, text);
 
-        Thrown<InvalidDataException>(() => _store.Load(SaveStore.FirstSlot));
+        Thrown<SaveStoreException>(() => _store.Load(SaveStore.FirstSlot));
 
         AssertThat(File.ReadAllText(Path.Combine(_directory, "game-00.bad.json"))).IsEqual(text);
         AssertThat(_store.Load(SaveStore.FirstSlot)).IsNull();
@@ -283,7 +283,7 @@ public class SaveTest
         // A save from another version, which the game does not read.
         _store.Save(SaveStore.FirstSlot, new GameState().ToSave(DateTimeOffset.Now, areaName: null) with { Version = 2 });
 
-        Thrown<InvalidDataException>(() => _store.Load(SaveStore.FirstSlot));
+        Thrown<SaveStoreException>(() => _store.Load(SaveStore.FirstSlot));
         AssertThat(_store.Load(SaveStore.FirstSlot)).IsNull();
     }
 
@@ -300,5 +300,40 @@ public class SaveTest
         File.WriteAllText(Path.Combine(_directory, "game-03.bad.json"), "");
 
         AssertThat(_store.GetGameSaveSlots()).IsEqual(new[] { true, false, true });
+    }
+
+    [TestCase]
+    public void Deleting_a_save_empties_its_slot_and_no_other()
+    {
+        SaveData save = new GameState().ToSave(DateTimeOffset.Now, areaName: null);
+        _store.Save(0, save);
+        _store.Save(1, save);
+
+        AssertThat(_store.Delete(0)).IsTrue();
+
+        AssertThat(_store.Load(0)).IsNull();
+        AssertThat(_store.GetGameSaveSlots()).IsEqual(new[] { false, true });
+        // The slot is already empty.
+        AssertThat(_store.Delete(0)).IsFalse();
+    }
+
+    /// <summary>
+    /// A file that another program has locked can't be read, moved aside, replaced or deleted. Each operation reports
+    /// that in the same way, and leaves the save in its slot.
+    /// </summary>
+    [TestCase]
+    public void A_locked_save_fails_every_operation_and_stays_in_its_slot()
+    {
+        SaveData save = new GameState().ToSave(DateTimeOffset.Now, areaName: null);
+        _store.Save(0, save);
+
+        using (new FileStream(Path.Combine(_directory, "game-00.json"), FileMode.Open, System.IO.FileAccess.Read, FileShare.None))
+        {
+            Thrown<SaveStoreException>(() => _store.Load(0));
+            Thrown<SaveStoreException>(() => _store.Save(0, save));
+            Thrown<SaveStoreException>(() => _store.Delete(0));
+        }
+
+        AssertThat(_store.Load(0)).IsNotNull();
     }
 }

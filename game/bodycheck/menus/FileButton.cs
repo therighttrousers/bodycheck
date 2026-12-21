@@ -3,14 +3,14 @@ using Godot;
 namespace BodyCheck.Menus;
 
 /// <summary>
-/// The button for a save slot that contains a save, which is the root of <c>assets/menus/file_button.tscn</c>. Set its
-/// text after it enters the tree.
+/// The container for a save slot button that represents an existing save file, which is the root of
+/// <c>assets/menus/file_button.tscn</c>. Set its text after it enters the tree.
 /// </summary>
 /// <remarks>
-/// The scene must contain labels with the unique names <c>LocationLabel</c>, <c>LastPlayedLabel</c> and
-/// <c>DurationLabel</c>. The rest of its layout is free to change.
+/// The scene must contain controls with the unique names <c>StartButton</c>, <c>LocationLabel</c>,
+/// <c>LastPlayedLabel</c>, <c>DurationLabel</c>, and <c>DeleteButton</c>. The rest of its layout is free to change.
 /// </remarks>
-public partial class FileButton : Button
+public partial class FileButton : FileButtonBase
 {
     private Label _location = null!;
     private Label _lastPlayed = null!;
@@ -18,14 +18,19 @@ public partial class FileButton : Button
 
     public override void _Ready()
     {
+        base._Ready();
         _location = GetNode<Label>("%LocationLabel");
         _lastPlayed = GetNode<Label>("%LastPlayedLabel");
         _duration = GetNode<Label>("%DurationLabel");
+        DeleteButton = GetNode<Button>("%DeleteButton");
         // The labels show a save's data, which isn't text to translate.
         _location.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         _lastPlayed.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         _duration.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
     }
+
+    /// <summary>The button that's meant to delete the slot's save file.</summary>
+    public Button DeleteButton { get; private set; } = null!;
 
     /// <summary>Where the save was made.</summary>
     public string Location
