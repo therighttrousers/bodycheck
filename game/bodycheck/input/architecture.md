@@ -4,6 +4,7 @@ Relevant decision records:
 - [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
 - [076: Upgrading to Godot 4.8](../../../docs/decision-records/076-godot-4.8.md)
 - [092: Deleting saves, and confirming it](../../../docs/decision-records/092-deleting-saves.md)
+- [093: Controller buttons for the interface](../../../docs/decision-records/093-controller-buttons-for-the-interface.md)
 
 ## What it is
 
@@ -20,6 +21,7 @@ The bindings of the actions are content, not code.
 - `GameInput` is the node that owns the contexts, and evaluates G.U.I.D.E once per physics tick.
 - `InputContext` is one G.U.I.D.E mapping context and its actions, which can be enabled and disabled as a whole.
 - `InputAction` is one action of a context, read as a button or an axis.
+- `UiJoyButton`, in `ui_joy_button.gd`, is a G.U.I.D.E input: the gamepad button that accepts or cancels in the interface.
 
 ```mermaid
 graph BT
@@ -44,6 +46,12 @@ Each context is a resource in `game/assets/input/`:
 
 The top-level scene enables and disables the contexts as the mode changes. It disables every context while it plays a transition to another scene, so that no key or button acts during it.
 
+### Accepting and cancelling on a gamepad
+
+Godot names a gamepad's buttons by their position, but players expect the interface to follow their labels: on a Nintendo controller, A is at the right and accepts, and B is at the bottom and cancels. So the menu's `ui_accept` and `ui_cancel` and the dialogue's `advance` are bound to a `UiJoyButton`, not to one of G.U.I.D.E's joy buttons (`093 §1.1`, `§1.4`). Bind any new action that accepts or cancels in the interface in the same way. The player's actions, such as jump, are bound by position.
+
+`UiJoyButton` chooses the button for each connected gamepad. It uses G.U.I.D.E's own detection of the gamepad's type, so that it never disagrees with the icons that G.U.I.D.E would show (`093 §1.2`). It is a GDScript class, because C# can't extend G.U.I.D.E's classes. The contexts bind it directly, so none of the C# code uses it. Remapping must not offer these bindings to the player (`093 §1.4`).
+
 ### Buttons held across a change of mode
 
 When a context is enabled, each of its buttons reads as released until it is released. So a button pressed in one mode doesn't act in the next one, such as the jump that closes a dialogue, or a button held as the menu closes. The rule applies to every button, phase included. It doesn't apply to axes, so a direction held as the menu closes moves the player at once, since a held direction is a continuing intent.
@@ -66,4 +74,4 @@ Alt+Enter toggles fullscreen, through Godot's own shortcut. Godot passes the key
 
 ### Gamepads in tests
 
-G.U.I.D.E ignores events from a gamepad that isn't connected, so tests press keys.
+G.U.I.D.E ignores events from a gamepad that isn't connected, so tests press keys, or connect one of G.U.I.D.E's virtual gamepads and inject its events. A virtual gamepad has no type, so a test can't press the buttons of a Nintendo controller.

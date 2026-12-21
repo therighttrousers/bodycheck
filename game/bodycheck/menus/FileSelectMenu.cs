@@ -16,9 +16,9 @@ namespace BodyCheck.Menus;
 /// </summary>
 /// <remarks>
 /// The scene must contain a container with the unique name <c>FilesVBox</c>, a confirmation overlay with the unique
-/// name <c>DeleteOverlay</c> and a button with the unique name <c>BackButton</c>. The buttons in <c>FilesVBox</c> are
-/// examples, so that the layout shows in the editor, and the menu replaces them with a button for each slot. The rest
-/// of its layout is free to change.
+/// name <c>DeleteOverlay</c>, and a <see cref="CancelButton"/> with the unique name <c>BackButton</c>, which comes
+/// before the overlay in the tree. The buttons in <c>FilesVBox</c> are examples, so that the layout shows in the editor,
+/// and the menu replaces them with a button for each slot. The rest of its layout is free to change.
 /// </remarks>
 public partial class FileSelectMenu : Control
 {
@@ -50,7 +50,7 @@ public partial class FileSelectMenu : Control
         _deleteOverlay.OkPressed += DeleteOkPressed;
         _deleteOverlay.CancelPressed += DeleteCancelPressed;
 
-        GetNode<Button>("%BackButton").Pressed += () => ClosePressed?.Invoke();
+        GetNode<CancelButton>("%BackButton").Pressed += () => ClosePressed?.Invoke();
 
         // Remove the example buttons, which are there for the editor.
         foreach (Node child in _filesVBox.FindChildren("*"))

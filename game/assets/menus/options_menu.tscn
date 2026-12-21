@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://b5m83bohmfw0c" path="res://bodycheck/menus/BusVolumeSlider.cs" id="2_slider"]
 [ext_resource type="Script" uid="uid://c8hcugntvjqtj" path="res://bodycheck/menus/LanguageOptionButton.cs" id="3_6wlt3"]
 [ext_resource type="Script" uid="uid://cqw6th07vjj2d" path="res://bodycheck/menus/FullscreenToggle.cs" id="3_fullscreen"]
+[ext_resource type="Script" uid="uid://2e6wy0blge7m" path="res://bodycheck/menus/CancelButton.cs" id="9_cancel"]
 
 [node name="OptionsMenu" type="Control" unique_id=75004230]
 layout_mode = 3
@@ -218,3 +219,4 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Back"
+script = ExtResource("9_cancel")

@@ -10,14 +10,15 @@ namespace BodyCheck.Menus;
 /// it, with the cancel button focused. It doesn't hide itself, so hide it when either event is raised.
 /// </summary>
 /// <remarks>
-/// The scene must contain a label with the unique name <c>MessageLabel</c>, and buttons with the unique names
-/// <c>OkButton</c> and <c>CancelButton</c>. The rest of its layout is free to change.
+/// The scene must contain a label with the unique name <c>MessageLabel</c>, a button with the unique name
+/// <c>OkButton</c>, and a <see cref="Menus.CancelButton"/> with the unique name <c>CancelButton</c>. The rest of its
+/// layout is free to change.
 /// </remarks>
 public partial class ConfirmationOverlay : CanvasLayer
 {
     private Label _messageLabel = null!;
     private Button _okButton = null!;
-    private Button _cancelButton = null!;
+    private CancelButton _cancelButton = null!;
 
     /// <summary>Raised when the player confirms.</summary>
     public event Action? OkPressed;
@@ -31,23 +32,12 @@ public partial class ConfirmationOverlay : CanvasLayer
 
         _messageLabel = GetNode<Label>("%MessageLabel");
         _okButton = GetNode<Button>("%OkButton");
-        _cancelButton = GetNode<Button>("%CancelButton");
+        _cancelButton = GetNode<CancelButton>("%CancelButton");
 
         _okButton.Pressed += () => OkPressed?.Invoke();
         _cancelButton.Pressed += () => CancelPressed?.Invoke();
 
         VisibilityChanged += OnVisibilityChanged;
-    }
-
-    public override void _UnhandledInput(InputEvent @event)
-    {
-        // The cancel button can't have a shortcut for this, because Godot doesn't match shortcuts against the
-        // InputEventActions that GameInput sends.
-        if (Visible && @event.IsActionPressed("ui_cancel"))
-        {
-            GetViewport().SetInputAsHandled();
-            CancelPressed?.Invoke();
-        }
     }
 
     /// <summary>What the player is asked to confirm, already translated.</summary>

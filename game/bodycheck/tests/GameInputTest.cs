@@ -198,6 +198,67 @@ public class GameInputTest
         Tree.Root.Mode = mode;
     }
 
+    /// <summary>
+    /// Nintendo's A, which accepts, is at the right, where other platforms' controllers have the button that cancels.
+    /// The types are G.U.I.D.E's <c>ControllerType</c>: unknown, Microsoft, Nintendo, Sony and Steam Deck.
+    /// </summary>
+    [TestCase(0, JoyButton.A, JoyButton.B)]
+    [TestCase(1, JoyButton.A, JoyButton.B)]
+    [TestCase(2, JoyButton.B, JoyButton.A)]
+    [TestCase(3, JoyButton.A, JoyButton.B)]
+    [TestCase(4, JoyButton.A, JoyButton.B)]
+    public void The_interfaces_buttons_follow_the_controllers_platform(int type, JoyButton accept, JoyButton cancel)
+    {
+        var script = GD.Load<GDScript>("res://bodycheck/input/ui_joy_button.gd");
+        AssertThat(script.Call("button_for", 0, type).As<JoyButton>()).IsEqual(accept);
+        AssertThat(script.Call("button_for", 1, type).As<JoyButton>()).IsEqual(cancel);
+    }
+
+    /// <summary>
+    /// G.U.I.D.E ignores a gamepad that isn't connected, so this connects one of its virtual gamepads, whose type is
+    /// unknown.
+    /// </summary>
+    [TestCase]
+    public async Task A_gamepads_buttons_accept_and_cancel()
+    {
+        Node guide = Tree.Root.GetNode("GUIDE");
+        GodotObject state = guide.Get("_input_state").AsGodotObject();
+        int device = state.Call("connect_virtual_stick", 0).AsInt32();
+        void Send(JoyButton button, bool pressed) =>
+            guide.Call("inject_input", new InputEventJoypadButton { Device = device, ButtonIndex = button, Pressed = pressed });
+        try
+        {
+            _input.Menu.Enabled = true;
+            _input.Dialogue.Enabled = true;
+            await Ticks(2);
+
+            Send(JoyButton.A, true);
+            await Ticks(2);
+            AssertThat(_input.Menu.Action("ui_accept").Held).IsTrue();
+            AssertThat(_input.Menu.Action("ui_cancel").Held).IsFalse();
+            Send(JoyButton.A, false);
+            await Ticks(2);
+            AssertThat(_input.Menu.Action("ui_accept").Held).IsFalse();
+
+            Send(JoyButton.B, true);
+            await Ticks(2);
+            AssertThat(_input.Menu.Action("ui_accept").Held).IsFalse();
+            AssertThat(_input.Menu.Action("ui_cancel").Held).IsTrue();
+
+            // The menu's accept would block the dialogue's advance, since they share a button.
+            Send(JoyButton.B, false);
+            _input.Menu.Enabled = false;
+            await Ticks(2);
+            Send(JoyButton.A, true);
+            await Ticks(2);
+            AssertThat(_input.Dialogue.Action("advance").Held).IsTrue();
+        }
+        finally
+        {
+            state.Call("disconnect_virtual_stick", device);
+        }
+    }
+
     [TestCase]
     public void Leaving_the_tree_restores_the_ui_actions()
     {
