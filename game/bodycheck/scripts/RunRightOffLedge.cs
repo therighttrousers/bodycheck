@@ -38,16 +38,16 @@ public class RunRightOffLedge(GameState gameState, MusicCues musicCues) : IScrip
     {
         // The Call's audio stream is the same as the area's.
         var stream = AreaMusic.StreamOf(Area.Outside);
-        using MusicCues.Handle music = musicCues.Push(stream, "Intro", MusicChange.Cut);
+        using MusicCues.Handle music = musicCues.Push(new(stream, "Intro"));
         await RunOffLedge(world);
 
         TheCallBeat call = gameState.Story.TheCall;
         await world.Tick.While(() => call.PleasHeard < 1);
-        music.Change(stream, "Accent1");
+        music.Change(new(stream, "Accent1"));
         await world.Tick.While(() => call.PleasHeard < 2);
-        music.Change(stream, "Accent1");
+        music.Change(new(stream, "Accent1"));
         await world.Tick.While(() => call.PleasHeard < 3);
-        music.Change(stream, "Accent2");
+        music.Change(new(stream, "Accent2"));
     }
 
     /// <summary>

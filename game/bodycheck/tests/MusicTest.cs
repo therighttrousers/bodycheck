@@ -19,19 +19,19 @@ public class MusicTest
         area: Area.Entrance);
 
     /// <summary>
-    /// The first update chooses the heaviest area. Then another area must outweigh the active one by the margin.
+    /// The first update chooses the heaviest area. Then another area must outweigh the active one, so a tie leaves it
+    /// active.
     /// </summary>
     [TestCase]
-    public void The_active_area_changes_only_when_another_outweighs_it_by_the_margin()
+    public void The_active_area_changes_only_when_another_outweighs_it()
     {
         var active = new ActiveArea();
 
         AssertThat(active.Update([(Outside, 0.55f), (Entrance, 0.45f)])).IsTrue();
         AssertThat(active.Current).IsEqual(Area.Outside);
-        // Entrance is heavier, but not by the margin.
-        AssertThat(active.Update([(Outside, 0.45f), (Entrance, 0.55f)])).IsFalse();
+        AssertThat(active.Update([(Outside, 0.5f), (Entrance, 0.5f)])).IsFalse();
         AssertThat(active.Current).IsEqual(Area.Outside);
-        AssertThat(active.Update([(Outside, 0.35f), (Entrance, 0.65f)])).IsTrue();
+        AssertThat(active.Update([(Outside, 0.45f), (Entrance, 0.55f)])).IsTrue();
         AssertThat(active.Current).IsEqual(Area.Entrance);
     }
 
@@ -43,7 +43,8 @@ public class MusicTest
     [TestCase(0, 2, 1, false)] // Asked for 0, but already past 1
     [TestCase(2, 2, 0, false)] // Nothing advances to 0
     [TestCase(3, 3, 0, false)]
-    public void The_director_lets_auto_advance_reach_a_clip(int requested, int current, int target, bool reaches)
+    [TestCase(0, 3, 3, false)] // Still playing 3, but the switch to 0 will leave it for good
+    public void The_player_lets_auto_advance_reach_a_clip(int requested, int current, int target, bool reaches)
     {
         var stream = new AudioStreamInteractive { ClipCount = 4 };
         stream.SetClipAutoAdvance(0, AudioStreamInteractive.AutoAdvanceMode.Enabled);
@@ -51,6 +52,6 @@ public class MusicTest
         stream.SetClipAutoAdvance(1, AudioStreamInteractive.AutoAdvanceMode.Enabled);
         stream.SetClipAutoAdvanceNextClip(1, 2);
 
-        AssertThat(MusicDirector.WillReach(stream, requested, current, target)).IsEqual(reaches);
+        AssertThat(MusicPlayer.WillReach(stream, requested, current, target)).IsEqual(reaches);
     }
 }

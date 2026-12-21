@@ -3,6 +3,7 @@ using BodyCheck.Core.Tasks;
 using BodyCheck.Input;
 using BodyCheck.Look;
 using BodyCheck.Menus;
+using BodyCheck.Music;
 using BodyCheck.State;
 
 using Godot;
@@ -23,11 +24,13 @@ public partial class Title : Node
     private const string TitleArtPath = "res://assets/title/title_art.tscn";
     private const string MainMenuPath = "res://assets/menus/main_menu.tscn";
     private const string PlayPath = "res://scenes/play.tscn";
+    private const string MusicPath = "res://assets/music/placeholders/760595__namegirl__idm-drum-loop.ogg";
 
     private readonly RealTimeScheduler _scheduler = new();
     private readonly GameInput _input = new();
     private readonly LowResViewportContainer _view = new() { Resolution = Constants.Resolution };
     private MonitorSignal _monitorSignal = null!;
+    private MusicCues.Handle _music = null!;
     /// <summary>Whether the game is quitting, which wins over starting.</summary>
     private bool _quitting;
 
@@ -60,6 +63,9 @@ public partial class Title : Node
         // Closing the window quits through Quit, as the menu does.
         GetTree().AutoAcceptQuit = false;
 
+        // With no world followed, the director plays only the event cues, so the title's music is one.
+        _music = MusicDirector.Current.Cues.Push(new(GD.Load<AudioStream>(MusicPath)));
+
         _monitorSignal.Play(SignalFault.Recovery);
     }
 
@@ -69,7 +75,7 @@ public partial class Title : Node
     /// </summary>
     private async TickTask Start(int slot)
     {
-        await PlayFinalSignalFault(SignalFault.Death);
+        await PlayExitEffects();
         // Closing the window starts Quit even while input is off. Its fault replaces this one, which ends the wait.
         if (_quitting)
         {
@@ -97,19 +103,23 @@ public partial class Title : Node
     private async TickTask Quit()
     {
         _quitting = true;
-        await PlayFinalSignalFault(SignalFault.Death);
+        await PlayExitEffects();
         Finalizers.RunPending();
         GetTree().Quit();
     }
 
     /// <summary>
-    /// Plays <paramref name="fault"/> with no input read, so that the menu takes no more presses while it plays. Input
-    /// stays off afterwards, because every fault here comes before leaving the scene.
+    /// Fades out the title's music and plays the death's fault, with no input read, so that the menu takes no more
+    /// presses while they play. Ends when both have finished. Input stays off afterwards, because these effects come
+    /// only before leaving the scene.
     /// </summary>
-    private TickTask PlayFinalSignalFault(SignalFault fault)
+    private async TickTask PlayExitEffects()
     {
         EnableInput(reading: false);
-        return _monitorSignal.Play(_scheduler.Tick, fault);
+        _music.Dispose();
+        double time = _scheduler.Tick.Time;
+        await _monitorSignal.Play(_scheduler.Tick, SignalFault.Death);
+        await _scheduler.Tick.While(() => _scheduler.Tick.Time < time + MusicPlayer.FadeTime);
     }
 
     /// <summary>

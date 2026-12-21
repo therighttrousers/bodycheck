@@ -52,3 +52,5 @@ These placeholder backdrops are from [OpenGameArt](https://opengameart.org/):
 The door's opening and closing sounds are one of the many explosion sounds by [Iwan "qubodup" Gabovitch](https://freesound.org/people/qubodup/), heavily bitcrushed. We have lost track of which one.
 
 The music outside, and of the call with the Voice, is an arrangement of Johann Sebastian Bach's Invention No. 13 in A minor, BWV 784.
+
+The placeholder music of the title screen is ["idm drum loop"](https://freesound.org/s/760595/), by namegirl, from Freesound, in the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/), in `game/assets/music/placeholders/`.

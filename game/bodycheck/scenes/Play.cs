@@ -567,6 +567,10 @@ public partial class Play : Node
         {
             return;
         }
+        // Stopping the world unwinds its scripts, so that the music cues that they pushed don't outlive the scene. The
+        // director stops following first, so that a script's cue gives way to silence and not to the area's music.
+        MusicDirector.Current.Unfollow();
+        _world.StopAndQueueFree();
         GetTree().ChangeSceneToFile(TitlePath);
     }
 
@@ -670,9 +674,7 @@ public partial class Play : Node
             _world.AddChild(new LookProps(_world.World.Size));
         }
         _world.AddChild(new EnvironmentMixer(world, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
-        // The first world of the scene cuts in its area's music, so that the game doesn't start with a fade in.
-        MusicDirector.Current.Follow(
-            _world, () => _cameraRig.ViewCentre, old is null ? MusicChange.Cut : MusicChange.Fade);
+        MusicDirector.Current.Follow(_world, () => _cameraRig.ViewCentre);
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));
         _worldView.Viewport.AddChild(_world);
         _cameraRig.Follow(_world);

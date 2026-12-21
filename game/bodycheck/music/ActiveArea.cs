@@ -12,19 +12,12 @@ namespace BodyCheck.Music;
 /// </summary>
 /// <remarks>
 /// An area's weight is the sum of its rooms' weights. The first update chooses the heaviest area. After that, the
-/// active area changes only when another area outweighs it by <see cref="Margin"/>, so that a camera that moves back and
-/// forth across an edge between two areas can't make the active area flicker. <see cref="Area.None"/> is an area like
+/// active area changes only when another area outweighs it, so a tie leaves it active. <see cref="Area.None"/> is an area like
 /// any other, so a room in no area becomes active too. A room's music volume plays no part, so a silent room is still
 /// in its area.
 /// </remarks>
 public sealed class ActiveArea
 {
-    /// <summary>
-    /// How much more another area must weigh than the active one to replace it. The weights add up to 1, so 0.2 means
-    /// that the other area has at least 60% of the weight between two areas.
-    /// </summary>
-    public const float Margin = 0.2f;
-
     /// <summary>The active area, or null before the first update.</summary>
     public Area? Current { get; private set; }
 
@@ -42,7 +35,7 @@ public sealed class ActiveArea
         }
         // Ties go to the area of the first room in the world's order, so the choice doesn't depend on hashing.
         Area heaviest = byArea.MaxBy(pair => pair.Value).Key;
-        if (Current is Area current && byArea[heaviest] <= byArea.GetValueOrDefault(current) + Margin)
+        if (Current is Area current && byArea[heaviest] <= byArea.GetValueOrDefault(current))
         {
             return false;
         }

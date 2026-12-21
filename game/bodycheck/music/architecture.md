@@ -7,7 +7,7 @@ Relevant decision records:
 
 ## What it is
 
-This directory contains the music director, which chooses the music and plays it, and what the director chooses from: the event cues, the rule for the active area, and the music of each area. The design is in [music.md](../../../docs/designs/music.md).
+This directory contains the music director, which chooses the music, the player, which plays it, and what the director chooses from: the event cues, the rule for the active area, and the music of each area. The design is in [music.md](../../../docs/designs/music.md).
 
 ## What it is not for
 
@@ -15,10 +15,23 @@ The streams and their clips and transitions are content, so they don't belong he
 
 ## Its parts
 
-- `MusicDirector` is an autoload, the only instance, which `MusicDirector.Current` returns. It plays the newest event cue, or with none, the music of the active area, through two `AudioStreamPlayer`s on the `Music` bus, and fades between them. It processes always, so the music plays on, muffled, while the game is paused. Its fades run on real time, so the slowdown for a phase doesn't slow them.
-- `MusicCues` contains the event cues. Scripts receive it, push a cue, change it as the event goes on, and dispose of it when the event ends. It raises `Changed` on each change, and the director applies the change at once (`091 §3.5`).
-- `MusicCue` is a stream, an optional clip name, and a `MusicChange`, which states whether the director fades or cuts to the stream, with a serial that makes cueing the same clip again a change (`091 §3.7`).
-- `ActiveArea` decides which area the camera is in, from the rooms' weights, with a margin against flicker. It is a class of its own because area banners are to use it too (`091 §1.2`).
+- `MusicDirector` is an autoload, the only instance, which `MusicDirector.Current` returns. It chooses the newest event cue, or with none, the cue of the active area, and gives it to its player. It processes always, so the music plays on, muffled, while the game is paused.
+- `MusicPlayer` changes to each cue that it receives, with two voices, each an `AudioStreamPlayer` on the `Music` bus. One is audible, and the silent one continues the stream that was audible last, so that the music resumes if it is cued again (`091 §5.2`). Its fades run on real time, so the slowdown for a phase doesn't slow them.
+- `MusicCues` contains the event cues. Scripts and the title screen receive it, push a cue, change it as the event goes on, and dispose of it when the event ends. It raises `Changed` on each change, and the director applies the change at once (`091 §3.5`).
+- `MusicCue` is a stream, an optional clip name, a `MusicChange`, which states whether the old stream fades out and the new one fades in, and a volume. Cues compare by reference (`091 §5.1`, `§5.5`).
+- `ActiveArea` decides which area the camera is in, from the rooms' weights. It is a class of its own because area banners are to use it too (`091 §1.2`).
 - `AreaMusic` maps each area to its stream's path (`091 §2.2`).
 
-The director follows the auto-advance of an interactive stream from the clip that it requested last, so that it doesn't switch to a clip that the stream will reach by itself (`091 §3.2`). It warns about a switch between two clips that the stream defines no transition between (`091 §3.3`).
+```mermaid
+graph TD
+    MusicDirector --> MusicPlayer
+    MusicDirector --> MusicCues
+    MusicDirector --> ActiveArea
+    MusicDirector --> AreaMusic
+```
+
+- `MusicDirector` uses `MusicPlayer` to play the cue that it chooses, `MusicCues` for the event cues, `ActiveArea` to find the area that the camera is in, and `AreaMusic` for that area's stream.
+
+## What belongs to this level itself
+
+The player follows the auto-advance of an interactive stream from the clip that it requested last, so that it doesn't switch to a clip that the stream will reach by itself (`091 §3.2`). It warns about a switch between two clips that the stream defines no transition between (`091 §3.3`).
