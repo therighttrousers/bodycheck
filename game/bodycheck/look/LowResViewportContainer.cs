@@ -10,7 +10,8 @@ namespace BodyCheck.Look;
 /// menu, so that both have the same pixels. The pixels stay sharp, because they are drawn with nearest filtering.
 /// It passes the window's input events to the viewport, with the mouse position scaled to match, including while the
 /// game is paused, so that the pause menu can receive them. The container processes always, but the viewport in it
-/// pauses with the game, so everything in it that doesn't set its own process mode pauses too.
+/// pauses with the game, so everything in it that doesn't set its own process mode pauses too. The container never takes
+/// the focus, so a click that misses the viewport's controls leaves the focused one focused.
 /// </summary>
 public partial class LowResViewportContainer : SubViewportContainer
 {
@@ -24,6 +25,9 @@ public partial class LowResViewportContainer : SubViewportContainer
         TextureFilter = TextureFilterEnum.Nearest;
         // A container passes input to its viewport only while it processes.
         ProcessMode = ProcessModeEnum.Always;
+        // By default, a container takes the focus when it is clicked. The focused control in the viewport would then lose
+        // it, and the keyboard and gamepad couldn't get it back.
+        FocusMode = FocusModeEnum.None;
         AddChild(Viewport);
 
         // Turns on render timing, which _Process reports as telemetry.
