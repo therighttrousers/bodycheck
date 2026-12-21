@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://djvbotuf046sn" path="res://assets/entities/lampfly/model/lampfly.glb" id="1_q13bi"]
 [ext_resource type="Texture2D" uid="uid://cq4sjbye6gwa6" path="res://assets/entities/shared/face_display/small_eyes.png" id="2_iym8j"]
+[ext_resource type="AudioStream" uid="uid://cos24ypqwvhia" path="res://assets/entities/shared/sounds/switch.wav" id="3_iym8j"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kjojo"]
 blend_mode = 1
@@ -92,7 +93,7 @@ tracks/0/keys = {
 
 [sub_resource type="Animation" id="Animation_tbf6w"]
 resource_name = "turn_on"
-length = 1.5
+length = 1.75
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -105,6 +106,53 @@ tracks/0/keys = {
 "update": 1,
 "values": [true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
 }
+tracks/1/type = "audio"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("AudioStreamPlayer3D")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("3_iym8j")
+}, {
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("3_iym8j")
+}, {
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("3_iym8j")
+}, {
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("3_iym8j")
+}, {
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("3_iym8j")
+}, {
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("3_iym8j")
+}, {
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("3_iym8j")
+}, {
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("3_iym8j")
+}, {
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("3_iym8j")
+}],
+"times": PackedFloat32Array(0, 0.3, 0.5, 0.6666667, 0.8, 0.8666667, 0.93333334, 1, 1.5)
+}
+tracks/1/use_blend = true
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_xbxas"]
 _data = {
@@ -153,5 +201,8 @@ anim_player = NodePath("../AnimationPlayer")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1513917596]
 libraries/ = SubResource("AnimationLibrary_xbxas")
+
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=1012808562]
+bus = &"Sfx"
 
 [editable path="Node3D/Model"]
