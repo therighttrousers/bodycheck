@@ -17,7 +17,7 @@ This directory is for the rendering aspects of the game's unique look. It also c
 - `MonitorSignal` simulates the signal from the VGA card to the monitor, and plays a `SignalFault` on it, such as a loose cable makes, or shows a sustained fault for continuous damage. A caller can await a fault on a tick, to start what follows the fault once it stops playing. `signal_fault.gdshader` is its shader, and a `SignalState` sets the shader's uniforms.
 - `AnimationStepper` steps animations.
 - `nearest_textures_import.gd` is a post-import script that gives models nearest filtering.
-- `LookSwitches` and `LookProps` are for judging the look by eye.
+- `LookSwitches` is for judging the look by eye.
 
 The pipeline, the palette and the tools are covered in [rendering.md](../../../docs/designs/rendering.md).
 

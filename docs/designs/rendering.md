@@ -173,7 +173,7 @@ Dither spread: keys 7 and 8 adjust the lightness spread, and keys 9 and 0 the ch
 
 Signal faults: the equals key chooses the next of `SignalFault.All`, the named faults, and plays it, and the minus key plays the chosen fault again. Holding the backslash key shows the sustained fault, as continuous damage would for as long as the key is held. The window's title names the chosen fault. (`083 §2.7`)
 
-The "Look" room is the LDtk world `Look`, a room shaped about like the screen. `LookProps` adds turning shapes to it that show what gray boxes don't. The shapes are a smooth mirror sphere, a flat-shaded sphere, a wedge, a glowing torus, a pane of glass, a gray ramp and a pure yellow lamp. The lamp's falloff is where bands and false colours appear first. (`004 §3.1`)
+The rendering is judged by eye in the game's main world, `Main`.
 
 ## Open questions
 
@@ -187,7 +187,7 @@ Lights that the player brings to the world, and that show in play and not on the
 
 Background layers (issue #202) are under deliberation in [062](../decision-records/062-background-layers.md). What a cave's backdrop should show, given that the camera can go anywhere, is open. (`062 §2.9`) The back wall's settings still need tuning by eye. (`062 §3.1`) Previewing decorations in the editor, and hand-placed set dressing, are for later. (`062 §3.7`, `§4`)
 
-Flat or smooth shading for models and tiles is open. Flat shading comes from a mesh's normals, so it is a modelling rule rather than a setting of the pipeline. The "Look" room shows both kinds of shading. (`003 §4.1`) Transparency and refraction have not been judged separately. (`003 §4.2`)
+Flat or smooth shading for models and tiles is open. Flat shading comes from a mesh's normals, so it is a modelling rule rather than a setting of the pipeline. (`003 §4.1`) Transparency and refraction have not been judged separately. (`003 §4.2`)
 
 The resolution of the game's UI is open. UI stays outside the colour pass, because the pass's dither alters even colours that were taken from the palette. The pause menu is drawn at 320x240, on a canvas layer above the colour pass, in the game's viewport (`039 §2.1`, `072 §1.1`). It is undecided whether all game UI is drawn this way, at 320x240 in the game's viewport, or at the window's resolution. At 320x240, 8-pixel text in system fonts can't be read, but a 3x5 pixel font can. (`008 §2.1`, `§2.6`) The dialogue box is drawn at 320x240 with the pixel font Fusion Pixel at 10 pixels, without antialiasing, and the pause menu with the same font at 12 pixels. (`044 §4.1`, `074 §1.2`) Drop-downs' lists are drawn in the game's viewport too. (`095 §1.1`)
 
@@ -219,7 +219,7 @@ Shader time is open. A shader's `TIME` obeys the engine's time scale but ignores
 
 The palette is meant to become an asset. It is generated at startup until it is final. Then it becomes a file, and the generating code becomes the first piece of an asset pipeline. (`004 §2.6`)
 
-The cost of the search is an open matter. A frame of the "Look" room took about 1.6 ms of GPU time at 320x240 (`004 §4.4`). The work grows with the pixel count, so with low resolution off it is about 16 times as large. Untried: a coarse texture that lists, for each part of the colour cube, the few colours that can be nearest, with the exact search done over just those.
+The cost of the search is an open matter. A frame of a small test room, which has since been removed, took about 1.6 ms of GPU time at 320x240 (`004 §4.4`). The work grows with the pixel count, so with low resolution off it is about 16 times as large. Untried: a coarse texture that lists, for each part of the colour cube, the few colours that can be nearest, with the exact search done over just those.
 
 Dither spreads that fit the whole palette are open. The palette's colours are unevenly spaced, so a single lightness spread is a compromise. The rule that computes it was fitted to two choices made by eye. The chroma spread is still set by hand. (`004 §4.5`) Untried: scaling the offset by the spacing around the nearest colour. (`004 §2.10`)
 

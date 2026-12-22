@@ -87,12 +87,6 @@ public partial class Play : Node
     /// </summary>
     private const string DefaultConfiguration = "defaults";
 
-    /// <summary>
-    /// The name of the world for judging the rendering. <see cref="LookProps"/>, which adds turning shapes, is added to
-    /// it.
-    /// </summary>
-    private const string LookWorldName = "Look";
-
     private readonly RealTimeScheduler _realTimeScheduler = new();
     private readonly GameInput _input = new();
     private readonly GameModeManager _gameModeManager = new();
@@ -671,11 +665,6 @@ public partial class Play : Node
         built.PlayerDamaged += () => _monitorSignal.Play(SignalFault.Damage);
         // Spikes raise PlayerDamaged first, so this fault replaces the damage's.
         built.PlayerHazardRespawned += () => _monitorSignal.Play(SignalFault.HazardRespawn);
-        // The look props belong only to the Look world.
-        if (world.Name == LookWorldName)
-        {
-            _world.AddChild(new LookProps(_world.World.Size));
-        }
         _world.AddChild(new EnvironmentMixer(world, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
         MusicDirector.Current.Follow(_world, musicCues, () => _cameraRig.ViewCentre);
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));

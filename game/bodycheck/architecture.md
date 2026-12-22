@@ -95,7 +95,7 @@ No part uses `scenes/`.
 - `scenes/` uses `shroud/` to add the shroud to each world.
 - `scenes/` uses `music/` to have the music director follow each world, to give each world's scripts that world's music cues, and to cue the title screen's music.
 - `scenes/` uses `hud/` to show the HUD over the world, and to show in it that the game has been saved.
-- `scenes/` uses `look/` for the low-resolution view, in which it puts the title's art and the main menu, or the world, the camera and the in-world overlays, and for the colour pass, stepped animation, the keys that switch the look, and the props of the world named `Look`.
+- `scenes/` uses `look/` for the low-resolution view, in which it puts the title's art and the main menu, or the world, the camera and the in-world overlays, and for the colour pass, stepped animation, and the keys that switch the look.
 - `scenes/` uses `input/` to create the game's input, to enable the menu's input context on the title screen and the input contexts that suit each mode, to give the player's controller the user's input, and to read the playtesters' keys.
 - `scenes/` uses `visuals/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
 - `scenes/` runs a probe, in the editor's build only, when the command line names one.
