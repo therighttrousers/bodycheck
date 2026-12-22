@@ -45,6 +45,8 @@ public partial class GameInput : Node
 
     /// <summary>The G.U.I.D.E autoload.</summary>
     private readonly Node _guide;
+    /// <summary>Whether <see cref="StopReading"/> hasn't been called.</summary>
+    private bool _reading = true;
 
     /// <summary>Loads the contexts, all disabled. G.U.I.D.E's autoload must be in the tree.</summary>
     public GameInput()
@@ -86,6 +88,12 @@ public partial class GameInput : Node
         Play.Action("jump").Held,
         Play.Action("phase").Held,
         Play.Action("spawn").Held);
+
+    /// <summary>
+    /// Makes every action read as released and zero from the next tick on, for good, whichever contexts are enabled.
+    /// Call it when the scene starts to leave, so that no press acts meanwhile. The mouse still reaches controls.
+    /// </summary>
+    public void StopReading() => _reading = false;
 
     public override void _EnterTree()
     {
@@ -132,7 +140,7 @@ public partial class GameInput : Node
         _guide.Call("_process", delta);
         foreach (InputContext context in Contexts)
         {
-            context.Update();
+            context.Update(_reading);
         }
     }
 

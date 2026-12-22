@@ -6,8 +6,8 @@ namespace BodyCheck.Look;
 
 /// <summary>
 /// Shows its <see cref="Viewport"/> at a chosen resolution, scaled up by the largest whole number that fits the window,
-/// and centred in it with black bars around the image. The play scene shows the world in one, and the title screen its
-/// menu, so that both have the same pixels. The pixels stay sharp, because they are drawn with nearest filtering.
+/// and centred in it with black bars around the image. A top-level scene shows itself in one, its
+/// <see cref="GameView"/>. The pixels stay sharp, because they are drawn with nearest filtering.
 /// It passes the window's input events to the viewport, with the mouse position scaled to match, including while the
 /// game is paused, so that the pause menu can receive them. The container processes always, but the viewport in it
 /// pauses with the game, so everything in it that doesn't set its own process mode pauses too. The container never takes

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 
+using BodyCheck.Core;
 using BodyCheck.Input;
 
 using Godot;
@@ -27,10 +28,7 @@ namespace BodyCheck.Look;
 /// </remarks>
 public partial class LookSwitches : Node
 {
-    /// <summary>The resolution of the world when it is set to low resolution.</summary>
-    private static readonly Vector2I LowResolution = new(320, 240);
-
-    private readonly LowResViewportContainer _worldView;
+    private readonly GameView _view;
     private readonly ColorPass _colorPass;
     private readonly AnimationStepper _animationStepper;
     private readonly MonitorSignal _monitorSignal;
@@ -50,22 +48,18 @@ public partial class LookSwitches : Node
     /// <summary>
     /// Creates the switches for the given parts of the look. Their settings are applied when the node is ready.
     /// </summary>
-    /// <param name="view">The view whose resolution key 1 switches.</param>
-    /// <param name="colorPass">The colour pass that keys 4 to 0 change.</param>
+    /// <param name="view">
+    /// The view whose resolution key 1 switches, whose colour pass keys 4 to 0 change, and on whose signal the minus,
+    /// equals and backslash keys show faults.
+    /// </param>
     /// <param name="animationStepper">The stepper that key 3 turns on and off.</param>
-    /// <param name="monitorSignal">The signal that the minus, equals and backslash keys show faults on.</param>
     /// <param name="debug">The input context whose <c>look_*</c> actions are the keys.</param>
-    public LookSwitches(
-        LowResViewportContainer view,
-        ColorPass colorPass,
-        AnimationStepper animationStepper,
-        MonitorSignal monitorSignal,
-        InputContext debug)
+    public LookSwitches(GameView view, AnimationStepper animationStepper, InputContext debug)
     {
-        _worldView = view;
-        _colorPass = colorPass;
+        _view = view;
+        _colorPass = view.ColorPass;
         _animationStepper = animationStepper;
-        _monitorSignal = monitorSignal;
+        _monitorSignal = view.MonitorSignal;
         _sustain = debug.Action("look_fault_sustain");
         _keys =
         [
@@ -100,7 +94,7 @@ public partial class LookSwitches : Node
         {
             var parts = new List<string>
             {
-                _lowRes ? $"{LowResolution.X}x{LowResolution.Y}" : "native",
+                _lowRes ? $"{Constants.Resolution.X}x{Constants.Resolution.Y}" : "native",
                 _stepAnimations ? "stepped animation" : "smooth animation",
                 // The colour settings only apply while the colour pass is shown.
                 _colorPass.Visible
@@ -159,7 +153,7 @@ public partial class LookSwitches : Node
     private void Apply()
     {
         // A null resolution draws the world at the window's size.
-        _worldView.Resolution = _lowRes ? LowResolution : null;
+        _view.Resolution = _lowRes ? Constants.Resolution : null;
 
         _colorPass.Dither = _dither;
         _animationStepper.Enabled = _stepAnimations;
