@@ -64,69 +64,33 @@ public sealed class SaveStore(string directory)
     /// <see cref="SaveData.CurrentVersion"/> is moved aside to <c>game-NN.bad.json</c>, so that it is kept and the slot
     /// is left empty.
     /// </summary>
-    /// <exception cref="SaveStoreException">
+    /// <exception cref="StateFileException">
     /// Thrown if the file isn't a readable save. The message states where the file went, or that it couldn't be moved,
     /// in which case it is still in the slot.
     /// </exception>
-    public SaveData? Load(int slot)
-    {
-        string path = GameFilePath(slot);
-        if (!File.Exists(path))
+    public SaveData? Load(int slot) =>
+        StateFile.Read(GameFilePath(slot), "a save the game reads", text =>
         {
-            return null;
-        }
-        try
-        {
-            SaveData save = JsonSerializer.Deserialize(File.ReadAllText(path), SaveJson.Info)
+            SaveData save = JsonSerializer.Deserialize(text, SaveJson.Info)
                 ?? throw new InvalidDataException("The file holds null.");
             // Saves from other versions are not converted, so they are treated as unreadable.
             return save.Version == SaveData.CurrentVersion
                 ? save
                 : throw new InvalidDataException($"It is version {save.Version}, not {SaveData.CurrentVersion}.");
-        }
-        // Catch only read and data errors, so that a save the game can't read is moved aside, and other errors still
-        // throw.
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
-        {
-            string aside = Path.ChangeExtension(path, ".bad.json");
-            try
-            {
-                File.Move(path, aside, overwrite: true);
-            }
-            catch (Exception moveError) when (moveError is IOException or UnauthorizedAccessException)
-            {
-                throw new SaveStoreException(
-                    $"{path} isn't a save the game reads ({e.Message}), and it can't be moved to {aside}: {moveError.Message}", e);
-            }
-            throw new SaveStoreException($"{path} isn't a save the game reads, so it is kept as {aside}: {e.Message}", e);
-        }
-    }
+        });
 
     /// <summary>
-    /// Writes <paramref name="save"/> to <paramref name="slot"/>, replacing any save there. It writes a temporary file
-    /// first, so that a failed write leaves the earlier save in place.
+    /// Writes <paramref name="save"/> to <paramref name="slot"/>, replacing any save there. A failed write leaves the
+    /// earlier save in place.
     /// </summary>
-    /// <exception cref="SaveStoreException">Thrown if the file can't be written.</exception>
-    public void Save(int slot, SaveData save)
-    {
-        string path = GameFilePath(slot);
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            string temporary = path + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(save, SaveJson.Info));
-            File.Move(temporary, path, overwrite: true);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
-        {
-            throw new SaveStoreException($"Save data could not be written to {path}: {e.Message}", e);
-        }
-    }
+    /// <exception cref="StateFileException">Thrown if the file can't be written.</exception>
+    public void Save(int slot, SaveData save) =>
+        StateFile.Write(GameFilePath(slot), JsonSerializer.Serialize(save, SaveJson.Info));
 
     /// <summary>
     /// Deletes the file in the given <paramref name="slot"/>. Returns <c>false</c> if the file doesn't exist.
     /// </summary>
-    /// <exception cref="SaveStoreException">Thrown if the file can't be deleted.</exception>
+    /// <exception cref="StateFileException">Thrown if the file can't be deleted.</exception>
     public bool Delete(int slot)
     {
         string path = GameFilePath(slot);
@@ -140,7 +104,7 @@ public sealed class SaveStore(string directory)
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
         {
-            throw new SaveStoreException($"Save data could not be deleted from {path}: {e.Message}", e);
+            throw new StateFileException($"Save data could not be deleted from {path}: {e.Message}", e);
         }
         return true;
     }

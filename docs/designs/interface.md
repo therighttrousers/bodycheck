@@ -9,6 +9,7 @@ Relevant decision records:
 - [087: Save slots, user state, and menus for an artist](../decision-records/087-save-slots-user-state-and-menus.md)
 - [088: The interact prompt's button and text](../decision-records/088-interact-prompt.md)
 - [090: Music, and areas](../decision-records/090-music-and-areas.md)
+- [094: Saving the user's state](../decision-records/094-saving-user-state.md)
 
 This doc covers the HUD, the interact prompt, the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
 
@@ -48,9 +49,9 @@ What a tooltip would explain is part of the control's own text instead. For exam
 
 ## Languages
 
-The player chooses a language with the Language option in the options screen. It lists English, which is the language of the game's text, and each language that has a translation. It lists each language by its own name, such as 简体中文, so that a player who can't read the current language can still find theirs. (`074 §2.3`) The choice isn't saved yet (`073 §1.4`). In the design for saving it, the game saves a language only once the player chooses one, and the list's first entry follows the operating system's language again (`087 §2.6`, `§2.7`, issue #330).
+The player chooses a language with the Language option in the options screen. Its first entry follows the operating system's language, and names the language that the game then uses, such as "System (English)". (`087 §2.7`) Then it lists English, which is the language of the game's text, and each language that has a translation. It lists each language by its own name, such as 简体中文, so that a player who can't read the current language can still find theirs. (`074 §2.3`) The choice is saved with the other settings, in the [user's state](../../game/bodycheck/state/architecture.md#user-state). The game saves a language only once the player chooses one, and choosing the first entry removes it again. (`087 §2.6`)
 
-At startup, Godot picks the locale from the operating system's language. A language without a translation shows English.
+At startup, Godot picks the locale from the operating system's language, and the saved language, if there is one, replaces it. A language without a translation shows English.
 
 The languages are:
 
@@ -100,4 +101,3 @@ To add a language:
 - Whether the game's icons are the coloured ones or the 1-bit ones is undecided. (`088 §4.3`)
 - A native speaker should check the Simplified Chinese prompts, 互动 for "Interact" and 交谈 for "Talk". (`088 §2.5`)
 - Which version of the font Traditional Chinese, Japanese and Korean get is undecided. Each has a version of Fusion Pixel, but no translation yet. (`074 §3.2`)
-- Where the chosen language is saved is undecided, along with the other settings (`016 §3.3`).

@@ -26,6 +26,7 @@ PhantomCameraManager="*res://addons/phantom_camera/scripts/managers/phantom_came
 DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
 GUIDE="*res://addons/guide/guide.gd"
 MusicDirector="*res://bodycheck/music/MusicDirector.cs"
+UserState="*res://bodycheck/state/UserState.cs"
 
 [dialogue_manager]
 

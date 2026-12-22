@@ -16,7 +16,7 @@ Measurements that print their findings for use in tuning don't belong here. Thos
 
 A suite marked `[RequireGodotRuntime]` runs inside Godot, and a suite without that mark runs without Godot. Any suite that uses Godot's types must have the mark, because gdUnit4Net's analyzer requires it. This applies even to a suite that only uses Godot's vectors, although vectors work without the engine.
 
-For marked suites, Godot runs headless at a fixed frame rate, so physics ticks faster than real time. Godot runs them under the game's settings, and they can load anything in the game by its `res://` path. Godot loads the main scene but doesn't run it, and the autoloads are in the scene tree (`031 §1.1`).
+For marked suites, Godot runs headless at a fixed frame rate, so physics ticks faster than real time. Godot runs them under the game's settings, and they can load anything in the game by its `res://` path. Godot loads the main scene but doesn't run it, and the autoloads are in the scene tree (`031 §1.1`). `UserState` neither restores nor saves the user's settings in a headless run, so the tests start with the engine's defaults (`094 §1.1`).
 
 ## Levels and worlds
 

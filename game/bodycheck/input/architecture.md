@@ -66,7 +66,7 @@ Escape is both the menu context's `ui_cancel` and the modes context's `menu`. In
 
 ### The fullscreen shortcut
 
-Alt+Enter toggles fullscreen, through Godot's own shortcut. Godot passes the key on, so `GameInput` consumes it before G.U.I.D.E sees it. Otherwise it would also act as Enter, and press the focused button (`076 §1.2`).
+Alt+Enter toggles fullscreen, through Godot's own shortcut. Godot passes the key on, so `GameInput` consumes it before G.U.I.D.E sees it. Otherwise it would also act as Enter, and press the focused button (`076 §1.2`). `GameInput` also requests a save of the user's state then, because the window's mode is one of the user's settings (`087 §2.5`).
 
 ### Ticks
 

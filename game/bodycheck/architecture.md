@@ -59,6 +59,7 @@ graph BT
     scripts --> state
     camera --> modes
     modes --> input
+    input --> state
     dialogue --> input
     dialogue --> state
     debugging --> camera
@@ -99,6 +100,7 @@ No part uses `scenes/`.
 - `camera/` uses `modes/` to hear of mode changes (`GameModeManager.GameModeChanged`), on which it gives the map's camera priority in the map.
 - `camera/` uses `modes/` to tell the mode that the tween back from the map has finished.
 - `modes/` uses `input/` to read the actions that open and close the menu and the map.
+- `input/` uses `state/` to request a save of the user's state when Alt+Enter changes the window's mode.
 - `dialogue/` uses `input/` to read the actions that advance a dialogue and choose a response.
 - `dialogue/` uses `state/` because dialogue files branch on the state.
 - `dialogue/` uses `state/` because the state contains the states of the entities that a dialogue is about.
@@ -108,7 +110,7 @@ No part uses `scenes/`.
 - `environments/` uses `visuals/` to get the scene of each environment.
 - `look/` uses `input/` to read the keys that switch the look.
 - `menus/` uses `look/` to name the faults of the monitor's signal that the menus' transitions play.
-- `menus/` uses `state/` to list the save slots in the file select menu, to delete saves, and to focus the current slot.
+- `menus/` uses `state/` to list the save slots in the file select menu, to delete saves, to focus the current slot, and to request a save of the user's state when a setting changes.
 - `shroud/` uses `state/` to read and record which rooms are visited.
 - `visuals/` uses `entities/` for the sounds of the door, which the asset library builds in code.
 - `scripts/` uses `music/` to cue the music of events, and `state/` to read and change the story, through the services that `ScriptLibrary` supplies.
@@ -129,6 +131,7 @@ The parts follow the same rules as Core's subsystems, which the root `AGENTS.md`
 The root is the namespace `BodyCheck` itself. It is for things that more than one part needs:
 
 - `CanvasRole` names the canvas layers by the role of what is drawn on them, in drawing order: the world's image, a post-process such as the colour pass, the interface, a modal overlay such as a confirmation, and debugging. Each canvas layer sets its own layer from its role, so it doesn't depend on what else its viewport contains.
+- `EngineSettings` reads and changes the settings that the engine stores, such as a bus's volume, so that the options menu and the user's state agree on what a value means.
 - `Finalizers.RunPending` collects the garbage and runs the pending finalizers on the main thread. A finalizer that runs on .NET's finalizer thread can release a Godot object's handle while Godot uses it. So the top-level scenes run the pending finalizers before they quit and before they load what they show, since the scene they replace leaves garbage, and the tests run them after freeing a world. Without that, loading the world's environments after the title screen logs `Handle is not initialized` in about half the starts (`075 §1.3`). The race is still in Godot 4.8 (`076 §1.1`).
 - `RealTimeScheduler` is a node that runs tasks on real time, including while the game is paused, for sequences outside a world, such as a transition between screens. A world runs its own tasks on its own tick. When the node leaves the tree, its tasks unwind. A task may remove it from the tree, such as by changing the scene, so the node stops its scheduler after the run in which that happens.
 - `RenderLayer` names the engine's 3D render layers, and its values are flags. What each layer is for, and which of them the map draws, is described in [rendering.md](../../docs/designs/rendering.md#the-map).
