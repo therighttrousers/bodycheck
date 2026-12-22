@@ -25,33 +25,37 @@ public readonly record struct ContactPoint(Vector3 Position, Vector3 Normal);
 /// A moment in an entity's behaviour that presentation can react to, such as with a sound. Raise one with
 /// <see cref="Entity.RaiseCue"/>.
 /// </summary>
+/// <remarks>
+/// Scenes save a cue as its number, so renumbering the cues gives existing sounds to other cues. Give a new cue a number
+/// that no cue has had.
+/// </remarks>
 public enum EntityCue
 {
     /// <summary>The player jumped.</summary>
-    Jumped,
+    Jumped = 0,
 
     /// <summary>The player began aiming a phase.</summary>
-    PhaseBegan,
+    PhaseBegan = 1,
 
     /// <summary>The player released a phase with a direction held.</summary>
-    PhaseThrown,
+    PhaseThrown = 2,
 
     /// <summary>The player released a phase with no direction held.</summary>
-    PhaseCancelled,
+    PhaseCancelled = 3,
 
     /// <summary>The player spawned its block. The cue is raised on the block, not on the player.</summary>
-    Spawned,
+    Spawned = 4,
 
     /// <summary>
     /// The player pressed spawn where the block doesn't fit, or where there is no room to rise onto it.
     /// </summary>
-    SpawnCancelled,
+    SpawnCancelled = 5,
 
     /// <summary>The door finished opening.</summary>
-    DoorOpened,
+    DoorOpened = 6,
 
     /// <summary>The door finished closing.</summary>
-    DoorClosed,
+    DoorClosed = 7,
 }
 
 /// <summary>

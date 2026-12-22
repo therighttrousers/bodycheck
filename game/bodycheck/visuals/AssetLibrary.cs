@@ -5,7 +5,6 @@ using System.Linq;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
-using BodyCheck.Entities;
 
 using Godot;
 
@@ -13,9 +12,8 @@ namespace BodyCheck.Visuals;
 
 /// <summary>
 /// Supplies the visuals for the simulation. Most visuals are scenes under <c>res://assets/</c>, so moving an asset file
-/// means changing its path here. Doors and map markers are built in code. Room decorators, which draw rooms' tiles
-/// among other things, are read from each environment's scene. Tile meshes and decorators are cached, so each is made
-/// once.
+/// means changing its path here. Map markers are built in code. Room decorators, which draw rooms' tiles among other
+/// things, are read from each environment's scene. Tile meshes and decorators are cached, so each is made once.
 /// </summary>
 public class AssetLibrary : IAssetLibrary
 {
@@ -237,8 +235,8 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a vertical door of a given height. The height should be at least 2 to leave room for
-    /// the face. The sounds for its open and close cues are placeholders.
+    /// Creates the visual for a vertical door of a given height. The height should be at least 2 to leave room for the
+    /// face.
     /// </summary>
     private static Node3D InstantiateDoor(float height)
     {
@@ -250,11 +248,6 @@ public class AssetLibrary : IAssetLibrary
         bottom.Position = bottom.Position with { Y = -0.5f - middleHeight / 2 };
         top.Position = top.Position with { Y = 0.5f + middleHeight / 2 };
         middle.Scale = middle.Scale with { Y = middleHeight };
-        // The Sfx bus must exist in the audio bus layout.
-        var sounds = new CueSounds { Bus = "Sfx" };
-        sounds.Streams[EntityCue.DoorOpened] = GD.Load<AudioStream>("res://assets/entities/door/sounds/door_open.wav");
-        sounds.Streams[EntityCue.DoorClosed] = GD.Load<AudioStream>("res://assets/entities/door/sounds/door_close.wav");
-        model.AddChild(sounds);
         return model;
     }
 
