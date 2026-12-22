@@ -76,6 +76,7 @@ graph BT
     tests --> hud
     tests --> input
     tests --> look
+    tests --> menus
     tests --> visuals
     tests --> shroud
     tests --> modes
@@ -120,7 +121,8 @@ No part uses `scenes/`.
 - `tests/` uses `shroud/`, a part that it tests.
 - `tests/` uses `hud/`, a part that it tests.
 - `tests/` uses `music/`, a part that it tests, and to give the scripts of the worlds it builds their event cues.
-- `tests/` uses `look/` to test the task that awaits a fault of the monitor's signal.
+- `tests/` uses `look/` to test the task that awaits a fault of the monitor's signal, and the low-resolution view.
+- `tests/` uses `menus/`, a part that it tests.
 - `tests/` uses `scripts/` so that it builds the game's worlds the way they are played.
 - `tests/` uses `state/` because those worlds read the state.
 
