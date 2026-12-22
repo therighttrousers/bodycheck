@@ -36,12 +36,13 @@ Relevant decision records:
 - [088: The interact prompt's button and text](../decision-records/088-interact-prompt.md)
 - [092: Deleting saves, and confirming it](../decision-records/092-deleting-saves.md)
 - [095: Drop-down lists in low resolution](../decision-records/095-low-resolution-drop-downs.md)
+- [097: Tables in resources](../decision-records/097-tables-in-resources.md)
 
 The image is Mode X with modern lighting. It is 320x240, like a VGA card of the mid-1990s. The image is drawn with shadows, ambient occlusion, reflections and bloom. Its references are Mode X for the image, and Star Fox, Quake and Descent for geometry. (`003`)
 
 ## Environments
 
-Every room has an environment, which means its lighting and its sky. The room's LDtk level names the environment. (`061 §2.2`) Each environment is a scene in `game/assets/environments/`, built and tuned in the editor. The scene has a `WorldEnvironment` node named `WorldEnvironment`, and a `Node3D` named `Lighting`, which contains the environment's lights. (`061 §1.1`) The scene's background is either a `ProceduralSkyMaterial` or a colour. Anything more elaborate belongs in the environment's backdrop. (`061 §1.3`) The game itself turns on the post effects of [the pipeline](#pipeline), so environments don't. (`061 §1.2`)
+Every room has an environment, which means its lighting and its sky. The room's LDtk level names the environment. (`061 §2.2`) Each environment is a scene in `game/assets/environments/`, built and tuned in the editor. The table `environment_scenes.tres` in the same directory maps each environment to its scene. (`097 §1.1`) The scene has a `WorldEnvironment` node named `WorldEnvironment`, and a `Node3D` named `Lighting`, which contains the environment's lights. (`061 §1.1`) The scene's background is either a `ProceduralSkyMaterial` or a colour. Anything more elaborate belongs in the environment's backdrop. (`061 §1.3`) The game itself turns on the post effects of [the pipeline](#pipeline), so environments don't. (`061 §1.2`)
 
 Where rooms with different environments meet, the game blends the environments across a band on their shared edge, according to the position of the play view's centre, which stays put while the camera shows the map. In the blend, lights fade by energy, environment settings are mixed, and backdrops fade by transparency. ([`game/bodycheck/environments/`](../../game/bodycheck/environments/architecture.md), `062 §2.4`)
 

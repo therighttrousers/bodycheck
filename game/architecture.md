@@ -9,6 +9,7 @@ Relevant decision records:
 - [057: Tile kinds](../docs/decision-records/057-tile-kinds.md)
 - [077: Interface sounds](../docs/decision-records/077-interface-sounds.md)
 - [079: The HUD](../docs/decision-records/079-hud.md)
+- [097: Tables in resources](../docs/decision-records/097-tables-in-resources.md)
 
 ## What it is
 
@@ -40,11 +41,11 @@ A model is a wrapper scene around an imported glTF file. A model's origin is at 
 
 #### `tiles/`
 
-`tiles/` contains a `<kind>.tscn` for each tile kind. Each kind's model is in `tiles/<kind>/`.
+`tiles/` contains a `<kind>.tscn` for each tile kind, and the table of them, `tile_scenes.tres`. Each kind's model is in `tiles/<kind>/`.
 
 #### `environments/`
 
-`environments/` contains the scene of each room environment, and the things that each environment's backdrop is made from. More is in [rendering.md](../docs/designs/rendering.md#environments).
+`environments/` contains the scene of each room environment, the table of them, `environment_scenes.tres`, and the things that each environment's backdrop is made from. More is in [rendering.md](../docs/designs/rendering.md#environments).
 
 #### `hud/`
 
@@ -68,7 +69,9 @@ There is currently `debug.dialogue`, which the debug key 2 presents, `Testing.di
 
 `translations/` contains a gettext PO file for each locale that the interface is translated into, named for its locale, such as `zh_Hans.po`. The project's settings list each file. More is in [interface.md](../docs/designs/interface.md#translations).
 
-#### `music/<track>/`
+#### `music/`
+
+`music/area_music.tres` is the table of each area's music.
 
 `music/<track>/` contains a track's `.ogg` and the LMMS project that the `.ogg` was made from.
 
@@ -121,7 +124,7 @@ A solid arrow goes from a directory to a directory whose code it uses. A dotted 
 Each arrow is used as follows:
 
 - `scenes --> bodycheck`: a top-level scene attaches its script from `bodycheck/scenes/`.
-- `assets --> bodycheck`: the scene of an entity or an environment attaches the scripts of its nodes.
+- `assets --> bodycheck`: the scene of an entity or an environment attaches the scripts of its nodes, and a table, such as that of the tiles' scenes, attaches the script of its type.
 - `bodycheck -. loads .-> assets`: the asset library loads the scenes of entities, tiles and environments, the dialogue box loads its scenes, the dialogue files and the avatars, and the interact prompt loads its image.
 - `bodycheck -. loads .-> levels` and `bodycheck -. loads .-> configurations`: the top-level scene loads the levels and the configurations.
 - `bodycheck --> addons`: the camera uses Phantom Camera, and the dialogue box uses Dialogue Manager.

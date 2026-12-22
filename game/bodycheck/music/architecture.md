@@ -4,6 +4,7 @@ Relevant decision records:
 - [021: Sound](../../../docs/decision-records/021-sound.md)
 - [090: Music, and areas](../../../docs/decision-records/090-music-and-areas.md)
 - [091: Building the music director](../../../docs/decision-records/091-music-director.md)
+- [097: Tables in resources](../../../docs/decision-records/097-tables-in-resources.md)
 
 ## What it is
 
@@ -20,7 +21,7 @@ The streams and their clips and transitions are content, so they don't belong he
 - `MusicCues` contains a set of event cues. Each world has one, and the director has one of its own for when it follows no world, so that a cue can't outlive its world (`091 §5.9`). Scripts and the title screen receive one, push a cue, change it as the event goes on, and dispose of it when the event ends. It raises `Changed` on each change, and the director applies the change at once (`091 §3.5`).
 - `MusicCue` is a stream, an optional clip name, a `MusicChange`, which states whether the old stream fades out and the new one fades in, and a volume. Cues compare by reference (`091 §5.1`, `§5.5`).
 - `ActiveArea` decides which area the camera is in, from the rooms' weights. It is a class of its own because area banners are to use it too (`091 §1.2`).
-- `AreaMusic` maps each area to its stream's path (`091 §2.2`).
+- `AreaMusic` is the type of the table that maps each area to its stream, `assets/music/area_music.tres` (`097 §1.1`). The director loads the table once, when the game starts.
 
 ```mermaid
 graph TD

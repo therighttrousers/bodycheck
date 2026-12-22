@@ -4,6 +4,7 @@ Relevant decision records:
 - [021: Sound](../decision-records/021-sound.md)
 - [090: Music, and areas](../decision-records/090-music-and-areas.md)
 - [091: Building the music director](../decision-records/091-music-director.md)
+- [097: Tables in resources](../decision-records/097-tables-in-resources.md)
 
 This doc covers which music plays, and how it changes. The code is described in [`game/bodycheck/music/`](../../game/bodycheck/music/architecture.md).
 
@@ -53,7 +54,7 @@ The call with the Voice is `RunRightOffLedge`. It starts at `Intro` at the spawn
 
 ## Areas' music
 
-`AreaMusic` maps each area to its stream's path. Areas with the same path share one instance of the stream, so the music continues across their edge. An area with no path, and a room in no area, are silent. (`091 §2.2`)
+The table `game/assets/music/area_music.tres`, an `AreaMusic`, maps each area to its stream, and a composer edits it in Godot's inspector (`097 §1.1`). Areas with the same stream share one instance of it, so the music continues across their edge. An area missing from the table, and a room in no area, are silent. (`091 §2.2`)
 
 The active area is the area with the most weight, `Wₛ = Σ wᵢ` over its rooms, where `wᵢ` is each room's weight from `World.RoomWeights`, the same weights that blend the environments. The active area changes only when another area outweighs it, so a tie leaves it unchanged. A camera that moves back and forth across an edge resumes each area's music rather than starting it again. (`091 §5.4`) This rule is one class, `ActiveArea`, which the area's banner is to use too, so that the banner fades in as the area's music starts the first time the camera enters the area. (`090 §3.9`, `§4.2`, `091 §1.1`)
 
