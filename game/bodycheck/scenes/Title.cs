@@ -82,6 +82,7 @@ public partial class Title : Node
             return;
         }
         UserState.Current.SaveSlot = slot;
+        UserState.Current.RequestSave();
         // Godot removes the current scene from the tree at once, so a change while the viewport is still passing on
         // the press would leave the viewport handling input outside the tree. The task resumes on a later frame, after
         // the press has been handled.

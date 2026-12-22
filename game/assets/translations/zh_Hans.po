@@ -40,6 +40,12 @@ msgstr "外观"
 msgid "Language"
 msgstr "语言"
 
+#. TRANSLATORS: The choice that follows the operating system's language. {language} is that language's own name.
+#: bodycheck/menus/LanguageOptionButton.cs
+msgctxt "language option"
+msgid "System ({language})"
+msgstr "系统（{language}）"
+
 #: assets/menus/options_menu.tscn
 msgid "Fullscreen"
 msgstr "全屏"

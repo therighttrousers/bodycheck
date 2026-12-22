@@ -22,6 +22,7 @@ buses/gui_theme_bus=&"UI"
 
 [autoload]
 
+UserState="*res://bodycheck/state/UserState.cs"
 PhantomCameraManager="*res://addons/phantom_camera/scripts/managers/phantom_camera_manager.gd"
 DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"
 GUIDE="*res://addons/guide/guide.gd"

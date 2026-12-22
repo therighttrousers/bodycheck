@@ -2,6 +2,7 @@ using System;
 
 using BodyCheck.Core;
 using BodyCheck.Core.Simulation;
+using BodyCheck.State;
 
 using Godot;
 
@@ -113,10 +114,14 @@ public partial class GameInput : Node
     public override void _Input(InputEvent @event)
     {
         // The window has already toggled fullscreen, but it passes the key on, and G.U.I.D.E would read it as Enter.
+        bool toggledFullscreen = @event.IsActionPressed("ui_toggle_fullscreen", exactMatch: true);
+        if (toggledFullscreen)
+        {
+            UserState.Current.RequestSave();
+        }
         // Echoes of Enter are consumed too, because they would press Enter if the player released Alt first. G.U.I.D.E
         // has no use for echoes.
-        if (@event.IsActionPressed("ui_toggle_fullscreen", exactMatch: true)
-            || @event is InputEventKey { Echo: true, Keycode: Key.Enter })
+        if (toggledFullscreen || @event is InputEventKey { Echo: true, Keycode: Key.Enter })
         {
             GetViewport().SetInputAsHandled();
         }

@@ -1,5 +1,7 @@
 using System;
 
+using BodyCheck.State;
+
 using Godot;
 
 namespace BodyCheck.Menus;
@@ -7,7 +9,7 @@ namespace BodyCheck.Menus;
 /// <summary>
 /// A slider that sets the volume of one audio bus, named by <see cref="Bus"/>. The slider runs from silent to the bus's
 /// full volume, on a linear scale of loudness, and it shows the bus's volume each time it is shown. The volume is the
-/// bus's own, so it lasts until the game quits, and it isn't saved.
+/// bus's own, and it is saved in the <see cref="UserState"/>, whose table of settings must contain the bus.
 /// </summary>
 [GlobalClass]
 public partial class BusVolumeSlider : HSlider
@@ -36,16 +38,12 @@ public partial class BusVolumeSlider : HSlider
     /// <summary>Moves the slider to the bus's volume, without setting the volume again.</summary>
     private void ShowBusVolume()
     {
-        SetValueNoSignal(AudioServer.IsBusMute(_bus) ? 0 : AudioServer.GetBusVolumeLinear(_bus));
+        SetValueNoSignal(EngineSettings.GetBusVolume(_bus));
     }
 
     private void SetBusVolume(double value)
     {
-        // At zero the bus is muted, since no volume in decibels is silent.
-        AudioServer.SetBusMute(_bus, value <= 0);
-        if (value > 0)
-        {
-            AudioServer.SetBusVolumeLinear(_bus, (float)value);
-        }
+        EngineSettings.SetBusVolume(_bus, (float)value);
+        UserState.Current.RequestSave();
     }
 }

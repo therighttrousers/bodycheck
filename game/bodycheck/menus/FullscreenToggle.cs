@@ -1,11 +1,14 @@
+using BodyCheck.State;
+
 using Godot;
 
 namespace BodyCheck.Menus;
 
 /// <summary>
 /// A toggle that switches the game's window between fullscreen and windowed. It shows the window's mode, also when
-/// something else changes it, such as Alt+Enter. The mode is the window's own, so it lasts until the game quits, and it isn't saved. The toggle is disabled
-/// while the game runs in the editor's Game tab, because Godot ignores changes to the mode of a window embedded there.
+/// something else changes it, such as Alt+Enter. The mode is the window's own, and it is saved in the
+/// <see cref="UserState"/>. The toggle is disabled while the game runs in the editor's Game tab, because Godot ignores
+/// changes to the mode of a window embedded there.
 /// </summary>
 [GlobalClass]
 public partial class FullscreenToggle : CheckButton
@@ -30,10 +33,13 @@ public partial class FullscreenToggle : CheckButton
     /// <summary>Sets the toggle from the window's mode, without setting the mode again.</summary>
     private void ShowWindowMode()
     {
-        SetPressedNoSignal(GetWindow().Mode is Window.ModeEnum.Fullscreen or Window.ModeEnum.ExclusiveFullscreen);
+        SetPressedNoSignal(EngineSettings.IsFullscreen(GetWindow()));
     }
 
     // The menu is in a SubViewport, which isn't a Window, so GetWindow returns the game's window.
-    private void SetFullscreen(bool fullscreen) =>
-        GetWindow().Mode = fullscreen ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
+    private void SetFullscreen(bool fullscreen)
+    {
+        EngineSettings.SetFullscreen(GetWindow(), fullscreen);
+        UserState.Current.RequestSave();
+    }
 }

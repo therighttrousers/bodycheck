@@ -153,7 +153,7 @@ public partial class FileSelectMenu : Control
         {
             return _saveStore.Load(slot);
         }
-        catch (SaveStoreException e)
+        catch (StateFileException e)
         {
             GD.PushError(e.Message);
             return null;
@@ -171,7 +171,7 @@ public partial class FileSelectMenu : Control
         {
             _saveStore.Delete(slot);
         }
-        catch (SaveStoreException e)
+        catch (StateFileException e)
         {
             GD.PushError(e.Message);
             return;
