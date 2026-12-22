@@ -121,7 +121,7 @@ The window's title shows the rendering switches' state.
 ## Worlds
 
 The game's worlds are the worlds of `game/levels/main.ldtk`, made in [LDtk](https://ldtk.io/) with its multi-worlds on, so that they all share its layers and entities. By default, the game plays the world named in the saved game, or the first world if there is no save. To start in a particular one, pass its name after `--`:
-`.\Godot\Godot.exe --path game --scene res://scenes/play.tscn -- Look`. Put quotes around multi-word world names.
+`.\Godot\Godot.exe --path game --scene res://scenes/play.tscn -- Testing`. Put quotes around multi-word world names.
 
 To make a new world for a puzzle, add a world to `main.ldtk` in LDtk. Save in LDtk, then press F5 in the game to play the change.
 
