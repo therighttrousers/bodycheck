@@ -139,11 +139,6 @@ public partial class Play : Node
     /// </summary>
     private GameState _gameState = new();
     private readonly SaveStore _saves = new(SaveStore.GameDirectory);
-    /// <summary>
-    /// Whether the game saves its state. It is false when a probe runs: a probe neither loads nor saves the game, so
-    /// that it measures the same each time it runs.
-    /// </summary>
-    private bool _canSave;
     /// <summary>Whether the game is quitting, which wins over returning to the title screen.</summary>
     private bool _quitting;
     /// <summary>
@@ -167,9 +162,33 @@ public partial class Play : Node
     private PrioritizedEvent _pendingEvent;
     private readonly PhaseAimMarker _phaseAimMarker = new();
     private readonly InteractPrompt _interactPrompt = new();
+    /// <summary>
+    /// The scene's keys, with what each does. When several are pressed on one tick, only the first in this order acts.
+    /// </summary>
+    private readonly (InputAction Action, Action Act)[] _keys;
 #if TOOLS
+    /// <summary>The probe that has taken over the scene, if any. The game is then neither loaded nor saved.</summary>
     private IProbe? _probe;
 #endif
+
+    public Play()
+    {
+        // Each key matches only without other modifiers, so Ctrl+F5 (new_game) doesn't also count as F5 (reload).
+        _keys =
+        [
+            (_input.Debug.Action("next_world"), () => LoadWorld(_worldIndex + 1)),
+            (_input.Debug.Action("previous_world"), () => LoadWorld(_worldIndex - 1)),
+            (_input.Debug.Action("next_configuration"), () => SwitchConfiguration(_configurationIndex + 1)),
+            (_input.Debug.Action("previous_configuration"), () => SwitchConfiguration(_configurationIndex - 1)),
+            (_input.Debug.Action("reload"), Reload),
+            (_input.Debug.Action("new_game"), StartNewGame),
+            (_input.Debug.Action("next_save_point"), () => CycleSavePoint(1)),
+            (_input.Debug.Action("previous_save_point"), () => CycleSavePoint(-1)),
+            (_input.Debug.Action("camera_debug"), ToggleCameraDebug),
+            (_input.Debug.Action("map_markers"), ToggleMapMarkers),
+            (_input.Debug.Action("debug_dialogue"), () => _ = ShowDebugDialogue()),
+        ];
+    }
 
     /// <summary>
     /// Builds the scene's children, reads the command-line arguments, and loads the configuration and the world. With
@@ -265,7 +284,7 @@ public partial class Play : Node
         ReadFiles();
         SwitchConfiguration(Math.Max(IndexOf(_configurations, configurationName), 0));
 
-        // A probe takes over the scene and loads its own worlds, with saving off and the game's own input unused. Its
+        // A probe takes over the scene and loads its own worlds, with the game's own input unused. Its
         // input comes from this node's physics tick, which stops while the game is paused. So the mode manager gets no
         // world, and starts no phase or cutscene that would pause the game.
         if (probeName is not null)
@@ -281,9 +300,6 @@ public partial class Play : Node
 #endif
         }
 
-        // Saving is turned on here. A player that starts within reach of a save point activates it in the world's first
-        // tick of triggers, but the save cooldown, which building the world sets, stops that from saving.
-        _canSave = true;
         _gameState = LoadGame();
         RunPlayClock();
         // A world named on the command line wins over the one in the save.
@@ -295,9 +311,8 @@ public partial class Play : Node
 
     /// <summary>
     /// Saves a pending save when no cutscene is held, and handles the scene's key actions. It runs before the world's
-    /// own physics tick, because a parent is processed before its children. Each frame runs at most one key action:
-    /// when several are pressed, the first in the order of the chain below runs and the rest are ignored. While a probe
-    /// runs, this method only ticks the probe, and quits the game when the probe is done.
+    /// own physics tick, because a parent is processed before its children. While a probe runs, this method only ticks
+    /// the probe, and quits the game when the probe is done.
     /// </summary>
     public override void _PhysicsProcess(double delta)
     {
@@ -317,62 +332,31 @@ public partial class Play : Node
         TryDie();
         TrySaveGame();
 
-        // The key actions are checked in this order, and only the first one pressed runs. Each key matches only without
-        // other modifiers, so Ctrl+F5 (new_game) doesn't also count as F5 (reload).
+        _keys.FirstOrDefault(key => key.Action.JustPressed).Act?.Invoke();
+    }
 
-        if (Pressed("next_world"))
-        {
-            LoadWorld(_worldIndex + 1);
-        }
-        else if (Pressed("previous_world"))
-        {
-            LoadWorld(_worldIndex - 1);
-        }
-        else if (Pressed("next_configuration"))
-        {
-            SwitchConfiguration(_configurationIndex + 1);
-        }
-        else if (Pressed("previous_configuration"))
-        {
-            SwitchConfiguration(_configurationIndex - 1);
-        }
-        else if (Pressed("reload"))
-        {
-            Reload();
-        }
-        else if (Pressed("new_game"))
-        {
-            _gameState = new GameState();
-            RunPlayClock();
-            Reload();
-            // A new game is saved at once, so that quitting straight after doesn't bring back the old game.
-            if (_canSave)
-            {
-                SaveGameNoWait();
-            }
-        }
-        else if (Pressed("next_save_point"))
-        {
-            CycleSavePoint(1);
-        }
-        else if (Pressed("previous_save_point"))
-        {
-            CycleSavePoint(-1);
-        }
-        else if (Pressed("camera_debug"))
-        {
-            _showCameraDebug = !_showCameraDebug;
-            _cameraDebug.Visible = _showCameraDebug;
-        }
-        else if (Pressed("map_markers"))
-        {
-            _showMapMarkers = !_showMapMarkers;
-            _world.MapMarkers.Visible = _showMapMarkers;
-        }
-        else if (Pressed("debug_dialogue"))
-        {
-            _ = ShowDebugDialogue();
-        }
+    /// <summary>Starts a new game in the first world, and saves it over the slot's save.</summary>
+    private void StartNewGame()
+    {
+        _gameState = new GameState();
+        RunPlayClock();
+        Reload();
+        // Saved at once, so that quitting straight after doesn't bring back the old game.
+        SaveGameNoWait();
+    }
+
+    /// <summary>Shows or hides the camera's debug drawing, in this world and those loaded after it.</summary>
+    private void ToggleCameraDebug()
+    {
+        _showCameraDebug = !_showCameraDebug;
+        _cameraDebug.Visible = _showCameraDebug;
+    }
+
+    /// <summary>Shows or hides the map markers, in this world and those loaded after it.</summary>
+    private void ToggleMapMarkers()
+    {
+        _showMapMarkers = !_showMapMarkers;
+        _world.MapMarkers.Visible = _showMapMarkers;
     }
 
     /// <summary>
@@ -630,7 +614,7 @@ public partial class Play : Node
         _world.MapMarkers.Visible = _showMapMarkers;
         _lastSave = (_world.CurrentSavePoint?.Id, _world.Tick.Time);
         // An activated save point is recorded in the game state, unless it is the save point of the last save and the
-        // cooldown hasn't passed. It is saved at the first physics tick with no cutscene held, when saving is on.
+        // cooldown hasn't passed. It is saved at the first physics tick with no cutscene held.
         WorldNode built = _world;
         built.SavePointActivated += savePoint =>
         {
@@ -646,10 +630,7 @@ public partial class Play : Node
             }
             _lastSave = (savePoint.Id, now);
             _gameState.SetSavePointId(world.Name, savePoint.Id);
-            if (_canSave)
-            {
-                _pendingEvent = PrioritizedEvent.SaveGame;
-            }
+            _pendingEvent = PrioritizedEvent.SaveGame;
             ShowTitle();
         };
         built.PlayerDied += () =>
@@ -710,9 +691,8 @@ public partial class Play : Node
 
     /// <summary>
     /// Starts again from the last save once a death is pending and its fault has stopped playing, so that what the
-    /// player did since that save is undone. It reads the save slot again, as continuing a game does, and builds the save's world at its save point. A save not
-    /// yet written is dropped. Without saving, as in a probe, it builds the current world again with the game's state
-    /// as it is.
+    /// player did since that save is undone. It reads the save slot again, as continuing a game does, and builds the
+    /// save's world at its save point. A save not yet written is dropped.
     /// </summary>
     private void TryDie()
     {
@@ -721,11 +701,6 @@ public partial class Play : Node
             return;
         }
         _pendingEvent = PrioritizedEvent.None;
-        if (!_canSave)
-        {
-            LoadWorld(_worldIndex);
-            return;
-        }
         // The play time carries over, because the player spent it, even though what they did is undone.
         PlayClock playClock = _gameState.PlayClock;
         _gameState = LoadGame();
@@ -811,7 +786,8 @@ public partial class Play : Node
     {
         _leaving = true;
         RunPlayClock();
-        if (!_canSave)
+        // A probe plays a game of its own, whose play time isn't the slot's.
+        if (IsProbing())
         {
             return;
         }
@@ -900,9 +876,6 @@ public partial class Play : Node
         _worldView.Viewport.GuiDisableInput = !reading;
     }
 
-    /// <summary>Whether the debug context's action named <paramref name="action"/> was pressed on this tick.</summary>
-    private bool Pressed(string action) => _input.Debug.Action(action).JustPressed;
-
     /// <summary>
     /// An event that waits for a physics tick on which it can happen. Only one waits at a time. A later member has a
     /// higher priority: an event replaces a pending event of lower priority, joins a pending event of its own kind, and
@@ -912,9 +885,8 @@ public partial class Play : Node
     {
         None,
         /// <summary>
-        /// A save point was activated and the game should be saved. Only an activation sets it, and only while
-        /// saving is on. The save happens at the first physics tick with no cutscene held
-        /// (<c>WorldNode.CutsceneOptions</c> is null).
+        /// A save point was activated and the game should be saved. The save happens at the first physics tick with no
+        /// cutscene held (<c>WorldNode.CutsceneOptions</c> is null).
         /// </summary>
         SaveGame,
         /// <summary>
