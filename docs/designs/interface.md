@@ -11,6 +11,7 @@ Relevant decision records:
 - [090: Music, and areas](../decision-records/090-music-and-areas.md)
 - [094: Saving the user's state](../decision-records/094-saving-user-state.md)
 - [095: Drop-down lists in low resolution](../decision-records/095-low-resolution-drop-downs.md)
+- [096: Icons for keys and buttons](../decision-records/096-input-icons.md)
 
 This doc covers the HUD, the interact prompt, the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
 
@@ -28,7 +29,19 @@ The interact prompt shows over a trigger that the player can fire by pressing up
 
 Each trigger names its prompt with its field `Prompt`, a value of the LDtk enum `Prompt`, such as `Interact` or `Talk`. The field's default is `Interact`, and only a trigger fired by interacting shows it. (`088 §2.2`, `§2.3`) To add a prompt, add a value to the enum in LDtk. A value is an identifier, so it has an underscore wherever the text has a space: `Insert_battery` shows as "Insert battery". The text is translated in the context `interact prompt`.
 
-The icons of keys and buttons are Kenney's pixel-art input prompts, 16x16 pixels, in `game/assets/prompts/`. There is a coloured pack and a 1-bit pack, and the prompt uses the coloured one. Each pack is a tilemap, and the icon is an `AtlasTexture` cut from it, so a different icon, or an artist's own, needs no code. (`088 §1.1`)
+The icon is the Up key's, from the game's table of icons.
+
+## Icons of keys and buttons
+
+The icons of keys and buttons are in one table, `game/assets/prompts/input_icons.tres`, which an artist edits in Godot's inspector. The table maps each key, and each button and stick direction of an Xbox, Switch or PlayStation controller or a Steam Deck, to a texture, so a different icon, or an artist's own, needs no code. (`096 §1.1`) The table's type is described in [`game/bodycheck/input/`](../../game/bodycheck/input/architecture.md#icons).
+
+The icons are Kenney's pixel-art input prompts, in `game/assets/prompts/`. There is a coloured pack and a 1-bit pack, and the table uses the coloured one. (`088 §1.1`) Each pack is a tilemap, and an icon is an `AtlasTexture` cut from it. The packs have the same layout.
+
+Most icons are 16x16 pixels. Keys with long names, such as Shift, are up to 32 pixels wide. All of them are 16 pixels high, so they fit in a line of text. (`096 §2.1`)
+
+Kenney's icon of Enter is two lines high. The table uses one of our own instead, from `tilemap_alternates_packed.png`, beside the coloured pack's tilemap. That tilemap is for our own versions of the pack's icons. (`096 §2.1`)
+
+Kenney draws each symbol of a PlayStation controller's face buttons as two halves in two tiles, one to be drawn over the other. `playstation_face_buttons.png` contains the coloured pack's four symbols put together. (`096 §2.2`)
 
 ## Text
 
@@ -106,5 +119,6 @@ To add a language:
 - How the levels' text, the interact prompts and the names given in LDtk, reaches the translation template is undecided. (`088 §4.1`)
 - Whether the interact prompt shows the player's own binding, and a gamepad's button when a gamepad was used last, is undecided. (`088 §4.2`)
 - Whether the game's icons are the coloured ones or the 1-bit ones is undecided. (`088 §4.3`)
+- What to show for an input that has no icon is undecided. (`096 §1.2`)
 - A native speaker should check the Simplified Chinese prompts, 互动 for "Interact" and 交谈 for "Talk". (`088 §2.5`)
 - Which version of the font Traditional Chinese, Japanese and Korean get is undecided. Each has a version of Fusion Pixel, but no translation yet. (`074 §3.2`)

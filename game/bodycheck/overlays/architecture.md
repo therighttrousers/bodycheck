@@ -5,6 +5,7 @@ Relevant decision records:
 - [039: Pausing for the menu and the map](../../../docs/decision-records/039-modes-kept-across-pauses.md)
 - [052: The talking door](../../../docs/decision-records/052-talking-door.md)
 - [088: The interact prompt's button and text](../../../docs/decision-records/088-interact-prompt.md)
+- [096: Icons for keys and buttons](../../../docs/decision-records/096-input-icons.md)
 
 ## What it is
 
@@ -30,7 +31,7 @@ Under the menu, the bars stay as they are, because the tree is paused. The bars 
 
 `InteractPrompt` shows that the player can interact. It shows while the world's `InteractTriggerTop` isn't null, which requires that the world's `InteractTrigger` isn't null and that the trigger is live.
 
-It shows the scene `assets/prompts/interact_prompt.tscn`: the icon of the Up key and the trigger's `Prompt`, such as "Talk", translated in the context `interact prompt` (`088 §2.2`). An artist lays out the scene. The code finds its label by the unique name `Text`, and the rest of the scene is free to change (`088 §3.2`). It is placed centred over the top of the trigger's area, from where the area is now, so it follows a trigger that moves. It is placed at whole pixels. It is a canvas layer with the interface's role, above the colour pass, so the dither doesn't change its colours (`088 §3.1`). It is shown only while playing (`052 §3`).
+It shows the scene `assets/prompts/interact_prompt.tscn`: the icon of the Up key and the trigger's `Prompt`, such as "Talk", translated in the context `interact prompt` (`088 §2.2`). The icon comes from the table of input icons, `InputIcons` (`096 §1.1`). An artist lays out the scene. The code finds its image by the unique name `Icon` and its label by the unique name `Text`, and the rest of the scene is free to change (`088 §3.2`). It is placed centred over the top of the trigger's area, from where the area is now, so it follows a trigger that moves. It is placed at whole pixels. It is a canvas layer with the interface's role, above the colour pass, so the dither doesn't change its colours (`088 §3.1`). It is shown only while playing (`052 §3`).
 
 ## Phase aim marker
 

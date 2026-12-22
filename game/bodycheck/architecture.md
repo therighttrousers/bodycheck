@@ -19,7 +19,7 @@ Content does not belong here. Content means scenes, resources, models, sounds, l
 
 - [**`scenes/`**](scenes/architecture.md) contains the scripts of the top-level scenes, which put the other parts together: `Title`, the title screen, and `Play`, which also contains the controls for playtesters.
 - [**`state/`**](state/architecture.md) contains the game's state, which the game owns and Core sees a view of, and the saves of that state.
-- [**`input/`**](input/architecture.md) contains the game's input: the actions of each input context, which the game enables and disables with its mode.
+- [**`input/`**](input/architecture.md) contains the game's input: the actions of each input context, which the game enables and disables with its mode, and the table of icons of keys and buttons.
 - [**`modes/`**](modes/architecture.md) contains the game's mode, its pauses and slowdowns, and how each of these sounds.
 - [**`music/`**](music/architecture.md) contains the music director, which chooses the music from the area that the camera is in and the cues of events, and plays it.
 - [**`camera/`**](camera/architecture.md) contains the camera, the way it frames the player, and the map of the places its view may be.
@@ -67,6 +67,7 @@ graph BT
     debugging --> look
     environments --> visuals
     look --> input
+    overlays --> input
     menus --> look
     menus --> state
     visuals --> entities
@@ -110,6 +111,7 @@ No part uses `scenes/`.
 - `debugging/` uses `look/` to get the game's viewport, since the collisions are drawn for that viewport.
 - `environments/` uses `visuals/` to get the scene of each environment.
 - `look/` uses `input/` to read the keys that switch the look.
+- `overlays/` uses `input/` to get the icon that the interact prompt shows.
 - `menus/` uses `look/` to name the faults of the monitor's signal that the menus' transitions play.
 - `menus/` uses `state/` to list the save slots in the file select menu, to delete saves, to focus the current slot, and to request a save of the user's state when a setting changes.
 - `shroud/` uses `state/` to read and record which rooms are visited.

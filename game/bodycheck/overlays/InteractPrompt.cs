@@ -1,6 +1,7 @@
 using BodyCheck.Core;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
+using BodyCheck.Input;
 
 using Godot;
 
@@ -14,7 +15,9 @@ namespace BodyCheck.Overlays;
 /// </summary>
 /// <remarks>
 /// Its look is the scene <c>assets/prompts/interact_prompt.tscn</c>, whose root is a <see cref="Control"/> that
-/// contains a label with the unique name <c>Text</c>. The rest of the scene's layout is free to change.
+/// contains a <see cref="TextureRect"/> with the unique name <c>Icon</c> and a label with the unique name <c>Text</c>.
+/// The prompt replaces the texture and the text that the scene gives them. The rest of the scene's layout is free to
+/// change.
 /// </remarks>
 public partial class InteractPrompt : CanvasLayer
 {
@@ -39,6 +42,8 @@ public partial class InteractPrompt : CanvasLayer
         // Nearest-neighbour filtering keeps the pixel art sharp when the view is scaled.
         _prompt.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
         AddChild(_prompt);
+        // The player interacts by pressing up.
+        _prompt.GetNode<TextureRect>("%Icon").Texture = GD.Load<InputIcons>(InputIcons.Path).Keys[Key.Up];
         _text = _prompt.GetNode<Label>("%Text");
         // The prompt is translated in its own context, which a label's own translation doesn't use.
         _text.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
