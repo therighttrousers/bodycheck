@@ -5,12 +5,14 @@ Relevant decision records:
 - [004: Rings around lights in the colour pass](../../../docs/decision-records/004-quantisation-artifacts.md)
 - [038: Vertices on a grid, for the jitter of mid-1990s 3D](../../../docs/decision-records/038-vertex-grid.md)
 - [083: Showing damage and health](../../../docs/decision-records/083-showing-damage-and-health.md)
+- [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
 
 ## What it is
 
 This directory is for the rendering aspects of the game's unique look. It also contains the tools for manually evaluating the look.
 
-- `LowResViewportContainer` is the low-resolution view, of the world in play and of the title screen.
+- `GameView` is the view that every top-level scene shows itself in: a `LowResViewportContainer` at the game's resolution, with a `ColorPass` and a `MonitorSignal` (`098 §1.2`).
+- `LowResViewportContainer` shows a viewport at a low resolution, scaled up to the window.
 - `ColorPass` quantizes color output to a small palette.
 - `mode_x.gdshader` is the shader of `ColorPass`.
 - `Palette` is the palette, which `ColorPass` reads.

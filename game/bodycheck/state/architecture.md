@@ -9,6 +9,7 @@ Relevant decision records:
 - [090: Music, and areas](../../../docs/decision-records/090-music-and-areas.md)
 - [092: Deleting saves, and confirming it](../../../docs/decision-records/092-deleting-saves.md)
 - [094: Saving the user's state](../../../docs/decision-records/094-saving-user-state.md)
+- [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
 
 ## What it is
 
@@ -55,6 +56,8 @@ A saved property is `{ get; set; }` with an initializer that says how a new game
 Loading is lazy. A `GameState` made from a save creates only the player's state itself, from the player's saved data if there is any. Saved data that no world has populated yet is kept. It is written to the next save unchanged, so a save keeps the worlds that weren't entered in this session. Saved data whose ID is in no level is never used, and it remains in the save (`065 §3.3`).
 
 `SaveStore` reads, writes and deletes saves. A slot is a number, from 0 to 99, and each slot has its own file, `game-NN.json`, where `NN` is the slot in two digits, in one directory that `SaveStore` receives as a parameter, so the tests can use a temporary one. The game's directory is `user://saves` (`065 §3.4`, `087 §1.1`, `§1.2`). The prefix `game-` leaves room for files of other kinds in the directory. `GetGameSaveSlots` reports which slots contain a save, for the file select menu.
+
+`SavedGame` is the save in one slot, as the game is played. It loads the slot's save, or starts a new game if there is none, saves the game, and saves the play time alone when the player leaves (`089 §2.5`). It logs a failure to read or write instead of throwing it, so that the game goes on. The play scene uses it, and the file select menu uses `SaveStore`, because it works with every slot.
 
 `StateFile` reads and writes the files of both the saves and the user's state. It writes a temporary file and then renames it over the old file, so that a crash during writing leaves the last file intact. A save that can't be read, doesn't parse, or has a different version is renamed to `game-NN.bad.json`, so that a new game doesn't overwrite it. Loading such a file throws.
 
