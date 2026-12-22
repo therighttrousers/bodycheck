@@ -24,15 +24,21 @@ namespace BodyCheck.Dialogue;
 /// method on the tick of the world it is presented in. When that tick stops, the dialogue ends and the next one can
 /// start at once.
 /// </summary>
+/// <remarks>
+/// Its look is the scene <c>assets/dialogue/dialogue_box.tscn</c>, whose root is a <see cref="Control"/> that contains
+/// controls with these unique names: a container <c>AvatarFrame</c>, a <see cref="TextureRect"/> <c>Avatar</c>, a
+/// <see cref="Label"/> <c>Speaker</c>, a <see cref="GarbledDialogueLabel"/> <c>Line</c>, and a container
+/// <c>Responses</c>, to which the box adds a <see cref="ResponseLabel"/> for each response. The box replaces the sample
+/// text, avatar and responses that the scene gives them. The rest of the scene's layout is free to change.
+/// </remarks>
 public partial class DialogueBox : CanvasLayer, IDialoguePresenter
 {
     private const string DialogueDirectory = "res://assets/dialogue";
     private const string DialogueExtension = ".dialogue";
-    /// <summary>
-    /// The theme for the box's text, which gives its default font and size. The font falls back to the tofu font for
-    /// <see cref="Garble.Tofu"/>. A locale with a font of its own remaps the theme.
-    /// </summary>
-    private const string ThemePath = "res://assets/fonts/dialogue_theme.tres";
+    /// <summary>The path to the box's scene.</summary>
+    private const string ScenePath = "res://assets/dialogue/dialogue_box.tscn";
+    /// <summary>The path to the scene of one response, whose root is a <see cref="ResponseLabel"/>.</summary>
+    private const string ResponseScenePath = "res://assets/dialogue/response.tscn";
     /// <summary>
     /// The folder of avatar images. Each avatar is a 48 by 48 pixel PNG named for the speaker's untranslated kind name,
     /// such as <c>Voice.png</c>. The avatar shows beside the line only if the speaker has one.
@@ -58,26 +64,23 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// </summary>
     private Press? _press;
 
-    private readonly TextureRect _avatar = new();
-    private readonly PanelContainer _avatarBackground = new()
-    {
-        CustomMinimumSize = new Vector2I(50, 50),
-        CustomMaximumSize = new Vector2I(50, 50),
-        SizeFlagsVertical = Control.SizeFlags.ShrinkBegin,
-    };
-    /// <summary>The speaker's name.</summary>
-    private readonly Label _character = new();
-    /// <summary>The line's text, garbled as the line's <see cref="Garble.Tag"/> asks.</summary>
-    private readonly GarbledDialogueLabel _text = new();
-    /// <summary>The response labels for the current line.</summary>
-    private readonly VBoxContainer _responses = new();
     /// <summary>
-    /// Contains the whole dialogue UI. It is visible only while a dialogue runs. A queued dialogue starts in the tick
-    /// that the last one ends, so the UI stays up between them.
+    /// The whole dialogue UI, which is the root of the box's scene. It is visible only while a dialogue runs. A queued
+    /// dialogue starts in the tick that the last one ends, so the UI stays up between them.
     /// </summary>
-    private readonly MarginContainer _shown = new() { Visible = false };
+    private readonly Control _shown = GD.Load<PackedScene>(ScenePath).Instantiate<Control>();
+    private readonly PackedScene _responseScene = GD.Load<PackedScene>(ResponseScenePath);
+    /// <summary>What surrounds the avatar. It is hidden when the speaker has no avatar.</summary>
+    private readonly Control _avatarFrame;
+    private readonly TextureRect _avatar;
+    /// <summary>The speaker's name.</summary>
+    private readonly Label _speaker;
+    /// <summary>The line's text, garbled as the line's <see cref="Garble.Tag"/> asks.</summary>
+    private readonly GarbledDialogueLabel _text;
+    /// <summary>Contains a <see cref="ResponseLabel"/> for each response to the current line.</summary>
+    private readonly Container _responses;
 
-    /// <summary>Builds the dialogue UI. The box starts hidden.</summary>
+    /// <summary>Creates the dialogue UI from its scene. The box starts hidden.</summary>
     public DialogueBox()
     {
         Layer = (int)CanvasRole.Interface;
@@ -85,55 +88,24 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         // Before the world's tick, so that the dialogue takes a press in the tick of the frame it was made in.
         ProcessPhysicsPriority = WorldNode.PhysicsPriority - 1;
 
-        _shown.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
-        _shown.GrowVertical = Control.GrowDirection.Begin;
-        // Every line's height comes from the theme's font, so a locale's font sets the box's height.
-        _shown.Theme = GD.Load<Theme>(ThemePath);
-        foreach (string side in new[] { "left", "right", "bottom" })
-        {
-            _shown.AddThemeConstantOverride($"margin_{side}", 4);
-        }
-        AddChild(_shown);
+        _avatarFrame = _shown.GetNode<Control>("%AvatarFrame");
+        _avatar = _shown.GetNode<TextureRect>("%Avatar");
+        _speaker = _shown.GetNode<Label>("%Speaker");
+        _text = _shown.GetNode<GarbledDialogueLabel>("%Line");
+        _responses = _shown.GetNode<Container>("%Responses");
 
-        var panel = new PanelContainer();
-        panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.1f, 0.1f, 0.15f, 0.9f),
-            ContentMarginLeft = 6,
-            ContentMarginRight = 6,
-            ContentMarginTop = 2,
-            ContentMarginBottom = 4,
-            AntiAliasing = false,
-        });
-        _shown.AddChild(panel);
+        // The scene is visible and has sample content, so that an artist can see it in the editor. The box shows before
+        // its first line arrives, so the samples are cleared here.
+        _shown.Visible = false;
+        _avatar.Texture = null;
+        _speaker.Text = "";
+        _text.Text = "";
+        ClearResponses();
 
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 6);
-        panel.AddChild(row);
-
-        _avatarBackground.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0, 0, 0, 0.5f),
-            BorderColor = new Color(1, 1, 1, 0.5f),
-            BorderWidthTop = 1,
-            BorderWidthRight = 1,
-            BorderWidthBottom = 1,
-            BorderWidthLeft = 1,
-        });
-        _avatarBackground.AddChild(_avatar);
-        row.AddChild(_avatarBackground);
-
-        var lines = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        lines.AddThemeConstantOverride("separation", 0);
-        row.AddChild(lines);
-
-        _character.Modulate = new Color(1, 0.85f, 0.4f);
         // The name arrives already translated, since a dialogue file names each speaker through its state. Translating
         // it again would look it up as a message.
-        _character.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
-        lines.AddChild(_character);
-        lines.AddChild(_text);
-        lines.AddChild(_responses);
+        _speaker.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        AddChild(_shown);
     }
 
     /// <summary>Whether a dialogue is running.</summary>
@@ -431,12 +403,12 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         {
             throw new FormatException($"In the dialogue {file}, title {title}: {e.Message}", e);
         }
-        _character.Text = line.Character;
-        _character.Visible = line.Character != "";
+        _speaker.Text = line.Character;
+        _speaker.Visible = line.Character != "";
         _avatar.Texture = gameState.GetSpeaker(line.Character) is CharacterState speaker
             ? LoadAvatar(speaker.KindName)
             : null;
-        _avatarBackground.Visible = _avatar.Texture is not null;
+        _avatarFrame.Visible = _avatar.Texture is not null;
         _text.DialogueLine = line;
         ClearResponses();
     }
@@ -448,15 +420,12 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         return name != "" && ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
     }
 
-    /// <summary>
-    /// Removes the response labels. They leave the children at once and are freed at the end of the frame.
-    /// </summary>
+    /// <summary>Removes and frees the response labels.</summary>
     private void ClearResponses()
     {
         foreach (Node child in _responses.GetChildren())
         {
-            _responses.RemoveChild(child);
-            child.QueueFree();
+            child.Free();
         }
     }
 
@@ -469,18 +438,9 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         ClearResponses();
         for (int i = 0; i < line.Responses.Count; i++)
         {
-            // Before a response may be chosen, the marker is transparent to preserve the layout.
-            bool marked = i == chosen;
-            _responses.AddChild(new RichTextLabel
-            {
-                FitContent = true,
-                BbcodeEnabled = true,
-                Text =
-                    (marked ? "> [u]" : "[color=transparent]>[/color] ") +
-                    line.Responses[i].Text +
-                    (marked ? "[/u]" : ""),
-                Modulate = line.Responses[i].IsAllowed ? Colors.White : Colors.Gray,
-            });
+            var response = _responseScene.Instantiate<ResponseLabel>();
+            response.SetResponse(line.Responses[i].Text, chosen: i == chosen, allowed: line.Responses[i].IsAllowed);
+            _responses.AddChild(response);
         }
     }
 

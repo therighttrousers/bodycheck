@@ -60,7 +60,7 @@ public class DialogueTest
     [TestCase]
     public void The_dialogue_font_draws_the_tofu_only_from_its_fallback()
     {
-        var font = (FontVariation)GD.Load<Theme>("res://assets/fonts/dialogue_theme.tres").DefaultFont;
+        var font = (FontVariation)GD.Load<Theme>("res://assets/dialogue/dialogue_theme.tres").DefaultFont;
         int tofu = Garble.Tofu.Value;
 
         AssertThat(((FontFile)font.BaseFont).HasChar(tofu)).IsFalse();

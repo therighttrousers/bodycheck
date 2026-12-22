@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://dk3v8h6pslr2e"]
+
+[ext_resource type="Theme" uid="uid://dntipgxtw7wuw" path="res://assets/dialogue/dialogue_theme.tres" id="1_theme"]
+[ext_resource type="Texture2D" uid="uid://blsvwa3v7sb3a" path="res://assets/avatars/Voice.png" id="2_avatar"]
+[ext_resource type="Script" uid="uid://8lxoq3gcfwp8" path="res://bodycheck/dialogue/GarbledDialogueLabel.cs" id="3_line"]
+[ext_resource type="PackedScene" uid="uid://cq4n7t2ykw5fa" path="res://assets/dialogue/response.tscn" id="4_response"]
+
+[node name="DialogueBox" type="MarginContainer" unique_id=1920457713]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+theme = ExtResource("1_theme")
+
+[node name="Panel" type="PanelContainer" parent="." unique_id=406318825]
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Panel" unique_id=1377092146]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AvatarFrame" type="PanelContainer" parent="Panel/Row" unique_id=882154390]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 50)
+custom_maximum_size = Vector2(50, 50)
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"AvatarFrame"
+
+[node name="Avatar" type="TextureRect" parent="Panel/Row/AvatarFrame" unique_id=1549927068]
+unique_name_in_owner = true
+layout_mode = 2
+texture = ExtResource("2_avatar")
+
+[node name="Lines" type="VBoxContainer" parent="Panel/Row" unique_id=273610984]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Speaker" type="Label" parent="Panel/Row/Lines" unique_id=1066483521]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SpeakerLabel"
+text = "Speaker"
+
+[node name="Line" type="RichTextLabel" parent="Panel/Row/Lines" unique_id=731905642]
+unique_name_in_owner = true
+layout_mode = 2
+bbcode_enabled = true
+text = "A line of dialogue that is long enough to wrap, to show more than one line of text."
+fit_content = true
+scroll_active = false
+shortcut_keys_enabled = false
+visible_characters_behavior = 1
+script = ExtResource("3_line")
+
+[node name="Responses" type="VBoxContainer" parent="Panel/Row/Lines" unique_id=1804276359]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ChosenResponse" parent="Panel/Row/Lines/Responses" unique_id=590138472 instance=ExtResource("4_response")]
+layout_mode = 2
+
+[node name="OtherResponse" parent="Panel/Row/Lines/Responses" unique_id=1298450637 instance=ExtResource("4_response")]
+layout_mode = 2
+text = "[color=transparent]>[/color] Another response"

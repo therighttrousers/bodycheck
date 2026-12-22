@@ -10,25 +10,13 @@ namespace BodyCheck.Dialogue;
 /// Manager's <c>DialogueLabel</c>, which types a line out, pausing at punctuation, and runs inline tags and mutations
 /// as it reaches them.
 /// </summary>
+/// <remarks>
+/// Put it in a scene, which must give it these settings. BBCode is enabled, for inline tags. Its visible characters
+/// behavior is Characters After Shaping, which is how inline mutations are placed. In a container, Fit Content is on,
+/// since otherwise the label requests no height and shows nothing.
+/// </remarks>
 public partial class GarbledDialogueLabel : DialogueLabel
 {
-    /// <summary>
-    /// Sets up the label for dialogue. The base label takes these settings from its scene, not its class, so without
-    /// them it is a plain <c>RichTextLabel</c>. Without <c>FitContent</c>, it asks for no height in a container and
-    /// shows nothing. This turns on BBCode, fits the height to the text, and wraps at words. It neither scrolls nor
-    /// takes shortcut keys. It shows text by visible characters, counted after shaping, which is how inline mutations
-    /// are placed.
-    /// </summary>
-    public GarbledDialogueLabel()
-    {
-        BbcodeEnabled = true;
-        FitContent = true;
-        ScrollActive = false;
-        ShortcutKeysEnabled = false;
-        VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
-        AutowrapMode = TextServer.AutowrapMode.WordSmart;
-    }
-
     /// <summary>
     /// How long, in seconds, the garbled letters stay the same before they shift. Should be positive.
     /// </summary>
