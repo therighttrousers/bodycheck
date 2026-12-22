@@ -74,7 +74,7 @@ There is currently `debug.dialogue`, which the debug key 2 presents, `Testing.di
 
 #### `avatars/` and `prompts/`
 
-`avatars/` contains the avatars used in dialogue. `prompts/` contains the interact prompt.
+`avatars/` contains the avatars used in dialogue. `prompts/` contains the interact prompt, the table of icons of keys and buttons (`input_icons.tres`), and the art that the icons are cut from.
 
 #### `authoring/`
 
