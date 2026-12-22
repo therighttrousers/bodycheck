@@ -25,13 +25,13 @@ Relevant decision records:
 
 ## What it is
 
-This directory contains the scripts of the game's top-level scenes. A top-level scene is one that Godot switches between. Each top-level scene puts the game's other parts together.
+This directory contains the scripts of the game's top-level scenes, and `SceneExit`, which only they use. A top-level scene is one that Godot switches between. Each top-level scene puts the game's other parts together.
 
-The scenes themselves are in `game/scenes/`. Each scene is named for its script, in snake case. There are two scripts: `Title`, on the main scene `title.tscn`, and `Play`, on `play.tscn`. A cutscene played on its own, outside a world, would belong in this directory too.
+The scenes themselves are in `game/scenes/`. Each scene is named for its script, in snake case. There are two such scripts: `Title`, on the main scene `title.tscn`, and `Play`, on `play.tscn`. A cutscene played on its own, outside a world, would belong in this directory too.
 
 ## What it is not for
 
-Something a top-level scene uses, which could be built and tested without that scene, does not belong here. Such things are parts of their own, and the top-level scenes put them together. Examples are a mode, the camera and an overlay. Cutscenes in the world, which are scripts and dialogues, do not belong here.
+Something a top-level scene uses, which could be built and tested without that scene, does not belong here, unless only top-level scenes could use it. Such things are parts of their own, and the top-level scenes put them together. Examples are a mode, the camera and an overlay. Cutscenes in the world, which are scripts and dialogues, do not belong here.
 
 ## What every top-level scene does
 
@@ -40,9 +40,27 @@ A new scene needs no code from `Title` or `Play`. It adds the parts below that i
 - **Finalizers:** it calls `Finalizers.RunPending` before it loads what it shows, because the scene it replaces leaves garbage (see [the root](../architecture.md#what-belongs-to-this-level-itself)).
 - **Input:** it adds its own `GameInput` before what reads it, and enables the contexts that it reads.
 - **The view:** it adds a `GameView`, and adds what it shows to the view's viewport. So every scene has the same resolution, colour pass and monitor's signal, and the resolution doesn't change between scenes (`075 §1.1`).
-- **Leaving:** it adds a `SceneExit`, and changes scene and quits only through it ([transitions](../transitions/architecture.md)).
+- **Leaving:** it adds a `SceneExit`, and changes scene and quits only through it (see [Leaving a scene](#leaving-a-scene)).
 - **Music without a world:** it pushes a cue onto the music director's own cues, disposes of it in `SceneExit.Leaving`, which fades it out, and sets `SceneExit.MinTime` to `MusicPlayer.FadeTime` (`098 §1.3`).
 - **Dialogue without a world:** it adds a `DialogueBox` to the view, with a `GameState` and the dialogue input context, shows the box, and presents the dialogue on a `RealTimeScheduler`'s tick ([dialogue](../dialogue/architecture.md#presenting-a-dialogue)).
+
+### Leaving a scene
+
+`SceneExit` contains the rules of leaving a scene, because they are easy to get wrong (`098 §1.2`). A scene calls its `ChangeScene` or `Quit`. The window's close request calls `Quit` too, so `SceneExit` turns off the tree's automatic quit. Leaving follows these rules:
+
+- **No input is read** from the moment the scene starts to leave. `SceneExit` calls `GameInput.StopReading`, and stops the mouse from reaching the view's controls.
+- **The death's fault plays**, and the scene changes or the game quits once the fault has latched (`083 §5.7`).
+- **Quitting wins** over a change of scene that has already started, because the change of scene would stop the task that quits.
+- **The scene changes on a later frame** than the press that chose it. Godot removes the current scene from the tree at once, so otherwise the view's viewport would go on handling the press outside the tree, and log `Condition "!is_inside_tree()" is true` four or five times (`075 §1.4`).
+- **The pending finalizers run before the game quits**, because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe (`073 §1.5`).
+
+The steps are a task on a `RealTimeScheduler` that `SceneExit` owns, so they run while the game is paused.
+
+A scene does its own work at two points. `Leaving` is raised once, when the scene starts to leave, for either reason. The callback that `ChangeScene` receives runs just before the scene changes, and not if the game quits. If what `Leaving` starts needs time, such as a fade of the music, the scene sets `MinTime`.
+
+### The game's state in other scenes
+
+Godot's change of scene passes no arguments, so a scene that needs the game's state loads it from the current slot, with a `SavedGame`, as `Play` does. The credits are to do so, to show statistics such as the total play time (`098 §3.3`). The opening cutscene is to use a new `GameState` and drop it, because the player makes no meaningful choice there (`098 §3.1`, `§3.2`).
 
 ## `Title`
 
@@ -140,4 +158,5 @@ An error in a file doesn't stop play, and the error overlay shows the error ([co
 
 ## Open questions
 
-- Dialogue needs a `GameState`, but `Play` loads or creates its own. If a choice in the dialogue of an opening cutscene must be remembered, it is undecided how it reaches `Play`. If nothing must be remembered, the opening can use a new `GameState` and drop it.
+- It is unverified whether running the finalizers before quitting prevents the race at exit that [the tests](../tests/architecture.md) can hit. A crash from this race comes after the last frame, so it loses nothing that must persist, provided nothing that must happen is left to a finalizer. That condition is needed because .NET doesn't promise to run finalizers when a process exits.
+- Which statistics the credits show is undecided, such as the number of deaths. A death reads the state from the save again, so a count of deaths must carry over a death, as the play clock does, and be saved when the player leaves (`098 §3.3`).

@@ -11,6 +11,7 @@ Relevant decision records:
 - [070: Resetting entities](../decision-records/070-resetting-entities.md)
 - [085: The map's layout strategy](../decision-records/085-map-layout.md)
 - [090: Music, and areas](../decision-records/090-music-and-areas.md)
+- [098: Parts that top-level scenes share](../decision-records/098-shared-parts-of-scenes.md)
 
 ## Detailed design docs
 
@@ -57,6 +58,10 @@ Death restores everything and costs no resources. There are no ghosts to pick up
 A scripted event spans no save point, because a save made while the event has changed the game's state only partly can leave the game unwinnable. For the same reason, scripts and routes activate save points directly only with care, and avoid it where they can. An example of an acceptable one is the route that closes the outer door behind the player, whose last action activates a save point. (`090 §2.2`)
 
 Frequent failure is acceptable as long as it is cheap and not too frequent. This is to be watched in playtesting, because progression makes traversal harder. A stretch goal is a few challenges where failing brings a benefit. That requires some change to survive the restore that follows death.
+
+### Meaningful choices happen only in play
+
+The game never requires a meaningful choice outside normal gameplay, such as in the opening cutscene. A dialogue during play may offer one. At the start of the game, progression is on rails, because the player has too little context to choose meaningfully. (`098 §3.1`)
 
 ### No contact damage by default
 

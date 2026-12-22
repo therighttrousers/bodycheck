@@ -63,7 +63,7 @@ What a tooltip would explain is part of the control's own text instead. For exam
 
 ## Pop-ups
 
-Godot opens a drop-down's list in a window of its own. `LowResViewportContainer` embeds such windows in the game's viewport, so a list is drawn at the game's resolution and scaled up with the other controls. (`095 §1.1`)
+Godot opens a drop-down's list in a window of its own. `GameView` embeds such windows in the game's viewport, so a list is drawn at the game's resolution and scaled up with the other controls. (`095 §1.1`)
 
 Godot doesn't close a list in the game's viewport when the player clicks outside it, so each drop-down hides its list when the list loses the focus, as `LanguageOptionButton` does. (`095 §1.2`)
 

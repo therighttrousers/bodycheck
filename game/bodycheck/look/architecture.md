@@ -11,8 +11,7 @@ Relevant decision records:
 
 This directory is for the rendering aspects of the game's unique look. It also contains the tools for manually evaluating the look.
 
-- `GameView` is the view that every top-level scene shows itself in: a `LowResViewportContainer` at the game's resolution, with a `ColorPass` and a `MonitorSignal` (`098 §1.2`).
-- `LowResViewportContainer` shows a viewport at a low resolution, scaled up to the window.
+- `GameView` is the view that every top-level scene shows itself in. It draws a viewport at the game's resolution, scaled up to the window, with a `ColorPass` and a `MonitorSignal` (`098 §1.2`).
 - `ColorPass` quantizes color output to a small palette.
 - `mode_x.gdshader` is the shader of `ColorPass`.
 - `Palette` is the palette, which `ColorPass` reads.

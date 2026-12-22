@@ -19,7 +19,6 @@ Content does not belong here. Content means scenes, resources, models, sounds, l
 ## Its parts and how they relate
 
 - [**`scenes/`**](scenes/architecture.md) contains the scripts of the top-level scenes, which put the other parts together: `Title`, the title screen, and `Play`, which also contains the controls for playtesters.
-- [**`transitions/`**](transitions/architecture.md) contains the way out of a top-level scene, to another scene or out of the game.
 - [**`content/`**](content/architecture.md) contains the lists of the worlds and the configurations, read from files that Godot doesn't import.
 - [**`state/`**](state/architecture.md) contains the game's state, which the game owns and Core sees a view of, and the saves of that state.
 - [**`input/`**](input/architecture.md) contains the game's input: the actions of each input context, which the game enables and disables with its mode, and the table of icons of keys and buttons.
@@ -58,7 +57,6 @@ graph BT
     scenes --> overlays
     scenes --> scripts
     scenes --> state
-    scenes --> transitions
     scenes -. Debug .-> probes
     scripts --> music
     scripts --> state
@@ -72,8 +70,6 @@ graph BT
     debugging --> look
     environments --> visuals
     look --> input
-    transitions --> input
-    transitions --> look
     overlays --> input
     menus --> look
     menus --> state
@@ -101,10 +97,9 @@ No part uses `scenes/`.
 - `scenes/` uses `shroud/` to add the shroud to each world.
 - `scenes/` uses `music/` to have the music director follow each world, to give each world's scripts that world's music cues, and to cue the title screen's music.
 - `scenes/` uses `hud/` to show the HUD over the world, and to show in it that the game has been saved.
-- `scenes/` uses `look/` for the game's view, in which it puts the title's art and the main menu, or the world, the camera and the in-world overlays, for the faults of the monitor's signal, and for stepped animation and the keys that switch the look.
-- `scenes/` uses `transitions/` to change scene and to quit.
+- `scenes/` uses `look/` for the game's view, in which it puts the title's art and the main menu, or the world, the camera and the in-world overlays, for the faults of the monitor's signal, such as the one that plays as a scene leaves, and for stepped animation and the keys that switch the look.
 - `scenes/` uses `content/` to read the worlds and the configurations, and to move between them.
-- `scenes/` uses `input/` to create the game's input, to enable the menu's input context on the title screen and the input contexts that suit each mode, to give the player's controller the user's input, and to read the playtesters' keys.
+- `scenes/` uses `input/` to create the game's input, to enable the menu's input context on the title screen and the input contexts that suit each mode, to give the player's controller the user's input, to read the playtesters' keys, and to stop reading input while a scene leaves.
 - `scenes/` uses `visuals/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
 - `scenes/` runs a probe, in the editor's build only, when the command line names one.
 - `camera/` uses `modes/` to hear of mode changes (`GameModeManager.GameModeChanged`), on which it gives the map's camera priority in the map.
@@ -119,8 +114,6 @@ No part uses `scenes/`.
 - `debugging/` uses `look/` to get the game's viewport, since the collisions are drawn for that viewport.
 - `environments/` uses `visuals/` to get the scene of each environment.
 - `look/` uses `input/` to read the keys that switch the look.
-- `transitions/` uses `input/` to stop reading input while a scene leaves.
-- `transitions/` uses `look/` to play a fault of the monitor's signal as a scene leaves, and to stop the mouse from reaching the view's controls.
 - `overlays/` uses `input/` to get the icon that the interact prompt shows.
 - `menus/` uses `look/` to name the faults of the monitor's signal that the menus' transitions play.
 - `menus/` uses `state/` to list the save slots in the file select menu, to delete saves, to focus the current slot, and to request a save of the user's state when a setting changes.
