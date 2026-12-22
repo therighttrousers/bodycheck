@@ -40,6 +40,11 @@ public partial class LanguageOptionButton : OptionButton
         {
             AddItem(LanguageName(locale));
         }
+        // Godot closes a pop-up when the window behind it regains the focus, such as on a click outside the pop-up. But the
+        // menu is in a SubViewport, which isn't a Window, so the list only loses the focus. Hiding it is deferred, as
+        // Godot's own closing is, because the viewport is still changing the focus.
+        PopupMenu list = GetPopup();
+        list.FocusExited += () => list.CallDeferred(Window.MethodName.Hide);
         ItemSelected += index => ChooseLanguage((int)index);
         VisibilityChanged += ShowLocale;
         ShowLocale();
