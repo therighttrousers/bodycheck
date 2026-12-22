@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnvironmentScenes" format=3 uid="uid://djx8daxprsrwn"]
+
+[ext_resource type="Script" uid="uid://kctughtyhcs7" path="res://bodycheck/visuals/EnvironmentScenes.cs" id="1_table"]
+[ext_resource type="PackedScene" uid="uid://d2d6g565o3d0r" path="res://assets/environments/default.tscn" id="2_entry"]
+[ext_resource type="PackedScene" uid="uid://d0xaf3lexadxh" path="res://assets/environments/testing.tscn" id="3_entry"]
+[ext_resource type="PackedScene" uid="uid://bnh8kt4vlrdr" path="res://assets/environments/outside.tscn" id="4_entry"]
+[ext_resource type="PackedScene" uid="uid://qxwn0pkm5dw5" path="res://assets/environments/outside_to_dark_cave.tscn" id="5_entry"]
+[ext_resource type="PackedScene" uid="uid://cj8ogtxwb4141" path="res://assets/environments/dark_cave.tscn" id="6_entry"]
+
+[resource]
+script = ExtResource("1_table")
+Scenes = Dictionary[int, PackedScene]({
+0: ExtResource("2_entry"),
+1: ExtResource("3_entry"),
+2: ExtResource("4_entry"),
+3: ExtResource("5_entry"),
+4: ExtResource("6_entry")
+})

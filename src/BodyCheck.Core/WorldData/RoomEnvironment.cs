@@ -5,20 +5,21 @@ namespace BodyCheck.Core.WorldData;
 /// </summary>
 /// <remarks>
 /// The values are those of the LDtk project's <c>Environment</c> enum, matched by name, so renaming one breaks the
-/// levels.
+/// levels. Resources save an environment as its number, so renumbering the environments changes what their entries mean.
+/// Give a new environment a number that no environment has had.
 /// </remarks>
 public enum RoomEnvironment
 {
     /// <summary>
     /// The environment of a level that doesn't choose one, and of every text room.
     /// </summary>
-    Default,
+    Default = 0,
     /// <summary>A test environment.</summary>
-    Testing,
+    Testing = 1,
     /// <summary>Outdoors.</summary>
-    Outside,
+    Outside = 2,
     /// <summary>Outdoors, leading into a dark cave.</summary>
-    OutsideToDarkCave,
+    OutsideToDarkCave = 3,
     /// <summary>A dark cave.</summary>
-    DarkCave,
+    DarkCave = 4,
 }

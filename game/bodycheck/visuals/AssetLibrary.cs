@@ -12,35 +12,22 @@ using Godot;
 namespace BodyCheck.Visuals;
 
 /// <summary>
-/// Supplies the visuals for the simulation. Most visuals are scenes under <c>res://assets/</c>, so moving an asset file
-/// means changing its path here. Doors and map markers are built in code. Room decorators, which draw rooms' tiles
+/// Supplies the visuals for the simulation. Most visuals are scenes under <c>res://assets/</c>. The scenes of tiles
+/// and environments are in the tables <see cref="TileScenes"/> and <see cref="EnvironmentScenes"/>. Moving another asset
+/// file means changing its path here. Doors and map markers are built in code. Room decorators, which draw rooms' tiles
 /// among other things, are read from each environment's scene. Tile meshes and decorators are cached, so each is made
 /// once.
 /// </summary>
 public class AssetLibrary : IAssetLibrary
 {
-    /// <summary>
-    /// The scene for each room environment. Each scene needs a <c>WorldEnvironment</c> child and a <c>Lighting</c>
-    /// node, which contains the scene's lights for the environment mixer. A <c>Decorations</c> child is optional, but
-    /// when present it must be a <see cref="RoomDecorations"/> with no empty decorator.
-    /// </summary>
-    private static readonly Dictionary<RoomEnvironment, string> EnvironmentPaths = new()
-    {
-        [RoomEnvironment.Default] = "res://assets/environments/default.tscn",
-        [RoomEnvironment.Testing] = "res://assets/environments/testing.tscn",
-        [RoomEnvironment.Outside] = "res://assets/environments/outside.tscn",
-        [RoomEnvironment.OutsideToDarkCave] = "res://assets/environments/outside_to_dark_cave.tscn",
-        [RoomEnvironment.DarkCave] = "res://assets/environments/dark_cave.tscn",
-    };
+    // The tables are loaded when they are first needed, not when the library is created: a top-level scene creates its
+    // library before it runs the finalizers of the scene it replaces, which could race the loading.
 
-    /// <summary>The scene for each tile. Each scene contains the mesh that <see cref="GetTileMesh"/> finds.</summary>
-    private static readonly Dictionary<TileIndex, string> TilePaths = new()
-    {
-        [TileIndex.Ground] = "res://assets/tiles/ground.tscn",
-        [TileIndex.Grass] = "res://assets/tiles/grass.tscn",
-        [TileIndex.Spikes] = "res://assets/tiles/spikes.tscn",
-        [TileIndex.Obsidian] = "res://assets/tiles/obsidian.tscn",
-    };
+    /// <summary>The table of environments' scenes.</summary>
+    private EnvironmentScenes EnvironmentTable => field ??= GD.Load<EnvironmentScenes>(EnvironmentScenes.Path);
+
+    /// <summary>The table of tiles' scenes.</summary>
+    private TileScenes TileTable => field ??= GD.Load<TileScenes>(TileScenes.Path);
 
     /// <summary>The scene for a robot.</summary>
     private const string RobotPath = "res://assets/entities/robot/robot.tscn";
@@ -102,18 +89,19 @@ public class AssetLibrary : IAssetLibrary
     /// Creates the room environment of the given kind, with screen-space indirect lighting, ambient occlusion,
     /// reflections and glow switched on. The caller owns the returned node.
     /// </summary>
-    public static Node3D GetEnvironment(RoomEnvironment kind) => InstantiateEnvironment(EnvironmentPaths[kind]);
+    public Node3D GetEnvironment(RoomEnvironment kind) => InstantiateEnvironment(EnvironmentTable.Scenes[kind]);
 
     /// <summary>
     /// Creates the environment that the map is drawn in, with the same effects switched on as a room's environment. Its
     /// scene has the same parts as one. The caller owns the returned node.
     /// </summary>
-    public static Node3D GetMapEnvironment() => InstantiateEnvironment("res://assets/environments/map.tscn");
+    public Node3D GetMapEnvironment() =>
+        InstantiateEnvironment(GD.Load<PackedScene>("res://assets/environments/map.tscn"));
 
     /// <summary>Instantiates an environment scene and switches on its effects.</summary>
-    private static Node3D InstantiateEnvironment(string path)
+    private static Node3D InstantiateEnvironment(PackedScene scene)
     {
-        var node = InstantiateScene(path);
+        var node = scene.Instantiate<Node3D>();
         var environment = node.GetNode<WorldEnvironment>("WorldEnvironment").Environment;
         environment.SsrEnabled = true;
         environment.SsaoEnabled = true;
@@ -131,7 +119,7 @@ public class AssetLibrary : IAssetLibrary
     {
         if (!_tiles.TryGetValue((index, darkening), out var tile))
         {
-            (Mesh mesh, Transform3D transform) = LoadMesh(TilePaths[index]);
+            (Mesh mesh, Transform3D transform) = LoadMesh(TileTable.Scenes[index]);
             tile = _tiles[(index, darkening)] = (darkening == 0 ? mesh : DarkenedMesh(mesh, darkening), transform);
         }
         return tile;
@@ -184,10 +172,11 @@ public class AssetLibrary : IAssetLibrary
     /// Loads the decorators of an environment from its <c>Decorations</c> child. Returns an empty array when there is
     /// no such child. Throws when the child is not a <see cref="RoomDecorations"/>, or has an empty decorator.
     /// </summary>
-    private static RoomDecorator[] LoadDecorators(RoomEnvironment kind)
+    private RoomDecorator[] LoadDecorators(RoomEnvironment kind)
     {
-        string path = EnvironmentPaths[kind];
-        Node3D scene = InstantiateScene(path);
+        PackedScene packed = EnvironmentTable.Scenes[kind];
+        string path = packed.ResourcePath;
+        Node3D scene = packed.Instantiate<Node3D>();
         try
         {
             return scene.GetNodeOrNull("Decorations") switch
@@ -288,13 +277,13 @@ public class AssetLibrary : IAssetLibrary
     /// Loads the first mesh in a scene, with its transform relative to the scene's root, then frees the scene. The
     /// root's own transform isn't included. Throws when the scene has no <see cref="MeshInstance3D"/>.
     /// </summary>
-    private static (Mesh Mesh, Transform3D Transform) LoadMesh(string path)
+    private static (Mesh Mesh, Transform3D Transform) LoadMesh(PackedScene scene)
     {
-        Node3D root = InstantiateScene(path);
+        Node3D root = scene.Instantiate<Node3D>();
         try
         {
             var (instance, transform) = FindMesh(root, Transform3D.Identity)
-                ?? throw new ArgumentException($"The scene {path} has no MeshInstance3D.", nameof(path));
+                ?? throw new ArgumentException($"The scene {scene.ResourcePath} has no MeshInstance3D.", nameof(scene));
             // Bake in the material overrides from GeometryInstance3D and MeshInstance3D if they're set.
             var mesh = (Mesh)instance.Mesh.Duplicate();
             for (int i = 0; i < mesh.GetSurfaceCount(); i++)

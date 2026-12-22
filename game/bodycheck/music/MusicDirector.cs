@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 
 using BodyCheck.Core.Simulation;
@@ -45,8 +44,8 @@ public partial class MusicDirector : Node
     private MusicCues? _worldCues;
     private Func<Vector2> _viewCentre = () => Vector2.Zero;
     private ActiveArea _activeArea = new();
-    // Each area's stream, loaded the first time the area is near the camera in the world being followed.
-    private readonly Dictionary<Area, AudioStream?> _areaStreams = [];
+    // The music of each area.
+    private AreaMusic _areaMusic = null!;
     // The area's cue, which is replaced only when its stream or volume changes, so that it compares by reference as an
     // event cue does.
     private MusicCue? _areaCue = null;
@@ -61,6 +60,7 @@ public partial class MusicDirector : Node
         // The music plays on, muffled, while the game is paused.
         ProcessMode = ProcessModeEnum.Always;
         AddChild(Player);
+        _areaMusic = GD.Load<AreaMusic>(AreaMusic.Path);
         Cues.Changed += Choose;
     }
 
@@ -79,7 +79,6 @@ public partial class MusicDirector : Node
         _world = world;
         _viewCentre = viewCentre;
         _activeArea = new ActiveArea();
-        _areaStreams.Clear();
         _areaCue = null;
     }
 
@@ -91,7 +90,6 @@ public partial class MusicDirector : Node
     {
         SetWorldCues(null);
         _world = null;
-        _areaStreams.Clear();
         _areaCue = null;
     }
 
@@ -127,7 +125,7 @@ public partial class MusicDirector : Node
         {
             var weights = _world.World.RoomWeights(_viewCentre());
             _activeArea.Update(weights);
-            var stream = AreaStream(_activeArea.Current!.Value);
+            var stream = _areaMusic.StreamOf(_activeArea.Current!.Value);
             var volume = weights.MaxBy(near => near.Weight).Room.MusicVolume;
             if (_areaCue?.Stream != stream || _areaCue?.Volume != volume)
             {
@@ -140,15 +138,5 @@ public partial class MusicDirector : Node
             _applied = desired;
             Player.Change(desired ?? new(null));
         }
-    }
-
-    private AudioStream? AreaStream(Area area)
-    {
-        if (!_areaStreams.TryGetValue(area, out AudioStream? stream))
-        {
-            stream = AreaMusic.StreamOf(area);
-            _areaStreams[area] = stream;
-        }
-        return stream;
     }
 }

@@ -676,7 +676,7 @@ public partial class Play : Node
         {
             _world.AddChild(new LookProps(_world.World.Size));
         }
-        _world.AddChild(new EnvironmentMixer(world, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
+        _world.AddChild(new EnvironmentMixer(world, _assets, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
         MusicDirector.Current.Follow(_world, musicCues, () => _cameraRig.ViewCentre);
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));
         _worldView.Viewport.AddChild(_world);
