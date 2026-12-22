@@ -70,7 +70,6 @@ graph BT
     overlays --> input
     menus --> look
     menus --> state
-    visuals --> entities
     shroud --> state
     tests --> camera
     tests --> dialogue
@@ -115,7 +114,6 @@ No part uses `scenes/`.
 - `menus/` uses `look/` to name the faults of the monitor's signal that the menus' transitions play.
 - `menus/` uses `state/` to list the save slots in the file select menu, to delete saves, to focus the current slot, and to request a save of the user's state when a setting changes.
 - `shroud/` uses `state/` to read and record which rooms are visited.
-- `visuals/` uses `entities/` for the sounds of the door, which the asset library builds in code.
 - `scripts/` uses `music/` to cue the music of events, and `state/` to read and change the story, through the services that `ScriptLibrary` supplies.
 - `tests/` uses `camera/`, `dialogue/`, `modes/` and `state/`, the parts that it tests.
 - `tests/` uses `input/`, a part that it tests.
