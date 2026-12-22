@@ -271,7 +271,7 @@ public class SaveTest
         string path = Path.Combine(_directory, "game-00.json");
         File.WriteAllText(path, text);
 
-        Thrown<SaveStoreException>(() => _store.Load(SaveStore.FirstSlot));
+        Thrown<StateFileException>(() => _store.Load(SaveStore.FirstSlot));
 
         AssertThat(File.ReadAllText(Path.Combine(_directory, "game-00.bad.json"))).IsEqual(text);
         AssertThat(_store.Load(SaveStore.FirstSlot)).IsNull();
@@ -283,7 +283,7 @@ public class SaveTest
         // A save from another version, which the game does not read.
         _store.Save(SaveStore.FirstSlot, new GameState().ToSave(DateTimeOffset.Now, areaName: null) with { Version = 2 });
 
-        Thrown<SaveStoreException>(() => _store.Load(SaveStore.FirstSlot));
+        Thrown<StateFileException>(() => _store.Load(SaveStore.FirstSlot));
         AssertThat(_store.Load(SaveStore.FirstSlot)).IsNull();
     }
 
@@ -329,9 +329,9 @@ public class SaveTest
 
         using (new FileStream(Path.Combine(_directory, "game-00.json"), FileMode.Open, System.IO.FileAccess.Read, FileShare.None))
         {
-            Thrown<SaveStoreException>(() => _store.Load(0));
-            Thrown<SaveStoreException>(() => _store.Save(0, save));
-            Thrown<SaveStoreException>(() => _store.Delete(0));
+            Thrown<StateFileException>(() => _store.Load(0));
+            Thrown<StateFileException>(() => _store.Save(0, save));
+            Thrown<StateFileException>(() => _store.Delete(0));
         }
 
         AssertThat(_store.Load(0)).IsNotNull();
