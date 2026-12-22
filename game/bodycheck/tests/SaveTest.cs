@@ -317,6 +317,34 @@ public class SaveTest
         AssertThat(_store.Delete(0)).IsFalse();
     }
 
+    [TestCase]
+    public void Leaving_a_game_saves_its_play_time_and_nothing_else_the_player_did()
+    {
+        var game = new SavedGame(_store, SaveStore.FirstSlot);
+        GameState state = game.Load();
+        state.WorldName = "Saved";
+        AssertThat(game.Save(state, areaName: "Entrance")).IsTrue();
+        SaveData saved = _store.Load(SaveStore.FirstSlot)!;
+
+        state.WorldName = "Not saved";
+        game.SavePlayTime(TimeSpan.FromHours(1));
+
+        SaveData left = _store.Load(SaveStore.FirstSlot)!;
+        AssertThat(left.PlayTime).IsEqual(TimeSpan.FromHours(1));
+        AssertThat(left.Saved >= saved.Saved).IsTrue();
+        AssertThat(left.WorldName).IsEqual("Saved");
+        AssertThat(left.AreaName).IsEqual("Entrance");
+        AssertThat(game.Load().PlayClock.PlayTime).IsEqual(TimeSpan.FromHours(1));
+    }
+
+    [TestCase]
+    public void Leaving_a_game_that_was_never_saved_leaves_its_slot_empty()
+    {
+        new SavedGame(_store, SaveStore.FirstSlot).SavePlayTime(TimeSpan.FromHours(1));
+
+        AssertThat(_store.Load(SaveStore.FirstSlot)).IsNull();
+    }
+
     /// <summary>
     /// A file that another program has locked can't be read, moved aside, replaced or deleted. Each operation reports
     /// that in the same way, and leaves the save in its slot.
