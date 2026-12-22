@@ -195,6 +195,12 @@ spot_range = 1.403437
 spot_attenuation = 0.0
 spot_angle = 23.808151
 
+[node name="OmniLight3D" type="OmniLight3D" parent="Node3D/Lights" unique_id=678870297]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7685981, 0)
+light_color = Color(1, 0.98039216, 0.78431374, 1)
+omni_range = 3.0
+omni_attenuation = 2.0
+
 [node name="AnimationTree" type="AnimationTree" parent="." unique_id=1724077144 groups=["unstepped_animation"]]
 tree_root = SubResource("AnimationNodeStateMachine_vwht8")
 anim_player = NodePath("../AnimationPlayer")
