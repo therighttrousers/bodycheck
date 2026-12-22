@@ -5,19 +5,28 @@ using Godot;
 namespace BodyCheck.Look;
 
 /// <summary>
-/// Shows its <see cref="Viewport"/> at a chosen resolution, scaled up by the largest whole number that fits the window,
-/// and centred in it with black bars around the image. The play scene shows the world in one, and the title screen its
-/// menu, so that both have the same pixels. The pixels stay sharp, because they are drawn with nearest filtering.
-/// It passes the window's input events to the viewport, with the mouse position scaled to match, including while the
-/// game is paused, so that the pause menu can receive them. The container processes always, but the viewport in it
-/// pauses with the game, so everything in it that doesn't set its own process mode pauses too. The container never takes
-/// the focus, so a click that misses the viewport's controls leaves the focused one focused.
+/// The view that a top-level scene shows itself in. Add one to each top-level scene, and add what the scene shows to
+/// its <see cref="Viewport"/>, so that every scene has the same pixels, colours and faults. It draws the viewport at the
+/// game's resolution, scaled up by the largest whole number that fits the window, and centred in it with black bars
+/// around the image.
 /// </summary>
-public partial class LowResViewportContainer : SubViewportContainer
+/// <remarks>
+/// <para>
+/// The colour pass recolours what is on the canvas layers below it, such as the world, and not the interface. The
+/// monitor's signal affects everything in the viewport.
+/// </para>
+/// <para>
+/// The view passes the window's input events to the viewport, with the mouse position scaled to match, including while
+/// the game is paused, so that the pause menu can receive them. The view processes always, but the viewport in it
+/// pauses with the game, so everything in it that doesn't set its own process mode pauses too. The view never takes
+/// the focus, so a click that misses the viewport's controls leaves the focused one focused.
+/// </para>
+/// </remarks>
+public partial class GameView : SubViewportContainer
 {
-    private Vector2I? _resolution;
+    private Vector2I? _resolution = Constants.Resolution;
 
-    public LowResViewportContainer()
+    public GameView()
     {
         // Without stretch, the container draws the viewport at its own size, so Scale enlarges it by whole numbers (see
         // Fit).
@@ -29,6 +38,9 @@ public partial class LowResViewportContainer : SubViewportContainer
         // it, and the keyboard and gamepad couldn't get it back.
         FocusMode = FocusModeEnum.None;
         AddChild(Viewport);
+        Viewport.AddChild(ColorPass);
+        MonitorSignal = new MonitorSignal(this);
+        AddChild(MonitorSignal);
 
         // Turns on render timing, which _Process reports as telemetry.
         var rid = Viewport.GetViewportRid();
@@ -49,7 +61,16 @@ public partial class LowResViewportContainer : SubViewportContainer
         ProcessMode = ProcessModeEnum.Pausable,
     };
 
-    /// <summary>The resolution to draw the viewport at, in pixels. Null draws it at the window's size.</summary>
+    /// <summary>The colour pass over what is in the viewport.</summary>
+    public ColorPass ColorPass { get; } = new();
+
+    /// <summary>The signal that the viewport is drawn through, on which to play faults.</summary>
+    public MonitorSignal MonitorSignal { get; }
+
+    /// <summary>
+    /// The resolution to draw the viewport at, in pixels, which starts as <see cref="Constants.Resolution"/>. Null draws
+    /// it at the window's size.
+    /// </summary>
     public Vector2I? Resolution
     {
         get => _resolution;

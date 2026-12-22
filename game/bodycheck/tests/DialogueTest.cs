@@ -219,6 +219,34 @@ public class DialogueTest
         AssertThat(_run.State.GetEntity<DoorState>("door").LastAction).IsEqual("Open");
     }
 
+    /// <summary>A scene without a world, such as a cutscene of its own, can present a dialogue on real time.</summary>
+    [TestCase]
+    public async Task A_dialogue_that_asks_for_no_action_needs_no_world()
+    {
+        var scheduler = new RealTimeScheduler();
+        Tree.Root.AddChild(scheduler);
+        try
+        {
+            _box = new DialogueBox { GameState = new GameState() };
+            Tree.Root.AddChild(_box);
+
+            TickTask presented = _box.Show(scheduler.Tick, "debug", "start", []);
+            // Ten seconds at most, so a dialogue that never ends fails the test rather than hanging it.
+            for (int i = 0; i < 600 && _box.IsPresenting; i++)
+            {
+                _box.Advance();
+                await Tree.ToSignal(Tree, SceneTree.SignalName.ProcessFrame);
+            }
+
+            AssertThat(presented.IsFinished).IsTrue();
+            AssertThat(presented.IsCancelled).IsFalse();
+        }
+        finally
+        {
+            scheduler.Free();
+        }
+    }
+
     [TestCase]
     public void Dropping_the_world_drops_its_dialogue_so_that_the_next_world_presents_its_own_at_once()
     {

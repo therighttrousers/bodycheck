@@ -21,24 +21,52 @@ Relevant decision records:
 - [089: A save's location and play time](../../../docs/decision-records/089-location-and-play-time.md)
 - [090: Music, and areas](../../../docs/decision-records/090-music-and-areas.md)
 - [091: Building the music director](../../../docs/decision-records/091-music-director.md)
+- [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
 
 ## What it is
 
-This directory contains the scripts of the game's top-level scenes. A top-level scene is one that Godot switches between. Each top-level scene puts the game's other parts together.
+This directory contains the scripts of the game's top-level scenes, and `SceneExit`, which only they use. A top-level scene is one that Godot switches between. Each top-level scene puts the game's other parts together.
 
-The scenes themselves are in `game/scenes/`. Each scene is named for its script, in snake case. There are two scripts: `Title`, on the main scene `title.tscn`, and `Play`, on `play.tscn`. A cutscene played on its own, outside a world, would belong in this directory too.
+The scenes themselves are in `game/scenes/`. Each scene is named for its script, in snake case. There are two such scripts: `Title`, on the main scene `title.tscn`, and `Play`, on `play.tscn`. A cutscene played on its own, outside a world, would belong in this directory too.
 
 ## What it is not for
 
-Something a top-level scene uses, which could be built and tested without that scene, does not belong here. Such things are parts of their own, and the top-level scenes put them together. Examples are a mode, the camera and an overlay. Cutscenes in the world, which are scripts and dialogues, do not belong here.
+Something a top-level scene uses, which could be built and tested without that scene, does not belong here, unless only top-level scenes could use it. Such things are parts of their own, and the top-level scenes put them together. Examples are a mode, the camera and an overlay. Cutscenes in the world, which are scripts and dialogues, do not belong here.
+
+## What every top-level scene does
+
+A new scene needs no code from `Title` or `Play`. It adds the parts below that it uses, and no base class (`098 §1.1`):
+
+- **Finalizers:** it calls `Finalizers.RunPending` before it loads what it shows, because the scene it replaces leaves garbage (see [the root](../architecture.md#what-belongs-to-this-level-itself)).
+- **Input:** it adds its own `GameInput` before what reads it, and enables the contexts that it reads.
+- **The view:** it adds a `GameView`, and adds what it shows to the view's viewport. So every scene has the same resolution, colour pass and monitor's signal, and the resolution doesn't change between scenes (`075 §1.1`).
+- **Leaving:** it adds a `SceneExit`, and changes scene and quits only through it (see [Leaving a scene](#leaving-a-scene)).
+- **Music without a world:** it pushes a cue onto the music director's own cues, disposes of it in `SceneExit.Leaving`, which fades it out, and sets `SceneExit.MinTime` to `MusicPlayer.FadeTime` (`098 §1.3`).
+- **Dialogue without a world:** it adds a `DialogueBox` to the view, with a `GameState` and the dialogue input context, shows the box, and presents the dialogue on a `RealTimeScheduler`'s tick ([dialogue](../dialogue/architecture.md#presenting-a-dialogue)).
+
+### Leaving a scene
+
+`SceneExit` contains the rules of leaving a scene, because they are easy to get wrong (`098 §1.2`). A scene calls its `ChangeScene` or `Quit`. The window's close request calls `Quit` too, so `SceneExit` turns off the tree's automatic quit. Leaving follows these rules:
+
+- **No input is read** from the moment the scene starts to leave. `SceneExit` calls `GameInput.StopReading`, and stops the mouse from reaching the view's controls.
+- **The death's fault plays**, and the scene changes or the game quits once the fault has latched (`083 §5.7`).
+- **Quitting wins** over a change of scene that has already started, because the change of scene would stop the task that quits.
+- **The scene changes on a later frame** than the press that chose it. Godot removes the current scene from the tree at once, so otherwise the view's viewport would go on handling the press outside the tree, and log `Condition "!is_inside_tree()" is true` four or five times (`075 §1.4`).
+- **The pending finalizers run before the game quits**, because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe (`073 §1.5`).
+
+The steps are a task on a `RealTimeScheduler` that `SceneExit` owns, so they run while the game is paused.
+
+A scene does its own work at two points. `Leaving` is raised once, when the scene starts to leave, for either reason. The callback that `ChangeScene` receives runs just before the scene changes, and not if the game quits. If what `Leaving` starts needs time, such as a fade of the music, the scene sets `MinTime`.
+
+### The game's state in other scenes
+
+Godot's change of scene passes no arguments, so a scene that needs the game's state loads it from the current slot, with a `SavedGame`, as `Play` does. The credits are to do so, to show statistics such as the total play time (`098 §3.3`). The opening cutscene is to use a new `GameState` and drop it, because the player makes no meaningful choice there (`098 §3.1`, `§3.2`).
 
 ## `Title`
 
-`Title` is the script of the main scene, the title screen. It shows the title's art, `assets/title/title_art.tscn`, and the main menu over it, in a `LowResViewportContainer` at the game's resolution, 320x240, as `Play` shows the world, so the resolution doesn't change when a game starts (`075 §1.1`). The art is on the world's canvas layer, below a `ColorPass`, so the colour pass quantizes and dithers the art but not the menu (`075 §2.3`). The title's text is part of the main menu, not the art, so that the file select menu can leave it out (`087 §4.3`). `Title` has its own `GameInput`, with the menu context enabled, so that the menu reads the same input as the pause menu. When the screen starts, it plays the recovery's fault on a `MonitorSignal` of the title's view, and it plays `MenuStyle`'s faults when the main menu opens or closes a submenu. Choosing a slot in the file select menu plays the death's fault, and once the fault has latched on its line, sets the slot in `UserState`, requests that it be saved, and switches to `play.tscn`. The start is a task on a `RealTimeScheduler`, which awaits the fault. While the fault plays, the menu takes no presses. The play scene doesn't continue the fault: a saved game shows the recovery's fault, as every load does, and a new game shows none (`083 §5.7`). Quit, or closing the window, plays the death's fault too, and quits the game once it has latched. Quitting wins over a start whose fault is still playing.
+`Title` is the script of the main scene, the title screen. It shows the title's art, `assets/title/title_art.tscn`, and the main menu over it. The art is on the world's canvas layer, below the colour pass, so the colour pass quantizes and dithers the art but not the menu (`075 §2.3`). The title's text is part of the main menu, not the art, so that the file select menu can leave it out (`087 §4.3`). `Title` enables the menu's input context, so that the menu reads the same input as the pause menu.
 
-A top-level scene switches to another one only after the press that chose it has been handled, either by deferring the switch or, as on Start, by switching in a later frame. Godot removes the current scene from the tree at once, so otherwise the low-resolution viewport would go on handling the press outside the tree, and log `Condition "!is_inside_tree()" is true` four or five times (`075 §1.4`).
-
-Each top-level scene runs the pending finalizers before it loads what it shows, because the scene it replaces leaves garbage (`Finalizers` in [the root](../architecture.md#what-belongs-to-this-level-itself)).
+When the screen starts, it plays the recovery's fault on the monitor's signal, and it plays `MenuStyle`'s faults when the main menu opens or closes a submenu. Choosing a slot in the file select menu leaves for `play.tscn`. Just before the scene changes, `Title` sets the slot in `UserState` and requests that it be saved, so quitting meanwhile leaves the current slot as it was. The play scene doesn't continue the fault of leaving: a saved game shows the recovery's fault, as every load does, and a new game shows none (`083 §5.7`).
 
 Godot's own `--scene` option starts another scene in place of the main scene, so `--scene res://scenes/play.tscn` skips the title screen. The command-line arguments that `Play` reads, such as a world's name or `--probe=`, need it (`075 §1.2`).
 
@@ -50,13 +78,13 @@ Godot's own `--scene` option starts another scene in place of the main scene, so
 
 `Play` combines a `WorldNode` with the camera, the environments and the game's mode. It adds an `EnvironmentMixer` as a child of the `WorldNode`. The camera rig is not a child of the `WorldNode`: it is in the world view and follows the `WorldNode`. The mode manager is a child of `Play` and is given the `WorldNode`. `Play` gives the user's input to the controller of the world's player.
 
-`Play`'s first child is the game's `GameInput`. `Play` enables the input contexts that suit each mode, as the mode changes: play while playing, slowing for a phase and phasing, dialogue in a cutscene, and the menu in the menu. It gives the modes context to the mode manager and the dialogue context to the dialogue box, and the debug context to the parts that have debug keys.
+`Play` enables the input contexts that suit each mode, as the mode changes: play while playing, slowing for a phase and phasing, dialogue in a cutscene, and the menu in the menu. It gives the modes context to the mode manager and the dialogue context to the dialogue box, and the debug context to the parts that have debug keys.
 
-The game is drawn in a `LowResViewportContainer`, which is a separate viewport at low resolution. The HUD, an instance of `assets/hud/hud.tscn`, is in that viewport, over the world. `Play`'s other children are drawn at the window's resolution.
+The HUD, an instance of `assets/hud/hud.tscn`, is in the view's viewport, over the world. `Play`'s other children are drawn at the window's resolution.
 
 ### Worlds
 
-The worlds it uses are those of `levels/main.ldtk` (`065 §1.7`). At the start, the world named on the command line plays, whether or not there is a save. If none is named, the save's world plays. The first world is the fallback: it plays when there is no save to name a world, or when the name used matches no world. The comma and period keys switch between worlds (`009 §4.3`, `011 §3.2`, `013 §4.6`).
+The worlds it uses are those of the `WorldList` (`065 §1.7`). At the start, the world named on the command line plays, whether or not there is a save. If none is named, the save's world plays. The first world is the fallback: it plays when there is no save to name a world, or when the name used matches no world. The comma and period keys switch between worlds (`009 §4.3`, `011 §3.2`, `013 §4.6`).
 
 `Play` gives each world it builds:
 
@@ -66,14 +94,14 @@ The worlds it uses are those of `levels/main.ldtk` (`065 §1.7`). At the start, 
 
 Before it builds a world, `Play` populates a `GameState` from that world's data. The world then reads the `GameState`, which can differ from that data, because populating keeps state that is already there (`063 §1.4`). `Play` also gives the dialogue box the world and the world's `GameState`.
 
-If the LDtk project (`levels/main.ldtk`) has an error, the error is shown. After such an error, the worlds read before are kept. If the error happens at the start, the only world is an empty room.
+`Play` shows the errors of the `WorldList` and the `ConfigurationList` in the error overlay, and play goes on ([content](../content/architecture.md#errors)).
 
 ### Modes and overlays
 
 `Play` shows and hides these overlays according to the game's mode:
 
-- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, with no fault of the monitor's signal, so that resuming doesn't disorient the player. Its Return to Title plays the death's fault and switches to `title.tscn` once the fault has latched. `Play` plays `MenuStyle`'s faults when the pause menu opens or closes a submenu (`087 §4.5`). Only the play time is saved then, as [Saving](#saving) describes. Leaving the tree, the mode manager unpauses the tree, and the muffler unmuffles the sound, so the title screen runs normally (`075 §1.4`).
-- When the window loses focus, `Play` opens the pause menu with the mode manager's `OpenMenu`, from any mode, because the game has nothing that a player would want to keep running in the background. It doesn't while a probe runs, while the movie writer records, or once the game is leaving (`089 §3.1`, `§3.2`).
+- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, with no fault of the monitor's signal, so that resuming doesn't disorient the player. Its Return to Title leaves for `title.tscn`. `Play` plays `MenuStyle`'s faults when the pause menu opens or closes a submenu (`087 §4.5`). Only the play time is saved then, as [Saving](#saving) describes. Leaving the tree, the mode manager unpauses the tree, and the muffler unmuffles the sound, so the title screen runs normally (`075 §1.4`).
+- When the window loses focus, `Play` opens the pause menu with the mode manager's `OpenMenu`, from any mode, because the game has nothing that a player would want to keep running in the background. It doesn't while a probe runs, while the movie writer records, or once the scene is leaving (`089 §3.1`, `§3.2`).
 - The dialogue box shows only in the cutscene mode.
 - The interact prompt shows only while playing.
 - `Play` sets the letterbox's `Shown` while the cutscene's options ask for a letterbox.
@@ -82,23 +110,19 @@ If the LDtk project (`levels/main.ldtk`) has an error, the error is shown. After
 
 A world can be replaced, for example on F5. `Play` drops the replaced world only after the new world is in place. Dropping the old world stops its tick, so that its scripts and dialogues unwind. The dialogue box drops a dialogue whose method unwinds, and the new world's dialogues don't wait for the dropped dialogue (`053 §2.3`, `§3.1`).
 
-### Quitting
-
-The window's close request quits through a method of `Play`, so `Play` turns off the tree's automatic quit. The method stops reading input, plays the death's fault, and once the fault has latched, runs the pending finalizers, then quits. Quitting wins over a return to the title screen whose fault is still playing, because the change of scene would stop the task that quits. The finalizers run first because Godot can crash at exit if a C# finalizer runs while Godot's .NET shutdown releases the same object, as [the tests](../tests/architecture.md) describe. Quitting saves only the play time, as [Saving](#saving) describes, and `SaveStore` closes each file as it writes it, so no file needs flushing (`073 §1.5`).
-
 ### Music
 
 The music is the `MusicDirector`'s, an autoload, so that it lasts across changes of scene ([music.md](../../../docs/designs/music.md)). `Play` gives each world that it builds a new set of music cues, and has the director follow the world, with its cues and the centre of the play view. It has the director stop following in `_ExitTree`, which fades the music out. Before it returns to the title screen, it has the director stop following and then stops the world's tasks, so that the scripts release what they hold (`091 §3.4`, `§5.6`, `§5.9`). `Title` pushes its own music onto the director's own cues, and disposes of it as it leaves (`091 §5.8`). Each world's `ScriptLibrary` receives the game's state and the world's music cues, for the scripts that read the story and cue music.
 
 ### Saving
 
-The game is saved in the current slot of `UserState`, which the title screen sets (`087 §2.1`). A play scene started with `--scene` uses the last slot played, which `UserState` restores, or slot 0 if there is none. At the start, `Play` loads the slot's save. If there is no save, a new game starts. If the save can't be read, that is shown as an error, and a new game starts.
+The game is saved in the current slot of `UserState`, which the title screen sets (`087 §2.1`). A play scene started with `--scene` uses the last slot played, which `UserState` restores, or slot 0 if there is none. `Play` loads and saves the slot through a `SavedGame`. If there is no save, or the save can't be read, a new game starts.
 
 The game saves only at save points, apart from the new game of Ctrl+F5. It saves each time the world raises `SavePointActivated`, even for the save point that is already current, so that what the player did since the last save isn't lost (`080 §2.4`). The save happens once no cutscene is held, so that it never catches a cutscene beat halfway. A save contains the name of the area of the room that contains its save point, or with none, the room that contains the player, because a save point's reach can cross into the next room (`089 §1.2`, `090 §3.7`). The new game started by Ctrl+F5 is saved at once. There is a save cooldown, `SaveCooldown`, 5 seconds of game time. Activating the save point of the last save again within it saves nothing, so stepping in and out of a save point's reach doesn't spin the save indicator again and again. Activating another save point always saves. Building a world sets the cooldown as though the world had just been saved at the save point it is built at. So the activation that a player starting at a save point makes saves nothing after a load, F5, a death or the save point keys, ';' and "'" (`065 §2.1`, `§3.1`, `080 §2.6`, `§2.7`). After each save that is written, `Play` calls the HUD's `ShowSaved`, which shows the save indicator (`079 §2.2`). Every frame, `Play` calls the HUD's `ShowHealth` with the player's health, its maximum health, and how many sources of continuous damage are on the player.
 
 ### Play time
 
-`Play` runs the game state's play clock in every mode except the menu, so play time counts phasing and the map, and not the pause menu (`089 §2.2`). Putting the machine to sleep makes the window lose focus first, which opens the menu, so the time asleep doesn't count either (`089 §2.6`). A death carries the clock over to the game state read from the save, so a death doesn't take play time back (`089 §2.4`). Quitting and returning to the title stop the clock, read the slot's save, and write it back with its play time and the time it was saved replaced. The rest of the save is unchanged, so the game still continues at its save point. A slot with no save gets none (`089 §2.5`).
+`Play` runs the game state's play clock in every mode except the menu, so play time counts phasing and the map, and not the pause menu (`089 §2.2`). Putting the machine to sleep makes the window lose focus first, which opens the menu, so the time asleep doesn't count either (`089 §2.6`). A death carries the clock over to the game state read from the save, so a death doesn't take play time back (`089 §2.4`). When the scene starts to leave, whether for the title screen or to quit, `Play` stops the clock and saves its play time with `SavedGame.SavePlayTime`. Nothing else is saved, so the game still continues at its save point (`089 §2.5`).
 
 ### The load freeze
 
@@ -108,7 +132,7 @@ When `Play` loads a world at a save point, it freezes the player and makes it in
 
 When the world raises `PlayerDamaged` or `PlayerHazardRespawned`, `Play` plays the matching fault of the monitor's signal ([rendering.md](../../../docs/designs/rendering.md#pipeline), `083 §5.4`). Every frame that the player is under continuous damage, `Play` sets the signal's sustained strength from the player's `ContinuousDamageTime`, and it sets the strength to 0 on the first frame after the damage stops. It sets nothing at other times, so that the look switches' key for the sustained fault still works (`083 §2.17`).
 
-When the world raises `PlayerDied`, `Play` plays the death's fault, and starts again from the last save at the start of the first physics tick after that fault stops playing, not during the world's own tick. Building a world at a save point, or while the death's fault is latched on its line, plays the recovery's fault (`083 §5.5`). It reads the save slot again, as continuing a game does, so that what the player did since the last save is undone, and it builds the save's world at its save point. A save that isn't written yet is dropped. Without saving, as in a probe, it builds the current world again with the game's state as it is (`080 §3.6`).
+When the world raises `PlayerDied`, `Play` plays the death's fault, and starts again from the last save at the start of the first physics tick after that fault stops playing, not during the world's own tick. Building a world at a save point, or while the death's fault is latched on its line, plays the recovery's fault (`083 §5.5`). It reads the save slot again, as continuing a game does, so that what the player did since the last save is undone, and it builds the save's world at its save point. A save that isn't written yet is dropped (`080 §3.6`).
 
 ### Probes
 
@@ -128,10 +152,11 @@ F5 and the save point keys each keep the game's state, and so does switching wor
 
 Ctrl+F5 does what F5 does, but with a new game's state. This is like a browser's hard refresh. A new game's state has no world in it yet, so Ctrl+F5 starts in the first world, `Main`, and its new game is saved (`065 §4.1`).
 
-An error in a file doesn't stop play, and the error overlay shows the error. After an error in the LDtk project, the game goes on with the worlds read before, or with an empty room if none have been read. After an error in a configuration file, the game goes on with the features it had.
+An error in a file doesn't stop play, and the error overlay shows the error ([content](../content/architecture.md#errors)).
 
 `Play` also has the debug keys, which are described by [`debugging/`](../debugging/architecture.md).
 
 ## Open questions
 
 - It is unverified whether running the finalizers before quitting prevents the race at exit that [the tests](../tests/architecture.md) can hit. A crash from this race comes after the last frame, so it loses nothing that must persist, provided nothing that must happen is left to a finalizer. That condition is needed because .NET doesn't promise to run finalizers when a process exits.
+- Which statistics the credits show is undecided, such as the number of deaths. A death reads the state from the save again, so a count of deaths must carry over a death, as the play clock does, and be saved when the player leaves (`098 §3.3`).

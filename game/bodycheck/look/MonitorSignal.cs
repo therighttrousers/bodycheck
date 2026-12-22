@@ -9,7 +9,7 @@ namespace BodyCheck.Look;
 /// <summary>
 /// The signal from the VGA card to the monitor, on which a <see cref="SignalFault"/> can be played, and which shows a
 /// sustained fault while <see cref="SustainedStrength"/> is above zero. It changes how a
-/// <see cref="LowResViewportContainer"/> draws its viewport, so a fault affects everything in the viewport, the
+/// <see cref="GameView"/> draws its viewport, so a fault affects everything in the viewport, the
 /// interface included, as a fault in the cable would. It runs in real time, so a fault continues while the game is
 /// paused or slowed. A fault that is playing or latched is shown in place of the sustained fault.
 /// </summary>
@@ -45,7 +45,7 @@ public partial class MonitorSignal : Node
     private float _clock;
 
     /// <summary>Creates the signal that <paramref name="view"/> draws its viewport through.</summary>
-    public MonitorSignal(LowResViewportContainer view)
+    public MonitorSignal(GameView view)
     {
         ProcessMode = ProcessModeEnum.Always;
         view.Material = _material;

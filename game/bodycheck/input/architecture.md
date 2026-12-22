@@ -6,6 +6,7 @@ Relevant decision records:
 - [092: Deleting saves, and confirming it](../../../docs/decision-records/092-deleting-saves.md)
 - [093: Controller buttons for the interface](../../../docs/decision-records/093-controller-buttons-for-the-interface.md)
 - [096: Icons for keys and buttons](../../../docs/decision-records/096-input-icons.md)
+- [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
 
 ## What it is
 
@@ -49,7 +50,9 @@ Each context is a resource in `game/assets/input/`:
 - **dialogue:** advancing a dialogue and choosing a response. It is enabled in cutscenes.
 - **menu:** Godot's `ui_accept`, `ui_cancel` and the four `ui_*` directions. It is enabled in the menu.
 
-The top-level scene enables and disables the contexts as the mode changes. It disables every context while it plays a transition to another scene, so that no key or button acts during it.
+The top-level scene enables the contexts that it reads, and changes them as the mode changes. The modes and debug contexts start enabled.
+
+When a scene starts to leave, `GameInput.StopReading` makes every action read as released and zero for good, whichever contexts are enabled. So no key or button acts while the scene leaves, even if the mode changes meanwhile (`098 §1.2`).
 
 ### Accepting and cancelling on a gamepad
 

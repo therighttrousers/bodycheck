@@ -12,14 +12,14 @@ namespace BodyCheck.Tests;
 
 [TestSuite]
 [RequireGodotRuntime]
-public class LowResViewportContainerTest
+public class GameViewTest
 {
     private static SceneTree Tree => (SceneTree)Engine.GetMainLoop();
 
     [TestCase]
     public async Task A_click_beside_a_button_leaves_the_button_focused()
     {
-        var view = new LowResViewportContainer { Resolution = new Vector2I(320, 240) };
+        var view = new GameView();
         Tree.Root.AddChild(view);
         try
         {

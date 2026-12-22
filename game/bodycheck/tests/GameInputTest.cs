@@ -105,6 +105,18 @@ public class GameInputTest
     }
 
     [TestCase]
+    public async Task Once_reading_stops_a_context_enabled_later_reads_as_no_input()
+    {
+        _input.StopReading();
+        _input.Play.Enabled = true;
+        Press(Key.D);
+        Press(Key.J);
+        await Ticks(3);
+
+        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput());
+    }
+
+    [TestCase]
     public async Task A_button_held_when_its_context_is_enabled_reads_as_released_until_it_is_released()
     {
         InputAction jump = _input.Play.Action("jump");

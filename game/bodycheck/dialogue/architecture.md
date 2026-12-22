@@ -8,6 +8,7 @@ Relevant decision records:
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
 - [074: The interface's text, and translating it](../../../docs/decision-records/074-interface-text-and-translation.md)
+- [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
 
 ## What it is
 
@@ -23,7 +24,9 @@ Dialogue files are content, not code, so they don't belong here. Neither do the 
 
 ## Presenting a dialogue
 
-Set `World` and `GameState` before any dialogue runs. Both must belong to the same world. `World` is needed because every wait starts requested actions in it, and a wait throws while it is null.
+Set `GameState` before any dialogue runs. Set `World` too if a dialogue may request an action, since the action runs in it. The `GameState` must then be the one that the world was built with.
+
+A scene without a world, such as a cutscene of its own, leaves `World` null, and shows a dialogue on another tick, such as a `RealTimeScheduler`'s. A dialogue that requests an action then fails (`098 §1.2`).
 
 The `GameState` supplies the entities and speakers. A dialogue file receives it as an extra game state, so that lines can branch on the state of the game. The file also receives a `DialogueState`, which contains the states of the entities that the dialogue is about, taken from the `GameState`. `GameState` and `DialogueState` are each a separate script, because Dialogue Manager only finds a C# method on an object whose script is a C# file (`063 §3.2`, `§3.3`).
 

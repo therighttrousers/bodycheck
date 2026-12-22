@@ -82,11 +82,14 @@ public sealed class InputContext
     /// Reads every action's value from G.U.I.D.E, which has just evaluated them, and sends their presses and releases
     /// to Godot if <see cref="EmitsGodotActions"/>.
     /// </summary>
-    internal void Update()
+    /// <param name="reading">
+    /// Whether input is read at all. If false, the actions read as they do while the context is disabled.
+    /// </param>
+    internal void Update(bool reading)
     {
         foreach (InputAction action in _actions.Values)
         {
-            action.Update(_enabled);
+            action.Update(_enabled && reading);
             if (EmitsGodotActions && (action.JustPressed || action.JustReleased))
             {
                 Godot.Input.ParseInputEvent(new InputEventAction

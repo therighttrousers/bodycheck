@@ -112,9 +112,9 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     public bool IsPresenting => _shown.Visible;
 
     /// <summary>
-    /// The world whose entities run the actions that dialogue asks for. Set it before any dialogue is presented, since
-    /// every wait starts requested actions in it and throws while it is null. Play sets it and <see cref="GameState"/>
-    /// for each world, and both must belong to the same world.
+    /// The world whose entities run the actions that dialogue requests, or null in a scene without a world, where a
+    /// dialogue that requests an action fails. If you set it, <see cref="GameState"/> must be the state that the world
+    /// was built with.
     /// </summary>
     public IScriptWorld? World { get; set; }
 
@@ -132,8 +132,8 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     private async TickTask Run(ITick tick, string file, string title, IReadOnlyList<Entity> entities)
     {
         // The dialogue's actions run on this tick, as do its waits. The dialogue fails when the file is missing, when
-        // GameState or World is unset, when a line's garble tag is invalid, or when Dialogue Manager's task faults.
-        // However it ends, even when the tick stops, the box drops the dialogue.
+        // GameState is unset, when it requests an action and World is null, when a line's garble tag is invalid, or
+        // when Dialogue Manager's task faults. However it ends, even when the tick stops, the box drops the dialogue.
         Resource resource = Load(file)
             ?? throw new System.IO.FileNotFoundException($"There is no dialogue file {PathOf(file)}.");
         GameState gameState = GameState
@@ -326,9 +326,14 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// <summary>Starts every requested action that is waiting, without waiting for any of them to finish.</summary>
     private void StartRequestedActions(ITick tick)
     {
+        if (_asked.Count == 0)
+        {
+            return;
+        }
         if (World is null)
         {
-            throw new InvalidOperationException("World must be set before running actions in a dialogue.");
+            throw new InvalidOperationException(
+                $"A dialogue asked {_asked[0].Entity.Name} for {_asked[0].Action}, but there is no world to run it in.");
         }
         // The list is copied and cleared first, so an action requested during this loop starts on a later call.
         List<RequestedAction> asked = [.. _asked];

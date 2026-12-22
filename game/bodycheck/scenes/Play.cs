@@ -1,11 +1,10 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 
 using BodyCheck.Camera;
+using BodyCheck.Content;
 using BodyCheck.Core;
 using BodyCheck.Core.Controllers;
-using BodyCheck.Core.Levels;
 using BodyCheck.Core.Scripts;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.Tasks;
@@ -63,61 +62,33 @@ namespace BodyCheck.Scenes;
 /// <item>F3 and F4 toggle the debug overlay and the collisions. Their own classes handle these keys.</item>
 /// <item>2 shows the debug dialogue.</item>
 /// <item>Escape and Tab (gamepad Start and Back) open and close the menu and the map, which pause the game. The
-/// game's keys stop while paused, but the camera and the debug overlays keep running. The menu's Return to Title switches to
-/// the title screen, and closing the window quits.</item>
+/// game's keys stop while paused, but the camera and the debug overlays keep running. The menu's Return to Title
+/// switches to the title screen, and closing the window quits.</item>
 /// </list>
 /// <para>
 /// The worlds are those in the LDtk project, in its order. The game continues the save in the slot that the title
-/// screen set in <see cref="UserState"/>, or starts a new game in the first world if there is no save. It saves each time a save point is activated, once no cutscene is
-/// held, unless that save point was the last saved and it is within the save cooldown. The game is drawn in a <see cref="LowResViewportContainer"/> at low resolution, and the overlays
-/// over it at the window's full resolution. The <see cref="LookSwitches"/> change how the view looks. A configuration
-/// sets the <see cref="Features"/>, and the defaults configuration is used unless one is named. An error in the levels
-/// or a configuration file is shown, and play goes on with the old worlds or features.
+/// screen set in <see cref="UserState"/>, or starts a new game in the first world if there is no save. It saves each
+/// time a save point is activated, once no cutscene is held, unless that save point was the last saved and it is within
+/// the save cooldown. The game is drawn in a <see cref="GameView"/>, and the debug overlays over it at the window's
+/// full resolution. The <see cref="LookSwitches"/> change how the view looks. A configuration sets the
+/// <see cref="Features"/>, and the defaults configuration is used unless one is named. An error in the levels or a
+/// configuration file is shown, and play goes on with the old worlds or features.
 /// </para>
 /// </remarks>
 public partial class Play : Node
 {
-    /// <summary>The LDtk file that contains every world.</summary>
-    private const string LevelsPath = "res://levels/main.ldtk";
-    /// <summary>The directory that contains the configuration files.</summary>
-    private const string ConfigurationsDirectory = "res://configurations";
-    private const string ConfigurationExtension = ".jsonc";
-    /// <summary>
-    /// The configuration that is always present, and that uses the built-in features. It is listed first.
-    /// </summary>
-    private const string DefaultConfiguration = "defaults";
-
-    private readonly RealTimeScheduler _realTimeScheduler = new();
     private readonly GameInput _input = new();
+    private readonly GameView _view = new();
+    private readonly SceneExit _exit;
     private readonly GameModeManager _gameModeManager = new();
     private readonly AssetLibrary _assets = new();
-    /// <summary>
-    /// The worlds in the levels file, in the order they are cycled through. If the file has never been read without
-    /// error, this is one empty room. After a failed reread, it keeps the worlds from the last good read.
-    /// </summary>
-    private IReadOnlyList<World> _worlds = null!;
-    /// <summary>The index in <see cref="_worlds"/> of the current world.</summary>
-    private int _worldIndex;
-    /// <summary>The configuration names, with <see cref="DefaultConfiguration"/> first and the rest sorted.</summary>
-    private IReadOnlyList<string> _configurations = [DefaultConfiguration];
-    /// <summary>The index in <see cref="_configurations"/> of the current configuration.</summary>
-    private int _configurationIndex;
-    /// <summary>The error from reading the levels file, or null if it read without error.</summary>
-    private string? _levelsError;
-    /// <summary>
-    /// The error from the last attempt to switch configurations, or null if that attempt read without error. A failed
-    /// switch leaves the current configuration in effect.
-    /// </summary>
-    private string? _configurationError;
+    private readonly WorldList _worlds = new();
+    private readonly ConfigurationList _configurations = new();
     private WorldNode _world = null!;
     private CameraRig _cameraRig = null!;
     private LookSwitches _look = null!;
-    /// <summary>The signal to the monitor, which shows faults when the player is damaged or respawned.</summary>
-    private MonitorSignal _monitorSignal = null!;
-
     /// <summary>Whether the player was under continuous damage in the last frame.</summary>
     private bool _wasUnderContinuousDamage;
-    private readonly LowResViewportContainer _worldView = new();
     private DebugOverlay _debugOverlay = null!;
     private readonly ErrorOverlay _errorOverlay = new();
     /// <summary>The pause menu, which is shown only in the menu mode.</summary>
@@ -138,19 +109,8 @@ public partial class Play : Node
     /// replaces it. Switching worlds, reloading and cycling save points keep it.
     /// </summary>
     private GameState _gameState = new();
-    private readonly SaveStore _saves = new(SaveStore.GameDirectory);
-    /// <summary>
-    /// Whether the game saves its state. It is false when a probe runs: a probe neither loads nor saves the game, so
-    /// that it measures the same each time it runs.
-    /// </summary>
-    private bool _canSave;
-    /// <summary>Whether the game is quitting, which wins over returning to the title screen.</summary>
-    private bool _quitting;
-    /// <summary>
-    /// Whether the game is quitting or returning to the title screen. The play clock stays stopped, and losing focus
-    /// opens no menu, from then on.
-    /// </summary>
-    private bool _leaving;
+    /// <summary>The save of the game being played, in the slot that is current when the scene starts.</summary>
+    private SavedGame _savedGame = null!;
     /// <summary>
     /// How long, in seconds of game time, activating the save point of the last save saves nothing. A save point
     /// activated again soon after is likely just the player stepping in and out of its reach, so this stops the save
@@ -167,9 +127,34 @@ public partial class Play : Node
     private PrioritizedEvent _pendingEvent;
     private readonly PhaseAimMarker _phaseAimMarker = new();
     private readonly InteractPrompt _interactPrompt = new();
+    /// <summary>
+    /// The scene's keys, with what each does. When several are pressed on one tick, only the first in this order acts.
+    /// </summary>
+    private readonly (InputAction Action, Action Act)[] _keys;
 #if TOOLS
+    /// <summary>The probe that has taken over the scene, if any. The game is then neither loaded nor saved.</summary>
     private IProbe? _probe;
 #endif
+
+    public Play()
+    {
+        _exit = new SceneExit(_input, _view);
+        // Each key matches only without other modifiers, so Ctrl+F5 (new_game) doesn't also count as F5 (reload).
+        _keys =
+        [
+            (_input.Debug.Action("next_world"), () => LoadWorld(_worlds.Step(1))),
+            (_input.Debug.Action("previous_world"), () => LoadWorld(_worlds.Step(-1))),
+            (_input.Debug.Action("next_configuration"), () => StepConfiguration(1)),
+            (_input.Debug.Action("previous_configuration"), () => StepConfiguration(-1)),
+            (_input.Debug.Action("reload"), Reload),
+            (_input.Debug.Action("new_game"), StartNewGame),
+            (_input.Debug.Action("next_save_point"), () => CycleSavePoint(1)),
+            (_input.Debug.Action("previous_save_point"), () => CycleSavePoint(-1)),
+            (_input.Debug.Action("camera_debug"), ToggleCameraDebug),
+            (_input.Debug.Action("map_markers"), ToggleMapMarkers),
+            (_input.Debug.Action("debug_dialogue"), () => _ = ShowDebugDialogue()),
+        ];
+    }
 
     /// <summary>
     /// Builds the scene's children, reads the command-line arguments, and loads the configuration and the world. With
@@ -181,17 +166,19 @@ public partial class Play : Node
         // The scene that this one replaced, such as the title screen, leaves garbage whose finalizers could race the
         // loading of the world.
         Finalizers.RunPending();
-        AddChild(_realTimeScheduler);
+        _savedGame = new SavedGame(new SaveStore(SaveStore.GameDirectory), UserState.Current.SaveSlot);
         // The input comes first, so that the children added below can read it.
         AddChild(_input);
-        AddChild(_worldView);
+        AddChild(_view);
         AddLook();
+        _exit.Leaving += SavePlayTime;
+        AddChild(_exit);
         _cameraRig = new CameraRig(_gameModeManager);
-        _worldView.Viewport.AddChild(_cameraRig);
-        _collisions = new CollisionDebug(_worldView, _input.Debug);
+        _view.Viewport.AddChild(_cameraRig);
+        _collisions = new CollisionDebug(_view, _input.Debug);
         AddChild(_collisions);
-        _worldView.Viewport.AddChild(_phaseAimMarker);
-        _worldView.Viewport.AddChild(_interactPrompt);
+        _view.Viewport.AddChild(_phaseAimMarker);
+        _view.Viewport.AddChild(_interactPrompt);
         _debugOverlay = new DebugOverlay(_input.Debug);
         AddChild(_debugOverlay);
         AddChild(_errorOverlay);
@@ -201,24 +188,22 @@ public partial class Play : Node
 
         _pauseMenu.Visible = false;
         _pauseMenu.ResumePressed += _gameModeManager.RequestMenu; // Not juiced: don't want to disorient
-        _pauseMenu.ReturnToTitlePressed += () => _ = ReturnToTitle();
-        _pauseMenu.SubmenuOpening += () => _monitorSignal.Play(MenuStyle.SubmenuOpeningFault);
-        _pauseMenu.SubmenuClosing += () => _monitorSignal.Play(MenuStyle.SubmenuClosingFault);
-        _worldView.Viewport.AddChild(_pauseMenu);
-        // Closing the window quits through Quit.
-        GetTree().AutoAcceptQuit = false;
-        _worldView.Viewport.AddChild(_letterbox);
-        _worldView.Viewport.AddChild(_hud);
+        _pauseMenu.ReturnToTitlePressed += ReturnToTitle;
+        _pauseMenu.SubmenuOpening += () => _view.MonitorSignal.Play(MenuStyle.SubmenuOpeningFault);
+        _pauseMenu.SubmenuClosing += () => _view.MonitorSignal.Play(MenuStyle.SubmenuClosingFault);
+        _view.Viewport.AddChild(_pauseMenu);
+        _view.Viewport.AddChild(_letterbox);
+        _view.Viewport.AddChild(_hud);
         _dialogueBox.Input = _input.Dialogue;
-        _worldView.Viewport.AddChild(_dialogueBox);
-        EnableInput(_gameModeManager.GameMode, reading: true);
+        _view.Viewport.AddChild(_dialogueBox);
+        EnableInput(_gameModeManager.GameMode);
         // Each mode decides which input is read, and which overlays show. The letterbox shows bars only for a cutscene
         // that asks for them. Under the menu it is not shown, but its bars stay where they are, since the paused tree
         // stops the letterbox sliding. It is hidden in the map and ending map modes.
         _gameModeManager.GameModeChanged += modeState =>
         {
             RunPlayClock();
-            EnableInput(modeState.Mode, reading: true);
+            EnableInput(modeState.Mode);
             _pauseMenu.Visible = modeState.Mode == GameMode.Menu;
             _interactPrompt.Visible = modeState.Mode == GameMode.Playing;
             _dialogueBox.Visible = modeState.Mode == GameMode.Cutscene;
@@ -262,12 +247,11 @@ public partial class Play : Node
         }
 
         // The files are read before the configuration is switched, because the configuration names come from them.
-        ReadFiles();
-        SwitchConfiguration(Math.Max(IndexOf(_configurations, configurationName), 0));
+        ReadContent(configurationName);
 
-        // A probe takes over the scene and loads its own worlds, with saving off and the game's own input unused. Its
-        // input comes from this node's physics tick, which stops while the game is paused. So the mode manager gets no
-        // world, and starts no phase or cutscene that would pause the game.
+        // A probe takes over the scene and loads its own worlds, with the game's own input unused. Its input comes from
+        // this node's physics tick, which stops while the game is paused. So the mode manager gets no world, and starts
+        // no phase or cutscene that would pause the game.
         if (probeName is not null)
         {
 #if TOOLS
@@ -281,13 +265,10 @@ public partial class Play : Node
 #endif
         }
 
-        // Saving is turned on here. A player that starts within reach of a save point activates it in the world's first
-        // tick of triggers, but the save cooldown, which building the world sets, stops that from saving.
-        _canSave = true;
-        _gameState = LoadGame();
+        _gameState = _savedGame.Load();
         RunPlayClock();
         // A world named on the command line wins over the one in the save.
-        LoadWorld(Math.Max(IndexOf(_worlds.Select(world => world.Name), worldName ?? _gameState.WorldName), 0));
+        LoadWorld(_worlds.Select(worldName ?? _gameState.WorldName));
         // The player's input is set after the world loads, because LoadWorld copies the source from the world it
         // replaces.
         _world.PlayerController.UserInputSource = () => _input.PlayerInput;
@@ -295,9 +276,8 @@ public partial class Play : Node
 
     /// <summary>
     /// Saves a pending save when no cutscene is held, and handles the scene's key actions. It runs before the world's
-    /// own physics tick, because a parent is processed before its children. Each frame runs at most one key action:
-    /// when several are pressed, the first in the order of the chain below runs and the rest are ignored. While a probe
-    /// runs, this method only ticks the probe, and quits the game when the probe is done.
+    /// own physics tick, because a parent is processed before its children. While a probe runs, this method only ticks
+    /// the probe, and quits the game when the probe is done.
     /// </summary>
     public override void _PhysicsProcess(double delta)
     {
@@ -317,62 +297,31 @@ public partial class Play : Node
         TryDie();
         TrySaveGame();
 
-        // The key actions are checked in this order, and only the first one pressed runs. Each key matches only without
-        // other modifiers, so Ctrl+F5 (new_game) doesn't also count as F5 (reload).
+        _keys.FirstOrDefault(key => key.Action.JustPressed).Act?.Invoke();
+    }
 
-        if (Pressed("next_world"))
-        {
-            LoadWorld(_worldIndex + 1);
-        }
-        else if (Pressed("previous_world"))
-        {
-            LoadWorld(_worldIndex - 1);
-        }
-        else if (Pressed("next_configuration"))
-        {
-            SwitchConfiguration(_configurationIndex + 1);
-        }
-        else if (Pressed("previous_configuration"))
-        {
-            SwitchConfiguration(_configurationIndex - 1);
-        }
-        else if (Pressed("reload"))
-        {
-            Reload();
-        }
-        else if (Pressed("new_game"))
-        {
-            _gameState = new GameState();
-            RunPlayClock();
-            Reload();
-            // A new game is saved at once, so that quitting straight after doesn't bring back the old game.
-            if (_canSave)
-            {
-                SaveGameNoWait();
-            }
-        }
-        else if (Pressed("next_save_point"))
-        {
-            CycleSavePoint(1);
-        }
-        else if (Pressed("previous_save_point"))
-        {
-            CycleSavePoint(-1);
-        }
-        else if (Pressed("camera_debug"))
-        {
-            _showCameraDebug = !_showCameraDebug;
-            _cameraDebug.Visible = _showCameraDebug;
-        }
-        else if (Pressed("map_markers"))
-        {
-            _showMapMarkers = !_showMapMarkers;
-            _world.MapMarkers.Visible = _showMapMarkers;
-        }
-        else if (Pressed("debug_dialogue"))
-        {
-            _ = ShowDebugDialogue();
-        }
+    /// <summary>Starts a new game in the first world, and saves it over the slot's save.</summary>
+    private void StartNewGame()
+    {
+        _gameState = new GameState();
+        RunPlayClock();
+        Reload();
+        // Saved at once, so that quitting straight after doesn't bring back the old game.
+        SaveGameNoWait();
+    }
+
+    /// <summary>Shows or hides the camera's debug drawing, in this world and those loaded after it.</summary>
+    private void ToggleCameraDebug()
+    {
+        _showCameraDebug = !_showCameraDebug;
+        _cameraDebug.Visible = _showCameraDebug;
+    }
+
+    /// <summary>Shows or hides the map markers, in this world and those loaded after it.</summary>
+    private void ToggleMapMarkers()
+    {
+        _showMapMarkers = !_showMapMarkers;
+        _world.MapMarkers.Visible = _showMapMarkers;
     }
 
     /// <summary>
@@ -394,88 +343,34 @@ public partial class Play : Node
     /// </summary>
     private void Reload()
     {
-        // The names are kept before the files are read, because reading them can change the lists the indices refer to.
-        string? worldName = _gameState.WorldName;
-        string configurationName = _configurations[_configurationIndex];
-        ReadFiles();
-        // Set before the switch, so that after an error it still names this configuration, whose old features stay in
-        // effect.
-        _configurationIndex = Math.Max(IndexOf(_configurations, configurationName), 0);
-        SwitchConfiguration(_configurationIndex);
-        LoadWorld(Math.Max(IndexOf(_worlds.Select(world => world.Name), worldName), 0));
+        ReadContent(_configurations.Current);
+        LoadWorld(_worlds.Select(_gameState.WorldName));
     }
 
     /// <summary>
-    /// Reads the worlds and the names of the configurations. If the levels file can't be read, the error is shown and
-    /// the worlds from the last good read are kept, so that a mistake made while editing a level leaves the game
-    /// playable. An empty test room stands in only when no worlds have been read before.
+    /// Reads the worlds and the names of the configurations, puts the configuration named
+    /// <paramref name="configurationName"/> into effect, or the defaults if there is none of that name, and shows any
+    /// errors.
     /// </summary>
-    private void ReadFiles()
+    private void ReadContent(string? configurationName)
     {
-        _levelsError = null;
-        try
-        {
-            _worlds = LdtkReader.ReadWorlds(LevelsPath, ReadFile);
-        }
-        catch (Exception e) when (e is System.IO.IOException or System.IO.InvalidDataException)
-        {
-            GD.PushError(e.Message);
-            _levelsError = e.Message;
-            // The game needs at least one world, so an empty room stands in for the levels when none has been read.
-            _worlds ??= [new World(TestRoomLibrary.EmptyFrame(20, 15))];
-        }
-
-        // The configuration names are the file names without their extension, with the default one first.
-        _configurations = [
-            DefaultConfiguration,
-            .. DirAccess.GetFilesAt(ConfigurationsDirectory)
-                .Where(file => file.EndsWith(ConfigurationExtension, StringComparison.OrdinalIgnoreCase))
-                .Select(file => file[..^ConfigurationExtension.Length])
-                .Order(StringComparer.OrdinalIgnoreCase),
-        ];
+        _worlds.Read();
+        _configurations.ReadNames();
+        _configurations.Switch(configurationName);
         ShowErrors();
     }
 
-    /// <summary>
-    /// Makes the configuration at <paramref name="index"/> the current one, wrapping the index around the list. Index 0
-    /// is the defaults, which are not read from a file. If the configuration file can't be read, the error is shown,
-    /// and the index and the features stay as they were.
-    /// </summary>
-    /// <param name="index">
-    /// The index in <see cref="_configurations"/>. It may be out of range, and wraps around.
-    /// </param>
-    private void SwitchConfiguration(int index)
+    /// <summary>Switches to the configuration <paramref name="count"/> places after the current one.</summary>
+    private void StepConfiguration(int count)
     {
-        index = Mathf.PosMod(index, _configurations.Count);
-        string path = $"{ConfigurationsDirectory}/{_configurations[index]}{ConfigurationExtension}";
-        try
-        {
-            Features.Set(index == 0 ? new Features() : Features.Read(path, ReadFile(path)));
-            _configurationIndex = index;
-            _configurationError = null;
-        }
-        catch (Exception e) when (e is System.IO.IOException or System.IO.InvalidDataException)
-        {
-            GD.PushError(e.Message);
-            _configurationError = e.Message;
-        }
+        _configurations.Step(count);
         ShowErrors();
-        // The title shows the configuration's name, so it is updated when the configuration changes. The world is null
-        // only before the first load.
-        if (_world is not null)
-        {
-            ShowTitle();
-        }
+        ShowTitle();
     }
 
-    /// <summary>Shows the levels and configuration errors that are set, if any.</summary>
+    /// <summary>Shows the errors of the last reads of the levels and the configuration, if any.</summary>
     private void ShowErrors() =>
-        _errorOverlay.ShowErrors([.. new[] { _levelsError, _configurationError }.OfType<string>()]);
-
-    /// <summary>Finds the index of a name, ignoring case.</summary>
-    /// <returns>The index of the name, or -1 if it isn't in <paramref name="names"/>.</returns>
-    private static int IndexOf(IEnumerable<string> names, string? name) =>
-        names.ToList().FindIndex(other => other.Equals(name, StringComparison.OrdinalIgnoreCase));
+        _errorOverlay.ShowErrors([.. new[] { _worlds.Error, _configurations.Error }.OfType<string>()]);
 
     /// <summary>Stops the music from following the world, so that it fades out as the scene leaves.</summary>
     public override void _ExitTree() => MusicDirector.Current.Unfollow();
@@ -493,7 +388,7 @@ public partial class Play : Node
         // sustained fault at other times.
         if (underContinuousDamage || _wasUnderContinuousDamage)
         {
-            _monitorSignal.SustainedStrength =
+            _view.MonitorSignal.SustainedStrength =
                 underContinuousDamage ? SignalFault.SustainedStrengthAfter(health.ContinuousDamageTime) : 0;
         }
         _wasUnderContinuousDamage = underContinuousDamage;
@@ -502,13 +397,9 @@ public partial class Play : Node
 
     public override void _Notification(int what)
     {
-        if (what == NotificationWMCloseRequest)
-        {
-            _ = Quit();
-        }
         // A probe runs with nothing that pauses for it, and the movie writer records at a fixed frame rate with no player
         // at the keys, so losing focus pauses neither.
-        else if (what == NotificationApplicationFocusOut && !_leaving && !IsProbing() && !OS.HasFeature("movie"))
+        if (what == NotificationApplicationFocusOut && !_exit.IsLeaving && !IsProbing() && !OS.HasFeature("movie"))
         {
             _gameModeManager.OpenMenu();
         }
@@ -524,68 +415,25 @@ public partial class Play : Node
 #endif
     }
 
-    /// <summary>
-    /// Plays the death's fault, and quits the game once the fault has latched, when the window is closed. The game reads
-    /// no input meanwhile. Only the play time and the time of leaving are saved, because the save already stores the
-    /// last save point.
-    /// </summary>
-    private async TickTask Quit()
+    /// <summary>Leaves for the title screen, and stops the world just before the scene changes.</summary>
+    private void ReturnToTitle() => _exit.ChangeScene(TitlePath, () =>
     {
-        _quitting = true;
-        Leave();
-        EnableInput(GameMode.Playing, reading: false);
-        await _monitorSignal.Play(_realTimeScheduler.Tick, SignalFault.Death);
-        Finalizers.RunPending();
-        GetTree().Quit();
-    }
-
-    /// <summary>
-    /// Plays the death's fault, and switches to the title screen once the fault has latched. The game reads no input
-    /// meanwhile. Only the play time and the time of leaving are saved, because the save already stores the last save
-    /// point.
-    /// </summary>
-    /// <remarks>
-    /// Godot removes the current scene from the tree at once, so a change while the game's viewport is still passing on
-    /// the press would leave the viewport handling input outside the tree. The task resumes on a later frame, after the
-    /// press has been handled.
-    /// </remarks>
-    private async TickTask ReturnToTitle()
-    {
-        // Only the pause menu calls this, so the tree stays paused until the scene changes. With no input, the mode
-        // can't change either, so nothing enables input again.
-        EnableInput(_gameModeManager.GameMode, reading: false);
-        Leave();
-        await _monitorSignal.Play(_realTimeScheduler.Tick, SignalFault.Death);
-        // Closing the window starts Quit even while input is off. Its fault replaces this one, which ends the wait.
-        if (_quitting)
-        {
-            return;
-        }
         // Stopping the world unwinds its scripts, so that what they hold, such as an entity that a reset has frozen, is
         // released. The director stops following first, so that a script's music cue gives way to silence and not to
         // the area's music.
         MusicDirector.Current.Unfollow();
         _world.StopAndQueueFree();
-        GetTree().ChangeSceneToFile(TitlePath);
-    }
+    });
 
     /// <summary>Reports the tile under the mouse, by casting the mouse's ray onto the plane at depth zero.</summary>
     private void ReportMouseTile()
     {
         // The ray is cut at the point where its depth is zero. The tile is the cell that contains that point.
-        Vector2 mouse = _worldView.Viewport.GetMousePosition();
+        Vector2 mouse = _view.Viewport.GetMousePosition();
         Vector3 origin = _cameraRig.Camera.ProjectRayOrigin(mouse);
         Vector3 direction = _cameraRig.Camera.ProjectRayNormal(mouse);
         Vector3 point = origin + direction * (-origin.Z / direction.Z);
         Telemetry.Report(Metric.MouseTile, new Vector2I(Mathf.FloorToInt(point.X), Mathf.FloorToInt(point.Y)));
-    }
-
-    /// <summary>Loads the world at <paramref name="index"/>, wrapping the index around the list of worlds.</summary>
-    /// <param name="index">The index in <see cref="_worlds"/>. It may be out of range, and wraps around.</param>
-    private void LoadWorld(int index)
-    {
-        _worldIndex = Mathf.PosMod(index, _worlds.Count);
-        LoadWorld(_worlds[_worldIndex]);
     }
 
     /// <summary>
@@ -622,15 +470,15 @@ public partial class Play : Node
         }
         // The recovery hides the first frames of a world built at a save point, which are janky, such as robots in
         // T-poses. After a death, it continues the death's fault, wherever the world is built.
-        if (_world.CurrentSavePoint is not null || _monitorSignal.IsLatched)
+        if (_world.CurrentSavePoint is not null || _view.MonitorSignal.IsLatched)
         {
-            _monitorSignal.Play(SignalFault.Recovery);
+            _view.MonitorSignal.Play(SignalFault.Recovery);
         }
         _world.GameModeSource = () => _gameModeManager.GameMode;
         _world.MapMarkers.Visible = _showMapMarkers;
         _lastSave = (_world.CurrentSavePoint?.Id, _world.Tick.Time);
         // An activated save point is recorded in the game state, unless it is the save point of the last save and the
-        // cooldown hasn't passed. It is saved at the first physics tick with no cutscene held, when saving is on.
+        // cooldown hasn't passed. It is saved at the first physics tick with no cutscene held.
         WorldNode built = _world;
         built.SavePointActivated += savePoint =>
         {
@@ -646,10 +494,7 @@ public partial class Play : Node
             }
             _lastSave = (savePoint.Id, now);
             _gameState.SetSavePointId(world.Name, savePoint.Id);
-            if (_canSave)
-            {
-                _pendingEvent = PrioritizedEvent.SaveGame;
-            }
+            _pendingEvent = PrioritizedEvent.SaveGame;
             ShowTitle();
         };
         built.PlayerDied += () =>
@@ -660,15 +505,15 @@ public partial class Play : Node
                 return;
             }
             _pendingEvent = PrioritizedEvent.Die;
-            _monitorSignal.Play(SignalFault.Death);
+            _view.MonitorSignal.Play(SignalFault.Death);
         };
-        built.PlayerDamaged += () => _monitorSignal.Play(SignalFault.Damage);
+        built.PlayerDamaged += () => _view.MonitorSignal.Play(SignalFault.Damage);
         // Spikes raise PlayerDamaged first, so this fault replaces the damage's.
-        built.PlayerHazardRespawned += () => _monitorSignal.Play(SignalFault.HazardRespawn);
+        built.PlayerHazardRespawned += () => _view.MonitorSignal.Play(SignalFault.HazardRespawn);
         _world.AddChild(new EnvironmentMixer(world, _assets, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
         MusicDirector.Current.Follow(_world, musicCues, () => _cameraRig.ViewCentre);
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));
-        _worldView.Viewport.AddChild(_world);
+        _view.Viewport.AddChild(_world);
         _cameraRig.Follow(_world);
         _cameraDebug = new CameraDebug(_cameraRig.Framing!.Map) { Visible = _showCameraDebug };
         _world.AddChild(_cameraDebug);
@@ -699,56 +544,32 @@ public partial class Play : Node
         {
             return;
         }
-        int current = IndexOf(savePoints.Select(savePoint => savePoint.Id), _world.CurrentSavePoint?.Id ?? "");
+        int current = CurrentIndex(savePoints);
         if (current < 0 && step < 0)
         {
             current = 0;
         }
         _gameState.SetSavePointId(_world.World.Name, savePoints[Mathf.PosMod(current + step, savePoints.Length)].Id);
-        LoadWorld(_worldIndex);
+        LoadWorld(_world.World);
     }
 
     /// <summary>
     /// Starts again from the last save once a death is pending and its fault has stopped playing, so that what the
-    /// player did since that save is undone. It reads the save slot again, as continuing a game does, and builds the save's world at its save point. A save not
-    /// yet written is dropped. Without saving, as in a probe, it builds the current world again with the game's state
-    /// as it is.
+    /// player did since that save is undone. It reads the save slot again, as continuing a game does, and builds the
+    /// save's world at its save point. A save not yet written is dropped.
     /// </summary>
     private void TryDie()
     {
-        if (_pendingEvent != PrioritizedEvent.Die || _monitorSignal.IsPlaying)
+        if (_pendingEvent != PrioritizedEvent.Die || _view.MonitorSignal.IsPlaying)
         {
             return;
         }
         _pendingEvent = PrioritizedEvent.None;
-        if (!_canSave)
-        {
-            LoadWorld(_worldIndex);
-            return;
-        }
         // The play time carries over, because the player spent it, even though what they did is undone.
         PlayClock playClock = _gameState.PlayClock;
-        _gameState = LoadGame();
+        _gameState = _savedGame.Load();
         _gameState.PlayClock = playClock;
-        LoadWorld(Math.Max(IndexOf(_worlds.Select(world => world.Name), _gameState.WorldName), 0));
-    }
-
-    /// <summary>
-    /// Reads the game state from the save slot. An unreadable save is shown as an error, and <c>SaveStore.Load</c>
-    /// moves that file aside, so the slot is left empty.
-    /// </summary>
-    /// <returns>The saved state, or a new state if there is no save or the save is invalid.</returns>
-    private GameState LoadGame()
-    {
-        try
-        {
-            return _saves.Load(UserState.Current.SaveSlot) is SaveData save ? new GameState(save) : new GameState();
-        }
-        catch (StateFileException e)
-        {
-            GD.PushError(e.Message);
-            return new GameState();
-        }
+        LoadWorld(_worlds.Select(_gameState.WorldName));
     }
 
     /// <summary>Saves the game if a save is pending and no cutscene is held.</summary>
@@ -763,21 +584,13 @@ public partial class Play : Node
         SaveGameNoWait();
     }
 
-    /// <summary>
-    /// Writes the game state to the save slot, and shows that it did in the HUD. If the write fails, it shows an error
-    /// and the game goes on.
-    /// </summary>
+    /// <summary>Saves the game, and shows on the HUD that it is saved.</summary>
     private void SaveGameNoWait()
     {
-        try
+        string? areaName = SaveRoom() is Room room ? AreaNames.ToSaved(room.Area) : null;
+        if (_savedGame.Save(_gameState, areaName))
         {
-            string? areaName = SaveRoom() is Room room ? AreaNames.ToSaved(room.Area) : null;
-            _saves.Save(UserState.Current.SaveSlot, _gameState.ToSave(DateTimeOffset.Now, areaName));
             _hud.ShowSaved();
-        }
-        catch (StateFileException e)
-        {
-            GD.PushError($"The game can't be saved: {e.Message}");
         }
     }
 
@@ -799,49 +612,25 @@ public partial class Play : Node
     /// time the menu is open. It stays stopped once the game is leaving.
     /// </summary>
     private void RunPlayClock() =>
-        _gameState.PlayClock.IsRunning = !_leaving && _gameModeManager.GameMode != GameMode.Menu;
+        _gameState.PlayClock.IsRunning = !_exit.IsLeaving && _gameModeManager.GameMode != GameMode.Menu;
 
     /// <summary>
-    /// Stops the play clock, and writes its play time and the current time into the slot's save, so that the time
-    /// played since the last save point isn't lost. The rest of the save is unchanged, so the game still continues at
-    /// the save point. A slot with no save, as before the first save point of a new game, gets none. If the save can't
-    /// be read or written, it shows an error and writes nothing.
+    /// Stops the play clock, and saves its play time, so that the time played since the last save point isn't lost.
+    /// Nothing else is saved, so the game still continues at that save point.
     /// </summary>
-    private void Leave()
+    private void SavePlayTime()
     {
-        _leaving = true;
         RunPlayClock();
-        if (!_canSave)
+        // A probe plays a game of its own, whose play time isn't the slot's.
+        if (!IsProbing())
         {
-            return;
+            _savedGame.SavePlayTime(_gameState.PlayClock.PlayTime);
         }
-        try
-        {
-            if (_saves.Load(UserState.Current.SaveSlot) is SaveData save)
-            {
-                _saves.Save(
-                    UserState.Current.SaveSlot,
-                    save with { Saved = DateTimeOffset.Now, PlayTime = _gameState.PlayClock.PlayTime });
-            }
-        }
-        catch (StateFileException e)
-        {
-            GD.PushError($"The play time can't be saved: {e.Message}");
-        }
-    }
-
-    /// <summary>Reads the text of a file in the project's resources.</summary>
-    /// <exception cref="System.IO.IOException">The file can't be opened.</exception>
-    private static string ReadFile(string path)
-    {
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read)
-            ?? throw new System.IO.IOException($"Can't open {path}: {FileAccess.GetOpenError()}.");
-        return file.GetAsText();
     }
 
     /// <summary>Shows the world, save point, configuration and look in the window's title.</summary>
     private void ShowTitle() => GetWindow().Title =
-        $"Body Check: {_world.World.Name}{SavePointTitle()}, with {_configurations[_configurationIndex]} ({_look.Summary})";
+        $"Body Check: {_world.World.Name}{SavePointTitle()}, with {_configurations.Current} ({_look.Summary})";
 
     /// <summary>Describes the current save point for the title.</summary>
     /// <returns>
@@ -851,57 +640,36 @@ public partial class Play : Node
     private string SavePointTitle()
     {
         EntityConfig.SavePoint[] savePoints = [.. _world.World.Controls.OfType<EntityConfig.SavePoint>()];
-        int current = IndexOf(savePoints.Select(savePoint => savePoint.Id), _world.CurrentSavePoint?.Id ?? "");
+        int current = CurrentIndex(savePoints);
         return current < 0 ? "" : $" at save point {current + 1} of {savePoints.Length}";
     }
 
-    /// <summary>
-    /// Adds the colour pass, the animation stepper, the monitor's signal, and the look switches, which change how the
-    /// view looks.
-    /// </summary>
+    /// <summary>Returns the index of the current save point, or -1 if none is current.</summary>
+    private int CurrentIndex(EntityConfig.SavePoint[] savePoints) =>
+        Array.FindIndex(savePoints, savePoint => savePoint.Id == _world.CurrentSavePoint?.Id);
+
+    /// <summary>Adds the animation stepper, and the look switches, which change how the view looks.</summary>
     private void AddLook()
     {
-        // The clear colour shows as the bars around the view when its aspect ratio doesn't match the window's.
-        RenderingServer.SetDefaultClearColor(Colors.Black); // The bars around the view.
-
-        var colorPass = new ColorPass();
-        _worldView.Viewport.AddChild(colorPass);
-
         var animationStepper = new AnimationStepper();
         AddChild(animationStepper);
-
-        _monitorSignal = new MonitorSignal(_worldView);
-        AddChild(_monitorSignal);
-
-        _look = new LookSwitches(_worldView, colorPass, animationStepper, _monitorSignal, _input.Debug);
+        _look = new LookSwitches(_view, animationStepper, _input.Debug);
         AddChild(_look);
-
+        // After the look is first applied, because there is no world to show in the title yet.
         _look.Changed += ShowTitle;
     }
 
     /// <summary>
     /// Enables the input contexts that <paramref name="mode"/> reads: the player's while playing or phasing, the
     /// dialogue's in a cutscene, and the menu's in the menu. The map reads none of its own. The modes and debug
-    /// contexts are enabled in every mode.
+    /// contexts stay enabled in every mode.
     /// </summary>
-    /// <param name="mode">The mode whose contexts to enable.</param>
-    /// <param name="reading">
-    /// Whether the game reads input at all. If false, every context is disabled and the mouse doesn't reach the
-    /// controls, such as while a fault plays before a change of scene.
-    /// </param>
-    private void EnableInput(GameMode mode, bool reading)
+    private void EnableInput(GameMode mode)
     {
-        _input.Modes.Enabled = reading;
-        _input.Debug.Enabled = reading;
-        _input.Play.Enabled = reading && mode is GameMode.Playing or GameMode.SlowingForPhase or GameMode.Phasing;
-        _input.Dialogue.Enabled = reading && mode == GameMode.Cutscene;
-        _input.Menu.Enabled = reading && mode == GameMode.Menu;
-        // The mouse reaches the controls directly, not through a context.
-        _worldView.Viewport.GuiDisableInput = !reading;
+        _input.Play.Enabled = mode is GameMode.Playing or GameMode.SlowingForPhase or GameMode.Phasing;
+        _input.Dialogue.Enabled = mode == GameMode.Cutscene;
+        _input.Menu.Enabled = mode == GameMode.Menu;
     }
-
-    /// <summary>Whether the debug context's action named <paramref name="action"/> was pressed on this tick.</summary>
-    private bool Pressed(string action) => _input.Debug.Action(action).JustPressed;
 
     /// <summary>
     /// An event that waits for a physics tick on which it can happen. Only one waits at a time. A later member has a
@@ -912,9 +680,8 @@ public partial class Play : Node
     {
         None,
         /// <summary>
-        /// A save point was activated and the game should be saved. Only an activation sets it, and only while
-        /// saving is on. The save happens at the first physics tick with no cutscene held
-        /// (<c>WorldNode.CutsceneOptions</c> is null).
+        /// A save point was activated and the game should be saved. The save happens at the first physics tick with no
+        /// cutscene held (<c>WorldNode.CutsceneOptions</c> is null).
         /// </summary>
         SaveGame,
         /// <summary>

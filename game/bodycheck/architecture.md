@@ -4,6 +4,7 @@ Relevant decision records:
 - [012: Subsystems in `BodyCheck.Core`](../../docs/decision-records/012-core-subsystems.md)
 - [031: Tests in the game's project](../../docs/decision-records/031-tests-in-the-game-project.md)
 - [076: Upgrading to Godot 4.8](../../docs/decision-records/076-godot-4.8.md)
+- [098: Parts that top-level scenes share](../../docs/decision-records/098-shared-parts-of-scenes.md)
 
 ## What it is
 
@@ -18,6 +19,7 @@ Content does not belong here. Content means scenes, resources, models, sounds, l
 ## Its parts and how they relate
 
 - [**`scenes/`**](scenes/architecture.md) contains the scripts of the top-level scenes, which put the other parts together: `Title`, the title screen, and `Play`, which also contains the controls for playtesters.
+- [**`content/`**](content/architecture.md) contains the lists of the worlds and the configurations, read from files that Godot doesn't import.
 - [**`state/`**](state/architecture.md) contains the game's state, which the game owns and Core sees a view of, and the saves of that state.
 - [**`input/`**](input/architecture.md) contains the game's input: the actions of each input context, which the game enables and disables with its mode, and the table of icons of keys and buttons.
 - [**`modes/`**](modes/architecture.md) contains the game's mode, its pauses and slowdowns, and how each of these sounds.
@@ -40,6 +42,7 @@ Content does not belong here. Content means scenes, resources, models, sounds, l
 ```mermaid
 graph BT
     scenes --> camera
+    scenes --> content
     scenes --> debugging
     scenes --> dialogue
     scenes --> environments
@@ -94,8 +97,9 @@ No part uses `scenes/`.
 - `scenes/` uses `shroud/` to add the shroud to each world.
 - `scenes/` uses `music/` to have the music director follow each world, to give each world's scripts that world's music cues, and to cue the title screen's music.
 - `scenes/` uses `hud/` to show the HUD over the world, and to show in it that the game has been saved.
-- `scenes/` uses `look/` for the low-resolution view, in which it puts the title's art and the main menu, or the world, the camera and the in-world overlays, and for the colour pass, stepped animation, and the keys that switch the look.
-- `scenes/` uses `input/` to create the game's input, to enable the menu's input context on the title screen and the input contexts that suit each mode, to give the player's controller the user's input, and to read the playtesters' keys.
+- `scenes/` uses `look/` for the game's view, in which it puts the title's art and the main menu, or the world, the camera and the in-world overlays, for the faults of the monitor's signal, such as the one that plays as a scene leaves, and for stepped animation and the keys that switch the look.
+- `scenes/` uses `content/` to read the worlds and the configurations, and to move between them.
+- `scenes/` uses `input/` to create the game's input, to enable the menu's input context on the title screen and the input contexts that suit each mode, to give the player's controller the user's input, to read the playtesters' keys, and to stop reading input while a scene leaves.
 - `scenes/` uses `visuals/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
 - `scenes/` runs a probe, in the editor's build only, when the command line names one.
 - `camera/` uses `modes/` to hear of mode changes (`GameModeManager.GameModeChanged`), on which it gives the map's camera priority in the map.
@@ -134,7 +138,7 @@ The root is the namespace `BodyCheck` itself. It is for things that more than on
 
 - `CanvasRole` names the canvas layers by the role of what is drawn on them, in drawing order: the world's image, a post-process such as the colour pass, the interface, a modal overlay such as a confirmation, and debugging. Each canvas layer sets its own layer from its role, so it doesn't depend on what else its viewport contains.
 - `EngineSettings` reads and changes the settings that the engine stores, such as a bus's volume, so that the options menu and the user's state agree on what a value means.
-- `Finalizers.RunPending` collects the garbage and runs the pending finalizers on the main thread. A finalizer that runs on .NET's finalizer thread can release a Godot object's handle while Godot uses it. So the top-level scenes run the pending finalizers before they quit and before they load what they show, since the scene they replace leaves garbage, and the tests run them after freeing a world. Without that, loading the world's environments after the title screen logs `Handle is not initialized` in about half the starts (`075 §1.3`). The race is still in Godot 4.8 (`076 §1.1`).
+- `Finalizers.RunPending` collects the garbage and runs the pending finalizers on the main thread. A finalizer that runs on .NET's finalizer thread can release a Godot object's handle while Godot uses it. So the pending finalizers run before the game quits, and each top-level scene runs them before it loads what it shows, since the scene it replaces leaves garbage, and the tests run them after freeing a world. Without that, loading the world's environments after the title screen logs `Handle is not initialized` in about half the starts (`075 §1.3`). The race is still in Godot 4.8 (`076 §1.1`).
 - `RealTimeScheduler` is a node that runs tasks on real time, including while the game is paused, for sequences outside a world, such as a transition between screens. A world runs its own tasks on its own tick. When the node leaves the tree, its tasks unwind. A task may remove it from the tree, such as by changing the scene, so the node stops its scheduler after the run in which that happens.
 - `RenderLayer` names the engine's 3D render layers, and its values are flags. What each layer is for, and which of them the map draws, is described in [rendering.md](../../docs/designs/rendering.md#the-map).
 - `Translatable` marks and translates the text that C# shows, in a context, such as the names in the game's state and the interact prompt's text ([interface.md](../../docs/designs/interface.md#translations)).
