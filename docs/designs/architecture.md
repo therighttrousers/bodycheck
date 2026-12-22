@@ -96,7 +96,7 @@ Data from files is read into types that state what the data must be (Neil). Anyt
 
 Nothing is silently defaulted or skipped, except in the cases below.
 
-Parts of a format that the game doesn't read are skipped. Saves also skip members the game doesn't know, and give a missing property that has an initializer its initial value. An LDtk entity's `Name` field may also be absent, which leaves the entity unnamed.
+Parts of a format that the game doesn't read are skipped. Saves and the user's state also skip members the game doesn't know. Saves give a missing property that has an initializer its initial value. An LDtk entity's `Name` field may also be absent, which leaves the entity unnamed.
 
 For JSON, reading uses `System.Text.Json`'s source generator over records. Nullable annotations are respected, and enums are read only by name (`009 §3`). The records' properties are not all `required`. LDtk's properties are all `required`. A save's properties are either `required` or settable with an initializer, though a nullable one such as `SaveData.WorldName` needs neither. `Features`' properties have defaults.
 
@@ -120,9 +120,6 @@ The playtester still plays from the repository, not from an export (`017 §1.1`)
 
 ## Open questions
 
-- It is undecided where graphics settings live and what their lifecycle is (`016 §3.3`).
-- It is undecided how graphics settings are saved on each machine (`016 §3.3`).
-- It is undecided whether graphics settings get their own record, like `Features` (`016 §3.3`).
 - It is undecided how the playtester's maps and configurations get into the repository (`017 §1.2`).
 - One suggested way is Git through a GUI such as GitHub Desktop, on the playtester's own branch, with PRs as usual (`017 §1.2`).
 - It is not established why agents write in the style that drifted into the repository: imitation, a trained habit, watermarking, or some mix (`067 §2.1`).

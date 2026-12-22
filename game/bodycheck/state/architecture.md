@@ -8,6 +8,7 @@ Relevant decision records:
 - [089: A save's location and play time](../../../docs/decision-records/089-location-and-play-time.md)
 - [090: Music, and areas](../../../docs/decision-records/090-music-and-areas.md)
 - [092: Deleting saves, and confirming it](../../../docs/decision-records/092-deleting-saves.md)
+- [094: Saving the user's state](../../../docs/decision-records/094-saving-user-state.md)
 
 ## What it is
 
@@ -55,9 +56,9 @@ Loading is lazy. A `GameState` made from a save creates only the player's state 
 
 `SaveStore` reads, writes and deletes saves. A slot is a number, from 0 to 99, and each slot has its own file, `game-NN.json`, where `NN` is the slot in two digits, in one directory that `SaveStore` receives as a parameter, so the tests can use a temporary one. The game's directory is `user://saves` (`065 §3.4`, `087 §1.1`, `§1.2`). The prefix `game-` leaves room for files of other kinds in the directory. `GetGameSaveSlots` reports which slots contain a save, for the file select menu.
 
-`SaveStore` writes a temporary file and then renames it over the old file, so that a crash during writing leaves the last save intact. A file that can't be read, doesn't parse, or has a different version is renamed to `game-NN.bad.json`, so that a new game doesn't overwrite it. Loading such a file throws.
+`StateFile` reads and writes the files of both the saves and the user's state. It writes a temporary file and then renames it over the old file, so that a crash during writing leaves the last file intact. A save that can't be read, doesn't parse, or has a different version is renamed to `game-NN.bad.json`, so that a new game doesn't overwrite it. Loading such a file throws.
 
-Reading, writing and deleting report every failure of the file system or of the data as a `SaveStoreException`, so that callers catch one type. Its message includes the reason, so that a caller can log the message alone (`092 §1.5`).
+Reading, writing and deleting report every failure of the file system or of the data as a `StateFileException`, so that callers catch one type. Its message includes the reason, so that a caller can log the message alone (`092 §1.5`).
 
 ## Play time
 
@@ -65,9 +66,15 @@ Reading, writing and deleting report every failure of the file system or of the 
 
 ## User state
 
-`UserState.Current` is the user's state, which lasts for the whole process. It contains the current save slot. The title screen sets the slot when the player chooses one, and the play scene loads from and saves to it, because Godot's change of scene passes no arguments (`087 §2.1`).
+`UserState` is the user's state. It is an autoload, so it lasts for the whole process, and `UserState.Current` is the only instance. It contains the current save slot, and whether the player chose the language. The title screen sets the slot when the player chooses one, and the play scene loads from and saves to it, because Godot's change of scene passes no arguments (`087 §2.1`).
 
-Saving the user's state is designed but not built yet (issue #330). In the design, `user://user.json` contains the current slot and the settings that the options menu changes. An autoload reads it at startup, and it is written shortly after each change. `UserState` stores no copy of a setting that the engine stores. Instead, it contains a table of settings, each with a getter that reads the engine and a setter that applies a value to it (`087 §2.2` to `§2.7`).
+`user://user.json` contains the current slot, the language, whether the window is fullscreen, and the volumes of the buses that the options menu has sliders for (`087 §2.2`, `§2.3`, `094 §2.1`). `UserState` stores no copy of a setting that the engine stores, because a copy could drift from the engine's state. Instead, it contains a table of settings, each with its key in the file, a getter that reads the engine and a setter that applies a value to it (`087 §2.4`). To add a setting, add an entry to the table, and call `UserState.Current.RequestSave` wherever the setting changes.
+
+`UserState` restores the file when it enters the tree, before the first scene does, even a scene started with `--scene`. A setting that the file lacks keeps the engine's default. Whatever changes a setting, or the slot, requests a save afterwards. The file is written once no request has come for half a second, so that dragging a slider writes it once, and also when the game quits (`087 §2.5`).
+
+The language is saved only if the player chose one, so that the game follows the operating system's language until then (`087 §2.6`). The window's mode isn't saved while the game runs in the editor's Game tab, because Godot ignores changes to it there (`094 §1.2`).
+
+A file with an invalid value is renamed to `user.bad.json` and logged as an error, and none of it is applied (`094 §2.2`). A headless run, such as the tests, neither restores nor saves the user's state, so that neither can affect the other (`094 §1.1`).
 
 ## Adding to the state
 
