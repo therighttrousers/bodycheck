@@ -35,6 +35,7 @@ Relevant decision records:
 - [087: Save slots, user state, and menus for an artist](../decision-records/087-save-slots-user-state-and-menus.md)
 - [088: The interact prompt's button and text](../decision-records/088-interact-prompt.md)
 - [092: Deleting saves, and confirming it](../decision-records/092-deleting-saves.md)
+- [095: Drop-down lists in low resolution](../decision-records/095-low-resolution-drop-downs.md)
 
 The image is Mode X with modern lighting. It is 320x240, like a VGA card of the mid-1990s. The image is drawn with shadows, ambient occlusion, reflections and bloom. Its references are Mode X for the image, and Star Fox, Quake and Descent for geometry. (`003`)
 
@@ -188,7 +189,7 @@ Background layers (issue #202) are under deliberation in [062](../decision-recor
 
 Flat or smooth shading for models and tiles is open. Flat shading comes from a mesh's normals, so it is a modelling rule rather than a setting of the pipeline. The "Look" room shows both kinds of shading. (`003 §4.1`) Transparency and refraction have not been judged separately. (`003 §4.2`)
 
-The resolution of the game's UI is open. UI stays outside the colour pass, because the pass's dither alters even colours that were taken from the palette. The pause menu is drawn at 320x240, on a canvas layer above the colour pass, in the game's viewport (`039 §2.1`, `072 §1.1`). It is undecided whether all game UI is drawn this way, at 320x240 in the game's viewport, or at the window's resolution. At 320x240, 8-pixel text in system fonts can't be read, but a 3x5 pixel font can. (`008 §2.1`, `§2.6`) The dialogue box is drawn at 320x240 with the pixel font Fusion Pixel at 10 pixels, without antialiasing, and the pause menu with the same font at 12 pixels. (`044 §4.1`, `074 §1.2`) Tooltips aren't used, because Godot draws them at the window's resolution, outside the game's viewport. (`074 §1.1`)
+The resolution of the game's UI is open. UI stays outside the colour pass, because the pass's dither alters even colours that were taken from the palette. The pause menu is drawn at 320x240, on a canvas layer above the colour pass, in the game's viewport (`039 §2.1`, `072 §1.1`). It is undecided whether all game UI is drawn this way, at 320x240 in the game's viewport, or at the window's resolution. At 320x240, 8-pixel text in system fonts can't be read, but a 3x5 pixel font can. (`008 §2.1`, `§2.6`) The dialogue box is drawn at 320x240 with the pixel font Fusion Pixel at 10 pixels, without antialiasing, and the pause menu with the same font at 12 pixels. (`044 §4.1`, `074 §1.2`) Drop-downs' lists are drawn in the game's viewport too. (`095 §1.1`)
 
 The look of a phase's aim is open. Claude leans toward making it part of the game's image, like Ori's bash arrow, which belongs to its world; it could be a 3D model, a billboard or 2D sprites. (`015 §5.7`, `039 §2.3`)
 

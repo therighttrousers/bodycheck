@@ -38,11 +38,13 @@ public partial class LowResViewportContainer : SubViewportContainer
     /// <summary>
     /// The viewport that contains what is shown, such as the world's nodes. Add them to it, not to this container. It is
     /// a viewport of its own, so that what is drawn outside it is at the window's full resolution and isn't recoloured by
-    /// the colour pass.
+    /// the colour pass. It draws the windows that its nodes open, such as the lists of drop-downs, at its own resolution.
     /// </summary>
     public SubViewport Viewport { get; } = new()
     {
         HandleInputLocally = false,
+        // Otherwise the game's window draws them, at its own resolution.
+        GuiEmbedSubwindows = true,
         AudioListenerEnable3D = true,
         ProcessMode = ProcessModeEnum.Pausable,
     };

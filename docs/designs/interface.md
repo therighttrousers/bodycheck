@@ -10,6 +10,7 @@ Relevant decision records:
 - [088: The interact prompt's button and text](../decision-records/088-interact-prompt.md)
 - [090: Music, and areas](../decision-records/090-music-and-areas.md)
 - [094: Saving the user's state](../decision-records/094-saving-user-state.md)
+- [095: Drop-down lists in low resolution](../decision-records/095-low-resolution-drop-downs.md)
 
 This doc covers the HUD, the interact prompt, the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
 
@@ -43,9 +44,15 @@ At 12 pixels, a line of text is 16 pixels high.
 
 ## No tooltips
 
-The interface uses no tooltips. (`074 §1.1`) Godot draws a tooltip in a window of its own, outside the game's viewport, at the window's resolution. So a tooltip is blurry next to the controls, and a pixel font in it looks awful. A tooltip also appears only when the player hovers over a control with a mouse, so the game can't rely on it to tell the player anything.
+The interface uses no tooltips. (`074 §1.1`, `095 §2.1`) A tooltip appears only when the player hovers over a control with a mouse, so the game can't rely on it to tell the player anything.
 
 What a tooltip would explain is part of the control's own text instead. For example, the fullscreen toggle's label reads "Fullscreen (disabled by editor)" while the game runs in the editor.
+
+## Pop-ups
+
+Godot opens a drop-down's list in a window of its own. `LowResViewportContainer` embeds such windows in the game's viewport, so a list is drawn at the game's resolution and scaled up with the other controls. (`095 §1.1`)
+
+Godot doesn't close a list in the game's viewport when the player clicks outside it, so each drop-down hides its list when the list loses the focus, as `LanguageOptionButton` does. (`095 §1.2`)
 
 ## Languages
 
