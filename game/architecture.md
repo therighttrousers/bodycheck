@@ -56,13 +56,13 @@ A model is a wrapper scene around an imported glTF file. A model's origin is at 
 
 #### `dialogue/`
 
-`dialogue/` contains the dialogue files of Dialogue Manager. A dialogue refers to its file by name, leaving off the directory and the extension. Dialogue Manager's editor plugin lists each file in `project.godot` as a translation template, and that change to `project.godot` is committed along with the dialogue file.
+`dialogue/` contains the scenes of the dialogue box and of a response, their theme, and the dialogue files of Dialogue Manager. A dialogue refers to its file by name, leaving off the directory and the extension. Dialogue Manager's editor plugin lists each file in `project.godot` as a translation template, and that change to `project.godot` is committed along with the dialogue file.
 
 There is currently `debug.dialogue`, which the debug key 2 presents, `Testing.dialogue` meant to be used by the `Testing` world, and per-beat dialogue for the `Main` world. For more on how dialogue is organized, see [dialogue.md](../docs/designs/dialogue.md).
 
 #### `fonts/`
 
-`fonts/` contains the theme for dialogue, and each font has a folder of its own. The Fusion Pixel font's folder contains a version for each language or group of languages, at 10 and 12 pixels, and the project's settings remap the Latin version to another for each locale that needs it ([interface.md](../docs/designs/interface.md#fonts-for-each-language)). The fonts include the tofu font. The Fusion Pixel font's folder (`fusion_pixel/`) contains its licences, but the tofu font's folder (`tofu/`) contains only `tofu.png` and its import file, with no licence. More is in [dialogue.md](../docs/designs/dialogue.md).
+`fonts/` contains the fonts, each in a folder of its own. The Fusion Pixel font's folder contains a version for each language or group of languages, at 10 and 12 pixels, and the project's settings remap the Latin version to another for each locale that needs it ([interface.md](../docs/designs/interface.md#fonts-for-each-language)). The fonts include the tofu font. The Fusion Pixel font's folder (`fusion_pixel/`) contains its licences, but the tofu font's folder (`tofu/`) contains only `tofu.png` and its import file, with no licence. More is in [dialogue.md](../docs/designs/dialogue.md).
 
 #### `translations/`
 
@@ -122,7 +122,7 @@ Each arrow is used as follows:
 
 - `scenes --> bodycheck`: a top-level scene attaches its script from `bodycheck/scenes/`.
 - `assets --> bodycheck`: the scene of an entity or an environment attaches the scripts of its nodes.
-- `bodycheck -. loads .-> assets`: the asset library loads the scenes of entities, tiles and environments, the dialogue box loads the dialogue files, the avatars and the theme, and the interact prompt loads its image.
+- `bodycheck -. loads .-> assets`: the asset library loads the scenes of entities, tiles and environments, the dialogue box loads its scenes, the dialogue files and the avatars, and the interact prompt loads its image.
 - `bodycheck -. loads .-> levels` and `bodycheck -. loads .-> configurations`: the top-level scene loads the levels and the configurations.
 - `bodycheck --> addons`: the camera uses Phantom Camera, and the dialogue box uses Dialogue Manager.
 
