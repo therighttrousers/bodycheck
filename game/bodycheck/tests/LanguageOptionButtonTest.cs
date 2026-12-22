@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 
+using BodyCheck.Core;
 using BodyCheck.Look;
 using BodyCheck.Menus;
 
@@ -20,11 +21,11 @@ public class LanguageOptionButtonTest
     [TestCase]
     public async Task The_list_opens_in_the_view_and_a_click_outside_it_or_on_its_button_closes_it()
     {
-        var resolution = new Vector2I(320, 240);
+        Vector2I resolution = Constants.Resolution;
         // The headless window is smaller than the view, and clicks outside the window don't reach the view.
         Vector2I windowSize = Tree.Root.Size;
         Tree.Root.Size = resolution;
-        var view = new LowResViewportContainer { Resolution = resolution };
+        var view = new GameView();
         Tree.Root.AddChild(view);
         try
         {
@@ -53,7 +54,7 @@ public class LanguageOptionButtonTest
     }
 
     /// <summary>Clicks at a position in the view's pixels, and waits for what the click defers.</summary>
-    private static async Task Click(LowResViewportContainer view, Vector2 position)
+    private static async Task Click(GameView view, Vector2 position)
     {
         Vector2 inWindow = view.GetGlobalTransform() * position;
         foreach (bool pressed in new[] { true, false })

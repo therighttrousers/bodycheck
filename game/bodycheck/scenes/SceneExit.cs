@@ -6,7 +6,7 @@ using BodyCheck.Look;
 
 using Godot;
 
-namespace BodyCheck.Transitions;
+namespace BodyCheck.Scenes;
 
 /// <summary>
 /// The way out of a top-level scene, to another scene or out of the game. Add one to each top-level scene, and leave

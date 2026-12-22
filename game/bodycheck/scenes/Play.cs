@@ -23,7 +23,6 @@ using BodyCheck.Overlays;
 using BodyCheck.Scripts;
 using BodyCheck.Shroud;
 using BodyCheck.State;
-using BodyCheck.Transitions;
 #if TOOLS
 using BodyCheck.Probes;
 #endif

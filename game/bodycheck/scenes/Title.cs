@@ -3,7 +3,6 @@ using BodyCheck.Look;
 using BodyCheck.Menus;
 using BodyCheck.Music;
 using BodyCheck.State;
-using BodyCheck.Transitions;
 
 using Godot;
 

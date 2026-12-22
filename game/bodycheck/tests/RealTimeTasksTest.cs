@@ -79,8 +79,8 @@ public class RealTimeTasksTest
     public void AFaultsTaskFinishesWhenTheFaultStopsPlaying()
     {
         var scheduler = new TickScheduler(e => throw e);
-        var view = new LowResViewportContainer();
-        var signal = new MonitorSignal(view);
+        var view = new GameView();
+        MonitorSignal signal = view.MonitorSignal;
         try
         {
             TickTask death = signal.Play(scheduler.Tick, SignalFault.Death);
@@ -104,7 +104,6 @@ public class RealTimeTasksTest
         finally
         {
             scheduler.Stop();
-            signal.Free();
             view.Free();
         }
     }

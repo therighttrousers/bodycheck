@@ -43,7 +43,7 @@ public partial class CollisionDebug : Node
     private const float CorrectionHalfWidth = 0.5f / Constants.TilePixels;
 
     /// <summary>The view whose world the debug draws into.</summary>
-    private readonly LowResViewportContainer _worldView;
+    private readonly GameView _worldView;
     /// <summary>The action that shows and hides the debug.</summary>
     private readonly InputAction _toggle;
     /// <summary>The node that draws a diamond at each contact point, using one instance per point.</summary>
@@ -68,7 +68,7 @@ public partial class CollisionDebug : Node
     /// The view whose world the debug draws into. Supply the view that contains the world's bodies.
     /// </param>
     /// <param name="debug">The input context whose <c>collisions</c> action shows and hides the debug.</param>
-    public CollisionDebug(LowResViewportContainer worldView, InputContext debug)
+    public CollisionDebug(GameView worldView, InputContext debug)
     {
         _worldView = worldView;
         _toggle = debug.Action("collisions");
