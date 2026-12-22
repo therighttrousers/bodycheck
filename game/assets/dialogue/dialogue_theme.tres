@@ -1,0 +1,36 @@
+[gd_resource type="Theme" format=3 uid="uid://dntipgxtw7wuw"]
+
+[ext_resource type="FontFile" uid="uid://ddinudor8bak0" path="res://assets/fonts/fusion_pixel/fusion-pixel-10px-proportional-latin.ttf.woff2" id="1_xj13t"]
+[ext_resource type="FontFile" uid="uid://b5lx1goau0wgd" path="res://assets/fonts/tofu/tofu.png" id="2_p0bf3"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_avatar"]
+bg_color = Color(0, 0, 0, 0.5)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.5)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+bg_color = Color(0.1, 0.1, 0.15, 0.9)
+anti_aliasing = false
+
+[sub_resource type="FontVariation" id="FontVariation_tofu"]
+fallbacks = Array[Font]([ExtResource("2_p0bf3")])
+base_font = ExtResource("1_xj13t")
+
+[resource]
+default_font = SubResource("FontVariation_tofu")
+default_font_size = 10
+AvatarFrame/base_type = &"PanelContainer"
+AvatarFrame/styles/panel = SubResource("StyleBoxFlat_avatar")
+MarginContainer/constants/margin_bottom = 4
+MarginContainer/constants/margin_left = 4
+MarginContainer/constants/margin_right = 4
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel")
+SpeakerLabel/base_type = &"Label"
+SpeakerLabel/colors/font_color = Color(1, 0.85, 0.4, 1)

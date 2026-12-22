@@ -72,7 +72,7 @@ Dialogue that plays without a cutscene, a "callout", is a separate feature, for 
 
 ## The text box
 
-The box is along the bottom of the game's viewport, which is 320x240, and is above the colour pass. It shows the speaker's avatar, the speaker, the line, and the line's responses.
+The box is along the bottom of the game's viewport, which is 320x240, and is above the colour pass. It shows the speaker's avatar, the speaker, the line, and the line's responses. An artist lays it out in its scene, `game/assets/dialogue/dialogue_box.tscn`, and sets the look of a response in `response.tscn`, beside it.
 
 Avatars are 48 by 48 pixels. An avatar sits in a light border on a dark background, beside the speaker's name and the line. Each avatar is a PNG in `game/assets/avatars/`, named for the speaker's kind, untranslated: for example `Voice.png`, `B-CON.png`, or `Door.png` for a door named `Gate`. The box finds the speaker's state by the speaker's name, as the line gives it. (`063 §3.4`, `§3.6`) A speaker without an avatar has none shown, and the line spans the box's width. The Voice's avatar is a big question mark, which is a placeholder. (`044 §2.3`)
 
@@ -82,7 +82,7 @@ The font is Fusion Pixel at 10 pixels, proportional, Latin version. It is import
 
 Fake choices are done in writing, not code: they are responses whose branches meet again, as in the debug dialogue. (`044 §5.4`)
 
-The font and its size are the default of a theme, `game/assets/fonts/dialogue_theme.tres`. Every line's height comes from the font, never from fixed pixel values, so that a locale's font sets the line height. (`044 §4.2`) A locale with its own version of the font remaps the font file, not the theme, so the theme's tofu fallback applies in every locale. (`074 §2.2`) How languages get their fonts is in [interface.md](interface.md#fonts-for-each-language).
+The font and its size are the default of a theme, `game/assets/dialogue/dialogue_theme.tres`, which also contains the styles of the panel, the avatar's border and the speaker's name. Every line's height comes from the font, never from fixed pixel values, so that a locale's font sets the line height. (`044 §4.2`) A locale with its own version of the font remaps the font file, not the theme, so the theme's tofu fallback applies in every locale. (`074 §2.2`) How languages get their fonts is in [interface.md](interface.md#fonts-for-each-language).
 
 ## The garble
 

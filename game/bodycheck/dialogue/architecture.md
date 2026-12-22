@@ -13,13 +13,13 @@ Relevant decision records:
 
 This directory contains `DialogueBox`, the game's dialogue presenter. `DialogueBox` implements Core's `IDialoguePresenter`, and it is also the text box that shows each line.
 
-`DialogueState` is what a dialogue file can see of the entities that the dialogue is about. `GarbledDialogueLabel` and `Garble` display a line in garbled form.
+`DialogueState` is what a dialogue file can see of the entities that the dialogue is about. `GarbledDialogueLabel` and `Garble` display a line in garbled form. `ResponseLabel` displays a response.
 
 For how dialogue is written, displayed and translated, read [dialogue.md](../../../docs/designs/dialogue.md).
 
 ## What it is not for
 
-Dialogue files are content, not code, so they don't belong here. Running a dialogue when a level asks for one is the job of a runner, not a presenter. The cutscene that a dialogue plays in is a mode.
+Dialogue files are content, not code, so they don't belong here. Neither do the scenes and the theme that give the box its look. Running a dialogue when a level asks for one is the job of a runner, not a presenter. The cutscene that a dialogue plays in is a mode.
 
 ## Presenting a dialogue
 
@@ -59,7 +59,9 @@ The box is a `CanvasLayer` in the interface's canvas layer, so no post-process, 
 
 The box shows the speaker's name, which arrives already translated, so the box doesn't translate it again. The speaker is the one that the line names, found through `GameState`. The box shows the speaker's avatar beside the line if `assets/avatars/` has a PNG named for the speaker's untranslated kind name, `KindName`. Avatars are meant to be 48 by 48 pixels. The avatar has a border. A speaker without an avatar shows no avatar area.
 
-The panel and margins of the box are placeholders. The font and size of the box's text come from the theme `assets/fonts/dialogue_theme.tres`. The font sets each line's height. The box's height also depends on its avatar area, which is at least 50 pixels tall, and on how many lines and responses show. A locale with a version of the font of its own remaps the font file, so the theme's fallback applies in every locale ([interface.md](../../../docs/designs/interface.md#fonts-for-each-language)).
+The box's look is content, so that an artist can change it in the Godot editor. Its layout is the scene `assets/dialogue/dialogue_box.tscn`, in which `DialogueBox` finds the controls that it fills by their unique names. Each response is an instance of `assets/dialogue/response.tscn`, whose root is a `ResponseLabel`. That label's exported properties set how a response looks when it is chosen, and when it isn't allowed. The scene of the box contains a sample speaker, line and responses, so that the layout can be judged in the editor. The box clears them when it is created, because it shows before its first line arrives.
+
+The panel and margins of the box are placeholders. Its font, styles and colours come from the theme `assets/dialogue/dialogue_theme.tres`. The font sets each line's height. The box's height also depends on its avatar area, which is at least 50 pixels tall, and on how many lines and responses show. A locale with a version of the font of its own remaps the font file, so the theme's fallback applies in every locale ([interface.md](../../../docs/designs/interface.md#fonts-for-each-language)).
 
 The box shows each line in a `GarbledDialogueLabel`. Dialogue Manager answers each line request through a .NET `Task`, on Godot's frames, at least a frame after the request. The box polls that `Task` on each tick, and then calls `ITick.UntilCompleted`, so a line appears in the first tick after it arrives. The box reads the player's request to go on from the dialogue input context's `advance` action, in its own physics tick, which runs before the world's (`044 §1.4`, `053 §3.2`). The `choose_up` and `choose_down` actions move through the responses. The box stores the last press, and the dialogue takes it in its wait on the world's tick, so each press does one thing. When a press ends a wait, such as by skipping the typing, the dialogue goes on in the same tick.
 
@@ -83,6 +85,6 @@ Garbling is for the Voice's broken lines. The fraction of garbled letters comes 
 
 `Garble.Apply` chooses which letters to garble from a seed and a step. The seed is the line's static ID, or Dialogue Manager's ID when the line has none. A translation keeps the seed, though its text differs. The letters are ranked by a hash, and the first ones are garbled. So a larger fraction garbles the same letters as a smaller one, and more. A new step garbles a different set of letters. BBCode tags, spaces and punctuation are never garbled, so lines wrap and pause as written, and character positions stay the same at every step.
 
-`GarbledDialogueLabel` extends Dialogue Manager's `DialogueLabel`. The base label takes its settings from its scene, so the constructor applies them in code. It turns on BBCode and fits the height to the text, which without `FitContent` would show nothing in a container. It also wraps at words, doesn't scroll, and turns off shortcut keys. It counts visible characters after shaping, which is how inline mutations are placed. The base label types the line out, pausing at punctuation, and it runs inline tags and mutations as it reaches them.
+`GarbledDialogueLabel` extends Dialogue Manager's `DialogueLabel`. The label takes its settings from the box's scene, and some of them must stay as they are. BBCode is enabled, for inline tags. The height fits the text, because a label in a container shows nothing without `FitContent`. Visible characters are counted after shaping, which is how inline mutations are placed. The base label types the line out, pausing at punctuation, and it runs inline tags and mutations as it reaches them.
 
 The box sets `GarbleFraction` before it sets `DialogueLine`, because the label garbles the text when the line is set. The garble step is the time since the line was set, divided by half a second. When the step changes, the label reshuffles the garbled letters. It restores the visible count afterwards, since garbling replaces letters one for one. A line with no garble is never reshuffled. A line that Dialogue Manager has freed shows no text.
