@@ -62,7 +62,7 @@ public class AssetLibrary : IAssetLibrary
         EntityKind.Robot => InstantiateScene(RobotPath),
         EntityKind.Platform => InstantiatePlatform(2 * BodyTuning.Platform(config.MapSize).HalfSize.X),
         EntityKind.Block => InstantiateScene(BlockPath),
-        EntityKind.VerticalDoor => InstantiateDoor(config.MapSize.Y),
+        EntityKind.VerticalDoor => InstantiateDoor(config.MapSize),
         EntityKind.Lampfly => InstantiateScene(LampflyPath),
         EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
             or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script
@@ -224,19 +224,42 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a vertical door of a given height. The height should be at least 2 to leave room for the
-    /// face.
+    /// Creates the visual for a vertical door of a given <paramref name="size"/>, which should be at least 1x2.
     /// </summary>
-    private static Node3D InstantiateDoor(float height)
+    private static Node3D InstantiateDoor(Vector2 size)
     {
         var model = InstantiateScene(DoorPath);
-        var bottom = model.GetNode<MeshInstance3D>("Model/Bottom");
-        var middle = model.GetNode<Node3D>("Model/Middle");
-        var top = model.GetNode<MeshInstance3D>("Model/Top");
-        float middleHeight = MathF.Max(0, height - 1);
-        bottom.Position = bottom.Position with { Y = -0.5f - middleHeight / 2 };
-        top.Position = top.Position with { Y = 0.5f + middleHeight / 2 };
-        middle.Scale = middle.Scale with { Y = middleHeight };
+        var bot = model.GetNode<Node3D>("Model/Bottom");
+        var mid = model.GetNode<Node3D>("Model/Middle");
+        var top = model.GetNode<Node3D>("Model/Top");
+        var face = model.GetNode<Node3D>("FaceDisplay");
+
+        // Assumptions about the model:
+        // - The model is 1x2.
+        // - The mid part's origin is (0,0), and its bottom and top faces are equidistant from its origin.
+        // - The caps' origins are on the mid part's bottom and top faces.
+        //
+        // Implications:
+        // - The mid part's height can be calculated from the caps' origins.
+        // - The mid part only needs to be scaled.
+        // - The caps can be translated symmetrically, and without accounting for any change in their scale.
+
+        const float modelHeight = 2;
+        var midHeight = top.Position.Y - bot.Position.Y;
+        var capHeight = (modelHeight - midHeight) / 2;
+        // Caps maintain aspect ratio in X and Y. Not scaling Z keeps them in the playable area.
+        var capScale = new Vector3(size.X, size.X, 1);
+        // Subtract total new cap height from target height to get new mid part height.
+        var newMidHeight = MathF.Max(0, size.Y - 2 * capHeight * capScale.Y);
+        var midScale = new Vector3(size.X, newMidHeight / midHeight, 1);
+        bot.Scale *= capScale;
+        mid.Scale *= midScale;
+        top.Scale *= capScale;
+        face.Scale *= capScale;
+        // Shift each cap by half the height added to the mid part.
+        var capShift = new Vector3(0, (newMidHeight - midHeight) / 2, 0);
+        bot.Position -= capShift;
+        top.Position += capShift;
         return model;
     }
 

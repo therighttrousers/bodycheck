@@ -11,7 +11,7 @@
 	"iid": "0f346a70-bde0-11f1-b046-ebfce3981aaf",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473703,
-	"nextUid": 317,
+	"nextUid": 319,
 	"identifierStyle": "Capitalize",
 	"toc": [{
 		"identifier": "PlayerStart",
@@ -655,9 +655,9 @@
 			"doc": null,
 			"width": 16,
 			"height": 48,
-			"resizableX": false,
+			"resizableX": true,
 			"resizableY": true,
-			"minWidth": null,
+			"minWidth": 16,
 			"maxWidth": null,
 			"minHeight": 48,
 			"maxHeight": null,
@@ -2163,7 +2163,7 @@
 					{ "__identifier": "MusicVolume", "__type": "Float", "__value": 1, "__tile": null, "defUid": 315, "realEditorValues": [] }
 				],
 				"layerInstances": null,
-				"__neighbours": [ { "levelIid": "4529bdd0-bde0-11f1-a170-3b125b576337", "dir": "w" }, { "levelIid": "e9b4b530-e4f0-11f1-ad0e-f3543b1ecebc", "dir": "e" } ]
+				"__neighbours": [ { "levelIid": "4529bdd0-bde0-11f1-a170-3b125b576337", "dir": "w" }, { "levelIid": "e9b4b530-e4f0-11f1-ad0e-f3543b1ecebc", "dir": "e" }, { "levelIid": "27075260-e4f0-11f1-b2cc-61eef6e44f68", "dir": "n" } ]
 			},
 			{
 				"identifier": "MurderHole",
@@ -2185,7 +2185,44 @@
 				"__bgPos": null,
 				"externalRelPath": "main/MurderHole.ldtkl",
 				"fieldInstances": [
-					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "Default", "__tile": null, "defUid": 286, "realEditorValues": [null] },
+					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "DarkCave", "__tile": null, "defUid": 286, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["DarkCave"]
+					}] },
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["Entrance"]
+					}] },
+					{ "__identifier": "MusicVolume", "__type": "Float", "__value": 1, "__tile": null, "defUid": 315, "realEditorValues": [null] }
+				],
+				"layerInstances": null,
+				"__neighbours": [ { "levelIid": "8dc137a0-bde0-11f1-a0d6-b5e0ad38aadf", "dir": "w" }, { "levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b", "dir": "e" }, { "levelIid": "27075260-e4f0-11f1-b2cc-61eef6e44f68", "dir": "n" } ]
+			},
+			{
+				"identifier": "WestDoor",
+				"iid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
+				"uid": 317,
+				"worldX": 1184,
+				"worldY": -416,
+				"worldDepth": 0,
+				"pxWid": 640,
+				"pxHei": 704,
+				"__bgColor": "#696A79",
+				"bgColor": null,
+				"useAutoIdentifier": false,
+				"bgRelPath": null,
+				"bgPos": null,
+				"bgPivotX": 0.5,
+				"bgPivotY": 0.5,
+				"__smartColor": "#ADADB5",
+				"__bgPos": null,
+				"externalRelPath": "main/WestDoor.ldtkl",
+				"fieldInstances": [
+					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "DarkCave", "__tile": null, "defUid": 286, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["DarkCave"]
+					}] },
 					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
 					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{
 						"id": "V_String",
@@ -2194,7 +2231,41 @@
 					{ "__identifier": "MusicVolume", "__type": "Float", "__value": 0, "__tile": null, "defUid": 315, "realEditorValues": [{ "id": "V_Float", "params": [0] }] }
 				],
 				"layerInstances": null,
-				"__neighbours": [{ "levelIid": "8dc137a0-bde0-11f1-a0d6-b5e0ad38aadf", "dir": "w" }]
+				"__neighbours": [ { "levelIid": "e9b4b530-e4f0-11f1-ad0e-f3543b1ecebc", "dir": "w" }, { "levelIid": "27075260-e4f0-11f1-b2cc-61eef6e44f68", "dir": "w" } ]
+			},
+			{
+				"identifier": "WestDoorObsidianSecret",
+				"iid": "27075260-e4f0-11f1-b2cc-61eef6e44f68",
+				"uid": 318,
+				"worldX": 832,
+				"worldY": -288,
+				"worldDepth": 0,
+				"pxWid": 352,
+				"pxHei": 256,
+				"__bgColor": "#696A79",
+				"bgColor": null,
+				"useAutoIdentifier": false,
+				"bgRelPath": null,
+				"bgPos": null,
+				"bgPivotX": 0.5,
+				"bgPivotY": 0.5,
+				"__smartColor": "#ADADB5",
+				"__bgPos": null,
+				"externalRelPath": "main/WestDoorObsidianSecret.ldtkl",
+				"fieldInstances": [
+					{ "__identifier": "Environment", "__type": "LocalEnum.Environment", "__value": "DarkCave", "__tile": null, "defUid": 286, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["DarkCave"]
+					}] },
+					{ "__identifier": "EnvironmentBlend", "__type": "Float", "__value": 6, "__tile": null, "defUid": 287, "realEditorValues": [] },
+					{ "__identifier": "Area", "__type": "LocalEnum.Area", "__value": "Entrance", "__tile": null, "defUid": 314, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["Entrance"]
+					}] },
+					{ "__identifier": "MusicVolume", "__type": "Float", "__value": 1, "__tile": null, "defUid": 315, "realEditorValues": [] }
+				],
+				"layerInstances": null,
+				"__neighbours": [ { "levelIid": "8dc137a0-bde0-11f1-a0d6-b5e0ad38aadf", "dir": "s" }, { "levelIid": "e9b4b530-e4f0-11f1-ad0e-f3543b1ecebc", "dir": "s" }, { "levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b", "dir": "e" } ]
 			}
 		] },
 		{ "iid": "67b6f530-bde0-11f1-9940-abfb4b03d025", "identifier": "Tuning", "defaultLevelWidth": 256, "defaultLevelHeight": 256, "worldGridWidth": 256, "worldGridHeight": 256, "worldLayout": "GridVania", "levels": [
