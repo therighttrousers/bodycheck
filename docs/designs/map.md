@@ -89,7 +89,7 @@ An area is a named place, a group of rooms. It names where the player is, for th
 
 Areas and environments are independent. Two areas can share a look, such as two maintenance ways, and one area can contain a room with a look of its own. Areas have no relationship with story beats in the data either, because a beat can cross areas, and an area can have several beats.
 
-Each level has an LDtk enum field, `Area`. Its default, `None`, means that the room is in no area yet, so a playtester who makes levels needn't assign areas (`090 §3.3`). The areas now are `Outside`, for the levels `Outside`, `OutsideToEntrance` and `Vestibule`, and `Entrance`, for `Mantrap` and `MurderHole`. To add an area, add a value to the enum in LDtk and to the C# enum `Area`, with the same name, give it a name to show in `AreaNames`, and give it music in `AreaMusic` (`091 §2.2`).
+Each level has an LDtk enum field, `Area`. Its default, `None`, means that the room is in no area yet, so a playtester who makes levels needn't assign areas (`090 §3.3`). The areas now are `Outside`, for the levels `Outside`, `OutsideToEntrance` and `Vestibule`, and `Entrance`, for `Mantrap` and `MurderHole`. To add an area, add a value to the enum in LDtk and to the C# enum `Area`, with the same name, give it a name to show in `AreaNames`, and give it music in `game/assets/music/area_music.tres` ([music.md](music.md#areas-music)).
 
 ## Open questions
 

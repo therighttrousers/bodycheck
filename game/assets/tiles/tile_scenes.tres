@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TileScenes" format=3 uid="uid://cfpfqxpa60bu3"]
+
+[ext_resource type="Script" uid="uid://cwfm3kmsje8le" path="res://bodycheck/visuals/TileScenes.cs" id="1_table"]
+[ext_resource type="PackedScene" uid="uid://cugw6m1py82bv" path="res://assets/tiles/ground.tscn" id="2_entry"]
+[ext_resource type="PackedScene" uid="uid://c6i270s5l5xm4" path="res://assets/tiles/grass.tscn" id="3_entry"]
+[ext_resource type="PackedScene" uid="uid://dllsq0hbdarmm" path="res://assets/tiles/spikes.tscn" id="4_entry"]
+[ext_resource type="PackedScene" uid="uid://woag0r6gpdun" path="res://assets/tiles/obsidian.tscn" id="5_entry"]
+
+[resource]
+script = ExtResource("1_table")
+Scenes = Dictionary[int, PackedScene]({
+1: ExtResource("2_entry"),
+2: ExtResource("3_entry"),
+3: ExtResource("4_entry"),
+4: ExtResource("5_entry")
+})

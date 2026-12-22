@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 using BodyCheck.Core.WorldData;
 
 using Godot;
@@ -7,27 +5,23 @@ using Godot;
 namespace BodyCheck.Music;
 
 /// <summary>
-/// The music of each area: a stream, which plays from its initial clip if it is an
-/// <see cref="AudioStreamInteractive"/>. Areas that name the same stream share one instance of it, so the music
-/// continues across the edge between them instead of fading.
+/// The table of the music of each area. Load the game's table from <see cref="Path"/>. A composer can edit it in Godot's
+/// inspector.
 /// </summary>
-/// <remarks>
-/// To give an area music, add its stream's path to <see cref="Paths"/>. An area with no path is silent, and so is
-/// <see cref="Area.None"/>.
-/// </remarks>
-public static class AreaMusic
+[GlobalClass]
+public partial class AreaMusic : Resource
 {
-    private static readonly Dictionary<Area, string> Paths = new()
-    {
-        [Area.Outside] = "res://assets/music/invention13_interactive.tres",
-        [Area.Entrance] = "res://assets/music/peaceful/peaceful.ogg",
-    };
+    /// <summary>The path to the game's table.</summary>
+    public const string Path = "res://assets/music/area_music.tres";
+
+    /// <summary>
+    /// The stream of each area, which plays from its initial clip if it is an <see cref="AudioStreamInteractive"/>. An
+    /// area missing from the table is silent. Give areas the same stream to continue the music across the edge between
+    /// them.
+    /// </summary>
+    [Export]
+    public Godot.Collections.Dictionary<Area, AudioStream> Streams { get; set; } = new();
 
     /// <summary>Returns the stream of <paramref name="area"/>, or null if the area is silent.</summary>
-    /// <remarks>
-    /// <c>GD.Load</c> returns the instance already loaded from a path while anything still refers to it, so areas
-    /// with the same path get the same instance while their music is in use.
-    /// </remarks>
-    public static AudioStream? StreamOf(Area area) =>
-        Paths.TryGetValue(area, out string? path) ? GD.Load<AudioStream>(path) : null;
+    public AudioStream? StreamOf(Area area) => Streams.TryGetValue(area, out AudioStream? stream) ? stream : null;
 }

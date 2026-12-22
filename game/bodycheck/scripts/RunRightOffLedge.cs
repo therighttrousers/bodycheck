@@ -37,7 +37,7 @@ public class RunRightOffLedge(GameState gameState, MusicCues musicCues) : IScrip
     public async TickTask Run(IScriptWorld world)
     {
         // The Call's audio stream is the same as the area's.
-        var stream = AreaMusic.StreamOf(Area.Outside);
+        var stream = GD.Load<AreaMusic>(AreaMusic.Path).StreamOf(Area.Outside);
         using MusicCues.Handle music = musicCues.Push(new(stream, "Intro"));
         await RunOffLedge(world);
 

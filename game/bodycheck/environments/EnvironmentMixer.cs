@@ -65,6 +65,7 @@ public partial class EnvironmentMixer : Node3D
     /// <c>ProceduralSkyMaterial</c>.
     /// </remarks>
     /// <param name="world">The world whose rooms are mixed. It should have at least one room.</param>
+    /// <param name="assets">Supplies the scene of each environment.</param>
     /// <param name="viewCentre">
     /// The centre of the play view, in the world's 2D coordinates, which sets the rooms' shares of the mix. Supply the
     /// play view's centre even while the camera shows the map, so that zooming out and in doesn't change the shares.
@@ -73,14 +74,14 @@ public partial class EnvironmentMixer : Node3D
     /// How far the view is into the map, from 0 to 1. The map's environment has this share of the mix, and the rooms'
     /// environments share the rest.
     /// </param>
-    public EnvironmentMixer(World world, Func<Vector2> viewCentre, Func<float> mapAmount)
+    public EnvironmentMixer(World world, AssetLibrary assets, Func<Vector2> viewCentre, Func<float> mapAmount)
     {
         _world = world;
         _viewCentre = viewCentre;
         _mapAmount = mapAmount;
         // Each kind is loaded once, however many rooms have it.
         _kinds = [.. world.Rooms.Select(room => room.Environment).Distinct()];
-        _scenes = [.. _kinds.Select(AssetLibrary.GetEnvironment), AssetLibrary.GetMapEnvironment()];
+        _scenes = [.. _kinds.Select(assets.GetEnvironment), assets.GetMapEnvironment()];
         _weights = new float[_scenes.Length];
 
         var environments = new Godot.Environment[_scenes.Length];

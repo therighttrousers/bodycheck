@@ -6,6 +6,7 @@ Relevant decision records:
 - [057: Tile kinds](../../../docs/decision-records/057-tile-kinds.md)
 - [061: Environments per room](../../../docs/decision-records/061-room-environments.md)
 - [062: Background layers](../../../docs/decision-records/062-background-layers.md)
+- [097: Tables in resources](../../../docs/decision-records/097-tables-in-resources.md)
 
 ## What it is
 
@@ -27,6 +28,10 @@ The assets themselves don't belong here, since they are content, not code. Neith
 
 The paths below are in the Godot project, `game/`.
 
+### Tables
+
+`AssetLibrary` loads each table when it first needs it, not when it is created, because a top-level scene creates its library before it runs the pending finalizers, which could race the loading (`097 §1.4`). It then stores the table, so the scenes in it stay loaded.
+
 ### Entities
 
 The visual of a `Robot`, `Platform`, `Block`, `VerticalDoor` or `Lampfly` is that kind's wrapper scene in `assets/entities/`. The platform's and the door's scenes contain the shared face display, `assets/entities/shared/face_display.tscn`. `AssetLibrary` stretches the door's model to the door's height in code.
@@ -35,7 +40,7 @@ The visual of a `Robot`, `Platform`, `Block`, `VerticalDoor` or `Lampfly` is tha
 
 ### Tiles
 
-`AssetLibrary` maps every kind of tile to a wrapper scene in `assets/tiles/` (`057 §3.1`). It builds the mesh for each combination of tile kind and darkening once, and reuses it.
+The table `assets/tiles/tile_scenes.tres`, a `TileScenes`, maps every kind of tile except `Empty` to a wrapper scene in `assets/tiles/` (`057 §3.1`, `097 §1.1`). `AssetLibrary` builds the mesh for each combination of tile kind and darkening once, and reuses it.
 
 The `Tiles` decorator draws a room's tiles. It draws each kind of tile as two layers: the front tiles, and the back tiles behind them. It chooses each tile's box, and `AssetLibrary` makes the multimesh that draws a layer's boxes. Each tile gets a random depth and is turned by a random quarter-turn, to hide repetition in the art (`020 §2.1`, `057 §2.1`, `§2.3`). Spikes get neither, so that they keep the size and orientation of their mesh. The back tiles use a darkened mesh, so that they look set back behind the front tiles. The front tiles are on the `InMap` render layer.
 
@@ -47,7 +52,7 @@ A map marker is a see-through box with the size and colour it is given. It is on
 
 ### Environments
 
-`AssetLibrary` makes the scene of each room environment from `assets/environments/`. It turns on `SsrEnabled`, `SsaoEnabled`, `SsilEnabled` and `GlowEnabled` for each environment in code, so that no environment has to remember to turn them on (`061 §1.2`). It makes the map's environment the same way.
+The table `assets/environments/environment_scenes.tres`, an `EnvironmentScenes`, maps every room environment to its scene (`097 §1.1`). `AssetLibrary` makes each environment from its scene. It turns on `SsrEnabled`, `SsaoEnabled`, `SsilEnabled` and `GlowEnabled` for each environment in code, so that no environment has to remember to turn them on (`061 §1.2`). It makes the map's environment the same way.
 
 ### Decorations
 
