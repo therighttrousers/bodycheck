@@ -44,6 +44,10 @@ public class AssetLibrary : IAssetLibrary
     /// <summary>The scene for a lampfly.</summary>
     private const string LampflyPath = "res://assets/entities/lampfly/lampfly.tscn";
 
+    // TODO: Generalize to a dictionary mapping BackgroundPropModel -> scene, and decide whether to make it a resource
+    // editable in Godot
+    private const string WideLampPath = "res://assets/entities/wide_lamp/wide_lamp.tscn";
+
     /// <summary>The opacity of the player's block, which makes it look ghostly.</summary>
     private const float PlayerBlockAlpha = 0.4f;
 
@@ -64,6 +68,7 @@ public class AssetLibrary : IAssetLibrary
         EntityKind.Block => InstantiateScene(BlockPath),
         EntityKind.VerticalDoor => InstantiateDoor(config.MapSize),
         EntityKind.Lampfly => InstantiateScene(LampflyPath),
+        EntityKind.BackgroundProp => InstantiateBackgroundProp(config.MapSize, ((EntityConfig.BackgroundProp)config).Model),
         EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
             or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script
             => null,
@@ -224,43 +229,102 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a vertical door of a given <paramref name="size"/>, which should be at least 1x2.
+    /// Creates the visual for a vertical door of a given <paramref name="size"/>, which should be at least twice as high
+    /// as it is wide.
     /// </summary>
     private static Node3D InstantiateDoor(Vector2 size)
     {
-        var model = InstantiateScene(DoorPath);
-        var bot = model.GetNode<Node3D>("Model/Bottom");
-        var mid = model.GetNode<Node3D>("Model/Middle");
-        var top = model.GetNode<Node3D>("Model/Top");
-        var face = model.GetNode<Node3D>("FaceDisplay");
+        var root = InstantiateScene(DoorPath);
+        var modelSize = new Vector2(1, 2);
+        StretchVerticalThreeSliceScene(root.GetNode<Node3D>("Model"), modelSize, size);
+        // The face keeps its aspect ratio, as the caps do.
+        float faceScale = size.X / modelSize.X;
+        root.GetNode<Node3D>("FaceDisplay").Scale *= new Vector3(faceScale, faceScale, 1);
+        return root;
+    }
 
-        // Assumptions about the model:
-        // - The model is 1x2.
-        // - The mid part's origin is (0,0), and its bottom and top faces are equidistant from its origin.
-        // - The caps' origins are on the mid part's bottom and top faces.
-        //
-        // Implications:
-        // - The mid part's height can be calculated from the caps' origins.
-        // - The mid part only needs to be scaled.
-        // - The caps can be translated symmetrically, and without accounting for any change in their scale.
+    /// <summary>
+    /// Creates the visual for a background prop, stretched to <paramref name="size"/>.
+    /// </summary>
+    private static Node3D InstantiateBackgroundProp(Vector2 size, BackgroundPropModel model)
+    {
+        var root = InstantiateScene(WideLampPath);
+        StretchVerticalThreeSliceScene(root.GetNode<Node3D>("Node3D/Model"), new Vector2(2, 2), size);
+        return root;
+    }
 
-        const float modelHeight = 2;
-        var midHeight = top.Position.Y - bot.Position.Y;
-        var capHeight = (modelHeight - midHeight) / 2;
-        // Caps maintain aspect ratio in X and Y. Not scaling Z keeps them in the playable area.
-        var capScale = new Vector3(size.X, size.X, 1);
-        // Subtract total new cap height from target height to get new mid part height.
-        var newMidHeight = MathF.Max(0, size.Y - 2 * capHeight * capScale.Y);
-        var midScale = new Vector3(size.X, newMidHeight / midHeight, 1);
-        bot.Scale *= capScale;
-        mid.Scale *= midScale;
-        top.Scale *= capScale;
-        face.Scale *= capScale;
-        // Shift each cap by half the height added to the mid part.
-        var capShift = new Vector3(0, (newMidHeight - midHeight) / 2, 0);
-        bot.Position -= capShift;
-        top.Position += capShift;
-        return model;
+    /// <summary>
+    /// Stretches a scene made of three slices, one above another, from <paramref name="oldSize"/> to
+    /// <paramref name="newSize"/>. The top and bottom slices are scaled to the new width and keep their aspect ratio. The
+    /// middle slice is scaled to the new width, and to the height left between the other two. Nothing changes along Z. If
+    /// the new height leaves no room for the middle slice, it is hidden, and the other two overlap.
+    /// </summary>
+    /// <param name="scene">
+    /// The parent of the slices, which are its children <c>Bottom</c>, <c>Middle</c> and <c>Top</c>. Each may have any
+    /// transform and any children. The middle slice needs a mesh, and its meshes should reach from the bottom slice to
+    /// the top slice.
+    /// </param>
+    /// <param name="oldSize">
+    /// The size of the box that the slices fill together. The box is centred on the scene's origin. Parts that stick out
+    /// of it, such as a lamp's shades, stick out in proportion afterward.
+    /// </param>
+    /// <param name="newSize">The size of the box to fill, which is centred on the scene's origin too.</param>
+    private static void StretchVerticalThreeSliceScene(Node3D scene, Vector2 oldSize, Vector2 newSize)
+    {
+        var bot = scene.GetNode<Node3D>("Bottom");
+        var mid = scene.GetNode<Node3D>("Middle");
+        var top = scene.GetNode<Node3D>("Top");
+
+        // Each slice is transformed in the scene's coordinates, not its own, so where its origin is doesn't matter.
+        static void ScaleThenRaise(Node3D slice, float scaleX, float scaleY, float raise) =>
+            slice.Transform =
+                new Transform3D(Basis.FromScale(new Vector3(scaleX, scaleY, 1)), new Vector3(0, raise, 0))
+                * slice.Transform;
+
+        // Scaling the caps about the scene's origin moves the box's top and bottom edges to scale * oldSize.Y / 2 from
+        // it. Raising the top cap, and lowering the bottom cap, moves the edges to newSize.Y / 2.
+        float scale = newSize.X / oldSize.X;
+        float capRaise = (newSize.Y - scale * oldSize.Y) / 2;
+
+        // Each end of the middle slice moves as the cap that it meets does, so they still meet.
+        (float oldMidBottom, float oldMidTop) = VerticalExtent(mid, scene);
+        float newMidBottom = scale * oldMidBottom - capRaise;
+        float newMidTop = scale * oldMidTop + capRaise;
+        float midScale = (newMidTop - newMidBottom) / (oldMidTop - oldMidBottom);
+
+        ScaleThenRaise(bot, scale, scale, -capRaise);
+        ScaleThenRaise(top, scale, scale, capRaise);
+        if (midScale > 0)
+        {
+            ScaleThenRaise(mid, scale, midScale, newMidBottom - midScale * oldMidBottom);
+        }
+        else
+        {
+            mid.Visible = false;
+        }
+    }
+
+    /// <summary>
+    /// Returns the lowest and highest Y of the meshes in <paramref name="node"/> and its descendants, in the coordinates
+    /// of <paramref name="ancestor"/>. Neither node needs to be in the scene tree. Throws if there are no meshes.
+    /// </summary>
+    private static (float Bottom, float Top) VerticalExtent(Node3D node, Node3D ancestor)
+    {
+        Aabb[] boxes = [.. node.FindChildren("*", nameof(MeshInstance3D), owned: false)
+            .Prepend(node)
+            .OfType<MeshInstance3D>()
+            .Select(mesh => TransformTo(ancestor, mesh) * mesh.GetAabb())];
+        return (boxes.Min(box => box.Position.Y), boxes.Max(box => box.End.Y));
+
+        static Transform3D TransformTo(Node3D ancestor, Node3D node)
+        {
+            Transform3D transform = node.Transform;
+            for (var parent = node.GetParent<Node3D>(); parent != ancestor; parent = parent.GetParent<Node3D>())
+            {
+                transform = parent.Transform * transform;
+            }
+            return transform;
+        }
     }
 
     /// <summary>Instantiates the scene at <paramref name="path"/>, whose root must be a <see cref="Node3D"/>.</summary>

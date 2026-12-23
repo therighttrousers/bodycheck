@@ -14,6 +14,7 @@ public enum EntityKind
     Block,
     VerticalDoor,
     Lampfly,
+    BackgroundProp,
     PlayerStart,
     SavePoint,
     HazardRespawn,
@@ -52,7 +53,7 @@ public static class EntityKinds
         public bool HasBody => kind switch
         {
             EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.VerticalDoor
-                or EntityKind.Lampfly => true,
+                or EntityKind.Lampfly or EntityKind.BackgroundProp => true,
             EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
                 or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script
                 => false,
@@ -69,6 +70,7 @@ public static class EntityKinds
             EntityKind.SavePoint or EntityKind.HazardRespawn => Activate,
             EntityKind.Trigger => OnOff,
             EntityKind.VerticalDoor => VerticalDoor,
+            EntityKind.BackgroundProp => OnOff,
             EntityKind.Sequence or EntityKind.Fanout or EntityKind.Script => Run,
             EntityKind.Once => Once,
             EntityKind.Dialogue => Show,
@@ -215,6 +217,21 @@ public abstract record EntityConfig
     public sealed record Lampfly : EntityConfig
     {
         public override EntityKind Kind => EntityKind.Lampfly;
+    }
+
+    /// <summary>
+    /// A thing behind the playable area that can be turned on and off, such as a lamp. Nothing collides with it. Its
+    /// model is stretched to fit its box.
+    /// </summary>
+    public sealed record BackgroundProp : EntityConfig
+    {
+        public override EntityKind Kind => EntityKind.BackgroundProp;
+        /// <summary>The model that the prop is drawn with.</summary>
+        public required BackgroundPropModel Model { get; init; }
+        /// <summary>
+        /// Whether the prop turns on when the player comes near. Otherwise, only a route or a dialogue turns it on.
+        /// </summary>
+        public required bool ProximityTurnsOn { get; init; }
     }
 
     /// <summary>

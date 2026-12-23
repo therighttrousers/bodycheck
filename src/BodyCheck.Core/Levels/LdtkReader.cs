@@ -324,6 +324,15 @@ public static class LdtkReader
                 MapSize = size,
                 MapColor = color,
             },
+            LdtkEntityName.WideLamp => new EntityConfig.BackgroundProp()
+            {
+                Id = id,
+                MapOrigin = origin,
+                MapSize = size,
+                MapColor = color,
+                Model = BackgroundPropModel.WideLamp,
+                ProximityTurnsOn = fields.Read("ProximityTurnsOn", LdtkJsonContext.Default.Boolean),
+            },
             LdtkEntityName.SavePoint => new EntityConfig.SavePoint()
             {
                 Id = id,

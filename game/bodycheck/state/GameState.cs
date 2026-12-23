@@ -151,7 +151,7 @@ public sealed partial class GameState : RefCounted, IGameState
                 entity = config switch
                 {
                     EntityConfig.VerticalDoor => new DoorState(config.Id, kindName, saved as DoorData ?? new()),
-                    EntityConfig.Lampfly =>
+                    EntityConfig.Lampfly or EntityConfig.BackgroundProp =>
                         new SwitchState(config.Id, kindName, saved as SwitchData ?? new() { IsOn = false }),
                     EntityConfig.Trigger trigger =>
                         new SwitchState(config.Id, kindName, saved as SwitchData ?? new() { IsOn = trigger.StartsOn }),
@@ -236,6 +236,7 @@ public sealed partial class GameState : RefCounted, IGameState
         EntityKind.Block => Translatable.Mark("Block", KindContext),
         EntityKind.VerticalDoor => Translatable.Mark("Door", KindContext),
         EntityKind.Lampfly => Translatable.Mark("Lampfly", KindContext),
+        // TODO: Case for BackgroundProp?
         _ => kind.ToString(),
     };
 
