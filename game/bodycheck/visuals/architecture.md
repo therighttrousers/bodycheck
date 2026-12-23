@@ -34,7 +34,7 @@ The paths below are in the Godot project, `game/`.
 
 ### Entities
 
-The visual of a `Robot`, `Platform`, `Block`, `VerticalDoor` or `Lampfly` is that kind's wrapper scene in `assets/entities/`. The platform's and the door's scenes contain the shared face display, `assets/entities/shared/face_display.tscn`. `AssetLibrary` fits the door's model to the door's size in code: it scales the whole model to the door's width, except along Z, and stretches only the middle to the door's height.
+The visual of a `Robot`, `Platform`, `Block`, `VerticalDoor` or `Lampfly` is that kind's wrapper scene in `assets/entities/`. The visual of a `BackgroundProp` is the wrapper scene of its `Model`. The platform's and the door's scenes contain the shared face display, `assets/entities/shared/face_display.tscn`. `AssetLibrary` fits a door's or a wide lamp's model to the size of the entity's box in code. Such a model has three slices, named `Bottom`, `Middle` and `Top`. The bottom and top slices are scaled to the box's width and keep their aspect ratio, and the middle slice is stretched to fill the height left between them. Nothing is scaled along Z.
 
 `PlayerStart`, `SavePoint`, `HazardRespawn`, `Trigger`, `Sequence`, `Fanout`, `Once`, `Dialogue` and `Script` get no visual, so `GetEntityVisual` returns null.
 

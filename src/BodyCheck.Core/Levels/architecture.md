@@ -87,6 +87,7 @@ The reader reads these fields by kind:
 - `Platform` reads `RangeA` and `RangeB`, its range (`025 §1.1`).
 - `VerticalDoor` reads `OpenStop` and `CloseStop` (`049 §1.1`), and `ProximityTurnsOn` (`099 §3.1`).
 - `Lampfly` reads no fields.
+- `WideLamp` reads `ProximityTurnsOn`. It becomes a `BackgroundProp` whose `Model` is `WideLamp`, so each model of background prop is an entity of its own in LDtk (`099 §5.1`).
 - `Trigger` reads `Target` and `Action`; `StartsOn` and `FiredBy` (`052 §1.2`, `§2.2`); `Prompt`, a value of the LDtk enum `Prompt`, read as text with spaces for its underscores (`088 §2.2`); and `MovesWith`, which may have no value (`063 §2.1`).
 - `Once` reads `Target` and `Action`.
 - `Sequence` and `Fanout` read `Targets` and `Actions`.
