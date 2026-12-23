@@ -38,7 +38,7 @@ public class AssetLibrary : IAssetLibrary
     /// <summary>The scene for a platform. Its width is set in code, by <see cref="InstantiatePlatform"/>.</summary>
     private const string PlatformPath = "res://assets/entities/platform/platform.tscn";
 
-    /// <summary>The scene for a door. Its height is set in code, by <see cref="InstantiateDoor"/>.</summary>
+    /// <summary>The scene for a door. Its size is set in code, by <see cref="InstantiateDoor"/>.</summary>
     private const string DoorPath = "res://assets/entities/door/door.tscn";
 
     /// <summary>The scene for a lampfly.</summary>

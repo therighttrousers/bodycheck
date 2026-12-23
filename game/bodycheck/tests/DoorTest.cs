@@ -214,6 +214,37 @@ public class DoorTest
     }
 
     /// <summary>
+    /// The player starts beyond <see cref="BodyCheck.Core.Features.DoorAutoTurnOnDistance"/>, so only the action turns
+    /// the door on.
+    /// </summary>
+    [TestCase]
+    public async Task A_door_turns_on_at_once_during_a_move()
+    {
+        string[] rows =
+        [
+            "############",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#P.........#",
+            "############",
+        ];
+        _run = new RoomRun(RoomWithDoor(rows, new Vector2I(9, 4), new Vector2I(1, 3), openStopY: 7, closeStopY: 0));
+
+        TickTask close = DoorController.Close(_run.Node.Tick);
+        await _run.Tick(RoomRun.Idle, 2);
+        AssertThat(_run.State.GetEntity<DoorState>("door").IsOn).IsFalse();
+
+        TickTask turnOn = DoorController.TurnOn(_run.Node.Tick);
+        AssertThat(turnOn.IsFinished).IsTrue();
+        AssertThat(_run.State.GetEntity<DoorState>("door").IsOn).IsTrue();
+        AssertThat(close.IsFinished).IsFalse();
+    }
+
+    /// <summary>
     /// The map pauses the game, and the camera ends it in a physics tick, after the world's turn. A door that has only
     /// just started to open is moving so slowly that a step without its thrust would stop it. Once the map ends, the
     /// door still opens all the way. Each case opens the map at a different tick of the move.

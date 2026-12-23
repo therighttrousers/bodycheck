@@ -187,6 +187,9 @@ public abstract record EntityConfig
         /// The cell below the door that the door stops against when closed. It must be in one of the door's columns.
         /// </summary>
         public required Vector2I CloseStop { get; init; }
+        /// <summary>
+        /// Whether the door turns on when the player comes near. Otherwise, only a route or a dialogue turns it on.
+        /// </summary>
         public required bool ProximityTurnsOn { get; init; }
 
         public override EntityConfig MovedBy(Vector2I offset) =>

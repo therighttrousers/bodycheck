@@ -30,6 +30,9 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
     /// How far, in tiles, the door moves at most from one stop to the other. It is used only to restore the door's
     /// position, which stops early at whatever is in the way. Should be positive.
     /// </param>
+    /// <param name="proximityTurnsOn">
+    /// Whether the door turns on when the player comes near. Otherwise, only an action turns it on.
+    /// </param>
     public VerticalDoorController(StrainingEntity entity, bool startsClosed, float travel, bool proximityTurnsOn)
     {
         Entity = entity;
@@ -73,7 +76,9 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
 
     private IGameState.IDoorState State => _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id);
 
-    /// <summary>Turns the door on if the player gets near, and keeps animation members updated.</summary>
+    /// <summary>
+    /// Turns the door on if the player is near and the door turns on by proximity, and keeps animation members updated.
+    /// </summary>
     public void Apply(float gameDt, float realDt, IDefer defer)
     {
         // Important: This method must not interfere with running async tasks that are opening or closing the door.
@@ -93,12 +98,26 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
         Entity.IsOn = State.IsOn;
     }
 
+    /// <summary>Turns the door on at once, even during a move.</summary>
+    public TickTask TurnOn(ITick tick) => Switch(true);
+
+    /// <summary>
+    /// Turns the door off at once, even during a move, which continues. A door that turns on by proximity turns on
+    /// again if the player is near.
+    /// </summary>
+    public TickTask TurnOff(ITick tick) => Switch(false);
+
+    /// <summary>Turns the door off if it is on, and on otherwise, as the other two actions do.</summary>
+    public TickTask ToggleOnOff(ITick tick) => Switch(!State.IsOn);
+
+    private TickTask Switch(bool on)
+    {
+        State.IsOn = on;
+        return TickTask.Finished;
+    }
+
     // Queues each open or close behind the one in progress.
     private readonly ReentrantTask _reentry = new(Reentry.Queue);
-
-    public TickTask ToggleOnOff(ITick tick) => _reentry.Run(async () => State.IsOn = !State.IsOn);
-    public TickTask TurnOn(ITick tick) => _reentry.Run(async () => State.IsOn = true);
-    public TickTask TurnOff(ITick tick) => _reentry.Run(async () => State.IsOn = false);
 
     /// <summary>
     /// Opens the door if it is closed, and closes it otherwise. Whether the door counts as closed is decided by its
