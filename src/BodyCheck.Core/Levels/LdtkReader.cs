@@ -315,6 +315,7 @@ public static class LdtkReader
                 MapColor = color,
                 OpenStop = fields.Point("OpenStop", height),
                 CloseStop = fields.Point("CloseStop", height),
+                ProximityTurnsOn = fields.Read("ProximityTurnsOn", LdtkJsonContext.Default.Boolean),
             },
             LdtkEntityName.Lampfly => new EntityConfig.Lampfly()
             {

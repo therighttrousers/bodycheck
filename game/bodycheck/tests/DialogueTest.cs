@@ -143,6 +143,7 @@ public class DialogueTest
             MapColor = Colors.White,
             OpenStop = new Vector2I(6, 7),
             CloseStop = new Vector2I(6, 0),
+            ProximityTurnsOn = true,
         };
         return new Room(room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Append(doorConfig));
     }

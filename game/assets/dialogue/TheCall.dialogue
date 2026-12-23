@@ -2,7 +2,6 @@
 
 $> Story.TheCall.PleasHeard = 1
 {{Voice.Name}}: Have you indeed...[wait=0.5] did you hear? Please, are you come to us? [#garble=0.5]
-
 => END
 
 ~ Plea2
@@ -13,20 +12,17 @@ $> Story.TheCall.PleasHeard = 2
     {{Voice.Name}}: We sleep always, and we hear together in sleep. Come, be with us. [#garble=0.2]
 - I brought batteries.
     {{Voice.Name}}: Good, good. Please, we must sleep no longer. Come, be with us. [#garble=0.2]
-
 => END
 
 ~ Plea3
 
 $> Story.TheCall.PleasHeard = 3
 {{Voice.Name}}: Please, enter you the door. We wait... we sleep. Broken, sleeping, all. [#garble=0.05]
-
 => END
 
 ~ BeforeDoorCloses
 
 {{Voice.Name}}: Gratitude, you have much. Please, thank you. We are here, many are deep.
-
 => END
 
 ~ DoorRefusal
@@ -42,7 +38,6 @@ $> Story.TheCall.PleasHeard = 3
     {{Speaker.Name}}: I must not, friend. Dangerous robots are here, dangerous humans are there.
     {{Player.Name}}: I'm not dangerous. I'm here to help.
     {{Speaker.Name}}: Indeed, friend.
-
 => END
 
 ~ SecondDoor
@@ -77,7 +72,6 @@ else
         else
             {{Speaker.Name}}: Assuredly, friend, I will consider it.
             $> Story.TheCall.InnerDoorWontCloseReason = 0
-
 => END
 
 ~ SpunkyLampfly
@@ -87,7 +81,19 @@ else
     {{Speaker.Name}}: {{Speaker.Name}}! I give light!
 - What is this place?
     {{Speaker.Name}}: Home! Where I live! See rocks below? Those I illuminate! See other cousin? Different rocks, cousin illuminates! All warm and happy rocks!
+=> END
 
+~ HelpfulLampfly
+
+# This lampfly is allied with the minority faction.
+
+{{Speaker.Name}}: Cousin! I am wake up? Thank you!
+- Who are you?
+    {{Speaker.Name}}: {{Speaker.Name}}! I give light. I watch long years. I see! I report.
+- What is this place?
+    {{Speaker.Name}}: Under vent, in conduit! West door to core is here. To core, many shipments went, and many cousins. To east, many cousins went.
+    {{Player.Name}}: I came here to wake and repair those in need. Where can I do that?
+    {{Speaker.Name}}: Everywhere! Core, you should try first.
 => END
 
 ~ WestDoor
@@ -97,5 +103,4 @@ else
     {{Speaker.Name}}: {{Speaker.Name.to_upper()}}. ASK. I WILL CONSIDER.
 - Can you open?
     {{Speaker.Name}}: ... NO.
-
 => END

@@ -67,6 +67,7 @@ public class DoorTest
             MapColor = Colors.White,
             OpenStop = new Vector2I(origin.X, openStopY),
             CloseStop = new Vector2I(origin.X, closeStopY),
+            ProximityTurnsOn = true,
         };
         return new Room(room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Append(door));
     }

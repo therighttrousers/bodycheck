@@ -44,6 +44,7 @@ public static class EntityKinds
         TriggerAction.Close
     ];
     private static readonly TriggerAction[] Once = [.. Run, .. OnOff];
+    private static readonly TriggerAction[] VerticalDoor = [.. OnOff, .. OpenClose];
 
     extension(EntityKind kind)
     {
@@ -67,7 +68,7 @@ public static class EntityKinds
                 or EntityKind.PlayerStart => None,
             EntityKind.SavePoint or EntityKind.HazardRespawn => Activate,
             EntityKind.Trigger => OnOff,
-            EntityKind.VerticalDoor => OpenClose,
+            EntityKind.VerticalDoor => VerticalDoor,
             EntityKind.Sequence or EntityKind.Fanout or EntityKind.Script => Run,
             EntityKind.Once => Once,
             EntityKind.Dialogue => Show,
@@ -186,6 +187,7 @@ public abstract record EntityConfig
         /// The cell below the door that the door stops against when closed. It must be in one of the door's columns.
         /// </summary>
         public required Vector2I CloseStop { get; init; }
+        public required bool ProximityTurnsOn { get; init; }
 
         public override EntityConfig MovedBy(Vector2I offset) =>
             this with { MapOrigin = MapOrigin + offset, OpenStop = OpenStop + offset, CloseStop = CloseStop + offset };

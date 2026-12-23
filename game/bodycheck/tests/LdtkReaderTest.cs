@@ -320,7 +320,9 @@ public class LdtkReaderTest
     /// </summary>
     private const string Door = """
         { "__identifier": "VerticalDoor", "__pivot": [0, 0], "px": [32, 16], "width": 16, "height": 48, "__smartColor": "#FFFFFF", "iid": "door", "fieldInstances": [
-            { "__identifier": "OpenStop", "__value": { "cx": 2, "cy": 0 } }, { "__identifier": "CloseStop", "__value": { "cx": 2, "cy": 6 } }
+            { "__identifier": "OpenStop", "__value": { "cx": 2, "cy": 0 } },
+            { "__identifier": "CloseStop", "__value": { "cx": 2, "cy": 6 } },
+            { "__identifier": "ProximityTurnsOn", "__value": true }
         ] }
         """;
 

@@ -124,6 +124,7 @@ public class WorldTest
         MapColor = Colors.White,
         OpenStop = new Vector2I(2, 4),
         CloseStop = new Vector2I(2, -1),
+        ProximityTurnsOn = true,
     };
 
     /// <summary>A dialogue in column 1, which presents the file File under the title Title.</summary>
