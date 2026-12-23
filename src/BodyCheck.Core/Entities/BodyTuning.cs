@@ -181,4 +181,17 @@ public sealed record BodyTuning
         CollisionLayer = PhysicsLayer.None,
         CollisionMask = PhysicsLayer.Static,
     };
+
+    /// <summary>
+    /// A background prop that fills a box of <paramref name="mapSize"/> tiles. No other body collides with it. Freeze
+    /// it, so that it stays where it is.
+    /// </summary>
+    public static BodyTuning BackgroundProp(Vector2I mapSize) => new()
+    {
+        HalfSize = (Vector2)mapSize / 2f,
+        Anchor = Vector2.Zero,
+        Mass = () => 1,
+        CollisionLayer = PhysicsLayer.None,
+        CollisionMask = PhysicsLayer.Static,
+    };
 }

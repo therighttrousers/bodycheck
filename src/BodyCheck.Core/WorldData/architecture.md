@@ -81,7 +81,7 @@ A beat that should happen once in a game is a trigger where the beat happens, th
 
 `EntityKinds` is a table, written as switches over every kind. For each kind, it says whether the kind has a body and which actions it responds to. Every action names what it does, so that a route says what it asks for (`066`).
 
-`Script`, `Sequence`, `Fanout` and `Once` respond to `Run`. `SavePoint` and `HazardRespawn` respond to `Activate` (`080 §2.2`). `Once` also responds to the switches (`ToggleOnOff`, `TurnOn` and `TurnOff`). `Trigger` responds to the switches. `Dialogue` responds to `Show`. `VerticalDoor` responds to the switches, and to opening and closing (`099 §3.1`). The other kinds respond to no action (`066`).
+`Script`, `Sequence`, `Fanout` and `Once` respond to `Run`. `SavePoint` and `HazardRespawn` respond to `Activate` (`080 §2.2`). `Once` also responds to the switches (`ToggleOnOff`, `TurnOn` and `TurnOff`). `Trigger` responds to the switches. `Dialogue` responds to `Show`. `VerticalDoor` responds to the switches, and to opening and closing (`099 §3.1`). `BackgroundProp` responds to the switches (`099 §5.1`). The other kinds respond to no action (`066`).
 
 ## Checks
 

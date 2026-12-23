@@ -1,6 +1,6 @@
 # 099: The first repair
 
-Status: open. The leanings and open items in sections 2, 5 and 6 are still to be settled.
+Status: open. The leanings and open items in sections 2 and 6 are still to be settled.
 
 ## Context
 
@@ -99,13 +99,19 @@ Anti-goals:
 
 ## 5. Stadium lights
 
-- [~] 5.1 What is a stadium light?
+- [x] 5.1 What is a stadium light?
 
-  Leaning (Neil): a new kind of entity, with a controller like a lampfly's, and its height set in LDtk.
+  Decision (Neil): an entity of a new kind, `BackgroundProp`, which will suit other things behind the playable area too. It has a model, responds to the on/off actions, and has a `ProximityTurnsOn` as a door does (3.1). Its box in LDtk sets its width and height. The first model is a wide lamp.
 
-- [ ] 5.2 How is a model stretched if its two ends differ in size?
+- [x] 5.2 How is a model stretched if its two ends differ in size?
 
-  `AssetLibrary` stretches a door by moving its two caps by the same distance, which works only if they are the same height. Neil wants one method that stretches the middle of any such model. This waits for a model of a stadium light.
+  `AssetLibrary` stretched a door by moving its two caps by the same distance, and relied on where the slices' origins were. Making models in Blender that meet that requirement is a pain (Neil).
+
+  Decision (Neil): one method stretches both doors and lamps, in X as well as Y, because he wants to play with scale. The caps keep their aspect ratio, nothing changes in Z, and the method assumes as little as it can about the model.
+
+  How (Claude): it transforms each slice in the model's coordinates, so the slices' origins don't matter, and it measures the meshes of the middle slice to find where the slices meet.
+
+  A light's range and energy don't scale with the lamp, because Godot ignores a light's scale. Neil accepts that limitation for now.
 
 ## 6. Secret entrances
 

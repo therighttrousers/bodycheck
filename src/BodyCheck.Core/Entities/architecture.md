@@ -58,7 +58,7 @@ Subclasses are kinds of body. Each one adds to what can move it or what it shows
 - `WalkerEntity`: its controller drives it with `ApplyTraction` (`005 §3.8`, `032 §3.1`, `§3.3`).
 - `PlayerEntity`: a `WalkerEntity` whose controller can make it slip with `SlipAfterEntitySteps`, and whose friction changes with what it touches and does (`005 §3.8`, `032 §3.1`, `§3.3`).
 - `RobotEntity`: a `WalkerEntity` with a laser, described below.
-- `SwitchEntity`: adds a value, which its controller sets, for its animation: whether it is on. Lampflies are `SwitchEntity` objects.
+- `SwitchEntity`: adds a value, which its controller sets, for its animation: whether it is on. Lampflies and background props are `SwitchEntity` objects.
 - `StrainingEntity`: a `SwitchEntity` that also shows how hard it is working, for its face. Its controller sets both values. Platforms and vertical doors are `StrainingEntity` objects.
 - A block is a plain `Entity` object, with no subclass.
 
@@ -119,11 +119,11 @@ It is called for every change, including a phase's slowdown and pause, so a cont
 
 ### The game's state
 
-`IWorldView.GameState` is an `IGameState`, which is Core's view of the state that the game owns. It contains only what the rules read or change (`063 §1.1`, `§1.2`). Examples are the player's abilities, which the player's controller checks, each door's `LastAction` and `IsOn`, and each lampfly's `IsOn`. A door's controller sets `LastAction` when it starts opening or closing, and it toggles based on `LastAction`. It sets `IsOn` when an action turns the door on or off, or when the player comes near a door that turns on by proximity (`099 §3.1`).
+`IWorldView.GameState` is an `IGameState`, which is Core's view of the state that the game owns. It contains only what the rules read or change (`063 §1.1`, `§1.2`). Examples are the player's abilities, which the player's controller checks, each door's `LastAction` and `IsOn`, and the `IsOn` of each lampfly and background prop. A door's controller sets `LastAction` when it starts opening or closing, and it toggles based on `LastAction`. It sets `IsOn` when an action turns the door on or off, or when the player comes near a door that turns on by proximity (`099 §3.1`).
 
 The game populates the state before the world is built, so Core only looks up an entity's state by id, with `GetEntity` as the state type for its kind, such as `IDoorState` or `ISwitchState`, and never creates one (`063 §1.4`, `§1.9`). A controller reads the game state when it needs it, as it does with the world.
 
-Each piece of state that Core writes has one writer: the controller or runner of its entity, which sets it through Core's view. A door's controller writes its `LastAction` and `IsOn`, a lampfly's controller writes its `IsOn`, and the runner of a trigger or `Once` writes its switch. `IDoorState` extends `ISwitchState`, so a door's `IsOn` is a switch. Core's view only reads the player's abilities. The game's view reads a door's and a switch's state only, but it can set the player's abilities (`063 §1.6`).
+Each piece of state that Core writes has one writer: the controller or runner of its entity, which sets it through Core's view. A door's controller writes its `LastAction` and `IsOn`, the controller of a lampfly or a background prop writes its `IsOn`, and the runner of a trigger or `Once` writes its switch. `IDoorState` extends `ISwitchState`, so a door's `IsOn` is a switch. Core's view only reads the player's abilities. The game's view reads a door's and a switch's state only, but it can set the player's abilities (`063 §1.6`).
 
 ### Actions
 

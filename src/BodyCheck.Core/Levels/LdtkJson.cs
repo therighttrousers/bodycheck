@@ -234,6 +234,7 @@ internal enum LdtkEntityName
     Block,
     VerticalDoor,
     Lampfly,
+    WideLamp,
     SavePoint,
     HazardRespawn,
     Trigger,

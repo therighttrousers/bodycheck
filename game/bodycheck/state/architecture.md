@@ -15,7 +15,7 @@ Relevant decision records:
 
 This directory contains the game's state: all that the story, the dialogue and the rules read or change. `GameState` is that state. It also contains the user's state, which is the same in every game (see [User state](#user-state)). The game owns `GameState`, which implements Core's `IGameState`. It also contains things that Core never sees, such as the name of each entity (`063 §1.1`).
 
-`GameState` contains an `EntityState` for each entity, whether or not the entity has a body. An `EntityState` has the entity's ID, the name of its kind, and its name. A kind that has state of its own uses a subclass of `EntityState`, such as `DoorState`, `SwitchState` (whose state is whether a trigger or a once is on), and `PlayerState`. The game and Core both find these states by ID, in the same way (`063 §1.9`, `065 §1.8`).
+`GameState` contains an `EntityState` for each entity, whether or not the entity has a body. An `EntityState` has the entity's ID, the name of its kind, and its name. A kind that has state of its own uses a subclass of `EntityState`, such as `DoorState`, `SwitchState` (whose state is whether a trigger, a once, a lampfly or a background prop is on), and `PlayerState`. The game and Core both find these states by ID, in the same way (`063 §1.9`, `065 §1.8`).
 
 `GameState` contains which world is being played, the current save point of each world, which rooms the player has visited, and the story as a `StoryState`. A room is identified by its name alone, because a level's name is unique in the levels file (`069 §1.3`). The story contains a state for each beat, such as `TheCallBeat`. The dialogue reads and sets these, as in `Story.TheCall.InnerDoorWontCloseReason`.
 

@@ -29,11 +29,13 @@ The player's controller receives the user's input directly, not through the `IWo
 
 ## Controllers
 
-There are controllers for the player, for robots, for platforms, for doors and for lampflies. Each controller is constructed with its entity.
+There are controllers for the player, for robots, for platforms, for doors, for lampflies and for background props. Each controller is constructed with its entity.
 
 A door is turned on and off by actions. If its `ProximityTurnsOn` is true, it also turns on whenever the player is within `DoorAutoTurnOnDistance` of it, measured between their boxes, so turning it off has no lasting effect while the player is near (`099 §3.1`). For now, being on changes only whether the door shows its face. It doesn't affect opening and closing: a door that is off can move, and a door that is moving turns on or off at once (`099 §3.2`). A platform is always on.
 
 A lampfly turns on when the player first comes within `LampflyAutoTurnOnDistance` of it, and stays on. While it is off, it rests on the ground. While it is on, it shows its lights and flies. It cancels its weight with a constant force, swings from side to side, and steers toward a goal that moves in a small ellipse around where it started. It steers with the force of a critically damped spring, limited to `LampflyMaxThrustFrac` of its weight, so it rises slowly when it first turns on. Each lampfly starts its swing at a random phase, so that lampflies don't move in step.
+
+A background prop is turned on and off by `ProximitySwitchController`, which does nothing else, so other entities that only turn on and off can use it. The prop responds to the on/off actions and to `ProximityTurnsOn` as a door does, but within `LampflyAutoTurnOnDistance` (`099 §5.1`).
 
 ## Actions
 
@@ -103,7 +105,7 @@ A controller should never use both ways to respond to actions from routes. If an
 
 At the start of a world's tick, each controller's `RestoreGameState` method is called to restore its entity to the same state as it was in when the game state was last saved - or at least, to a similar state. This should be done in a way that minimizes entity interactions.
 
-A door or a lampfly copies whether it is on to its entity earlier, in `Ready`, because its animation tree can step before the world's first tick. The world readies its controllers before it enters the scene tree, so the tree sees the saved value from its first step.
+A door, a lampfly or a background prop copies whether it is on to its entity earlier, in `Ready`, because its animation tree can step before the world's first tick. The world readies its controllers before it enters the scene tree, so the tree sees the saved value from its first step.
 
 A lampfly that is off is dropped onto whatever is below it with `MoveAndCollide`. A lampfly that is on starts where the world's data puts it, and flies from there.
 

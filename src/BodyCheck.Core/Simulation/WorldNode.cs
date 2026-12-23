@@ -206,6 +206,7 @@ public partial class WorldNode : Node3D, IScriptWorld
                 EntityKind.Block => CreateBlock((EntityConfig.Block)config, assets.GetEntityVisual(config)),
                 EntityKind.VerticalDoor => CreateVerticalDoor((EntityConfig.VerticalDoor)config, assets.GetEntityVisual(config)),
                 EntityKind.Lampfly => CreateLampfly((EntityConfig.Lampfly)config, assets.GetEntityVisual(config)),
+                EntityKind.BackgroundProp => CreateBackgroundProp((EntityConfig.BackgroundProp)config, assets.GetEntityVisual(config)),
 
                 EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
                     or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script => throw new UnreachableException($"A {config.Kind} has no body."),
@@ -402,6 +403,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         EntityKind.VerticalDoor => typeof(StrainingEntity),
         EntityKind.Block => typeof(Entity),
         EntityKind.Lampfly => typeof(SwitchEntity),
+        EntityKind.BackgroundProp => typeof(SwitchEntity),
         _ => throw new ArgumentException($"A {kind} has no body.", nameof(kind)),
     };
 
@@ -464,6 +466,13 @@ public partial class WorldNode : Node3D, IScriptWorld
         var lampfly = new SwitchEntity(config.Id, BodyTuning.Lampfly, visual);
         lampfly.Controller = new LampflyController(lampfly);
         return lampfly;
+    }
+
+    private static SwitchEntity CreateBackgroundProp(EntityConfig.BackgroundProp config, Node3D? visual)
+    {
+        var lamp = new SwitchEntity(config.Id, BodyTuning.BackgroundProp(config.MapSize), visual) { Freeze = true };
+        lamp.Controller = new ProximitySwitchController(lamp, config.ProximityTurnsOn);
+        return lamp;
     }
 
     /// <summary>
