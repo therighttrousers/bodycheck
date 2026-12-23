@@ -10,6 +10,7 @@ Relevant decision records:
 - [038: Vertices on a grid, for the jitter of mid-1990s 3D](../decision-records/038-vertex-grid.md)
 - [057: Tile kinds](../decision-records/057-tile-kinds.md)
 - [081: Faces on doors](../decision-records/081-door-faces.md)
+- [099: The first repair](../decision-records/099-first-repair.md)
 
 This doc covers what the game requires of a 3D model, and how code and art meet in a model. The models now in the game are placeholders.
 
@@ -105,7 +106,7 @@ A platform and a door publish the properties in this table for the tree of their
 
 | Property | Meaning | Set by |
 |---|---|---|
-| `IsOn` | Whether it is on. The face shows only while it is on. A platform is always on. A door is off until the player first comes within `DoorAutoTurnOnDistance` of it, and the game state saves whether it is on. | The controller |
+| `IsOn` | Whether it is on. The face shows only while it is on. A platform is always on. A door is turned on by an action or, if its `ProximityTurnsOn` is true, by the player coming within `DoorAutoTurnOnDistance` of it (`099 §3.1`). The game state saves whether it is on. | The controller |
 | `Strain` | How hard it works against what pushes it around, from 0 to 1, its most, smoothed. Moving itself along its line doesn't count, nor does a load that carries it the way it is going (`037 §3.4`). On a platform 3 tiles wide the player gives about 0.3, or 0.05 going down, a block about 0.5, and anything that stops it 1. A door gives 0 while it closes, 1 while it opens, and 0.3 at rest. | The controller |
 
 Code sets some tree parameters each tick, because a blend space and a time scale receive a number, not an expression. `parameters/Move/BlendSpace1D/blend_position` is set to the absolute ground speed, in tiles per second. `parameters/Move/TimeScale/scale` is set to the same absolute ground speed, but clamped to at most 30. This lets a clip with a custom timeline of length `n`, stretched, play one cycle per `n` tiles. A model whose tree lacks such a parameter ignores it. A misspelt parameter name is also ignored, silently. A misspelt name in an expression is an error.
@@ -120,7 +121,7 @@ The face is a scene of its own, `entities/shared/face_display.tscn`, which the p
 - `turn_off` must stay instant while an entity that is off passes through it from `Start`, or every door that is off would play it whenever its world is built.
 - The mouth clips show one mouth and hide the others. The face shows straight when `Strain` is above 0.15, and it frowns when `Strain` is above 0.4. Transitions between mouths are immediate, and they pass through `straight`.
 
-A lampfly publishes only `IsOn`, with the same meaning as a door's, but with `LampflyAutoTurnOnDistance`. Its wrapper scene, `entities/lampfly/lampfly.tscn`, contains its tree and its `AnimationPlayer`. The tree is a state machine with `turn_off`, `turn_on` and `RESET`, which toggle the visibility of `Lights`. `Lights` contains the eyes and the lamp's lights:
+A lampfly publishes only `IsOn`, which is whether it is on. It is off until the player first comes within `LampflyAutoTurnOnDistance` of it, and the game state saves whether it is on. Its wrapper scene, `entities/lampfly/lampfly.tscn`, contains its tree and its `AnimationPlayer`. The tree is a state machine with `turn_off`, `turn_on` and `RESET`, which toggle the visibility of `Lights`. `Lights` contains the eyes and the lamp's lights:
 
 - `turn_off` hides the lights at once. `turn_on` and `RESET` move to it when `IsOn` is false.
 - `turn_on` flickers the lights on over 1.5 seconds, with the face's `switch.wav` at each flicker. It then moves to `RESET`, which shows them.

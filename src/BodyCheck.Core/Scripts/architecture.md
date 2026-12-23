@@ -16,6 +16,7 @@ Relevant decision records:
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [066: Actions that name what they do](../../../docs/decision-records/066-actions-that-name-what-they-do.md)
 - [091: Building the music director](../../../docs/decision-records/091-music-director.md)
+- [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 
 ## What it is
 
@@ -29,7 +30,7 @@ What a body does when an action reaches it belongs to that body's controller. Th
 
 ## Runners
 
-A runner receives its steps already resolved, as `Call`s (`045 §3.3`, `047 §2.3`). A `Call` pairs an action with the `IActionTarget` that runs it. Resolving steps in advance means running a route is a direct call with no lookup, and a runner knows nothing of ids or configurations. `Call` is the only place that maps a `TriggerAction` to the target's method for that action.
+A runner receives its steps as `Call`s (`045 §3.3`, `047 §2.3`). A `Call` pairs an action with a function that returns the `IActionTarget` that runs it, so a runner knows nothing of ids or configurations. The function is called each time the step runs, so a runner can be built before its targets. That allows a route to lead back to its own trigger, to turn it off (`099 §4.1`). `Call` is the only place that maps a `TriggerAction` to the target's method for that action.
 
 Each runner runs its steps on the `ITick` it is given, and returns a `TickTask` that finishes as its kind defines (`043 §2.3`).
 

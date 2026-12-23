@@ -1,0 +1,114 @@
+# 099: The first repair
+
+Status: open. The leanings and open items in sections 2, 5 and 6 are still to be settled.
+
+## Context
+
+The inciting event (2026-12-22) was taking up issue #143, the slice of the [story](../designs/story.md#story-beats) in which the player wakes its first batch of robots. The player repairs a machine with a battery, the machine thanks it, and robots wake. All of them are benign, and some will chat. The slice also adds the west door of the facility's core, a giant door that the player turns on, and that refuses to open.
+
+The issue guessed at the infrastructure that the slice needs. Part of this record is which of those guesses were right.
+
+The slice is several PRs. This record stays open on `main` until the last of them.
+
+Goals:
+
+- The least new machinery that tells this part of the story well.
+
+Anti-goals:
+
+- Building general systems for later slices before those slices show what they need.
+
+## 1. Which infrastructure the slice needs
+
+- [x] 1.1 Does the slice need conditions in LDtk (#133), such as `ActiveWhen: RobotsAwake`?
+
+  Decision (Neil): no. The robots waking happens once in the story, not once per area, so it works best as a special case (2.1).
+
+- [x] 1.2 Does the slice need a system of entity modes (#134)?
+
+  Decision (Neil): no. In effect, the game already has modes: game state, controllers that read and manage it, and sometimes an initial value from LDtk. Many other modes can be per-entity game state that the entity's controller manages, as a door's being on is.
+
+## 2. Robots that sleep and wake
+
+- [x] 2.1 How does a robot know whether it is awake?
+
+  Options:
+
+  - (a) A piece of game state for all robots, which `RobotController` reads.
+  - (b) A saved switch for each robot, which a `Fanout` turns on.
+
+  Claude first suggested (b), which needs no new game state. Its cost is that a robot added to the `Fanout` later stays dormant in a save in which the `Fanout` has already run.
+
+  Decision (Neil): (a). It matches the story, in which all the robots wake at once, and a robot added later is awake in old saves too.
+
+- [x] 2.2 How does a robot know whether to attack the player?
+
+  All robots shoot at the player now, but the first robots to wake are benign, and robots attack only from the next slice (#144).
+
+  Decision (Neil): it is a piece of game state that `RobotController` reads, as in 2.1. Some robots never attack, which is a field of the entity in LDtk.
+
+- [ ] 2.3 What sets the state that wakes the robots?
+
+  Options:
+
+  - (a) The machine's dialogue, when it thanks the player. Dialogue can already set the story's state.
+  - (b) A script. Scripts can't read or set the game's state yet, though they will probably need to at some point.
+
+- [ ] 2.4 What is a dormant robot like, and what happens as it wakes?
+
+  The story has dormant robots dimmed, or in a background plane. Issue #134 has them not colliding. The player or a block may then be where a robot becomes solid.
+
+## 3. Doors that are turned on
+
+- [x] 3.1 What turns a door on?
+
+  The player turns the west door on from a distance, so coming near it must not turn it on.
+
+  Decision (Neil): doors respond to `TurnOn`, `TurnOff` and `ToggleOnOff`, and a door's field in LDtk, `ProximityTurnsOn`, says whether the player coming near also turns it on. This supersedes `081 §1.1`, in which only the player coming near turned a door on.
+
+  The problem that `081 §1.1` found with having both remains, but only for a door whose `ProximityTurnsOn` is true: if the player is near, a route's `TurnOff` is undone on the next tick.
+
+- [x] 3.2 Does turning a door on or off wait for the door to finish opening or closing?
+
+  As first built, the on/off actions shared the queue of `Open` and `Close`, so they waited for a move in progress. The player coming near turned the door on at once.
+
+  Decision (Claude, agreed by Neil): no. They happen at once, as they do for a `Trigger` and a `Once`.
+
+  Rationale (Claude): being on and being open are independent. The door that locks the player in moves while it is off, and turns on afterward. A door that refuses to open does so in its dialogue.
+
+## 4. Prompts that show only once
+
+- [x] 4.1 How does an interact trigger stop showing its prompt once it has done its work?
+
+  The trigger that turns on the west door needs this. A `Once` after the trigger stops the work from happening again, but the trigger stays on, so its prompt still shows.
+
+  Options:
+
+  - (a) The world hides the prompt when the trigger's route has nothing left to do, such as when it leads to a `Once` that is off.
+  - (b) A field on `Trigger` makes it turn itself off.
+  - (c) The trigger's route turns the trigger off. The world refused this, because its check for cycles followed every step (`052 §1.5`). The check would follow only `Run` steps.
+  - (d) A script turns the trigger off.
+
+  Neil doesn't favour (a), because it traces forward from control entities to find whether they can do anything. If the tracing stopped at the first entity, that would be surprising and limited. If it didn't, the world would search the routes on every tick. He would rather not do (d). Claude noted that (b) brings back what `047 §1.2` took off `Trigger`.
+
+  Decision (Neil): (c), because only `Run` can make an endless loop.
+
+  Claude checked the actions to confirm that. `Run` is the only action that makes a control entity run its steps. Turning a trigger on doesn't fire it, even with the player inside it (`052 §1.4`). (c) also changed how the world builds routes. Each runner was built after its targets, so a route that leads back to its own trigger would never have finished building. Now a step finds its target when it runs. This settles `052 §1.5`.
+
+  With (c), the order of the steps decides what a rebuilt world does. If the trigger is turned off last, an interrupted beat can be started again. If it is turned off first, it can't.
+
+## 5. Stadium lights
+
+- [~] 5.1 What is a stadium light?
+
+  Leaning (Neil): a new kind of entity, with a controller like a lampfly's, and its height set in LDtk.
+
+- [ ] 5.2 How is a model stretched if its two ends differ in size?
+
+  `AssetLibrary` stretches a door by moving its two caps by the same distance, which works only if they are the same height. Neil wants one method that stretches the middle of any such model. This waits for a model of a stadium light.
+
+## 6. Secret entrances
+
+- [~] 6.1 Does hiding the entrance to a secret room need a mechanism of its own?
+
+  Leaning (Neil): no. A `CameraBoundary` over the entrance, no light there and obsidian decoration hide it in play. On the map, obsidian blends with the shroud, which Neil checked in the game. It will be harder still to see once the map is large enough to be drawn at one pixel per tile. To be checked by playtesting.

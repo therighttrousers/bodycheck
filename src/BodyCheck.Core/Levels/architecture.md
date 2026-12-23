@@ -24,6 +24,7 @@ Relevant decision records:
 - [063: World state, and talking to entities](../../../docs/decision-records/063-world-state-and-talking-to-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [088: The interact prompt's button and text](../../../docs/decision-records/088-interact-prompt.md)
+- [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 
 ## What it is
 
@@ -84,7 +85,7 @@ Each entity also keeps the place, size and colour of its box in LDtk (`045 §1.1
 The reader reads these fields by kind:
 
 - `Platform` reads `RangeA` and `RangeB`, its range (`025 §1.1`).
-- `VerticalDoor` reads `OpenStop` and `CloseStop` (`049 §1.1`).
+- `VerticalDoor` reads `OpenStop` and `CloseStop` (`049 §1.1`), and `ProximityTurnsOn` (`099 §3.1`).
 - `Lampfly` reads no fields.
 - `Trigger` reads `Target` and `Action`; `StartsOn` and `FiredBy` (`052 §1.2`, `§2.2`); `Prompt`, a value of the LDtk enum `Prompt`, read as text with spaces for its underscores (`088 §2.2`); and `MovesWith`, which may have no value (`063 §2.1`).
 - `Once` reads `Target` and `Action`.

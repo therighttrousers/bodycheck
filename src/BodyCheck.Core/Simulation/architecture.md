@@ -30,6 +30,7 @@ Relevant decision records:
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 - [084: Blocks in tunnels, and spike leniency](../../../docs/decision-records/084-blocks-in-tunnels-and-spike-leniency.md)
 - [091: Building the music director](../../../docs/decision-records/091-music-director.md)
+- [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 
 ## What it is
 
@@ -127,9 +128,9 @@ Only one interact trigger is fired at a time: the world's `InteractTrigger`, as 
 
 ## Routes and runners
 
-Routes are built once every entity has its controller. The world builds a runner for each control entity that runs others or responds to actions. Each runner is built from its control entity's configuration, because a control entity has no body and so no controller to respond to actions (`043 §2.1`). Each step of a runner is resolved to what runs it: a control entity's runner, or a body's controller.
+Routes are built once every entity has its controller. The world builds a runner for each control entity that runs others or responds to actions. Each runner is built from its control entity's configuration, because a control entity has no body and so no controller to respond to actions (`043 §2.1`). Each step of a runner leads to what runs it: a control entity's runner, or a body's controller.
 
-Each runner is built after its targets, which is possible because the world has no cycles. In the cycle check, a route that switches a trigger counts as leading into the trigger's step. Switching a trigger never runs its step (`052 §1.5`). `Triggers` contains the triggers' runners by id. The other runners are reached through their routes (`045 §3.3`, `047 §2.3`).
+Each step finds its target when it runs, so runners are built in any order, and a route may lead back to where it started by an action other than `Run`. For example, a trigger's route can turn the trigger off, so that its prompt no longer shows (`099 §4.1`). `Triggers` contains the triggers' runners by id. The other runners are reached through their routes (`045 §3.3`, `047 §2.3`).
 
 A `Dialogue`'s runner presents the dialogue through the `IDialoguePresenter` that the world receives. A world needs an `IDialoguePresenter` only if it has dialogues. A `Script`'s runner makes its script with the `IScriptLibrary` that the world receives, and a world needs an `IScriptLibrary` only if it has scripts. A script runs among the world's `RunningScripts`, and it receives the world as its `IScriptWorld`.
 
@@ -162,7 +163,5 @@ The world receives an `IAssetLibrary`. The library makes each kind of entity's v
 `WorldNode.MapMarkers` draws a box where each entity starts. Each box has the size and colour of the entity's box in LDtk. The markers are for comparing the world with its map. They show in the map. They also show entities with no body, such as save points and the other control entities, including the triggers that the world's data adds. A trigger's marker is its area (`048 §1.8`).
 
 ## Open questions
-
-The cycle check counts a route that switches a trigger as leading into the trigger's step. So a trigger whose route turns that same trigger off is refused. Allowing it would need each runner built before the steps it runs are resolved (`052 §1.5`).
 
 Who owns what crosses a room's edge is undecided. Examples are a block pushed through an opening, or a robot riding a platform across a room's edge. The question waits for the design of respawn, caching and pausing. A node per room would let Godot's `ProcessMode` pause a room, but then entities would belong to a room's node, which needs a rule for who owns what crosses an edge. Colliders built per room would also stop tiles merging at rooms' edges (`013 §1.1`).

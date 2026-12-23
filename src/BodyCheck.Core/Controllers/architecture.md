@@ -11,6 +11,7 @@ Relevant decision records:
 - [056: Scripts for entities](../../../docs/decision-records/056-scripts-for-entities.md)
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
+- [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 
 ## What it is
 
@@ -30,9 +31,9 @@ The player's controller receives the user's input directly, not through the `IWo
 
 There are controllers for the player, for robots, for platforms, for doors and for lampflies. Each controller is constructed with its entity.
 
-A door is off until the player first comes within `DoorAutoTurnOnDistance` of it, measured between their boxes. It then turns on, and stays on. For now, being on changes only whether the door shows its face. A platform is always on.
+A door is turned on and off by actions. If its `ProximityTurnsOn` is true, it also turns on whenever the player is within `DoorAutoTurnOnDistance` of it, measured between their boxes, so turning it off has no lasting effect while the player is near (`099 §3.1`). For now, being on changes only whether the door shows its face. It doesn't affect opening and closing: a door that is off can move, and a door that is moving turns on or off at once (`099 §3.2`). A platform is always on.
 
-A lampfly turns on in the same way, within `LampflyAutoTurnOnDistance`. While it is off, it rests on the ground. While it is on, it shows its lights and flies. It cancels its weight with a constant force, swings from side to side, and steers toward a goal that moves in a small ellipse around where it started. It steers with the force of a critically damped spring, limited to `LampflyMaxThrustFrac` of its weight, so it rises slowly when it first turns on. Each lampfly starts its swing at a random phase, so that lampflies don't move in step.
+A lampfly turns on when the player first comes within `LampflyAutoTurnOnDistance` of it, and stays on. While it is off, it rests on the ground. While it is on, it shows its lights and flies. It cancels its weight with a constant force, swings from side to side, and steers toward a goal that moves in a small ellipse around where it started. It steers with the force of a critically damped spring, limited to `LampflyMaxThrustFrac` of its weight, so it rises slowly when it first turns on. Each lampfly starts its swing at a random phase, so that lampflies don't move in step.
 
 ## Actions
 
