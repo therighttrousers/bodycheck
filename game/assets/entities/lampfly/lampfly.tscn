@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://djvbotuf046sn" path="res://assets/entities/lampfly/model/lampfly.glb" id="1_q13bi"]
 [ext_resource type="Texture2D" uid="uid://cq4sjbye6gwa6" path="res://assets/entities/shared/face_display/small_eyes.png" id="2_iym8j"]
 [ext_resource type="AudioStream" uid="uid://cos24ypqwvhia" path="res://assets/entities/shared/sounds/switch.wav" id="3_iym8j"]
+[ext_resource type="PackedScene" uid="uid://cku7ammcrmu0c" path="res://assets/entities/shared/switch_animation_tree.tscn" id="3_tbf6w"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kjojo"]
 blend_mode = 1
@@ -14,51 +15,6 @@ texture_repeat = false
 [sub_resource type="QuadMesh" id="QuadMesh_wkyp5"]
 material = SubResource("StandardMaterial3D_kjojo")
 size = Vector2(0.6, 0.3)
-
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_tbf6w"]
-animation = &"RESET"
-
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q13bi"]
-animation = &"turn_off"
-
-[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_iym8j"]
-animation = &"turn_on"
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_tbf6w"]
-advance_mode = 2
-advance_expression = "!IsOn"
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_xbxas"]
-advance_mode = 2
-advance_expression = "IsOn"
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hyx2d"]
-advance_mode = 2
-advance_expression = "!IsOn"
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_vwht8"]
-advance_mode = 2
-advance_expression = "IsOn"
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_gti5k"]
-switch_mode = 2
-advance_mode = 2
-advance_expression = "IsOn"
-
-[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_4rqkb"]
-advance_mode = 2
-advance_expression = "!IsOn"
-
-[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_vwht8"]
-states/RESET/node = SubResource("AnimationNodeAnimation_tbf6w")
-states/RESET/position = Vector2(341.6, 131.37975)
-states/Start/position = Vector2(80.799995, 131.68)
-states/turn_off/node = SubResource("AnimationNodeAnimation_q13bi")
-states/turn_off/position = Vector2(207.12001, 214.8)
-states/turn_on/node = SubResource("AnimationNodeAnimation_iym8j")
-states/turn_on/position = Vector2(206.94722, 68.399994)
-transitions = ["turn_on", "turn_off", SubResource("AnimationNodeStateMachineTransition_tbf6w"), "turn_off", "turn_on", SubResource("AnimationNodeStateMachineTransition_xbxas"), "Start", "turn_off", SubResource("AnimationNodeStateMachineTransition_hyx2d"), "Start", "RESET", SubResource("AnimationNodeStateMachineTransition_vwht8"), "turn_on", "RESET", SubResource("AnimationNodeStateMachineTransition_gti5k"), "RESET", "turn_off", SubResource("AnimationNodeStateMachineTransition_4rqkb")]
-graph_offset = Vector2(-22, -39)
 
 [sub_resource type="Animation" id="Animation_q13bi"]
 length = 0.001
@@ -190,20 +146,19 @@ omni_attenuation = 2.0
 
 [node name="SelfSpotLight" type="SpotLight3D" parent="Node3D/Lights" unique_id=392345833]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 1.2358991, 0)
+light_color = Color(1, 0.98039216, 0.78431374, 1)
 light_energy = 2.0
 spot_range = 1.403437
 spot_attenuation = 0.0
 spot_angle = 23.808151
 
-[node name="OmniLight3D" type="OmniLight3D" parent="Node3D/Lights" unique_id=678870297]
+[node name="TopOmniLight" type="OmniLight3D" parent="Node3D/Lights" unique_id=678870297]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7685981, 0)
 light_color = Color(1, 0.98039216, 0.78431374, 1)
 omni_range = 3.0
 omni_attenuation = 2.0
 
-[node name="AnimationTree" type="AnimationTree" parent="." unique_id=1724077144 groups=["unstepped_animation"]]
-tree_root = SubResource("AnimationNodeStateMachine_vwht8")
-anim_player = NodePath("../AnimationPlayer")
+[node name="AnimationTree" parent="." unique_id=1444421138 instance=ExtResource("3_tbf6w")]
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1513917596]
 libraries/ = SubResource("AnimationLibrary_xbxas")

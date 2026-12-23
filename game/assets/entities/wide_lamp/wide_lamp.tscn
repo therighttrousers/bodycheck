@@ -1,0 +1,126 @@
+[gd_scene format=3 uid="uid://dd8acuylg758a"]
+
+[ext_resource type="PackedScene" uid="uid://vfj407ji7oem" path="res://assets/entities/wide_lamp/model/wide_lamp.glb" id="1_78kjh"]
+[ext_resource type="PackedScene" uid="uid://cku7ammcrmu0c" path="res://assets/entities/shared/switch_animation_tree.tscn" id="2_0erl3"]
+
+[sub_resource type="Animation" id="Animation_0erl3"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Node3D/Model/Top/Lights:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+
+[sub_resource type="Animation" id="Animation_brlw4"]
+resource_name = "turn_off"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Node3D/Model/Top/Lights:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="Animation" id="Animation_rkyun"]
+resource_name = "turn_on"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Node3D/Model/Top/Lights:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.33333334, 0.5, 0.56666666, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 1,
+"values": [true, false, true, false, true]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_rkyun"]
+_data = {
+&"RESET": SubResource("Animation_0erl3"),
+&"turn_off": SubResource("Animation_brlw4"),
+&"turn_on": SubResource("Animation_rkyun")
+}
+
+[sub_resource type="BoxMesh" id="BoxMesh_0erl3"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_0erl3"]
+
+[node name="WideLamp" type="Node3D" unique_id=115466404]
+
+[node name="Node3D" type="Node3D" parent="." unique_id=869890051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+
+[node name="Model" parent="Node3D" unique_id=84582005 instance=ExtResource("1_78kjh")]
+
+[node name="Lights" type="Node3D" parent="Node3D/Model/Top" parent_id_path=PackedInt32Array(84582005, 165552756) index="3" unique_id=2085115804]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.125, 0)
+
+[node name="RightSide" type="Node3D" parent="Node3D/Model/Top/Lights" unique_id=2146773041]
+
+[node name="SpotLight3D" type="SpotLight3D" parent="Node3D/Model/Top/Lights/RightSide" unique_id=919559639]
+transform = Transform3D(0.9659258, 1.4894306e-09, -0.25881907, 0.25881907, -1.1313341e-08, 0.9659258, -1.489429e-09, -1, -1.1313342e-08, 1.0699652, 0.07881576, 0)
+light_color = Color(1, 0.98039216, 0.78431374, 1)
+light_energy = 3.0
+light_size = 2.0
+shadow_enabled = true
+spot_range = 30.0
+spot_angle = 35.0
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Node3D/Model/Top/Lights/RightSide" unique_id=1048778988]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.085, 0, 0)
+light_color = Color(1, 0.98039216, 0.78431374, 1)
+omni_range = 1.5
+omni_attenuation = 2.0
+
+[node name="LeftSide" type="Node3D" parent="Node3D/Model/Top/Lights" unique_id=1570090445]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+
+[node name="SpotLight3D" type="SpotLight3D" parent="Node3D/Model/Top/Lights/LeftSide" unique_id=1117306726]
+transform = Transform3D(0.9659258, 1.4894305e-09, -0.25881907, 0.25881907, -1.1313341e-08, 0.9659258, -1.489429e-09, -1, -1.1313341e-08, 1.07, 0.079, 0)
+light_color = Color(1, 0.98039216, 0.78431374, 1)
+light_energy = 3.0
+light_size = 2.0
+shadow_enabled = true
+spot_range = 30.0
+spot_angle = 35.0
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Node3D/Model/Top/Lights/LeftSide" unique_id=2108314227]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.085, 0, 0)
+light_color = Color(1, 0.98039216, 0.78431374, 1)
+omni_range = 1.5
+omni_attenuation = 2.0
+
+[node name="AnimationTree" parent="Node3D" unique_id=1444421138 instance=ExtResource("2_0erl3")]
+root_node = NodePath("../..")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Node3D" unique_id=291220180]
+root_node = NodePath("../..")
+libraries/ = SubResource("AnimationLibrary_rkyun")
+
+[node name="TestSurfaces" type="Node3D" parent="." unique_id=1449815530]
+visible = false
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="TestSurfaces" unique_id=532836103]
+transform = Transform3D(13, 0, 0, 0, 1, 0, 0, 0, 7, 0, -4, -1)
+mesh = SubResource("BoxMesh_0erl3")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="TestSurfaces" unique_id=2114958705]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6611986, -2.3323946, -1.0316713)
+mesh = SubResource("SphereMesh_0erl3")
+
+[editable path="Node3D/Model"]
