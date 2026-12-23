@@ -101,6 +101,8 @@ else
 {{Speaker.Name}}: HELLO.
 - Who are you?
     {{Speaker.Name}}: {{Speaker.Name.to_upper()}}. ASK. I WILL CONSIDER.
+- What are you guarding?
+    {{Speaker.Name}}: THE CORE.
 - Can you open?
     {{Speaker.Name}}: ... NO.
 => END
