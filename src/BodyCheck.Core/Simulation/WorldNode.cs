@@ -271,62 +271,72 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// its controller.
     /// </summary>
     /// <remarks>
-    /// The world's data has checked that each route's target responds to its action, and that no route leads back to
-    /// where it started. So the recursion ends, and each runner is built after its targets. <see cref="Build"/> has
-    /// validated the dialogues and scripts, so this method can assume that <paramref name="dialogue"/> and
-    /// <paramref name="scripts"/> are non-null where the world needs them.
+    /// The world's data has checked that each step's target is in the world and responds to its action, so finding the
+    /// target when the step runs can't fail. <see cref="Build"/> has validated the dialogues and scripts, so this
+    /// method can assume that <paramref name="dialogue"/> and <paramref name="scripts"/> are non-null where the world
+    /// needs them.
     /// </remarks>
     private Dictionary<string, TriggerRunner> BuildRoutes(
         Dictionary<string, Entity> bodies, IDialoguePresenter? dialogue, IScriptLibrary? scripts)
     {
         var targets = new Dictionary<string, IActionTarget>();
+        var triggers = new Dictionary<string, TriggerRunner>();
 
-        Call CallOf(Step step) => new(TargetOf(World.ConfigsById[step.TargetId]), step.Action);
+        // Each step finds its target when it runs, because a route may lead back to an entity that is still being
+        // built, such as a trigger that its own route turns off.
+        Call CallOf(Step step) => new(() => targets[step.TargetId], step.Action);
+        Call[] CallsOf(IReadOnlyList<Step> steps) => [.. steps.Select(CallOf)];
         Func<IGameState.ISwitchState> SwitchStateOf(EntityConfig config) =>
             () => GameState.GetEntity<IGameState.ISwitchState>(config.Id);
-        Call[] CallsOf(IReadOnlyList<Step> steps) => [.. steps.Select(CallOf)];
 
-        // Build each target once. Several steps can call the same target, and they must share its state.
-        IActionTarget TargetOf(EntityConfig config)
+        foreach ((string id, Entity body) in bodies)
         {
-            if (targets.TryGetValue(config.Id, out IActionTarget? target))
+            if (body.Controller is IActionTarget controller)
             {
-                return target;
+                targets[id] = controller;
             }
-            target = config switch
-            {
-                EntityConfig.Trigger trigger => new TriggerRunner(CallOf(trigger.Step), SwitchStateOf(trigger)),
-                EntityConfig.Sequence sequence => new SequenceRunner(CallsOf(sequence.Steps)),
-                EntityConfig.Fanout fanout => new FanoutRunner(CallsOf(fanout.Steps)),
-                EntityConfig.Once once => new OnceRunner(CallOf(once.Step), SwitchStateOf(once)),
-                EntityConfig.Dialogue lines => new DialogueRunner(
-                    dialogue!, this, lines.File, lines.Title, [.. lines.Entities.Select(id => bodies[id])]),
-                EntityConfig.Script script => new ScriptRunner(
-                    scripts!, script.ClassName, [.. script.Entities.Select(id => bodies[id])], this, _runningScripts),
-                EntityConfig.SavePoint savePoint => new Activation(() =>
-                {
-                    CurrentSavePoint = savePoint;
-                    SavePointActivated?.Invoke(savePoint);
-                }),
-                EntityConfig.HazardRespawn hazardRespawn => new Activation(() => CurrentHazardRespawn = hazardRespawn),
-                _ when config.Kind.HasBody => bodies[config.Id].Controller
-                    ?? throw new UnreachableException($"A {config.Kind} with no controller responds to an action."),
-                _ => throw new UnreachableException($"A {config.Kind} responds to no action."),
-            };
-            targets[config.Id] = target;
-            return target;
         }
 
-        var triggers = new Dictionary<string, TriggerRunner>();
         foreach (EntityConfig config in World.Controls)
         {
-            if (config is EntityConfig.Trigger)
+            switch (config)
             {
-                triggers[config.Id] = (TriggerRunner)TargetOf(config);
-            }
-            else if (config.Kind.Responses.Count > 0)
-            {
-                TargetOf(config);
+                case EntityConfig.Trigger trigger:
+                    targets[config.Id] = triggers[config.Id] =
+                        new TriggerRunner(CallOf(trigger.Step), SwitchStateOf(trigger));
+                    break;
+                case EntityConfig.Sequence sequence:
+                    targets[config.Id] = new SequenceRunner(CallsOf(sequence.Steps));
+                    break;
+                case EntityConfig.Fanout fanout:
+                    targets[config.Id] = new FanoutRunner(CallsOf(fanout.Steps));
+                    break;
+                case EntityConfig.Once once:
+                    targets[config.Id] = new OnceRunner(CallOf(once.Step), SwitchStateOf(once));
+                    break;
+                case EntityConfig.Dialogue lines:
+                    targets[config.Id] = new DialogueRunner(
+                        dialogue!, this, lines.File, lines.Title, [.. lines.Entities.Select(id => bodies[id])]);
+                    break;
+                case EntityConfig.Script script:
+                    targets[config.Id] = new ScriptRunner(
+                        scripts!, script.ClassName, [.. script.Entities.Select(id => bodies[id])], this, _runningScripts);
+                    break;
+                case EntityConfig.SavePoint savePoint:
+                    targets[config.Id] = new Activation(() =>
+                    {
+                        CurrentSavePoint = savePoint;
+                        SavePointActivated?.Invoke(savePoint);
+                    });
+                    break;
+                case EntityConfig.HazardRespawn hazardRespawn:
+                    targets[config.Id] = new Activation(() => CurrentHazardRespawn = hazardRespawn);
+                    break;
+                case EntityConfig.PlayerStart:
+                    // It responds to no action.
+                    break;
+                default:
+                    throw new UnreachableException($"A {config.Kind} isn't a control entity.");
             }
         }
         return triggers;

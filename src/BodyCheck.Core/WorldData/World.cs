@@ -41,7 +41,7 @@ public sealed class World
     /// a trigger that the world adds; there isn't exactly
     /// one player start; a hazard respawn stands on spikes; a step targets a missing entity or an action that entity doesn't respond to; a script's or
     /// dialogue's <c>Entities</c> or a trigger's <c>MovesWith</c> names a missing entity or one with no body; or the
-    /// routes loop back on themselves.
+    /// routes' <see cref="TriggerAction.Run"/> steps loop back on themselves.
     /// </exception>
     public World(string name, IEnumerable<Room> rooms)
     {
@@ -190,11 +190,11 @@ public sealed class World
             }
         }
 
-        // A cycle would make a request start itself again, without end, so the world refuses one.
+        // A cycle of Run steps could start itself again without end, so the world refuses one.
         if (FindCycle() is EntityConfig start)
         {
             throw new ArgumentException(
-                $"In world '{name}', the routes from {Named(start)} lead back to it.", nameof(rooms));
+                $"In world '{name}', the Run steps from {Named(start)} lead back to it.", nameof(rooms));
         }
     }
 
@@ -269,9 +269,14 @@ public sealed class World
     };
 
     /// <summary>
-    /// Returns an entity on a cycle of routes, or null if there is none. Every step's target must be in the world,
-    /// since this indexes <c>ConfigsById</c> directly, so call it after the routes are checked.
+    /// Returns an entity on a cycle of <see cref="TriggerAction.Run"/> steps, or null if there is none. Every step's
+    /// target must be in the world, since this indexes <c>ConfigsById</c> directly, so call it after the routes are
+    /// checked.
     /// </summary>
+    /// <remarks>
+    /// Only Run makes a control entity run its steps, so only Run steps can form an endless loop. A route may lead back
+    /// to an entity by another action, such as a trigger's route that turns the trigger off.
+    /// </remarks>
     private EntityConfig? FindCycle()
     {
         // The entities on the route being followed. Reaching one of them again closes a cycle.
@@ -289,7 +294,7 @@ public sealed class World
             {
                 return config;
             }
-            foreach (Step step in StepsOf(config))
+            foreach (Step step in StepsOf(config).Where(step => step.Action == TriggerAction.Run))
             {
                 if (Search(ConfigsById[step.TargetId]) is EntityConfig found)
                 {
