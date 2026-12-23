@@ -14,6 +14,7 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
 {
     private readonly bool _startsClosed;
     private readonly float _travel;
+    private readonly bool _proximityTurnsOn;
     private IWorldView _world = null!;
 
     private const float CloseStrain = 0f; // Smile when closing
@@ -29,11 +30,15 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
     /// How far, in tiles, the door moves at most from one stop to the other. It is used only to restore the door's
     /// position, which stops early at whatever is in the way. Should be positive.
     /// </param>
-    public VerticalDoorController(StrainingEntity entity, bool startsClosed, float travel)
+    /// <param name="proximityTurnsOn">
+    /// Whether the door turns on when the player comes near. Otherwise, only an action turns it on.
+    /// </param>
+    public VerticalDoorController(StrainingEntity entity, bool startsClosed, float travel, bool proximityTurnsOn)
     {
         Entity = entity;
         _startsClosed = startsClosed;
         _travel = travel;
+        _proximityTurnsOn = proximityTurnsOn;
         entity.Strain = DefaultStrain;
     }
 
@@ -71,21 +76,44 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
 
     private IGameState.IDoorState State => _world.GameState.GetEntity<IGameState.IDoorState>(Entity.Id);
 
-    /// <summary>Turns the door on if the player gets near, and keeps animation members updated.</summary>
+    /// <summary>
+    /// Turns the door on if the player is near and the door turns on by proximity, and keeps animation members updated.
+    /// </summary>
     public void Apply(float gameDt, float realDt, IDefer defer)
     {
         // Important: This method must not interfere with running async tasks that are opening or closing the door.
 
-        float distance = Maths.Boxes.Distance(
-            _world.Player.Position.ToVector2(),
-            Entity.Position.ToVector2(),
-            _world.Player.HalfSize + Entity.HalfSize);
-        if (distance < Features.Current.DoorAutoTurnOnDistance)
+        if (_proximityTurnsOn)
         {
-            State.IsOn = true;
+            float distance = Maths.Boxes.Distance(
+                _world.Player.Position.ToVector2(),
+                Entity.Position.ToVector2(),
+                _world.Player.HalfSize + Entity.HalfSize);
+            if (distance < Features.Current.DoorAutoTurnOnDistance)
+            {
+                State.IsOn = true;
+            }
         }
         // Update animations.
         Entity.IsOn = State.IsOn;
+    }
+
+    /// <summary>Turns the door on at once, even during a move.</summary>
+    public TickTask TurnOn(ITick tick) => Switch(true);
+
+    /// <summary>
+    /// Turns the door off at once, even during a move, which continues. A door that turns on by proximity turns on
+    /// again if the player is near.
+    /// </summary>
+    public TickTask TurnOff(ITick tick) => Switch(false);
+
+    /// <summary>Turns the door off if it is on, and on otherwise, as the other two actions do.</summary>
+    public TickTask ToggleOnOff(ITick tick) => Switch(!State.IsOn);
+
+    private TickTask Switch(bool on)
+    {
+        State.IsOn = on;
+        return TickTask.Finished;
     }
 
     // Queues each open or close behind the one in progress.

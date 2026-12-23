@@ -78,6 +78,7 @@ public class SaveTest
                 MapColor = Colors.White,
                 OpenStop = new Vector2I(6, 4),
                 CloseStop = new Vector2I(6, 0),
+                ProximityTurnsOn = true,
             },
             new EntityConfig.Trigger
             {

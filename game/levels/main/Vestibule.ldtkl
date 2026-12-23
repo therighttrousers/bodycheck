@@ -150,7 +150,7 @@
 								"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
 							},
 							{
-								"entityIid": "6dd71b30-bde0-11f1-8bc9-1d7d6df2ad5c",
+								"entityIid": "67c98100-e4f0-11f1-b2cc-33f3d9b3449b",
 								"layerIid": "4529bdd1-bde0-11f1-a170-8da63fa8c4f7",
 								"levelIid": "4529bdd0-bde0-11f1-a170-3b125b576337",
 								"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
@@ -169,12 +169,12 @@
 							"params": ["ebf94b30-bde0-11f1-a170-874c6cf5f409"]
 						}, {
 							"id": "V_String",
-							"params": ["6dd71b30-bde0-11f1-8bc9-1d7d6df2ad5c"]
+							"params": ["67c98100-e4f0-11f1-b2cc-33f3d9b3449b"]
 						}, {
 							"id": "V_String",
 							"params": ["15858bf0-e4f0-11f1-9d39-3fcc594fd3e4"]
 						} ] },
-						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "Show", "Close", "TurnOn", "Activate" ], "__tile": null, "defUid": 253, "realEditorValues": [ {
+						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "Show", "Close", "Run", "Activate" ], "__tile": null, "defUid": 253, "realEditorValues": [ {
 							"id": "V_String",
 							"params": ["Show"]
 						}, {
@@ -182,7 +182,7 @@
 							"params": ["Close"]
 						}, {
 							"id": "V_String",
-							"params": ["TurnOn"]
+							"params": ["Run"]
 						}, {
 							"id": "V_String",
 							"params": ["Activate"]
@@ -451,6 +451,47 @@
 					"fieldInstances": [],
 					"__worldX": 80,
 					"__worldY": 128
+				},
+				{
+					"__identifier": "Fanout",
+					"__grid": [4,6],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#E4A672",
+					"iid": "67c98100-e4f0-11f1-b2cc-33f3d9b3449b",
+					"width": 16,
+					"height": 16,
+					"defUid": 254,
+					"px": [64,96],
+					"fieldInstances": [
+						{ "__identifier": "Targets", "__type": "Array<EntityRef>", "__value": [ {
+							"entityIid": "ebf94b30-bde0-11f1-a170-874c6cf5f409",
+							"layerIid": "4529bdd2-bde0-11f1-a170-abf965a8d197",
+							"levelIid": "4529bdd0-bde0-11f1-a170-3b125b576337",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}, {
+							"entityIid": "6dd71b30-bde0-11f1-8bc9-1d7d6df2ad5c",
+							"layerIid": "4529bdd1-bde0-11f1-a170-8da63fa8c4f7",
+							"levelIid": "4529bdd0-bde0-11f1-a170-3b125b576337",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						} ], "__tile": null, "defUid": 255, "realEditorValues": [ {
+							"id": "V_String",
+							"params": ["ebf94b30-bde0-11f1-a170-874c6cf5f409"]
+						}, {
+							"id": "V_String",
+							"params": ["6dd71b30-bde0-11f1-8bc9-1d7d6df2ad5c"]
+						} ] },
+						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "TurnOn", "TurnOn" ], "__tile": null, "defUid": 256, "realEditorValues": [ {
+							"id": "V_String",
+							"params": ["TurnOn"]
+						}, {
+							"id": "V_String",
+							"params": ["TurnOn"]
+						} ] }
+					],
+					"__worldX": 48,
+					"__worldY": 64
 				}
 			]
 		},
@@ -502,6 +543,10 @@
 						{ "__identifier": "CloseStop", "__type": "Point", "__value": { "cx": 2, "cy": 12 }, "__tile": null, "defUid": 268, "realEditorValues": [{
 							"id": "V_String",
 							"params": ["2,12"]
+						}] },
+						{ "__identifier": "ProximityTurnsOn", "__type": "Bool", "__value": false, "__tile": null, "defUid": 320, "realEditorValues": [{
+							"id": "V_Bool",
+							"params": [ false ]
 						}] }
 					],
 					"__worldX": 16,
@@ -531,7 +576,8 @@
 						{ "__identifier": "CloseStop", "__type": "Point", "__value": { "cx": 18, "cy": 14 }, "__tile": null, "defUid": 268, "realEditorValues": [{
 							"id": "V_String",
 							"params": ["18,14"]
-						}] }
+						}] },
+						{ "__identifier": "ProximityTurnsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 320, "realEditorValues": [] }
 					],
 					"__worldX": 272,
 					"__worldY": 144
@@ -599,7 +645,7 @@
 				4,4,4,1,1,4,4,1,1,1,1,1,4,4,4,4,4,0,0,0,0,0,4,4,4,4,1,1,1,1,1,4,4,4,0,
 				0,0,0,0,0,0,0,0,4,4,1,1,1,1,4,4,4,0,0,0,0,0,0,0,0,0,0,0,4,4,1,1,1,4,4,
 				0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,1,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,4,
-				4,4,1,1,0,0,0,0,0,0,0,4,4,4,4,4,4,4,4,4,1,1,1,1,0,0,0,0,0,0,0,0,0,4,4,
+				4,4,1,1,0,0,0,0,0,0,0,4,4,4,2,2,4,4,4,4,1,1,1,1,0,0,0,0,0,0,0,0,0,4,4,
 				4,4,4,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,
 				0,0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,
 				1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,4,4,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -655,8 +701,6 @@
 				{ "px": [176,112], "src": [51,0], "f": 0, "t": 3, "d": [310,151], "a": 1 },
 				{ "px": [192,112], "src": [51,0], "f": 0, "t": 3, "d": [310,152], "a": 1 },
 				{ "px": [208,112], "src": [51,0], "f": 0, "t": 3, "d": [310,153], "a": 1 },
-				{ "px": [224,112], "src": [51,0], "f": 0, "t": 3, "d": [310,154], "a": 1 },
-				{ "px": [240,112], "src": [51,0], "f": 0, "t": 3, "d": [310,155], "a": 1 },
 				{ "px": [256,112], "src": [51,0], "f": 0, "t": 3, "d": [310,156], "a": 1 },
 				{ "px": [272,112], "src": [51,0], "f": 0, "t": 3, "d": [310,157], "a": 1 },
 				{ "px": [288,112], "src": [51,0], "f": 0, "t": 3, "d": [310,158], "a": 1 },
@@ -858,7 +902,9 @@
 				{ "px": [256,304], "src": [0,0], "f": 0, "t": 0, "d": [277,396], "a": 1 },
 				{ "px": [272,304], "src": [0,0], "f": 0, "t": 0, "d": [277,397], "a": 1 },
 				{ "px": [288,304], "src": [0,0], "f": 0, "t": 0, "d": [277,398], "a": 1 },
-				{ "px": [304,304], "src": [0,0], "f": 0, "t": 0, "d": [277,399], "a": 1 }
+				{ "px": [304,304], "src": [0,0], "f": 0, "t": 0, "d": [277,399], "a": 1 },
+				{ "px": [224,112], "src": [17,0], "f": 0, "t": 1, "d": [279,154], "a": 1 },
+				{ "px": [240,112], "src": [17,0], "f": 0, "t": 1, "d": [279,155], "a": 1 }
 			],
 			"seed": 7801412,
 			"overrideTilesetUid": null,

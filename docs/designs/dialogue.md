@@ -11,6 +11,7 @@ Relevant decision records:
 - [074: The interface's text, and translating it](../decision-records/074-interface-text-and-translation.md)
 - [081: Faces on doors](../decision-records/081-door-faces.md)
 - [088: The interact prompt's button and text](../decision-records/088-interact-prompt.md)
+- [099: The first repair](../decision-records/099-first-repair.md)
 
 This doc covers how dialogue is written, shown and translated. What the characters say is covered in [story.md](story.md#dialogue). How the code is organized is covered in [`game/bodycheck/dialogue/`](../../game/bodycheck/dialogue/architecture.md).
 
@@ -40,7 +41,7 @@ Each entity in `Entities` and `Speaker` is that entity's state, as the game's st
 
 A line can be spoken by an entity by name, such as `{{Speaker.Name}}: Hello.` A line can also branch on the entity's state, such as `if Speaker.LastAction == "None"` (`063 §1.5`, `§3.2`)
 
-A door that is off doesn't speak, but the game doesn't enforce that. A door's dialogue is set off by a trigger, and a door turns on only when the player comes within `DoorAutoTurnOnDistance` of it. So a door's dialogue whose trigger extends beyond that distance guards itself with `if Speaker.IsOn`. (`081 §3.1`)
+A door that is off doesn't speak, but the game doesn't enforce that. A door's dialogue is set off by a trigger, and the trigger may be on and in reach while the door is off. There are two ways to prevent that. If a route turns the door on, the same route also turns on the dialogue's trigger, which starts off. If the door turns on when the player comes within `DoorAutoTurnOnDistance` of it, and the trigger extends beyond that distance, the dialogue guards itself with `if Speaker.IsOn`. (`081 §3.1`, `099 §3.1`)
 
 The dialogue names the action to `Act` by the name of a `TriggerAction`. For example: `$> Act(Speaker, "Open")`. `$>` waits until the action has finished, so in the example the next line comes once the door is open. `$>>` does not wait. (`063 §3.3`)
 

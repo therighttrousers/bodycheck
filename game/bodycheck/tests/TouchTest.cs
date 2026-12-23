@@ -153,6 +153,56 @@ public class TouchTest
     }
 
     /// <summary>
+    /// The trigger's route turns the trigger itself off, so after one press, the trigger no longer offers to be fired,
+    /// and a second press fires nothing.
+    /// </summary>
+    [TestCase]
+    public async Task An_interact_trigger_whose_route_turns_it_off_is_offered_and_fired_once()
+    {
+        string[] rows =
+        [
+            "##########",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#...P...S#",
+            "##########",
+        ];
+        Room room = RoomWithTrigger(rows, new Vector2I(3, 1), new Vector2I(3, 3), TriggerFiredBy.Interact);
+        EntityConfig.Trigger trigger = room.EntityConfigs.OfType<EntityConfig.Trigger>().Single();
+        var fanout = new EntityConfig.Fanout
+        {
+            Id = "Fanout",
+            MapOrigin = Vector2I.Zero,
+            MapSize = Vector2I.One,
+            MapColor = Colors.White,
+            Steps = [trigger.Step, new Step(trigger.Id, TriggerAction.TurnOff)],
+        };
+        _run = RunOf(new Room(
+            room.Name,
+            room.Origin,
+            TileGrid.FromText(rows),
+            room.EntityConfigs
+                .Where(config => config != trigger)
+                .Append(trigger with { Step = new Step(fanout.Id, TriggerAction.Run) })
+                .Append(fanout)));
+        var setOffs = new List<string>();
+        _run.Node.TriggerFired += fired => setOffs.Add(fired.Id);
+        var up = new PlayerInput(0, 1, false);
+
+        await _run.Tick(RoomRun.Idle, 10);
+        AssertThat(_run.Node.InteractTrigger?.Id).IsEqual("Trigger");
+
+        await _run.Tick(up, 2);
+        AssertArray(setOffs).ContainsExactly("Trigger");
+        AssertThat(_run.Node.InteractTrigger).IsNull();
+
+        await _run.Tick(RoomRun.Idle, 2);
+        await _run.Tick(up, 2);
+        AssertArray(setOffs).ContainsExactly("Trigger");
+    }
+
+    /// <summary>
     /// Holding up through a cutscene must not fire the trigger again when play resumes. The test sets the game mode
     /// to a cutscene itself, as a cutscene that the trigger starts would. Only a new press, made after releasing up,
     /// fires it.

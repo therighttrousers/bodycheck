@@ -124,6 +124,7 @@ public class WorldTest
         MapColor = Colors.White,
         OpenStop = new Vector2I(2, 4),
         CloseStop = new Vector2I(2, -1),
+        ProximityTurnsOn = true,
     };
 
     /// <summary>A dialogue in column 1, which presents the file File under the title Title.</summary>
@@ -195,7 +196,7 @@ public class WorldTest
     /// back to itself, as the last case does: from the once, through the sequence, and back to the once.
     /// </summary>
     [TestCase("missing", TriggerAction.Show)] // Not in the world
-    [TestCase("door", TriggerAction.Show)] // Responds to Close only
+    [TestCase("door", TriggerAction.Show)] // Doesn't respond to Show
     [TestCase("dialogue", TriggerAction.Run)] // Responds to Show only
     [TestCase("trigger", TriggerAction.Run)] // Responds to being turned on and off only
     [TestCase("sequence", TriggerAction.Run)] // Back to the once, through the sequence
@@ -204,6 +205,17 @@ public class WorldTest
                 Player, Door, Dialogue, Trigger("dialogue"), Once(target, action),
                 Sequence(new Step("once", TriggerAction.Run))))
             .IsInstanceOf<ArgumentException>();
+
+    /// <summary>
+    /// A route may lead back to where it started by an action other than Run, since only Run runs an entity's steps.
+    /// </summary>
+    [TestCase]
+    public void Accepts_routes_that_switch_the_entities_they_started_from() =>
+        WorldOf(
+            Player,
+            Trigger("once", TriggerAction.Run),
+            Once("sequence", TriggerAction.Run),
+            Sequence(new Step("once", TriggerAction.TurnOff), new Step("trigger", TriggerAction.TurnOff)));
 
     /// <summary>A save point in column 1, one tile wide and two high.</summary>
     private static EntityConfig.SavePoint SavePoint => new()

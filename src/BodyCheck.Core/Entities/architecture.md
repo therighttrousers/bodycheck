@@ -21,6 +21,7 @@ Relevant decision records:
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [076: Upgrading to Godot 4.8](../../../docs/decision-records/076-godot-4.8.md)
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
+- [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 
 ## What it is
 
@@ -118,7 +119,7 @@ It is called for every change, including a phase's slowdown and pause, so a cont
 
 ### The game's state
 
-`IWorldView.GameState` is an `IGameState`, which is Core's view of the state that the game owns. It contains only what the rules read or change (`063 §1.1`, `§1.2`). Examples are the player's abilities, which the player's controller checks, each door's `LastAction` and `IsOn`, and each lampfly's `IsOn`. A door's controller sets `LastAction` when it starts opening or closing, and it toggles based on `LastAction`. It sets `IsOn` when the player first comes near.
+`IWorldView.GameState` is an `IGameState`, which is Core's view of the state that the game owns. It contains only what the rules read or change (`063 §1.1`, `§1.2`). Examples are the player's abilities, which the player's controller checks, each door's `LastAction` and `IsOn`, and each lampfly's `IsOn`. A door's controller sets `LastAction` when it starts opening or closing, and it toggles based on `LastAction`. It sets `IsOn` when an action turns the door on or off, or when the player comes near a door that turns on by proximity (`099 §3.1`).
 
 The game populates the state before the world is built, so Core only looks up an entity's state by id, with `GetEntity` as the state type for its kind, such as `IDoorState` or `ISwitchState`, and never creates one (`063 §1.4`, `§1.9`). A controller reads the game state when it needs it, as it does with the world.
 

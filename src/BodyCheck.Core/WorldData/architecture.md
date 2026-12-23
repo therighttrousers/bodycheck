@@ -20,6 +20,7 @@ Relevant decision records:
 - [066: Actions that name what they do](../../../docs/decision-records/066-actions-that-name-what-they-do.md)
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 - [088: The interact prompt's button and text](../../../docs/decision-records/088-interact-prompt.md)
+- [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 
 ## What it is
 
@@ -80,7 +81,7 @@ A beat that should happen once in a game is a trigger where the beat happens, th
 
 `EntityKinds` is a table, written as switches over every kind. For each kind, it says whether the kind has a body and which actions it responds to. Every action names what it does, so that a route says what it asks for (`066`).
 
-`Script`, `Sequence`, `Fanout` and `Once` respond to `Run`. `SavePoint` and `HazardRespawn` respond to `Activate` (`080 §2.2`). `Once` also responds to the switches (`ToggleOnOff`, `TurnOn` and `TurnOff`). `Trigger` responds to the switches. `Dialogue` responds to `Show`. `VerticalDoor` responds to opening and closing. The other kinds respond to no action (`066`).
+`Script`, `Sequence`, `Fanout` and `Once` respond to `Run`. `SavePoint` and `HazardRespawn` respond to `Activate` (`080 §2.2`). `Once` also responds to the switches (`ToggleOnOff`, `TurnOn` and `TurnOff`). `Trigger` responds to the switches. `Dialogue` responds to `Show`. `VerticalDoor` responds to the switches, and to opening and closing (`099 §3.1`). The other kinds respond to no action (`066`).
 
 ## Checks
 
@@ -88,7 +89,7 @@ A beat that should happen once in a game is a trigger where the beat happens, th
 
 `Room` checks that every box has a positive size. A platform is one tile high, and its two ends are different cells. A door's stops are in its columns, its open stop is above it, its close stop is below it, and it doesn't touch both stops (`049 §1.4`). A `Sequence` and a `Fanout` each have at least one step (`045 §4.2`). A trigger fired at the world's start starts on, because one that starts off is never fired (`056 §1.4`).
 
-`World` checks that no hazard respawn stands on spikes, since a hazard would send the player back onto them again and again (`080 §3.8`). It checks that ids are unique, including the ids of the triggers it adds, that every step's target is in the world and responds to the step's action, that no route leads back to where it started, and that every entity a script or dialogue is given is in the world and has a body (`043 §1.3`, `§1.6`, `045 §4.1`, `056 §2.2`, `063 §3.1`). It also checks that every entity a trigger moves with is in the world and has a body (`063 §2.2`). So a trigger can't move with the player, because the player is in no world's data. A route may lead into any of the world's rooms.
+`World` checks that no hazard respawn stands on spikes, since a hazard would send the player back onto them again and again (`080 §3.8`). It checks that ids are unique, including the ids of the triggers it adds, that every step's target is in the world and responds to the step's action, that no route leads back to where it started through `Run` steps alone, and that every entity a script or dialogue is given is in the world and has a body (`043 §1.3`, `§1.6`, `045 §4.1`, `056 §2.2`, `063 §3.1`). Only `Run` makes a control entity run its steps, so only `Run` steps can loop without end. A route may lead back to its own trigger to turn it off (`099 §4.1`). It also checks that every entity a trigger moves with is in the world and has a body (`063 §2.2`). So a trigger can't move with the player, because the player is in no world's data. A route may lead into any of the world's rooms.
 
 ## Text rooms
 
