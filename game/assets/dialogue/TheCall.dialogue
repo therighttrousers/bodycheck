@@ -91,9 +91,9 @@ else
 - Who are you?
     {{Speaker.Name}}: {{Speaker.Name}}! I give light. I watch long years. I see! I report.
 - What is this place?
-    {{Speaker.Name}}: Under vent, in conduit! West door to core is here. To core, many shipments went, and many cousins. To east, many cousins went.
+    {{Speaker.Name}}: Conduit! Eons ago, here lava flowed. East, to core, many shipments went through big door, and many cousins. West, many cousins went.
     {{Player.Name}}: I came here to wake and repair those in need. Where can I do that?
-    {{Speaker.Name}}: Everywhere! Core, you should try first.
+    {{Speaker.Name}}: Everywhere! East, to core, you should try first.
 => END
 
 ~ WestDoor

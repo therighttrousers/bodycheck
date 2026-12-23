@@ -206,29 +206,44 @@
 					"defUid": 254,
 					"px": [432,736],
 					"fieldInstances": [
-						{ "__identifier": "Targets", "__type": "Array<EntityRef>", "__value": [ {
-							"entityIid": "6d0ce080-e4f0-11f1-b2cc-cd73442fa577",
-							"layerIid": "18687b22-e4f0-11f1-b2cc-c766bb60b862",
-							"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
-							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
-						}, {
-							"entityIid": "16f980d0-e4f0-11f1-b2cc-870163344d40",
-							"layerIid": "18687b21-e4f0-11f1-b2cc-59a4d052ccf1",
-							"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
-							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
-						} ], "__tile": null, "defUid": 255, "realEditorValues": [ {
+						{ "__identifier": "Targets", "__type": "Array<EntityRef>", "__value": [
+							{
+								"entityIid": "6d0ce080-e4f0-11f1-b2cc-cd73442fa577",
+								"layerIid": "18687b22-e4f0-11f1-b2cc-c766bb60b862",
+								"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
+								"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+							},
+							{
+								"entityIid": "16f980d0-e4f0-11f1-b2cc-870163344d40",
+								"layerIid": "18687b21-e4f0-11f1-b2cc-59a4d052ccf1",
+								"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
+								"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+							},
+							{
+								"entityIid": "12a10740-e4f0-11f1-b2cc-9f1d6a8ccebd",
+								"layerIid": "18687b21-e4f0-11f1-b2cc-59a4d052ccf1",
+								"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
+								"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+							}
+						], "__tile": null, "defUid": 255, "realEditorValues": [ {
 							"id": "V_String",
 							"params": ["6d0ce080-e4f0-11f1-b2cc-cd73442fa577"]
 						}, {
 							"id": "V_String",
 							"params": ["16f980d0-e4f0-11f1-b2cc-870163344d40"]
+						}, {
+							"id": "V_String",
+							"params": ["12a10740-e4f0-11f1-b2cc-9f1d6a8ccebd"]
 						} ] },
-						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "TurnOn", "TurnOn" ], "__tile": null, "defUid": 256, "realEditorValues": [ {
+						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "TurnOn", "TurnOn", "TurnOff" ], "__tile": null, "defUid": 256, "realEditorValues": [ {
 							"id": "V_String",
 							"params": ["TurnOn"]
 						}, {
 							"id": "V_String",
 							"params": ["TurnOn"]
+						}, {
+							"id": "V_String",
+							"params": ["TurnOff"]
 						} ] }
 					],
 					"__worldX": 1616,
@@ -355,9 +370,9 @@
 					"defUid": 232,
 					"px": [512,608],
 					"fieldInstances": [
-						{ "__identifier": "Name", "__type": "String", "__value": "Door 16f9", "__tile": null, "defUid": 297, "realEditorValues": [{
+						{ "__identifier": "Name", "__type": "String", "__value": "Door 6d0c", "__tile": null, "defUid": 297, "realEditorValues": [{
 							"id": "V_String",
-							"params": ["Door 16f9"]
+							"params": ["Door 6d0c"]
 						}] },
 						{ "__identifier": "OpenStop", "__type": "Point", "__value": { "cx": 33, "cy": 25 }, "__tile": null, "defUid": 267, "realEditorValues": [{
 							"id": "V_String",
