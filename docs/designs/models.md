@@ -128,7 +128,7 @@ Bob is the model of the player and the robots. Bob's tree is a state machine wit
 The face is a scene of its own, `entities/shared/face_display.tscn`, which the platform's and the door's wrapper scenes contain. It contains the face's tree and its `AnimationPlayer`, because neither `.glb` has animations. The tree is a state machine with `turn_off`, `turn_on`, `smile`, `straight` and `frown`:
 
 - `turn_off` hides the face at once. Every state moves to it when `IsOn` is false.
-- `turn_on` flickers the face on over 1.5 seconds, frowning, because starting up takes effort. An audio track plays `switch.wav` at each flicker. It then moves to `straight`, and the change of expression shows that the entity now has a will of its own.
+- `turn_on` flickers the face on, frowning, because starting up takes effort. An audio track plays `switch.wav` at each flicker. It then moves to `straight`, and the change of expression shows that the entity now has a will of its own.
 - From `Start`, the tree moves to `straight` if `IsOn` is true, and to `turn_off` otherwise. So an entity that is already on when its world is built shows its face without flickering. For this, the controller sets `IsOn` from the game state in `Ready`, which runs before the world enters the scene tree, and so before the tree's first step.
 - `turn_off` must stay instant while an entity that is off passes through it from `Start`, or every door that is off would play it whenever its world is built.
 - The mouth clips show one mouth and hide the others. The face shows straight when `Strain` is above 0.15, and it frowns when `Strain` is above 0.4. Transitions between mouths are immediate, and they pass through `straight`.
@@ -136,7 +136,7 @@ The face is a scene of its own, `entities/shared/face_display.tscn`, which the p
 A lampfly publishes only `IsOn`, which is whether it is on. It is off until the player first comes within `LampflyAutoTurnOnDistance` of it, and the game state saves whether it is on. A background prop, such as a wide lamp, publishes only `IsOn` too, and is turned on by an action or, if its `ProximityTurnsOn` is true, by the player coming near (`099 §5.1`). Both use the tree in `entities/shared/switch_animation_tree.tscn`, and each wrapper scene has an `AnimationPlayer` of its own beside the tree. The tree is a state machine with `turn_off`, `turn_on` and `RESET`. The wrapper's animations of those names toggle the visibility of its `Lights`, or of a console's `ScreenContents`. `Lights` contains the lights and, on a lampfly, the eyes:
 
 - `turn_off` hides the lights at once. `turn_on` and `RESET` move to it when `IsOn` is false.
-- `turn_on` flickers the lights on. A lampfly's takes 1.5 seconds, with the face's `switch.wav` at each flicker, and a prop's takes 1 second, with no sound. It then moves to `RESET`, which shows them.
+- `turn_on` flickers the lights on. A lampfly's plays the face's `switch.wav` at each flicker, and a prop's has no sound. It then moves to `RESET`, which shows them.
 - From `Start`, the tree moves to `RESET` if `IsOn` is true, and to `turn_off` otherwise. So a lampfly or a prop that is already on when its world is built shows its lights without flickering, as a door's face does.
 
 The tree is in the group `unstepped_animation` for the same reason as the face's.
