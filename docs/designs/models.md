@@ -48,9 +48,13 @@ The face is the shared face display, described under [Animation](#animation). It
 
 ## Models that stretch
 
-A door and a wide lamp are fitted to the box that the entity has in LDtk, by `AssetLibrary` (`099 §5.2`). Such a model has three slices, one above another, named `Bottom`, `Middle` and `Top`. The bottom and top slices are scaled to the box's width and keep their aspect ratio, and the middle slice is stretched to fill the height left between them. Nothing is scaled along Z.
+Some models are fitted to the box that the entity has in LDtk, by `AssetLibrary`. A door always is. A background prop is if its entry in the table `entities/background_prop_scenes.tres` has a `StretchMethod` other than `None` (`099 §5.3`). The entry also gives the path of the node to stretch, and the size of the box that the model fills before it is stretched. The system console, the computer console and the chest aren't stretched, so their entities have a fixed size in LDtk.
 
-The slices must fill a box centred on the model's origin, and the meshes of `Middle` must reach from `Bottom` to `Top`. The slices' origins can be anywhere, and `Bottom` and `Top` can differ in height. Anything that should move with a slice, such as a lamp's lights, is a child of it.
+With the method `Scale`, the whole model is scaled to the box's width and height. The model must fill a box centred on its origin. No model uses this method yet.
+
+A door, and a prop with the method `VerticalThreeSlice`, such as the wide lamp, are stretched in slices (`099 §5.2`). Such a model has three slices, one above another, named `Bottom`, `Middle` and `Top`. The bottom and top slices are scaled to the box's width and keep their aspect ratio, and the middle slice is stretched to fill the height left between them. Nothing is scaled along Z.
+
+The slices must together fill a box centred on the model's origin, and the meshes of `Middle` must reach from `Bottom` to `Top`. The slices' origins can be anywhere, and `Bottom` and `Top` can differ in height. Anything that should move with a slice, such as a lamp's lights, is a child of it.
 
 A light's range and energy don't scale with its model, because Godot ignores the scale of a light. So a large lamp lights no more than a small one.
 
@@ -129,15 +133,19 @@ The face is a scene of its own, `entities/shared/face_display.tscn`, which the p
 - `turn_off` must stay instant while an entity that is off passes through it from `Start`, or every door that is off would play it whenever its world is built.
 - The mouth clips show one mouth and hide the others. The face shows straight when `Strain` is above 0.15, and it frowns when `Strain` is above 0.4. Transitions between mouths are immediate, and they pass through `straight`.
 
-A lampfly publishes only `IsOn`, which is whether it is on. It is off until the player first comes within `LampflyAutoTurnOnDistance` of it, and the game state saves whether it is on. A background prop, such as a wide lamp, publishes only `IsOn` too, and is turned on by an action or, if its `ProximityTurnsOn` is true, by the player coming near (`099 §5.1`). Both use the tree in `entities/shared/switch_animation_tree.tscn`, and each wrapper scene has an `AnimationPlayer` of its own beside the tree. The tree is a state machine with `turn_off`, `turn_on` and `RESET`. The wrapper's animations of those names toggle the visibility of its `Lights`, which contains its lights and, on a lampfly, its eyes:
+A lampfly publishes only `IsOn`, which is whether it is on. It is off until the player first comes within `LampflyAutoTurnOnDistance` of it, and the game state saves whether it is on. A background prop, such as a wide lamp, publishes only `IsOn` too, and is turned on by an action or, if its `ProximityTurnsOn` is true, by the player coming near (`099 §5.1`). Both use the tree in `entities/shared/switch_animation_tree.tscn`, and each wrapper scene has an `AnimationPlayer` of its own beside the tree. The tree is a state machine with `turn_off`, `turn_on` and `RESET`. The wrapper's animations of those names toggle the visibility of its `Lights`, or of a console's `ScreenContents`. `Lights` contains the lights and, on a lampfly, the eyes:
 
 - `turn_off` hides the lights at once. `turn_on` and `RESET` move to it when `IsOn` is false.
-- `turn_on` flickers the lights on. A lampfly's takes 1.5 seconds, with the face's `switch.wav` at each flicker, and a wide lamp's takes 1 second, with no sound. It then moves to `RESET`, which shows them.
+- `turn_on` flickers the lights on. A lampfly's takes 1.5 seconds, with the face's `switch.wav` at each flicker, and a prop's takes 1 second, with no sound. It then moves to `RESET`, which shows them.
 - From `Start`, the tree moves to `RESET` if `IsOn` is true, and to `turn_off` otherwise. So a lampfly or a prop that is already on when its world is built shows its lights without flickering, as a door's face does.
 
 The tree is in the group `unstepped_animation` for the same reason as the face's.
 
-Unlike every other entity's, the model and lights of a lampfly and of a background prop are offset 1 tile along Z, inside the wrapper's `Node3D`. So they are drawn behind the playable area, while their bodies are in it like every other body. Anything that starts at such a visual, such as a beam that a lampfly fires, must allow for the offset.
+A prop that looks the same on and off, such as the chest, needs no tree and no `AnimationPlayer`.
+
+The consoles have a `ScreenContents` in place of `Lights`. It contains the screen's glow and the shared scene `entities/shared/screen_contents_mesh.tscn`, a quad just in front of the screen. The quad scrolls `screen_contents.png` with the shader `screen_contents.gdshader`.
+
+Unlike every other entity's, the model and lights of a lampfly and of a background prop are offset 1 tile back along Z, inside the wrapper scene. So they are drawn behind the playable area, while their bodies are in it like every other body. Anything that starts at such a visual, such as a beam that a lampfly fires, must allow for the offset.
 
 The face's tree is in the group `unstepped_animation`, because its flicker in `turn_on` is keyed every 1/30 of a second, which is finer than the steps (`081 §2.1`).
 
