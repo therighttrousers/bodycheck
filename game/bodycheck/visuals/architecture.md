@@ -7,6 +7,7 @@ Relevant decision records:
 - [061: Environments per room](../../../docs/decision-records/061-room-environments.md)
 - [062: Background layers](../../../docs/decision-records/062-background-layers.md)
 - [097: Tables in resources](../../../docs/decision-records/097-tables-in-resources.md)
+- [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 
 ## What it is
 
@@ -34,7 +35,10 @@ The paths below are in the Godot project, `game/`.
 
 ### Entities
 
-The visual of a `Robot`, `Platform`, `Block`, `VerticalDoor` or `Lampfly` is that kind's wrapper scene in `assets/entities/`. The visual of a `BackgroundProp` is the wrapper scene of its `Model`. The platform's and the door's scenes contain the shared face display, `assets/entities/shared/face_display.tscn`. `AssetLibrary` fits a door's or a wide lamp's model to the size of the entity's box in code. Such a model has three slices, named `Bottom`, `Middle` and `Top`. The bottom and top slices are scaled to the box's width and keep their aspect ratio, and the middle slice is stretched to fill the height left between them. Nothing is scaled along Z.
+The visual of a `Robot`, `Platform`, `Block`, `VerticalDoor` or `Lampfly` is that kind's wrapper scene in `assets/entities/`. The platform's and the door's scenes contain the shared face display, `assets/entities/shared/face_display.tscn`.
+The table `assets/entities/background_prop_scenes.tres`, a `BackgroundPropScenes`, maps each `BackgroundPropModel` to a `BackgroundPropEntry`, which contains the model's wrapper scene and how to stretch it (`099 §5.3`). The visual of a `BackgroundProp` is the scene of its `Model`. A model that isn't in the table is drawn as a plain box with the size and colour of the prop's box in LDtk, so that a level can use a prop before its model is made.
+
+`AssetLibrary` fits a door, and a prop whose entry has a `StretchMethod` other than `None`, to the size of the entity's box in code. What such a model must look like is in [models.md](../../../docs/designs/models.md#models-that-stretch).
 
 `PlayerStart`, `SavePoint`, `HazardRespawn`, `Trigger`, `Sequence`, `Fanout`, `Once`, `Dialogue` and `Script` get no visual, so `GetEntityVisual` returns null.
 

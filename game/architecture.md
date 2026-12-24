@@ -37,7 +37,7 @@ A model is a wrapper scene around an imported glTF file. A model's origin is at 
 
 #### `entities/<kind>/`
 
-`entities/<kind>/` contains the entity's wrapper scene, `<kind>.tscn`, along with its `model/` and `sounds/` folders. Not every entity needs all three. The robot's scene inherits the player's scene. `entities/shared/` contains things used by more than one kind, such as the laser's sound.
+`entities/<kind>/` contains the entity's wrapper scene, `<kind>.tscn`, along with its `model/` and `sounds/` folders. Not every entity needs all three. The robot's scene inherits the player's scene. `entities/shared/` contains things used by more than one kind, such as the laser's sound. The table of background props' scenes, `entities/background_prop_scenes.tres`, is beside the kinds' directories. Each model of background prop has a directory of its own, such as `wide_lamp/`.
 
 #### `tiles/`
 

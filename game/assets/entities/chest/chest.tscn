@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://dt3rtt2d5h3pl"]
+
+[ext_resource type="PackedScene" uid="uid://d34uvown5nm5w" path="res://assets/entities/chest/model/chest.glb" id="1_8n2mu"]
+
+[node name="Chest" type="Node3D" unique_id=722238670]
+
+[node name="Model" parent="." unique_id=474851232 instance=ExtResource("1_8n2mu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+
+[editable path="Model"]

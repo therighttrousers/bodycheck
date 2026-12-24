@@ -216,7 +216,7 @@ When the camera should depart from the 16-pixel distance is open. The leaning is
 
 On a 16:9 monitor there are black bars at the sides of the image. It is undecided whether to fill them, and with what.
 
-Shader time is open. A shader's `TIME` obeys the engine's time scale but ignores the tree's pause. So the slowdown before a phase would slow shader animations, and releasing the phase would make them snap back. The first animated shader is to get a time uniform that the game advances itself. Which clock it runs on is open. (`050 §3.1`, `§3.2`)
+Shader time is open. A shader's `TIME` obeys the engine's time scale but ignores the tree's pause. So the slowdown before a phase would slow shader animations, and releasing the phase would make them snap back. The plan is a time uniform that the game advances itself. Which clock it runs on is open. (`050 §3.1`, `§3.2`) The shader of the consoles' screens, `screen_contents.gdshader`, still uses `TIME`.
 
 The palette is meant to become an asset. It is generated at startup until it is final. Then it becomes a file, and the generating code becomes the first piece of an asset pipeline. (`004 §2.6`)
 

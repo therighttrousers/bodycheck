@@ -113,6 +113,12 @@ Anti-goals:
 
   A light's range and energy don't scale with the lamp, because Godot ignores a light's scale. Neil accepts that limitation for now.
 
+- [x] 5.3 How does `AssetLibrary` know the scene of each model, and how to stretch it?
+
+  Decision (Neil): a table maps each model to its scene, a stretch method, the node to stretch and the model's size before stretching. The methods are none, scaling the whole model, and the three slices of 5.2. A model that isn't in the table is drawn as a plain box. The table is a resource, like those of `097 §1.1`.
+
+  Decision (Claude, during implementation): each entry is a resource of its own, `BackgroundPropEntry`, because the inspector can edit a dictionary's values only if they are of a type that Godot knows. A test checks that each entry has a scene and that each model that stretches has a size and a node to stretch, because the inspector can leave them empty.
+
 ## 6. Secret entrances
 
 - [~] 6.1 Does hiding the entrance to a secret room need a mechanism of its own?

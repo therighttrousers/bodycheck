@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://6cbo5efhttb8"]
+
+[ext_resource type="Shader" uid="uid://dytdqrtwm1l8h" path="res://assets/entities/shared/screen_contents/screen_contents.gdshader" id="1_8qe1m"]
+[ext_resource type="Texture2D" uid="uid://6f7yrmtwc5nf" path="res://assets/entities/shared/screen_contents/screen_contents.png" id="2_2bmkc"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ekm2o"]
+render_priority = 0
+shader = ExtResource("1_8qe1m")
+shader_parameter/albedo_texture = ExtResource("2_2bmkc")
+shader_parameter/scroll_speed = Vector2(0, 0.2)
+
+[sub_resource type="QuadMesh" id="QuadMesh_wmmwm"]
+material = SubResource("ShaderMaterial_ekm2o")
+
+[node name="ScreenContentsMesh" type="MeshInstance3D" unique_id=1699314237]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("QuadMesh_wmmwm")

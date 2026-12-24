@@ -65,16 +65,16 @@
 			"entityInstances": [
 				{
 					"__identifier": "Trigger",
-					"__grid": [13,13],
+					"__grid": [13,11],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
 					"__smartColor": "#D7CF43",
 					"iid": "6e1000a0-e4f0-11f1-b206-e1f1b3d320e3",
 					"width": 16,
-					"height": 16,
+					"height": 48,
 					"defUid": 237,
-					"px": [208,208],
+					"px": [208,176],
 					"fieldInstances": [
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "74cc17d0-e4f0-11f1-b206-7f6403d37883",
@@ -98,11 +98,11 @@
 						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
 					],
 					"__worldX": 512,
-					"__worldY": 176
+					"__worldY": 144
 				},
 				{
 					"__identifier": "Script",
-					"__grid": [13,11],
+					"__grid": [15,11],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
@@ -111,7 +111,7 @@
 					"width": 16,
 					"height": 16,
 					"defUid": 259,
-					"px": [208,176],
+					"px": [240,176],
 					"fieldInstances": [
 						{ "__identifier": "ClassName", "__type": "String", "__value": "ResetEntities", "__tile": null, "defUid": 260, "realEditorValues": [{
 							"id": "V_String",
@@ -135,7 +135,7 @@
 							"params": ["abce4fe0-e4f0-11f1-bb49-8538fa2947af"]
 						} ] }
 					],
-					"__worldX": 512,
+					"__worldX": 544,
 					"__worldY": 144
 				},
 				{
@@ -410,6 +410,22 @@
 					}] }],
 					"__worldX": 784,
 					"__worldY": 16
+				},
+				{
+					"__identifier": "ComputerConsole",
+					"__grid": [13,12],
+					"__pivot": [0,0],
+					"__tags": ["Prop"],
+					"__tile": null,
+					"__smartColor": "#2CF555",
+					"iid": "fe0ddc20-e4f0-11f1-b2cc-2baef567de0b",
+					"width": 16,
+					"height": 32,
+					"defUid": 329,
+					"px": [208,192],
+					"fieldInstances": [{ "__identifier": "ProximityTurnsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 330, "realEditorValues": [] }],
+					"__worldX": 512,
+					"__worldY": 160
 				}
 			]
 		},
