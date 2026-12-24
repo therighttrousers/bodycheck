@@ -1,0 +1,83 @@
+[gd_scene format=3 uid="uid://btliwxrau3bg7"]
+
+[ext_resource type="PackedScene" uid="uid://bvm7l8qleixm5" path="res://assets/entities/system_console/model/system_console.glb" id="1_bxemf"]
+[ext_resource type="PackedScene" uid="uid://6cbo5efhttb8" path="res://assets/entities/shared/screen_contents_mesh.tscn" id="2_56mef"]
+[ext_resource type="PackedScene" uid="uid://cku7ammcrmu0c" path="res://assets/entities/shared/switch_animation_tree.tscn" id="2_yynxo"]
+
+[sub_resource type="Animation" id="Animation_56mef"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/ScreenContents:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+
+[sub_resource type="Animation" id="Animation_gi80y"]
+resource_name = "turn_off"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/ScreenContents:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="Animation" id="Animation_a0byt"]
+resource_name = "turn_on"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/ScreenContents:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.033333335, 0.06666667, 0.1, 0.13333334, 0.16666667, 0.2, 0.23333333, 0.26666668, 0.8333333, 0.8666667, 0.9, 0.93333334, 0.96666664, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_2836l"]
+_data = {
+&"RESET": SubResource("Animation_56mef"),
+&"turn_off": SubResource("Animation_gi80y"),
+&"turn_on": SubResource("Animation_a0byt")
+}
+
+[node name="SystemConsole" type="Node3D" unique_id=1916853475]
+
+[node name="Model" parent="." unique_id=815573706 instance=ExtResource("1_bxemf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+
+[node name="ScreenContents" type="Node3D" parent="Model" unique_id=1676544782]
+
+[node name="ScreenGlowOmni" type="OmniLight3D" parent="Model/ScreenContents" unique_id=996082210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.4)
+light_color = Color(0.5019608, 1, 0.5019608, 1)
+light_energy = 0.02
+light_size = 2.0
+omni_range = 1.0
+omni_attenuation = 2.0
+
+[node name="ScreenContentsMesh" parent="Model/ScreenContents" unique_id=1699314237 instance=ExtResource("2_56mef")]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 1, 0, 0.5, -0.09)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=824570874]
+libraries/ = SubResource("AnimationLibrary_2836l")
+
+[node name="AnimationTree" parent="." unique_id=1444421138 instance=ExtResource("2_yynxo")]
+
+[editable path="Model"]
