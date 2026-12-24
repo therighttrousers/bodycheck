@@ -11,10 +11,11 @@ using Godot;
 namespace BodyCheck.Visuals;
 
 /// <summary>
-/// Supplies the visuals for the simulation. Most visuals are scenes under <c>res://assets/</c>. The scenes of tiles
-/// and environments are in the tables <see cref="TileScenes"/> and <see cref="EnvironmentScenes"/>. Moving another asset
-/// file means changing its path here. Map markers are built in code. Room decorators, which draw rooms' tiles among
-/// other things, are read from each environment's scene. Tile meshes and decorators are cached, so each is made once.
+/// Supplies the visuals for the simulation. Most visuals are scenes under <c>res://assets/</c>. The scenes of tiles,
+/// environments and background props are in the tables <see cref="TileScenes"/>, <see cref="EnvironmentScenes"/> and
+/// <see cref="BackgroundPropScenes"/>. Moving another asset file means changing its path here. Map markers are built in
+/// code. Room decorators, which draw rooms' tiles among other things, are read from each environment's scene. Tile
+/// meshes and decorators are cached, so each is made once.
 /// </summary>
 public class AssetLibrary : IAssetLibrary
 {
@@ -26,6 +27,10 @@ public class AssetLibrary : IAssetLibrary
 
     /// <summary>The table of tiles' scenes.</summary>
     private TileScenes TileTable => field ??= GD.Load<TileScenes>(TileScenes.Path);
+
+    /// <summary>The table of background props' scenes.</summary>
+    private BackgroundPropScenes BackgroundPropTable =>
+        field ??= GD.Load<BackgroundPropScenes>(BackgroundPropScenes.Path);
 
     /// <summary>The scene for a robot.</summary>
     private const string RobotPath = "res://assets/entities/robot/robot.tscn";
@@ -43,10 +48,6 @@ public class AssetLibrary : IAssetLibrary
 
     /// <summary>The scene for a lampfly.</summary>
     private const string LampflyPath = "res://assets/entities/lampfly/lampfly.tscn";
-
-    // TODO: Generalize to a dictionary mapping BackgroundPropModel -> scene, and decide whether to make it a resource
-    // editable in Godot
-    private const string WideLampPath = "res://assets/entities/wide_lamp/wide_lamp.tscn";
 
     /// <summary>The opacity of the player's block, which makes it look ghostly.</summary>
     private const float PlayerBlockAlpha = 0.4f;
@@ -68,7 +69,7 @@ public class AssetLibrary : IAssetLibrary
         EntityKind.Block => InstantiateScene(BlockPath),
         EntityKind.VerticalDoor => InstantiateDoor(config.MapSize),
         EntityKind.Lampfly => InstantiateScene(LampflyPath),
-        EntityKind.BackgroundProp => InstantiateBackgroundProp(config.MapSize, ((EntityConfig.BackgroundProp)config).Model),
+        EntityKind.BackgroundProp => InstantiateBackgroundProp((EntityConfig.BackgroundProp)config),
         EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
             or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script
             => null,
@@ -244,13 +245,38 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a background prop, stretched to <paramref name="size"/>.
+    /// Creates the visual for a background prop: its model's scene, stretched to the size of the prop's box if its entry
+    /// in the table says to. A model that isn't in the table gets a plain box, of the prop's size and map colour.
     /// </summary>
-    private static Node3D InstantiateBackgroundProp(Vector2 size, BackgroundPropModel model)
+    private Node3D InstantiateBackgroundProp(EntityConfig.BackgroundProp config)
     {
-        var root = InstantiateScene(WideLampPath);
-        StretchVerticalThreeSliceScene(root.GetNode<Node3D>("Node3D/Model"), new Vector2(2, 2), size);
+        if (!BackgroundPropTable.Scenes.TryGetValue(config.Model, out BackgroundPropEntry? entry))
+        {
+            var box = Box(config.MapSize, config.MapColor, alpha: 1);
+            // The box is behind the playable area, as the props' models are.
+            box.Position += Vector3.Forward;
+            return box;
+        }
+
+        var root = entry.Scene.Instantiate<Node3D>();
+        Action<Node3D, Vector2, Vector2>? stretch = entry.StretchMethod switch
+        {
+            StretchMethod.None => null,
+            StretchMethod.Scale => ScaleScene,
+            StretchMethod.VerticalThreeSlice => StretchVerticalThreeSliceScene,
+        };
+        stretch?.Invoke(root.GetNode<Node3D>(entry.NodePath), entry.ModelSize, config.MapSize);
         return root;
+    }
+
+    /// <summary>
+    /// Scales a scene about its origin, from <paramref name="oldSize"/> to <paramref name="newSize"/>. Nothing changes
+    /// along Z.
+    /// </summary>
+    private static void ScaleScene(Node3D scene, Vector2 oldSize, Vector2 newSize)
+    {
+        var scale = newSize / oldSize;
+        scene.Scale *= new Vector3(scale.X, scale.Y, 1);
     }
 
     /// <summary>

@@ -468,11 +468,12 @@ public partial class WorldNode : Node3D, IScriptWorld
         return lampfly;
     }
 
+    /// <summary>Creates a background prop, which stays where it is. Its controller turns it on and off.</summary>
     private static SwitchEntity CreateBackgroundProp(EntityConfig.BackgroundProp config, Node3D? visual)
     {
-        var lamp = new SwitchEntity(config.Id, BodyTuning.BackgroundProp(config.MapSize), visual) { Freeze = true };
-        lamp.Controller = new ProximitySwitchController(lamp, config.ProximityTurnsOn);
-        return lamp;
+        var prop = new SwitchEntity(config.Id, BodyTuning.BackgroundProp(config.MapSize), visual) { Freeze = true };
+        prop.Controller = new ProximitySwitchController(prop, config.ProximityTurnsOn);
+        return prop;
     }
 
     /// <summary>

@@ -220,8 +220,8 @@ public abstract record EntityConfig
     }
 
     /// <summary>
-    /// A thing behind the playable area that can be turned on and off, such as a lamp. Nothing collides with it. Its
-    /// model is stretched to fit its box.
+    /// A thing behind the playable area that can be turned on and off, such as a lamp. Nothing collides with it.
+    /// Some models, such as the lamp's, are stretched to fit its box, and others keep their size.
     /// </summary>
     public sealed record BackgroundProp : EntityConfig
     {

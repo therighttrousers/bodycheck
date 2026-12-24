@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="BackgroundPropScenes" format=3 uid="uid://mldy8cjyarl8"]
+
+[ext_resource type="Script" uid="uid://3ydqc0idal7h" path="res://bodycheck/visuals/BackgroundPropScenes.cs" id="1_table"]
+[ext_resource type="Script" uid="uid://e15rfai0cchm" path="res://bodycheck/visuals/BackgroundPropEntry.cs" id="2_entry"]
+[ext_resource type="PackedScene" uid="uid://dd8acuylg758a" path="res://assets/entities/wide_lamp/wide_lamp.tscn" id="3_scene"]
+[ext_resource type="PackedScene" uid="uid://btliwxrau3bg7" path="res://assets/entities/system_console/system_console.tscn" id="4_scene"]
+[ext_resource type="PackedScene" uid="uid://c0ybk68bwr1vu" path="res://assets/entities/computer_console/computer_console.tscn" id="5_scene"]
+[ext_resource type="PackedScene" uid="uid://dt3rtt2d5h3pl" path="res://assets/entities/chest/chest.tscn" id="6_scene"]
+
+[sub_resource type="Resource" id="Resource_wide_lamp"]
+script = ExtResource("2_entry")
+Scene = ExtResource("3_scene")
+StretchMethod = 2
+ModelSize = Vector2i(2, 2)
+
+[sub_resource type="Resource" id="Resource_system_console"]
+script = ExtResource("2_entry")
+Scene = ExtResource("4_scene")
+
+[sub_resource type="Resource" id="Resource_computer_console"]
+script = ExtResource("2_entry")
+Scene = ExtResource("5_scene")
+
+[sub_resource type="Resource" id="Resource_chest"]
+script = ExtResource("2_entry")
+Scene = ExtResource("6_scene")
+
+[resource]
+script = ExtResource("1_table")
+Scenes = Dictionary[int, ExtResource("2_entry")]({
+0: SubResource("Resource_wide_lamp"),
+1: SubResource("Resource_system_console"),
+2: SubResource("Resource_computer_console"),
+3: SubResource("Resource_chest")
+})

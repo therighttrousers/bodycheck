@@ -48,6 +48,36 @@ public class AssetTablesTest
         AssertArray(KeysWithoutValue(scenes)).IsEmpty();
     }
 
+    /// <summary>A model may be missing, because a prop without a scene is drawn as a box.</summary>
+    [TestCase]
+    public void Each_background_prop_with_a_scene_is_defined()
+    {
+        var scenes = GD.Load<BackgroundPropScenes>(BackgroundPropScenes.Path).Scenes;
+        AssertArray(scenes.Keys.Except(Enum.GetValues<BackgroundPropModel>())).IsEmpty();
+        AssertArray(KeysWithoutValue(scenes)).IsEmpty();
+        AssertArray(scenes.Where(entry => entry.Value.Scene is null).Select(entry => entry.Key)).IsEmpty();
+    }
+
+    [TestCase]
+    public void Each_background_prop_that_stretches_has_a_size_and_a_node_to_stretch()
+    {
+        var scenes = GD.Load<BackgroundPropScenes>(BackgroundPropScenes.Path).Scenes;
+        foreach (var (model, entry) in scenes.Where(entry => entry.Value.StretchMethod != StretchMethod.None))
+        {
+            AssertBool(entry.ModelSize is { X: > 0, Y: > 0 }).OverrideFailureMessage($"{model} has no size.").IsTrue();
+            var root = entry.Scene.Instantiate<Node3D>();
+            try
+            {
+                AssertObject(root.GetNodeOrNull<Node3D>(entry.NodePath))
+                    .OverrideFailureMessage($"{model} has no node {entry.NodePath}.").IsNotNull();
+            }
+            finally
+            {
+                root.Free();
+            }
+        }
+    }
+
     /// <summary>Returns the keys whose value is empty, as the inspector leaves the value of a new entry.</summary>
     private static IEnumerable<TKey> KeysWithoutValue<TKey, TValue>(IEnumerable<KeyValuePair<TKey, TValue>> table) =>
         table.Where(entry => entry.Value is null).Select(entry => entry.Key);

@@ -324,15 +324,10 @@ public static class LdtkReader
                 MapSize = size,
                 MapColor = color,
             },
-            LdtkEntityName.WideLamp => new EntityConfig.BackgroundProp()
-            {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
-                Model = BackgroundPropModel.WideLamp,
-                ProximityTurnsOn = fields.Read("ProximityTurnsOn", LdtkJsonContext.Default.Boolean),
-            },
+            LdtkEntityName.WideLamp => Prop(BackgroundPropModel.WideLamp),
+            LdtkEntityName.SystemConsole => Prop(BackgroundPropModel.SystemConsole),
+            LdtkEntityName.ComputerConsole => Prop(BackgroundPropModel.ComputerConsole),
+            LdtkEntityName.Chest => Prop(BackgroundPropModel.Chest),
             LdtkEntityName.SavePoint => new EntityConfig.SavePoint()
             {
                 Id = id,
@@ -410,6 +405,16 @@ public static class LdtkReader
         };
         // Any kind may have a name, so it's set here rather than in each kind.
         return config with { Name = name };
+
+        EntityConfig.BackgroundProp Prop(BackgroundPropModel model) => new()
+        {
+            Id = id,
+            MapOrigin = origin,
+            MapSize = size,
+            MapColor = color,
+            Model = model,
+            ProximityTurnsOn = fields.Read("ProximityTurnsOn", LdtkJsonContext.Default.Boolean),
+        };
     }
 
     /// <summary>Validates that each name is used by one entity in the project, across all its worlds.</summary>

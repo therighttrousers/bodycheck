@@ -67,7 +67,7 @@ public class AssetLibraryTest
     public void A_wide_lamp_fills_its_box(int width, int height) =>
         AssertFills(
             WideLamp(new Vector2I(width, height)),
-            "Node3D/Model",
+            "Model",
             new Vector2(width, height),
             capHeights: (0.5f, 0.875f),
             scale: width / 2f);
