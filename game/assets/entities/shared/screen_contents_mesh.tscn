@@ -8,6 +8,7 @@ render_priority = 0
 shader = ExtResource("1_8qe1m")
 shader_parameter/albedo_texture = ExtResource("2_2bmkc")
 shader_parameter/scroll_speed = Vector2(0, 0.2)
+shader_parameter/emission_energy = 2.0
 
 [sub_resource type="QuadMesh" id="QuadMesh_wmmwm"]
 material = SubResource("ShaderMaterial_ekm2o")
