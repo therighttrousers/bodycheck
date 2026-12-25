@@ -18,6 +18,13 @@ public class AssetLibraryTest
 {
     private const float Tolerance = 0.001f;
 
+    /// <summary>
+    /// Releases what the test's library loaded, so that a finalizer can't release it while the next test's library loads
+    /// it again.
+    /// </summary>
+    [AfterTest]
+    public void TearDown() => Finalizers.RunPending();
+
     private static EntityConfig.VerticalDoor Door(Vector2I size) => new()
     {
         Id = "door",
