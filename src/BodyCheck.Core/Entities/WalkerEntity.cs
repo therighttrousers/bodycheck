@@ -9,6 +9,11 @@ public partial class WalkerEntity : Entity
 {
     #region Properties for AnimationTree advancement expressions
     /// <summary>
+    /// How far the walker is through waking, for the animation tree's expressions. The controller sets it. A walker that
+    /// never sleeps must set it to <see cref="WakeState.Awake"/>, because it starts as <see cref="WakeState.Asleep"/>.
+    /// </summary>
+    public WakeState WakeState { get; set; }
+    /// <summary>
     /// Whether the walker counts as grounded, for the animation tree's expressions. The controller sets it, so it can
     /// differ from <see cref="Entity.OnGround"/>: the player's includes a leniency time after it leaves the ground.
     /// </summary>

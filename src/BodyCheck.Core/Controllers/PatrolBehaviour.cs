@@ -46,8 +46,10 @@ public readonly record struct PatrolIntent(float Move, float Facing);
 /// </summary>
 public sealed class PatrolBehaviour(WalkerEntity entity, PatrolTuning tuning)
 {
-    // The first move when the robot has no facing and no wall to turn from, so that the robot starts moving right.
-    private const float ArbitraryFirstMove = 1;
+    /// <summary>
+    /// The first move when the robot has no facing and no wall to turn from, so that the robot starts moving right.
+    /// </summary>
+    public const float ArbitraryFirstMove = 1;
 
     private float _move;
     private readonly StallDetector _stall = new(new StallTuning { MinSpeed = tuning.StallSpeed, MaxTime = tuning.StallTime });

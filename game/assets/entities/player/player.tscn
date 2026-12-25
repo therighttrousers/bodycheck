@@ -14,6 +14,20 @@ albedo_color = Color(0.86, 0.7281334, 0.06879999, 1)
 metallic = 0.8
 roughness = 0.5
 
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_p3ldn"]
+animation = &"bob_rig|walk_push"
+
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_q4aff"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_58vou"]
+graph_offset = Vector2(-40.896557, -18.242945)
+nodes/output/position = Vector2(640, 112)
+nodes/Animation/node = SubResource("AnimationNodeAnimation_p3ldn")
+nodes/Animation/position = Vector2(16, 96)
+nodes/TimeScale/node = SubResource("AnimationNodeTimeScale_q4aff")
+nodes/TimeScale/position = Vector2(432, 96)
+node_connections = [&"output", 0, &"TimeScale", &"TimeScale", 0, &"Animation"]
+
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2h3ep"]
 animation = &"bob_rig|idle"
 use_custom_timeline = true
@@ -98,8 +112,15 @@ nodes/BlendSpace1D/node = SubResource("AnimationNodeBlendSpace1D_a0sfp")
 nodes/BlendSpace1D/position = Vector2(192, 128)
 node_connections = [&"output", 0, &"TimeScale", &"TimeScale", 0, &"BlendSpace1D"]
 
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q4aff"]
+animation = &"bob_rig|walk"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_m2wvr"]
+animation = &"bob_rig|idle"
+
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_512o4"]
 advance_mode = 2
+advance_expression = "WakeState >= 3"
 
 [sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hvsop"]
 switch_mode = 2
@@ -155,8 +176,41 @@ xfade_time = 0.1
 advance_mode = 2
 advance_expression = "!IsMoving && IsGrounded"
 
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_fpwjn"]
+advance_mode = 2
+advance_expression = "WakeState < 3"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_58vou"]
+xfade_time = 1.0
+advance_mode = 2
+advance_expression = "WakeState >= 1"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_j7t0r"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "WakeState >= 2"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_aun8c"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "WakeState >= 3"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_5vyip"]
+advance_mode = 2
+advance_expression = "WakeState < 1"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_l66sp"]
+advance_mode = 2
+advance_expression = "WakeState < 2"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_mcrs5"]
+advance_mode = 2
+advance_expression = "WakeState < 3"
+
 [sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_e8kf8"]
-states/End/position = Vector2(79.81445, 259.2)
+states/Asleep/node = SubResource("AnimationNodeBlendTree_58vou")
+states/Asleep/position = Vector2(80.05688, 299.019)
+states/End/position = Vector2(699.81445, 154.98087)
 states/Idle/node = SubResource("AnimationNodeAnimation_2h3ep")
 states/Idle/position = Vector2(230.3794, 155.63533)
 states/InAir/node = SubResource("AnimationNodeAnimation_e7l1j")
@@ -165,9 +219,13 @@ states/Jump/node = SubResource("AnimationNodeAnimation_elv8a")
 states/Jump/position = Vector2(230.40443, 32.8)
 states/Move/node = SubResource("AnimationNodeBlendTree_uwn0d")
 states/Move/position = Vector2(421.47513, 152.74728)
+states/MovingForward/node = SubResource("AnimationNodeAnimation_q4aff")
+states/MovingForward/position = Vector2(367.52594, 298.91437)
+states/Standing/node = SubResource("AnimationNodeAnimation_m2wvr")
+states/Standing/position = Vector2(228.07176, 402.9477)
 states/Start/position = Vector2(79.96805, 155.69078)
-transitions = ["Start", "Idle", SubResource("AnimationNodeStateMachineTransition_512o4"), "Jump", "InAir", SubResource("AnimationNodeStateMachineTransition_hvsop"), "InAir", "Idle", SubResource("AnimationNodeStateMachineTransition_a0sfp"), "Idle", "Jump", SubResource("AnimationNodeStateMachineTransition_2h3ep"), "Idle", "Move", SubResource("AnimationNodeStateMachineTransition_ik5y6"), "Move", "Idle", SubResource("AnimationNodeStateMachineTransition_a1pq2"), "Move", "InAir", SubResource("AnimationNodeStateMachineTransition_00emu"), "InAir", "Move", SubResource("AnimationNodeStateMachineTransition_kxahi"), "Move", "Jump", SubResource("AnimationNodeStateMachineTransition_gvx1h"), "Idle", "InAir", SubResource("AnimationNodeStateMachineTransition_e7l1j"), "Jump", "Move", SubResource("AnimationNodeStateMachineTransition_elv8a"), "Jump", "Idle", SubResource("AnimationNodeStateMachineTransition_ydmpv")]
-graph_offset = Vector2(-80, -43.90295)
+transitions = ["Start", "Idle", SubResource("AnimationNodeStateMachineTransition_512o4"), "Jump", "InAir", SubResource("AnimationNodeStateMachineTransition_hvsop"), "InAir", "Idle", SubResource("AnimationNodeStateMachineTransition_a0sfp"), "Idle", "Jump", SubResource("AnimationNodeStateMachineTransition_2h3ep"), "Idle", "Move", SubResource("AnimationNodeStateMachineTransition_ik5y6"), "Move", "Idle", SubResource("AnimationNodeStateMachineTransition_a1pq2"), "Move", "InAir", SubResource("AnimationNodeStateMachineTransition_00emu"), "InAir", "Move", SubResource("AnimationNodeStateMachineTransition_kxahi"), "Move", "Jump", SubResource("AnimationNodeStateMachineTransition_gvx1h"), "Idle", "InAir", SubResource("AnimationNodeStateMachineTransition_e7l1j"), "Jump", "Move", SubResource("AnimationNodeStateMachineTransition_elv8a"), "Jump", "Idle", SubResource("AnimationNodeStateMachineTransition_ydmpv"), "Start", "Asleep", SubResource("AnimationNodeStateMachineTransition_fpwjn"), "Asleep", "Standing", SubResource("AnimationNodeStateMachineTransition_58vou"), "Standing", "MovingForward", SubResource("AnimationNodeStateMachineTransition_j7t0r"), "MovingForward", "Idle", SubResource("AnimationNodeStateMachineTransition_aun8c"), "Standing", "Asleep", SubResource("AnimationNodeStateMachineTransition_5vyip"), "MovingForward", "Standing", SubResource("AnimationNodeStateMachineTransition_l66sp"), "Idle", "MovingForward", SubResource("AnimationNodeStateMachineTransition_mcrs5")]
+graph_offset = Vector2(-56, 126.097046)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lsr0b"]
 albedo_color = Color(1, 0.1, 0.05, 1)
@@ -200,6 +258,7 @@ transform = Transform3D(0.9999998, 0, 0, 0, 0.99999976, 0, 0, 0, 0.99999964, 0, 
 root_node = NodePath("../Model")
 tree_root = SubResource("AnimationNodeStateMachine_e8kf8")
 anim_player = NodePath("../Model/AnimationPlayer")
+parameters/Asleep/TimeScale/scale = 0.0
 parameters/Move/TimeScale/scale = 1.0
 parameters/Move/BlendSpace1D/blend_position = 0.0
 parameters/Move/BlendSpace1D/observer = null

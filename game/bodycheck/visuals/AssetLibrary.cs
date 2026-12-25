@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using BodyCheck.Core;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
@@ -254,7 +255,7 @@ public class AssetLibrary : IAssetLibrary
         {
             var box = Box(config.MapSize, config.MapColor, alpha: 1);
             // The box is behind the playable area, as the props' models are.
-            box.Position += Vector3.Forward;
+            box.Position += new Vector3(0, 0, Constants.BackgroundZ);
             return box;
         }
 

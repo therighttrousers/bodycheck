@@ -43,7 +43,9 @@ public class RidingTest
     {
         _input = Idle;
         var world = new World(TestRoomLibrary.RobotRiding);
-        _world = WorldNode.Build(world, new GameState(world), new AssetLibrary());
+        // The robot must be awake to patrol.
+        var state = new GameState(world) { Facility = { RobotDisposition = nameof(RobotDisposition.Awake) } };
+        _world = WorldNode.Build(world, state, new AssetLibrary());
         _world.PlayerController.UserInputSource = () => _input;
         Tree.Root.AddChild(_world);
         await Tick(Idle, 120);
