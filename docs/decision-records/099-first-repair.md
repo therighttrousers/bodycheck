@@ -1,6 +1,6 @@
 # 099: The first repair
 
-Status: open. The leanings and open items in sections 2 and 6 are still to be settled.
+Status: open. 6.1 is still to be settled. 2.4 is taken up in `100`.
 
 ## Context
 
@@ -47,12 +47,14 @@ Anti-goals:
 
   Decision (Neil): it is a piece of game state that `RobotController` reads, as in 2.1. Some robots never attack, which is a field of the entity in LDtk.
 
-- [ ] 2.3 What sets the state that wakes the robots?
+- [x] 2.3 What sets the state that wakes the robots?
 
   Options:
 
   - (a) The machine's dialogue, when it thanks the player. Dialogue can already set the story's state.
   - (b) A script. Scripts can't read or set the game's state yet, though they will probably need to at some point.
+
+  Decision (Neil): (a), but for now it is the console by the west door that sets it (`100 §1.2`).
 
 - [ ] 2.4 What is a dormant robot like, and what happens as it wakes?
 

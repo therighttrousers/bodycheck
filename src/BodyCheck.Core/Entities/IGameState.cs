@@ -30,6 +30,9 @@ public interface IGameState
     /// <summary>The player's state, including which abilities the player has.</summary>
     IPlayerState Player { get; }
 
+    /// <summary>The state of the facility as a whole.</summary>
+    IFacilityState Facility { get; }
+
     /// <summary>
     /// Returns the state of the entity with <paramref name="id"/>, as <typeparamref name="T"/>. Throws
     /// <see cref="KeyNotFoundException"/> if there is no entity with that id, and
@@ -49,6 +52,13 @@ public interface IGameState
         bool CanSpawn { get; }
         /// <summary>The player's health when full, in whole units. It is positive.</summary>
         int MaxHealth { get; }
+    }
+
+    /// <summary>The state of the facility as a whole. The game sets it, and Core only reads it.</summary>
+    interface IFacilityState
+    {
+        /// <summary>What every robot does.</summary>
+        RobotDisposition RobotDisposition { get; }
     }
 
     /// <summary>

@@ -49,7 +49,7 @@ public sealed class RoomRun
     /// </param>
     /// <param name="state">
     /// The game state, which is populated for the room as a world built again receives its state, so entities it
-    /// already contains keep their state. If null, a new game's state is used.
+    /// already contains keep their state. If null, a new game's state is used, but with the robots awake and attacking.
     /// </param>
     public RoomRun(
         Room room,
@@ -59,7 +59,7 @@ public sealed class RoomRun
         GameState? state = null)
     {
         var world = new World(room);
-        State = state ?? new GameState();
+        State = state ?? new GameState { Facility = { RobotDisposition = nameof(RobotDisposition.Attacking) } };
         State.Populate(world);
         Node = WorldNode.Build(world, State, new AssetLibrary(), savePointId: savePointId, scripts: scripts);
         Node.PlayerController.UserInputSource = () => _input;

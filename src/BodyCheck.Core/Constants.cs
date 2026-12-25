@@ -15,6 +15,11 @@ public static class Constants
     public const int TilePixels = 16;
 
     /// <summary>
+    /// The Z of whatever is just behind the playable area, such as a sleeping robot. The playable area is at Z = 0.
+    /// </summary>
+    public const float BackgroundZ = -1;
+
+    /// <summary>
     /// The id of the player's entity. The save file stores the player under this id. The player isn't configured in a
     /// level like the other entities, so the id is the same in every world.
     /// </summary>

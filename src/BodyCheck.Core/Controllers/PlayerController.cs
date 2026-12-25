@@ -100,7 +100,13 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// <summary>
     /// Sets the world that the controller reads the game state, the game mode and the player's block from.
     /// </summary>
-    public void Ready(IWorldView world) => _world = world;
+    public void Ready(IWorldView world)
+    {
+        _world = world;
+        // Set animation wake state before the animation tree can see the uninitialized value to keep the player from
+        // sliding around hunched over. See GitHub issue #383.
+        _entity.WakeState = WakeState.Awake;
+    }
 
     /// <summary>
     /// Supplies the user's input, whatever the game's mode. It is called whenever the input is needed, such as when

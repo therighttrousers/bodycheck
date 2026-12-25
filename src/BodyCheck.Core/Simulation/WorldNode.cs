@@ -31,8 +31,11 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </summary>
     public const int PhysicsPriority = 0;
 
-    /// <summary>The depth, in world units, of the world's tile, door-stop and trigger colliders.</summary>
-    private const float Depth = 1;
+    /// <summary>
+    /// The depth, in world units, of the world's tile, door-stop and trigger colliders. They are centred on the playable
+    /// area, and reach half a tile past <see cref="Constants.BackgroundZ"/>, so that bodies there have a floor.
+    /// </summary>
+    private const float Depth = 2 * (0.5f - Constants.BackgroundZ);
 
     /// <summary>The entities in the world, by id. Ordered, so that entities step in the same order each time.</summary>
     private readonly OrderedDictionary<string, Entity> _entities = [];

@@ -84,7 +84,7 @@ The nudge is made after the entity steps, like a phase's moves. It is drawn inte
 
 ## Physics engine
 
-Rationale: decision record `001`. Bodies are simulated by Jolt, Godot's 3D physics engine. Each body is an `Entity`, a `RigidBody3D` with a box shape. Movement along Z and rotation are locked, except that a block can rotate about Z.
+Rationale: decision record `001`. Bodies are simulated by Jolt, Godot's 3D physics engine. Each body is an `Entity`, a `RigidBody3D` with a box shape. Movement along Z and rotation are locked, except that a block can rotate about Z. The playable area is at Z = 0. What is just behind it is at `Constants.BackgroundZ`, which is -1. A sleeping robot's body is there, and the robot is moved to Z = 0 as it wakes (`100 §2.1`, `§2.2`).
 
 The player is not a `CharacterBody3D`, because that kind of body has no mass and cannot be pushed (`001 §1.1`). A walker is a `WalkerEntity`, which is the player or a robot. A walker moves itself with its controller's traction, described below (`001 §2.1`). The player is a `PlayerEntity`. It is the one body whose friction changes with what it touches and does. It grips what it stands on at its ground coefficient, which it has only on the ground, so it slides along walls in the air (`027 §1.2`, `032 §1.1`).
 

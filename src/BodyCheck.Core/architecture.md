@@ -165,6 +165,8 @@ Code that reports doesn't know what reads, so telemetry places no limit on how t
 
 `TilePixels` is the size in pixels of a tile's face (`009 §5.1`).
 
+`BackgroundZ` is the Z of what is just behind the playable area, such as a sleeping robot (`100 §2.5`). The playable area is at 0.
+
 `Gravity` is read from the project setting (`025 §2.2`). It is for code that needs gravity without an entity's gravity scale applied.
 
 #### Features

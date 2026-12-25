@@ -44,7 +44,7 @@ public sealed partial class GameState : RefCounted, IGameState
     /// <summary>
     /// Creates a new game with a new story and player. Call <see cref="Populate"/> to add the world's entities.
     /// </summary>
-    public GameState() : this(DateTimeOffset.Now, TimeSpan.Zero, story: null, player: null) { }
+    public GameState() : this(DateTimeOffset.Now, TimeSpan.Zero, story: null, player: null, facility: null) { }
 
     /// <summary>Creates a new game and populates it with the entities of <paramref name="world"/>.</summary>
     /// <exception cref="ArgumentException">
@@ -57,7 +57,9 @@ public sealed partial class GameState : RefCounted, IGameState
     /// world's entities are created from their saved data.
     /// </summary>
     public GameState(SaveData save)
-        : this(save.Started, save.PlayTime, save.Story, save.Entities.GetValueOrDefault(Constants.PlayerId) as PlayerData)
+        : this(save.Started, save.PlayTime, save.Story,
+            save.Entities.GetValueOrDefault(Constants.PlayerId) as PlayerData,
+            save.Facility)
     {
         WorldName = save.WorldName;
         _visitedRooms.UnionWith(save.VisitedRooms);
@@ -77,14 +79,20 @@ public sealed partial class GameState : RefCounted, IGameState
     }
 
     /// <summary>
-    /// Creates the play clock, the story and the player, and registers the player. Called by the other constructors.
+    /// Creates the play clock, the story, the facility's state and the player, and registers the player. Called by the other constructors.
     /// </summary>
-    private GameState(DateTimeOffset started, TimeSpan playTime, StoryState? story, PlayerData? player)
+    private GameState(
+        DateTimeOffset started,
+        TimeSpan playTime,
+        StoryState? story,
+        PlayerData? player,
+        FacilityData? facility)
     {
         Started = started;
         PlayClock = new PlayClock(playTime);
         Story = story ?? new();
         Player = new PlayerState(Constants.PlayerId, PlayerKindName, player ?? new());
+        Facility = new FacilityState(facility ?? new());
         _entities[Player.Id] = Player;
         _entitiesByName[Player.UntranslatedName] = Player;
     }
@@ -127,6 +135,7 @@ public sealed partial class GameState : RefCounted, IGameState
             Story = Story,
             SavePointIds = new Dictionary<string, string>(_savePointIds),
             Entities = entities,
+            Facility = Facility.Saved,
             VisitedRooms = [.. _visitedRooms.Order(StringComparer.Ordinal)],
         };
     }
@@ -258,6 +267,9 @@ public sealed partial class GameState : RefCounted, IGameState
     /// <summary>The player. Its ID is <see cref="Constants.PlayerId"/>.</summary>
     public PlayerState Player { get; }
 
+    /// <summary>The state of the facility, such as whether its robots are awake.</summary>
+    public FacilityState Facility { get; }
+
     /// <summary>
     /// The Voice, the character that calls the player. It is the only speaker that isn't an entity. Dialogue names it
     /// as <c>{{Voice.Name}}:</c>.
@@ -294,6 +306,9 @@ public sealed partial class GameState : RefCounted, IGameState
 
     /// <summary>Gives Core access to the player through its interface.</summary>
     IGameState.IPlayerState IGameState.Player => Player;
+
+    /// <summary>Gives Core access to the facility's state through its interface.</summary>
+    IGameState.IFacilityState IGameState.Facility => Facility;
 
     T IGameState.GetEntity<T>(string id) => CastEntity<T>(_entities[id], id);
 }

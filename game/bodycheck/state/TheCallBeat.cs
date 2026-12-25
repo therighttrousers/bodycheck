@@ -2,7 +2,7 @@ using Godot;
 
 namespace BodyCheck.State;
 
-/// <summary>The state of the story's call. Its properties are saved with the story.</summary>
+/// <summary>The state of the beat The Call. Its properties are saved with the story.</summary>
 public sealed partial class TheCallBeat : RefCounted
 {
     /// <summary>

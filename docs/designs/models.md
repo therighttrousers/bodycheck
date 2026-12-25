@@ -11,6 +11,7 @@ Relevant decision records:
 - [057: Tile kinds](../decision-records/057-tile-kinds.md)
 - [081: Faces on doors](../decision-records/081-door-faces.md)
 - [099: The first repair](../decision-records/099-first-repair.md)
+- [100: Sleeping robots](../decision-records/100-sleeping-robots.md)
 
 This doc covers what the game requires of a 3D model, and how code and art meet in a model. The models now in the game are placeholders.
 
@@ -107,10 +108,11 @@ Transitions between the states of the tree's state machine are expressions, such
 
 | Property | Meaning | Set by |
 |---|---|---|
+| `WakeState` | How far it is through waking: 0 asleep, 1 standing up, 2 walking into the playable area, 3 awake. It is always 3 for the player. An expression compares it as a number. | The controller |
 | `IsGrounded` | On the ground, as far as animation is concerned. For the player, that includes the coyote ticks after leaving it. | The controller |
 | `IsMoving` | Trying to walk or run. | The controller |
 | `IsJumping` | Pushing upward in a jump. | The controller |
-| `Facing` | 1 for right, -1 for left, 0 for the camera. | The controller |
+| `Facing` | 1 for right, -1 for left, 0 for the camera. A sleeping robot's is anywhere between -1 and 1. | The controller |
 | `GroundSpeed` | Speed along X relative to what it stands on, in tiles per second, signed. | The entity |
 | `OnGround` | Whether touching the ground this tick. | The entity |
 
@@ -123,7 +125,9 @@ A platform and a door publish the properties in this table for the tree of their
 
 Code sets some tree parameters each tick, because a blend space and a time scale receive a number, not an expression. `parameters/Move/BlendSpace1D/blend_position` is set to the absolute ground speed, in tiles per second. `parameters/Move/TimeScale/scale` is set to the same absolute ground speed, but clamped to at most 30. This lets a clip with a custom timeline of length `n`, stretched, play one cycle per `n` tiles. A model whose tree lacks such a parameter ignores it. A misspelt parameter name is also ignored, silently. A misspelt name in an expression is an error.
 
-Bob is the model of the player and the robots. Bob's tree is a state machine with `Idle`, `Move`, `Jump` and `InAir`. `Move` is a blend space of idle at 0 tiles per second, walk at 0.05 and at 3, and run at 6, followed by a time scale.
+Bob is the model of the player and the robots. Bob's tree is a state machine with `Idle`, `Move`, `Jump` and `InAir`, and with `Asleep`, `Standing` and `MovingForward` for waking. `Move` is a blend space of idle at 0 tiles per second, walk at 0.05 and at 3, and run at 6, followed by a time scale.
+
+A robot wakes through `Asleep`, `Standing`, `MovingForward` and `Idle`, in that order, as its `WakeState` rises (`100 §2.2`). `Asleep` shows the first frame of `walk_push`, which is a placeholder. `RobotController` sets how long the robot stands up and walks, chosen by eye to suit these animations. The tree also has transitions back from `Idle` to `Asleep`, so that it reaches the right pose from any of these states. Each of them must stay, because a robot that is asleep appears awake until the world's first tick.
 
 The face is a scene of its own, `entities/shared/face_display.tscn`, which the platform's and the door's wrapper scenes contain. It contains the face's tree and its `AnimationPlayer`, because neither `.glb` has animations. The tree is a state machine with `turn_off`, `turn_on`, `smile`, `straight` and `frown`:
 
@@ -145,7 +149,7 @@ A prop that looks the same on and off, such as the chest, needs no tree and no `
 
 The consoles have a `ScreenContents` in place of `Lights`. It contains the screen's glow and the shared scene `entities/shared/screen_contents_mesh.tscn`, a quad just in front of the screen. The quad scrolls `screen_contents.png` with the shader `screen_contents.gdshader`.
 
-Unlike every other entity's, the model and lights of a lampfly and of a background prop are offset 1 tile back along Z, inside the wrapper scene. So they are drawn behind the playable area, while their bodies are in it like every other body. Anything that starts at such a visual, such as a beam that a lampfly fires, must allow for the offset.
+Unlike every other entity's, the model and lights of a lampfly and of a background prop are offset 1 tile back along Z, inside the wrapper scene. So they are drawn behind the playable area, while their bodies are in it. (#381 is to move the props' bodies back instead, as a sleeping robot's is.) Anything that starts at such a visual, such as a beam that a lampfly fires, must allow for the offset.
 
 The face's tree is in the group `unstepped_animation`, because its flicker in `turn_on` is keyed every 1/30 of a second, which is finer than the steps (`081 §2.1`).
 

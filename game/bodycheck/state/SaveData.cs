@@ -67,6 +67,9 @@ public sealed record SaveData
     /// </summary>
     public StoryState Story { get; set; } = new();
 
+    /// <summary>The state of the facility.</summary>
+    public FacilityData Facility { get; set; } = new();
+
     /// <summary>The ID of each world's current save point, keyed by world name.</summary>
     public required IReadOnlyDictionary<string, string> SavePointIds { get; init; }
 
