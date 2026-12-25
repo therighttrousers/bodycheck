@@ -37,6 +37,7 @@ Relevant decision records:
 - [092: Deleting saves, and confirming it](../decision-records/092-deleting-saves.md)
 - [095: Drop-down lists in low resolution](../decision-records/095-low-resolution-drop-downs.md)
 - [097: Tables in resources](../decision-records/097-tables-in-resources.md)
+- [101: A second strip to play in](../decision-records/101-two-strips.md)
 
 The image is Mode X with modern lighting. It is 320x240, like a VGA card of the mid-1990s. The image is drawn with shadows, ambient occlusion, reflections and bloom. Its references are Mode X for the image, and Star Fox, Quake and Descent for geometry. (`003`)
 
@@ -58,7 +59,7 @@ An environment scene may also contain decorations: a node named `Decorations` of
 
 Every environment must draw its rooms' back tiles, which `Tiles` does. What is behind the playable area, such as a sleeping robot, stands on them. (`100 §2.5`)
 
-`BackWall` is a wall behind the tiles that has holes in it. It is drawn with the ground's mesh, darkened. Each of its tiles gets a random depth and a random quarter-turn rotation. The wall covers whatever any of its growths covers. Each growth is a `BackWallGrowth`. A growth begins as the room's tiles of a single kind, `Ground` by default. It then grows a few times: each of its tiles spreads by chance into each empty neighbour that lies in one of the growth's directions. So the growth is densest close to the starting tiles, and it doesn't go behind tiles of other kinds, such as grass. A growth's directions are flags (up, left, down, right), so a wall can grow farther in some directions than in others. (`062 §3.1`, `§3.5`, `§3.9`)
+`BackWall` is a wall behind the tiles that has holes in it. It is drawn with the ground's mesh, which is darkened while the player is in the foreground (`101 §3.5`). Each of its tiles gets a random depth and a random quarter-turn rotation. The wall covers whatever any of its growths covers. Each growth is a `BackWallGrowth`. A growth begins as the room's tiles of a single kind, `Ground` by default. It then grows a few times: each of its tiles spreads by chance into each empty neighbour that lies in one of the growth's directions. So the growth is densest close to the starting tiles, and it doesn't go behind tiles of other kinds, such as grass. A growth's directions are flags (up, left, down, right), so a wall can grow farther in some directions than in others. (`062 §3.1`, `§3.5`, `§3.9`)
 
 Every environment has a `BackWall` with two growths, which have the same settings: one spreads from `Ground` and the other from `Obsidian`, so that the wall fills in behind obsidian as it does behind ground. By default, a growth goes in all directions, 3 times, with a chance of 0.4. The `Default`, `Testing` and `DarkCave` environments use the default. (`062 §3.8`) The outside's growths go only up and down, with a chance of 1, so that most of the crossfade into the dark cave takes place while the player can't see the sky. The `OutsideToDarkCave` environment, used by the room between the outside and the dark cave, has the outside's growths. (`062 §3.10`)
 
@@ -72,7 +73,7 @@ See [`game/`](../../game/architecture.md).
 
 The map is the world itself, seen from far enough back to fit it all. It draws only the front tiles of each room, and the debug drawings. (`068 §1.1`)
 
-What the map draws is chosen by render layer, which the game's `RenderLayer` names. As with physics layers, the project settings give the layers the same names, and a test checks that they agree. There are three layers: `Default`, which is Godot's own default, `InMap` and `MapOnly`. The play camera draws `Default` and `InMap`, and the map draws `InMap` and `MapOnly`, so a new thing in the world stays out of the map unless it is put on one of those layers. On `InMap` are the front tiles, the map markers, the lights and backdrops of every environment, and the debug drawings. On `MapOnly` is the shroud. Code assigns the layer, so artists don't have to. A light that the camera leaves out doesn't light what the camera draws, so the player's light doesn't show in the map. The camera switches to the map's layers as the zoom out starts, and back when the zoom in ends. (`068 §2`)
+What the map draws is chosen by render layer, which the game's `RenderLayer` names. As with physics layers, the project settings give the layers the same names, and a test checks that they agree. There are four layers: `Default`, which is Godot's own default, `InMap`, `FrontTiles` and `MapOnly`. The play camera draws every layer but `MapOnly`, and the map draws every layer but `Default`, so a new thing in the world stays out of the map unless it is put on another layer. On `FrontTiles` are the front tiles, so that they can be left out of the shadows from the player's light (`101 §3.2`). On `InMap` are the map markers, the lights and backdrops of every environment, and the debug drawings. On `MapOnly` is the shroud. Code assigns the layer, so artists don't have to. A light that the camera leaves out doesn't light what the camera draws, so the player's light doesn't show in the map. The camera switches to the map's layers as the zoom out starts, and back when the zoom in ends. (`068 §2`)
 
 The map has an environment of its own, `assets/environments/map.tscn`, with the same parts as a room's. It has an even light, and a backdrop that is one dark off-grey wall close behind the front tiles. It isn't the shroud's colour, so that the shroud reads against it. The environment fades in as the camera zooms out and fades out as it zooms back, the same way environments blend at the edges of rooms. (`068 §1.2`, `§1.3`)
 
@@ -180,7 +181,7 @@ The rendering is judged by eye in the game's main world, `Main`.
 
 ## Open questions
 
-The map doesn't yet show where the player is. The colours of the map's wall and light were picked from captures, and haven't been judged in play.
+The map doesn't yet show where the player is. It shows nothing of the background strip. The leaning is to show it only once the player can cross. (`101 §3.4`) The colours of the map's wall and light were picked from captures, and haven't been judged in play.
 
 The width of the shroud's blur was set by eye. (`069 §2.1`) A bought map that shows an area dimly needs a third value for the texels, and isn't built. (`069 §2.2`)
 
@@ -194,11 +195,13 @@ Flat or smooth shading for models and tiles is open. Flat shading comes from a m
 
 The resolution of the game's UI is open. UI stays outside the colour pass, because the pass's dither alters even colours that were taken from the palette. The pause menu is drawn at 320x240, on a canvas layer above the colour pass, in the game's viewport (`039 §2.1`, `072 §1.1`). It is undecided whether all game UI is drawn this way, at 320x240 in the game's viewport, or at the window's resolution. At 320x240, 8-pixel text in system fonts can't be read, but a 3x5 pixel font can. (`008 §2.1`, `§2.6`) The dialogue box is drawn at 320x240 with the pixel font Fusion Pixel at 10 pixels, without antialiasing, and the pause menu with the same font at 12 pixels. (`044 §4.1`, `074 §1.2`) Drop-downs' lists are drawn in the game's viewport too. (`095 §1.1`)
 
+How the see-through front tiles will be drawn together with water is open. Two see-through things that overlap need an order. The leaning is to dither the water, which avoids that. (`101 §3.6`)
+
 The look of a phase's aim is open. Claude leans toward making it part of the game's image, like Ori's bash arrow, which belongs to its world; it could be a 3D model, a billboard or 2D sprites. (`015 §5.7`, `039 §2.3`)
 
 Framing that depends on the area is open. Examples: centring underwater and in platforming challenges; placing the player to one side on ledges that face challenges; and camera distances suited to the geometry. Phantom Camera's approach is one phantom camera for each area, activated by trigger areas. This is postponed until areas exist. (`010 §3.1`)
 
-How to look when up and down also have another meaning, such as climbing or aiming, is open. (`014 §1.1`) Any input that controls the player must stop a look. Interacting is a press of up. Because a look needs a hold, looking leaves the press of up free, so interacting can use it. (`052 §2.3`)
+How to look when up and down also have another meaning, such as climbing or aiming, is open. The leaning is to move looking to the right stick, and to keys of its own. (`014 §1.1`) Any input that controls the player must stop a look. Interacting is a press of up. Because a look needs a hold, looking leaves the press of up free, so interacting can use it. (`052 §2.3`)
 
 Looking with the left stick is open. Each axis has a separate dead zone of 0.2, so a stick pushed all the way up still looks up within about 11.5° on either side of vertical. Beyond that angle, the player moves and the look stops. Many games allow a wedge of ±22.5°. This has not been judged on a gamepad. (`014 §1.1`)
 

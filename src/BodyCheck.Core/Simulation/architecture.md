@@ -31,6 +31,7 @@ Relevant decision records:
 - [084: Blocks in tunnels, and spike leniency](../../../docs/decision-records/084-blocks-in-tunnels-and-spike-leniency.md)
 - [091: Building the music director](../../../docs/decision-records/091-music-director.md)
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
+- [101: A second strip to play in](../../../docs/decision-records/101-two-strips.md)
 
 ## What it is
 
@@ -54,11 +55,11 @@ The first check confirms that each dialogue's file exists and contains the dialo
 
 ## Tiles and rooms
 
-The world builds the tile collider from the grid's non-empty tiles. It is one static body with one concave mesh, made of the faces where a solid tile borders an empty tile or the world's edge. Each straight run of faces that point the same way becomes one rectangle, so a flat wall, floor or ceiling has no seam for a body to catch on (`020 §3.1`, `078 §1.2`). The mesh is solid only from outside the tiles, so a body inside tiles isn't pushed out (`078 §1.3`).
+The world builds the tile collider from the non-empty tiles of both strips. It is one static body with one concave mesh, made of the faces where a solid tile borders an empty tile of its strip or the world's edge, and of the faces between the strips where only one of the two tiles is solid. The faces between the strips stop a body from crossing into a tile (`101 §2.2`). Each straight run of faces that point the same way becomes one rectangle, so a flat wall, floor or ceiling has no seam for a body to catch on (`020 §3.1`, `078 §1.2`). The mesh is solid only from outside the tiles, so a body inside tiles isn't pushed out (`078 §1.3`).
 
 The doors' stops are another static body, on the `DoorStop` layer. Only doors collide with the `DoorStop` layer, because a door passes through tiles to hide in them (`049 §1.1`).
 
-The colliders of the tiles, the door stops and the triggers are deep enough along Z to reach past `Constants.BackgroundZ`, so that a body behind the playable area has a floor (`100 §2.1`).
+The colliders of the door stops and the triggers cover both strips. An entity starts at the Z that its tuning gives. The player's light moves with the player, but stays in front of the foreground's tiles, whichever strip the player is in (`101 §3.2`).
 
 The world adds a visual for each room, which the asset library makes. The visual contains the room's tiles and whatever else the room's environment adds, such as a back wall. Simulation doesn't know how tiles look, so that the game can change how they are drawn without changing Core (`012 §3.1`, `062 §3.4`).
 

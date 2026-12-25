@@ -12,6 +12,7 @@ Relevant decision records:
 - [081: Faces on doors](../decision-records/081-door-faces.md)
 - [099: The first repair](../decision-records/099-first-repair.md)
 - [100: Sleeping robots](../decision-records/100-sleeping-robots.md)
+- [101: A second strip to play in](../decision-records/101-two-strips.md)
 
 This doc covers what the game requires of a 3D model, and how code and art meet in a model. The models now in the game are placeholders.
 
@@ -149,7 +150,7 @@ A prop that looks the same on and off, such as the chest, needs no tree and no `
 
 The consoles have a `ScreenContents` in place of `Lights`. It contains the screen's glow and the shared scene `entities/shared/screen_contents_mesh.tscn`, a quad just in front of the screen. The quad scrolls `screen_contents.png` with the shader `screen_contents.gdshader`.
 
-Unlike every other entity's, the model and lights of a lampfly and of a background prop are offset 1 tile back along Z, inside the wrapper scene. So they are drawn behind the playable area, while their bodies are in it. (#381 is to move the props' bodies back instead, as a sleeping robot's is.) Anything that starts at such a visual, such as a beam that a lampfly fires, must allow for the offset.
+A visual's origin is at Z = 0, and the body's Z puts it in the right strip. A door's and a platform's models are 1.8 tiles deep and centred on their origins, because their bodies reach into both strips (`101 §2.3`).
 
 The face's tree is in the group `unstepped_animation`, because its flicker in `turn_on` is keyed every 1/30 of a second, which is finer than the steps (`081 §2.1`).
 

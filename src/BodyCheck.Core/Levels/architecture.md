@@ -25,6 +25,7 @@ Relevant decision records:
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [088: The interact prompt's button and text](../../../docs/decision-records/088-interact-prompt.md)
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
+- [101: A second strip to play in](../../../docs/decision-records/101-two-strips.md)
 
 ## What it is
 
@@ -54,13 +55,13 @@ The reader moves all of a world's levels together, so that the leftmost edge of 
 
 ## Layers
 
-Each level has exactly one layer of each of four names, given by `LdtkLayerName`: `SolidGeometry` and `CameraBoundary`, which are IntGrid layers, and `Entities` and `Control`, which are entity layers. A layer with any other name fails to read. Each layer must be a grid of cells that covers the level exactly.
+Each level has exactly one layer of each of five names, given by `LdtkLayerName`: `SolidGeometry`, `BackgroundExceptions` and `CameraBoundary`, which are IntGrid layers, and `Entities` and `Control`, which are entity layers. A layer with any other name fails to read. Each layer must be a grid of cells that covers the level exactly.
 
 A level saved in its own file is read whole from that file: its layers, its fields (`Environment`, `EnvironmentBlend`, `Area` and `MusicVolume`), its identifier and its size. Only the level's place comes from the project.
 
 ## Tiles and the camera boundary
 
-Each value in the `SolidGeometry` layer is a tile's kind, a `TileIndex`. The reader rejects a value that isn't a `TileIndex`. LDtk draws the layer with `assets/authoring/ldtk-atlas.png`, which has a cell for each tile kind, so levels in the editor look roughly as they do in the game (`057 §1.1`, `§1.4`, `§3.2`). The reader ignores what LDtk writes for auto-layering.
+Each value in the `SolidGeometry` layer is a tile's kind, a `TileIndex`. The reader rejects a value that isn't a `TileIndex`. The `BackgroundExceptions` layer says where the background strip's tiles differ: 0 is the same tile, 1 (`Open`) is no tile, and any other value is one more than a `TileIndex`. The reader makes a whole grid for each strip, so nothing else knows about exceptions (`101 §2.1`). LDtk draws the layer with `assets/authoring/ldtk-atlas.png`, which has a cell for each tile kind, so levels in the editor look roughly as they do in the game (`057 §1.1`, `§1.4`, `§3.2`). The reader ignores what LDtk writes for auto-layering.
 
 In the `CameraBoundary` layer, 1 marks a tile the camera keeps out of view, and 0 marks a tile it doesn't. The reader rejects any other value (`042 §5.3`).
 

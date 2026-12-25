@@ -13,6 +13,7 @@ Relevant decision records:
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 - [100: Sleeping robots](../../../docs/decision-records/100-sleeping-robots.md)
+- [101: A second strip to play in](../../../docs/decision-records/101-two-strips.md)
 
 ## What it is
 
@@ -42,7 +43,7 @@ A background prop is turned on and off by `ProximitySwitchController`, which doe
 
 ## Actions
 
-An action is something a controller makes its entity do, which a different controller could also make its own entity do. An action is an object. It is constructed with its entity and any fixed things it works with, and it contains its own state. Its controller calls it on each tick where the action applies. Phasing, running, jumping, spawning, corner correction, freezing, waking and the laser are all actions of this form.
+An action is something a controller makes its entity do, which a different controller could also make its own entity do. An action is an object. It is constructed with its entity and any fixed things it works with, and it contains its own state. Its controller calls it on each tick where the action applies. Phasing, running, jumping, spawning, crossing between the strips, corner correction, freezing, waking and the laser are all actions of this form.
 
 An action receives intent rather than direct input, such as whether phase is held and which direction. The intent may differ from the input at that moment, such as a phase direction released a moment ago (`050 §1.5`). Actions should have no knowledge of the game's mode, to allow scripts drive actions in cutscenes.
 
@@ -53,11 +54,12 @@ Actions return values that allow controllers to correctly respond to them and co
 - `LaserAction` returns a `Laser`, which names the entity that its beam hits.
 - `FreezeAction` returns whether the body was frozen in the tick, so that the controller can skip its other actions.
 - `WakeAction` returns a `WakeState`, which is the stage of waking that the entity is in.
+- `CrossAction` returns whether the way was clear, so that the controller can try again.
 - `SpawnAction` and `CornerCorrectionAction` return nothing.
 
 Each controller decides how its actions interact. That includes which action wins on a given tick, and how one action's outcome affects another. The controller affects the other action by calling a verb that action offers, not by touching its timers. For example, a phase ends a jump by way of `JumpAction.Interrupt`.
 
-An action is constructed with its tuning. A tuning is a record of functions that take no arguments. When applicable, each tuning function should read a feature from `Features.Current`. (Counterexamples: `AirDriveForce` and `AirBrakeForce` in `RunTuning.Robot` return 0 because robots don't currently have air control.) This lets each controller tune an action with its own features. For example, `PhaseTuning.Player` tunes the player's phasing (`035 §3.1`).
+An action is constructed with its tuning, if it has one. A tuning is a record of functions that take no arguments. When applicable, each tuning function should read a feature from `Features.Current`. (Counterexamples: `AirDriveForce` and `AirBrakeForce` in `RunTuning.Robot` return 0 because robots don't currently have air control.) This lets each controller tune an action with its own features. For example, `PhaseTuning.Player` tunes the player's phasing (`035 §3.1`).
 
 `WakeTuning` is an exception. Its values describe a kind of entity and aren't features, so they are plain values, and the entity's controller contains them (`100 §2.6`).
 
@@ -77,7 +79,7 @@ During a cutscene, the player's controller acts on its `ScriptedInput`. A script
 
 The controller handles the start and end of a cutscene in `GameModeChanged`. On entering a cutscene, it resets its leniency. This stops anything pressed before the cutscene from acting during it. On leaving a cutscene, it resets the scripted input to none. This stops a script from leaving the player running. These resets happen only at the start and end, so a script that runs and jumps the player keeps its own leniency during the cutscene (`050 §1.5`).
 
-The player's leniency stays in the player's controller: coyote time, the buffered press, and the buffered direction for phasing. These stay there because they are leniency for player input, and because coyote time also decides when the player runs with its ground forces.
+The player's leniency stays in the player's controller: coyote time, the buffered jump press, the buffered press that crosses, and the buffered direction for phasing. These stay there because they are leniency for player input, and because coyote time also decides when the player runs with its ground forces.
 
 ### Health, the freeze and invulnerability
 
@@ -121,7 +123,7 @@ Doors replay the last action they did (open or close), if any, but use `MoveAndC
 
 ## Phasing
 
-The player's controller does phasing through a `PhaseAction`. `PhaseAction` uses the entity's moves and queries, and the action picks the target.
+The player's controller does phasing through a `PhaseAction`. `PhaseAction` uses the entity's moves and queries, and the action picks the target, which must overlap the walker along Z.
 
 The action's `PhaseAim` represents a phase that is being aimed. `PhaseAim` has the rules for the grab, for where the bodies are placed and for the impulses. `PhaseAim` defers the move until after the entities have stepped (`015 §4.1`, `§5.20`, `§5.21`, `022 §2.2`). The player's controller requests a game pause for as long as a phase is being aimed.
 
