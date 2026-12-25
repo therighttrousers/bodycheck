@@ -12,6 +12,7 @@ Relevant decision records:
 - [065: Persisted game state](../../../docs/decision-records/065-persisted-game-state.md)
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
+- [100: Sleeping robots](../../../docs/decision-records/100-sleeping-robots.md)
 
 ## What it is
 
@@ -33,13 +34,15 @@ There are controllers for the player, for robots, for platforms, for doors, for 
 
 A door is turned on and off by actions. If its `ProximityTurnsOn` is true, it also turns on whenever the player is within `DoorAutoTurnOnDistance` of it, measured between their boxes, so turning it off has no lasting effect while the player is near (`099 §3.1`). For now, being on changes only whether the door shows its face. It doesn't affect opening and closing: a door that is off can move, and a door that is moving turns on or off at once (`099 §3.2`). A platform is always on.
 
+A robot does what the game state's `RobotDisposition` says: it sleeps, or it is awake and patrols, or it also attacks (`100 §1.1`). It sleeps and wakes with a `WakeAction`, and patrols only once that says it is awake.
+
 A lampfly turns on when the player first comes within `LampflyAutoTurnOnDistance` of it, and stays on. While it is off, it rests on the ground. While it is on, it shows its lights and flies. It cancels its weight with a constant force, swings from side to side, and steers toward a goal that moves in a small ellipse around where it started. It steers with the force of a critically damped spring, limited to `LampflyMaxThrustFrac` of its weight, so it rises slowly when it first turns on. Each lampfly starts its swing at a random phase, so that lampflies don't move in step.
 
 A background prop is turned on and off by `ProximitySwitchController`, which does nothing else, so other entities that only turn on and off can use it. The prop responds to the on/off actions and to `ProximityTurnsOn` as a door does, but within `LampflyAutoTurnOnDistance` (`099 §5.1`).
 
 ## Actions
 
-An action is something a controller makes its entity do, which a different controller could also make its own entity do. An action is an object. It is constructed with its entity and any fixed things it works with, and it contains its own state. Its controller calls it on each tick where the action applies. Phasing, running, jumping, spawning, corner correction, freezing and the laser are all actions of this form.
+An action is something a controller makes its entity do, which a different controller could also make its own entity do. An action is an object. It is constructed with its entity and any fixed things it works with, and it contains its own state. Its controller calls it on each tick where the action applies. Phasing, running, jumping, spawning, corner correction, freezing, waking and the laser are all actions of this form.
 
 An action receives intent rather than direct input, such as whether phase is held and which direction. The intent may differ from the input at that moment, such as a phase direction released a moment ago (`050 §1.5`). Actions should have no knowledge of the game's mode, to allow scripts drive actions in cutscenes.
 
@@ -49,11 +52,14 @@ Actions return values that allow controllers to correctly respond to them and co
 - `JumpAction` returns a velocity change.
 - `LaserAction` returns a `Laser`, which names the entity that its beam hits.
 - `FreezeAction` returns whether the body was frozen in the tick, so that the controller can skip its other actions.
+- `WakeAction` returns a `WakeState`, which is the stage of waking that the entity is in.
 - `SpawnAction` and `CornerCorrectionAction` return nothing.
 
 Each controller decides how its actions interact. That includes which action wins on a given tick, and how one action's outcome affects another. The controller affects the other action by calling a verb that action offers, not by touching its timers. For example, a phase ends a jump by way of `JumpAction.Interrupt`.
 
 An action is constructed with its tuning. A tuning is a record of functions that take no arguments. When applicable, each tuning function should read a feature from `Features.Current`. (Counterexamples: `AirDriveForce` and `AirBrakeForce` in `RunTuning.Robot` return 0 because robots don't currently have air control.) This lets each controller tune an action with its own features. For example, `PhaseTuning.Player` tunes the player's phasing (`035 §3.1`).
+
+`WakeTuning` is an exception. Its values describe a kind of entity and aren't features, so they are plain values, and the entity's controller contains them (`100 §2.6`).
 
 A behaviour has the same form as an action, but decides *intent* instead of *action* (`035 §10.1`, `§10.3`).
 
@@ -107,6 +113,8 @@ At the start of a world's tick, each controller's `RestoreGameState` method is c
 
 A door, a lampfly or a background prop copies whether it is on to its entity earlier, in `Ready`, because its animation tree can step before the world's first tick. The world readies its controllers before it enters the scene tree, so the tree sees the saved value from its first step.
 
+A robot restores its place, asleep or awake, and the way it faces, in `RestoreGameState`. A sleeping robot's facing is chosen at random from where it is, so that it is the same each time. In `Ready`, a robot and the player set their `WakeState` to `Awake`, because the animation tree may read it before the first tick.
+
 A lampfly that is off is dropped onto whatever is below it with `MoveAndCollide`. A lampfly that is on starts where the world's data puts it, and flies from there.
 
 Doors replay the last action they did (open or close), if any, but use `MoveAndCollide` instead of applying forces (which would take multiple ticks) or calling `Open` or `Close` (which would take multiple ticks and play sounds). Doors might not end up in exactly the same state as when the game state was saved; for example, a block can keep a door from entirely closing.
@@ -121,7 +129,7 @@ The action's `PhaseAim` represents a phase that is being aimed. `PhaseAim` has t
 
 ## The robot's laser
 
-A robot's controller targets the player in its world. On each tick, the controller sets the robot's laser from its `LaserAction`. `LaserAction` advances the laser along its timeline.
+A robot's controller targets the player in its world. On each tick, the controller sets the robot's laser from its `LaserAction`. `LaserAction` advances the laser along its timeline. A robot that isn't awake and attacking gives the action no target, but still calls it on each tick, so that a laser that is on finishes and turns off (`100 §3.2`).
 
 On each tick, the action receives where the beam starts and which way the robot faces. It works out where the beam ends and whether it can see the player. It does both by casting a ray on a plain entity. Because it needs only a plain entity, other kinds of body, such as a turret, can fire a laser (`035 §6.1`).
 

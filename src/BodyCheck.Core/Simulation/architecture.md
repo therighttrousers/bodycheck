@@ -58,6 +58,8 @@ The world builds the tile collider from the grid's non-empty tiles. It is one st
 
 The doors' stops are another static body, on the `DoorStop` layer. Only doors collide with the `DoorStop` layer, because a door passes through tiles to hide in them (`049 §1.1`).
 
+The colliders of the tiles, the door stops and the triggers are deep enough along Z to reach past `Constants.BackgroundZ`, so that a body behind the playable area has a floor (`100 §2.1`).
+
 The world adds a visual for each room, which the asset library makes. The visual contains the room's tiles and whatever else the room's environment adds, such as a back wall. Simulation doesn't know how tiles look, so that the game can change how they are drawn without changing Core (`012 §3.1`, `062 §3.4`).
 
 ## Entities

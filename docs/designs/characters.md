@@ -1,6 +1,10 @@
 # Characters
 
-Every NPC can be phased through.
+Relevant decision records:
+- [099: The first repair](../decision-records/099-first-repair.md)
+- [100: Sleeping robots](../decision-records/100-sleeping-robots.md)
+
+Every NPC in the playable area can be phased through. One behind it, such as a sleeping robot, shouldn't be (`100 §3.1`), but for now it can be.
 
 ## Class: turret
 
@@ -14,7 +18,9 @@ A robot has about the player's size and about the player's weight. The player mi
 
 A robot that is not benign has glowing red eyes. Robot types are benign, laser and rocket.
 
-On solid ground, a robot patrols slowly. A robot keeps facing the targets it has detected.
+The robots start the game asleep. They sleep hunched over, one tile behind the playable area, so the player walks past them. The game state has one disposition for all robots, which is asleep, awake or attacking (`100 §1.1`). When it changes from asleep, every robot stands up, walks forward into the playable area, and begins to patrol. If something is in the way, the two are pushed apart (`100 §2.1`, `§2.2`, `§2.3`). Robots that never attack, whatever the disposition, are planned (`099 §2.2`).
+
+On solid ground, an awake robot patrols slowly. A robot keeps facing the targets it has detected.
 
 A robot needs line of sight to target, and it must be facing the player to target the player. It cannot target anything inside a 90-degree arc above it, or inside one below it.
 
@@ -44,7 +50,7 @@ If the NPC loses sight of the target for 100 ms while the laser is following it,
 
 An NPC that can move does not start aiming while in the air. If such an NPC is off the ground for 100 ms at any point in the timeline, it goes into firing cooldown. Being phased through, being thrown and falling are examples of leaving the ground. Being carried or pushed along the ground does not stop the laser, but it moves the NPC's beam.
 
-So far, lasers are built for robots only, and damage only the player. Every robot fires at the player. The beam stops at the first tile or entity it hits. Its damage is continuous: see [progression.md](progression.md#damage).
+So far, lasers are built for robots only, and damage only the player. Every robot fires at the player, but only while the robots' disposition is attacking. If the disposition changes while a laser is on, a thin laser turns off as if the robot had lost sight of the target, and a laser that has stopped following still fires (`100 §3.2`). The beam stops at the first tile or entity it hits. Its damage is continuous: see [progression.md](progression.md#damage).
 
 A robot sees the player's center from a point between the robot's eyes. That point is where the `LaserOrigin` node of the robot's model is in the rest pose. It is fixed to the robot's body and sits ahead of the body, in the direction the robot faces. Because it comes from the rest pose, animation does not move it.
 
@@ -57,6 +63,8 @@ Whenever a robot sees the player, even during cooldown, it stands still. Once th
 Rocket NPCs fire rockets at the player. The timeline and targeting rules are TBD.
 
 ## Open questions
+
+It is open whether the robots' disposition should be a set of capabilities, such as moving, attacking and chasing, instead of values in order (`100 §1.3`).
 
 It is open whether moving an NPC along the ground should also stop its laser. Losing its footing already stops the laser. Phasing through a robot that is on the ground leaves the robot on the ground, so a locked beam still fires after such a phase. That felt weird the first couple of times it happened in play.
 
