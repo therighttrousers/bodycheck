@@ -126,7 +126,7 @@ public class SaveTest
         _store.Save(SaveStore.FirstSlot, saved);
         string file = File.ReadAllText(Path.Combine(_directory, "game-00.json"));
         AssertThat(JsonNode.Parse(file)!["Story"]!.ToJsonString())
-            .IsEqual("""{"TheCall":{"InnerDoorWontCloseReason":2,"PleasHeard":0}}""");
+            .IsEqual("""{"TheCall":{"InnerDoorWontCloseReason":2,"PleasHeard":0},"FirstRepair":{}}""");
 
         var loaded = new GameState(_store.Load(SaveStore.FirstSlot)!);
         loaded.Populate(world);

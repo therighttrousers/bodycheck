@@ -8,6 +8,9 @@ namespace BodyCheck.State;
 /// </summary>
 public sealed partial class StoryState : RefCounted
 {
-    /// <summary>The state of the story's call, which the game saves.</summary>
+    /// <summary>The state of the beat The Call.</summary>
     public TheCallBeat TheCall { get; set; } = new();
+
+    /// <summary>The state of the beat First Repair.</summary>
+    public FirstRepairBeat FirstRepair { get; set; } = new();
 }
