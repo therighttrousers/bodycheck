@@ -20,11 +20,6 @@ public sealed record WakeTuning
     /// 0, the entity moves there at once.
     /// </summary>
     public required float MovingDuration { get; init; }
-    // TODO: Determine whether we need AsleepFrozen
-    // TODO: Determine whether we need AwakeNotFrozen
-    // TODO: Determine whether we even want WakeAction to change RigidBody3D.Freeze
-    // /// <summary>Whether to freeze the entity when it's asleep.</summary>
-    // public required Func<bool> AsleepFrozen { get; init; }
     /// <summary>
     /// The entity's Z while it is asleep: <see cref="Constants.BackgroundZ"/>, or 0 for the playable area.
     /// </summary>
