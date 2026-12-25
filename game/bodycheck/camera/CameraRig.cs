@@ -58,7 +58,7 @@ public partial class CameraRig : Node3D
     /// <summary>
     /// What the camera draws in <see cref="GameMode.Map"/>, and while it moves to or from the map.
     /// </summary>
-    private const uint MapCullMask = (uint)(RenderLayer.InMap | RenderLayer.MapOnly);
+    private const uint MapCullMask = (uint)(RenderLayer.InMap | RenderLayer.FrontTiles | RenderLayer.MapOnly);
 
     /// <summary>The game mode manager that the rig listens to for mode changes.</summary>
     private GameModeManager _gameModeManager = null!;

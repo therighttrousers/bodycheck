@@ -8,18 +8,17 @@ Relevant decision records:
 - [062: Background layers](../../../docs/decision-records/062-background-layers.md)
 - [097: Tables in resources](../../../docs/decision-records/097-tables-in-resources.md)
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
+- [101: A second strip to play in](../../../docs/decision-records/101-two-strips.md)
 
 ## What it is
 
 This directory contains the code that makes the world's visuals when a world is built: the visuals of entities, rooms' tiles and map markers, the scenes of environments, and the decorations of rooms.
 
-`AssetLibrary` is the game's asset library. It implements Core's `IAssetLibrary`. It makes the visual for each kind of entity that has one, and some kinds have none. It also makes the visual of each room and the map markers, supplies the mesh for each kind of tile, and makes the scene of each room environment and of the map's environment.
+`AssetLibrary` is the game's asset library. It implements Core's `IAssetLibrary`. It makes the visual for each kind of entity that has one, and some kinds have none. It also makes the visual of each room, the map markers, and the scene of each room environment and of the map's environment.
 
-Supplying visuals and tile meshes through `AssetLibrary` means Core has no knowledge of the game's assets (`012 §3.1`, `020 §2.2`).
+Supplying visuals through `AssetLibrary` means Core has no knowledge of the game's assets (`012 §3.1`, `020 §2.2`).
 
 The decorators are the other half of this directory. A room's visual is what its environment's decorators make, including its tiles. A decorator adds things to every room of an environment, and the things it adds are generated procedurally from the room. `RoomDecorator` is the base of all decorators. It is a `Resource`, and a decorator's settings are its exported properties. `RoomDecorations` is a node in an environment's scene, named `Decorations`. It lists the environment's decorators.
-
-`TileMeshes` builds the multimesh that draws one tile mesh in many boxes. Decorators use it for rooms' tiles and for what else they build from tiles.
 
 ## What it is not for
 
@@ -44,9 +43,13 @@ The table `assets/entities/background_prop_scenes.tres`, a `BackgroundPropScenes
 
 ### Tiles
 
-The table `assets/tiles/tile_scenes.tres`, a `TileScenes`, maps every kind of tile except `Empty` to a wrapper scene in `assets/tiles/` (`057 §3.1`, `097 §1.1`). `AssetLibrary` builds the mesh for each combination of tile kind and darkening once, and reuses it.
+The table `assets/tiles/tile_scenes.tres`, a `TileScenes`, maps every kind of tile except `Empty` to a wrapper scene in `assets/tiles/` (`057 §3.1`, `097 §1.1`). `AssetLibrary` builds one mesh for each tile kind in each layer, and reuses it.
 
-The `Tiles` decorator draws a room's tiles. It draws each kind of tile as two layers: the front tiles, and the back tiles behind them. It chooses each tile's box, and `AssetLibrary` makes the multimesh that draws a layer's boxes. Each tile gets a random depth and is turned by a random quarter-turn, to hide repetition in the art (`020 §2.1`, `057 §2.1`, `§2.3`). Spikes get neither, so that they keep the size and orientation of their mesh. The back tiles use a darkened mesh, so that they look set back behind the front tiles. The front tiles are on the `InMap` render layer.
+The `Tiles` decorator draws a room's tiles. It draws each kind of tile as two layers: the front tiles, which are the foreground strip's, and the back tiles behind them, which are the background strip's. It chooses each tile's box, and `AssetLibrary` makes the multimesh that draws a layer's boxes. Each tile gets a random depth and is turned by a random quarter-turn, to hide repetition in the art (`020 §2.1`, `057 §2.1`, `§2.3`). Spikes get neither, so that they keep the size and orientation of their mesh. The front tiles are on the `FrontTiles` render layer, which the map draws too.
+
+`StripDarkening` darkens the tiles of the strip that the player isn't in, except that the front tiles are never darkened in the map. The back wall is darkened with the background strip (`101 §3.5`). The front tiles, the back tiles and the back walls each share one set of materials, a `TileMaterials`, so the number of materials to change doesn't depend on the number of rooms.
+
+`SeeThrough` cuts away the front tiles around the player while they hide its whole box from the camera. While the player is in the background, it also stops the front tiles from casting shadows from the player's light. `SeeThroughMaterials`, the `TileMaterials` of the front tiles, has two materials for each surface: a `StandardMaterial3D`, and a pair of shaders that render the same surface and can cut it away. The shaders cost more GPU time even where nothing is cut away, so the tiles use them only while there is a cutaway. The two shaders share `front_tile.gdshaderinc` (`101 §3.1`).
 
 Since tiles are drawn by a decorator, an environment whose `Decorations` doesn't list a `Tiles` has rooms with invisible tiles.
 
@@ -72,6 +75,6 @@ For environments, including decorations, `BackWall` and `BackWallGrowth`, see [r
 
 A decorator must be pure and deterministic, with the limits below, so that it could run in the editor to preview a room later (`062 §3.6`, `§3.7`).
 
-- Its only inputs are the room, its settings, and the meshes and tile visuals that `AssetLibrary` makes.
+- Its only inputs are the room, its settings, and the visuals that `AssetLibrary` makes.
 - It never depends on the scene tree, on the game's state, or on anything that changes while the game is running.
 - It produces engine nodes, in the room's coordinates.

@@ -187,8 +187,8 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
     }
 
     /// <summary>
-    /// Returns the nearest phasable entity in reach of the walker, measured from a point ahead of the walker in the
-    /// direction held, or null when there is none.
+    /// Returns the nearest phasable entity in reach of the walker that overlaps it along Z, measured from a point ahead
+    /// of the walker in the direction held, or null when there is none.
     /// </summary>
     private Entity? TargetedEntity(Vector3 direction)
     {
@@ -198,7 +198,7 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
         Vector2 from = (entity.Position + tuning.InputOffset() * direction).ToVector2();
         return entity.Overlapping(radius, entity.Position)
             .OfType<Entity>()
-            .Where(other => other.Tuning.CanBePhased)
+            .Where(other => other.Tuning.CanBePhased && entity.SharesDepthWith(other))
             .MinBy(other => Boxes.Distance(from, other.Position.ToVector2(), other.HalfSize));
     }
 
@@ -307,8 +307,9 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
             // were.
             defer.RunAfterEntitySteps(() =>
             {
-                Player.MoveThroughEntities(playerDestination);
-                Target.MoveThroughEntities(targetDestination);
+                // Leave each body's Z unchanged. The two can differ, since a platform is centred between the strips.
+                Player.MoveThroughEntities(playerDestination with { Z = Player.Position.Z });
+                Target.MoveThroughEntities(targetDestination with { Z = Target.Position.Z });
             });
 
             var (playerImpulse, targetImpulse) = Impulses();

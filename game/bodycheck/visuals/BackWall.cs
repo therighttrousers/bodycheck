@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using BodyCheck.Core;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
 
@@ -26,14 +27,10 @@ public partial class BackWall : RoomDecorator
     /// <summary>The kind of tile whose mesh draws the wall.</summary>
     [Export] public TileIndex DrawnAs { get; set; } = TileIndex.Ground;
 
-    /// <summary>How much the wall's mesh is darkened, from 0 to 1.</summary>
-    [Export(PropertyHint.Range, "0,1")] public float Darkening { get; set; } = 0.6f;
-
     /// <summary>
-    /// How far the wall starts behind the back of the room's front layer of tiles (z = -0.5), in tiles. It is a
-    /// minimum: each wall tile is at least this far back. Behind that front layer is a darker layer, 1 to 1.75 tiles
-    /// deep. A depth of 1 puts the wall's front level with the darker layer's shallowest part, so parts of the darker
-    /// layer reach further back than the wall.
+    /// How far the wall starts behind the front of the back tiles, in tiles. It is a minimum: each wall tile is at
+    /// least this far back. The back tiles are 1 to 1.75 tiles deep, so at a depth of 1, some of them extend further
+    /// back than the wall.
     /// </summary>
     [Export(PropertyHint.Range, "0,4")] public float Depth { get; set; } = 1;
 
@@ -69,12 +66,11 @@ public partial class BackWall : RoomDecorator
         foreach (var coord in wall)
         {
             float step = Mathf.Floor(RandomForTile(room, coord, "back_wall_depth") * 4) / 3;
-            // -0.5 must match the depth at which Tiles starts the room's front tile boxes.
-            float front = -0.5f - Depth - step * Unevenness;
+            float front = Constants.StripBoundaryZ - Depth - step * Unevenness;
             float rot = Mathf.Floor(RandomForTile(room, coord, "back_wall_rot") * 4) * Mathf.Pi / 2;
             boxes.Add((new Aabb(new Vector3(coord.X, coord.Y, front - thickness), new Vector3(1, 1, thickness)), rot));
         }
-        var node = TileMeshes.BuildTilesMesh(boxes, assets.GetTileMesh(DrawnAs, Darkening));
+        Node3D node = assets.GetBackWallVisual(DrawnAs, boxes);
         node.Name = "BackWall";
         return node;
     }

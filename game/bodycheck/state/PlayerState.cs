@@ -6,7 +6,8 @@ using Godot;
 namespace BodyCheck.State;
 
 /// <summary>
-/// The data that the player saves: whether it can phase, whether it can spawn its block, and its maximum health.
+/// The data that the player saves: whether it can phase, whether it can spawn its block, whether it can cross between
+/// the strips, and its maximum health.
 /// </summary>
 public sealed record PlayerData : EntityData
 {
@@ -15,6 +16,9 @@ public sealed record PlayerData : EntityData
 
     /// <summary>Whether the player has the ability to spawn its block. Defaults to true.</summary>
     public bool CanSpawn { get; set; } = true;
+
+    /// <summary>Whether the player can cross between the strips. Defaults to true.</summary>
+    public bool CanCross { get; set; } = true;
 
     /// <summary>
     /// The player's health when full, in whole units. Defaults to <see cref="Features.PlayerStartingMaxHealth"/>.
@@ -44,6 +48,11 @@ public sealed partial class PlayerState(string id, string kindName, PlayerData d
     public bool CanSpawn { get => data.CanSpawn; set => data.CanSpawn = value; }
 
     /// <summary>
+    /// Whether the player can cross between the strips. Setting it changes the ability, which is saved with the game.
+    /// </summary>
+    public bool CanCross { get => data.CanCross; set => data.CanCross = value; }
+
+    /// <summary>
     /// The player's health when full, in whole units. Setting it changes the maximum, which is saved with the game. It
     /// must be positive. The player heals up to a raised maximum by standing still.
     /// </summary>
@@ -54,6 +63,9 @@ public sealed partial class PlayerState(string id, string kindName, PlayerData d
 
     /// <summary>Gives Core read access to <see cref="CanSpawn"/>.</summary>
     bool IGameState.IPlayerState.CanSpawn => CanSpawn;
+
+    /// <summary>Gives Core read access to <see cref="CanCross"/>.</summary>
+    bool IGameState.IPlayerState.CanCross => CanCross;
 
     /// <summary>Gives Core read access to <see cref="MaxHealth"/>.</summary>
     int IGameState.IPlayerState.MaxHealth => MaxHealth;

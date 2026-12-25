@@ -513,6 +513,8 @@ public partial class Play : Node
         _world.AddChild(new EnvironmentMixer(world, _assets, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
         MusicDirector.Current.Follow(_world, musicCues, () => _cameraRig.ViewCentre);
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));
+        _world.AddChild(new SeeThrough(_world, _assets.FrontTileMaterials, () => _cameraRig.MapAmount));
+        _world.AddChild(new StripDarkening(_world, _assets, () => _cameraRig.MapAmount));
         _view.Viewport.AddChild(_world);
         _cameraRig.Follow(_world);
         _cameraDebug = new CameraDebug(_cameraRig.Framing!.Map) { Visible = _showCameraDebug };

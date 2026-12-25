@@ -26,8 +26,8 @@ public readonly record struct ContactPoint(Vector3 Position, Vector3 Normal);
 /// <see cref="Entity.RaiseCue"/>.
 /// </summary>
 /// <remarks>
-/// Scenes save a cue as its number, so renumbering the cues gives existing sounds to other cues. Give a new cue a number
-/// that no cue has had.
+/// Scenes save a cue as its number, so renumbering the cues gives existing sounds to other cues. Give a new cue a
+/// number that no cue has had.
 /// </remarks>
 public enum EntityCue
 {
@@ -56,6 +56,12 @@ public enum EntityCue
 
     /// <summary>The door finished closing.</summary>
     DoorClosed = 7,
+
+    /// <summary>The player crossed to the other strip. The cue is raised after the move.</summary>
+    Crossed = 8,
+
+    /// <summary>The player tried to cross to the other strip, but there was no room.</summary>
+    CrossCancelled = 9,
 }
 
 /// <summary>
@@ -70,9 +76,6 @@ public enum EntityCue
 /// </summary>
 public partial class Entity : RigidBody3D
 {
-    /// <summary>The thickness of every body's collider along Z, in tiles. Gameplay doesn't use it.</summary>
-    private const float Depth = 0.8f;
-
     /// <summary>
     /// How far a box may overlap a collider and still count as only touching it, in tiles. Query boxes shrink by this,
     /// so that they start clear of what they touch, since the engine's casts miss everything when a box starts touching
@@ -161,7 +164,7 @@ public partial class Entity : RigidBody3D
         // Continuous collision detection is off: with it, a fast body pressed against what it touches stops.
         ContinuousCd = false;
 
-        var size = new Vector3(2 * tuning.HalfSize.X, 2 * tuning.HalfSize.Y, Depth);
+        var size = new Vector3(2 * tuning.HalfSize.X, 2 * tuning.HalfSize.Y, 2 * tuning.HalfDepth);
         AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size } });
 
         _steadying = Joints.FreeJoint();
@@ -169,7 +172,7 @@ public partial class Entity : RigidBody3D
 
         if (visual is not null)
         {
-            visual.Position += AnchorOffset.ToVector3();
+            visual.Position += AnchorOffset.ToVector3(0);
             Visual = visual;
             AddChild(visual);
 
@@ -288,6 +291,13 @@ public partial class Entity : RigidBody3D
 
     /// <summary>Half the size of the body's box, in tiles.</summary>
     public Vector2 HalfSize => Tuning.HalfSize;
+
+    /// <summary>The strip that contains the body's centre.</summary>
+    public Strip Strip => Strip.At(Position.Z);
+
+    /// <summary>Whether this body and <paramref name="other"/> overlap along Z, so that they can touch.</summary>
+    public bool SharesDepthWith(Entity other) =>
+        MathF.Abs(Position.Z - other.Position.Z) < Tuning.HalfDepth + other.Tuning.HalfDepth;
 
     /// <summary>
     /// The offset of the visual from the body's origin, which puts the visual's origin at the tuning's anchor. The
@@ -501,9 +511,9 @@ public partial class Entity : RigidBody3D
     /// <paramref name="direction"/> before it hits something on <paramref name="layers"/>, up to
     /// <paramref name="distance"/>. The result is <paramref name="distance"/> if the box meets nothing, so a smaller
     /// result means it meets something, and the box then ends touching that thing, short only by the cast's own error.
-    /// The box doesn't count this body. It isn't stopped by what it only touches where it starts, and it may not be
-    /// stopped by what it starts overlapping by more than <see cref="ContactTolerance"/>. The answer is as of the
-    /// engine's last step.
+    /// The box is as deep as this body, and doesn't count this body. It isn't stopped by what it only touches where it
+    /// starts, and it may not be stopped by what it starts overlapping by more than <see cref="ContactTolerance"/>. The
+    /// answer is as of the engine's last step.
     /// </summary>
     /// <param name="direction">Should be a unit vector.</param>
     public float RoomToMove(Vector2 halfSize, Vector3 center, Vector3 direction, float distance, PhysicsLayer layers)
@@ -538,7 +548,7 @@ public partial class Entity : RigidBody3D
     private PhysicsShapeQueryParameters3D ShrunkBoxQuery(
         Vector2 halfSize, Vector3 center, Vector3 motion, PhysicsLayer layers)
     {
-        QueryBox.Size = new Vector3(2 * (halfSize.X - ContactTolerance), 2 * (halfSize.Y - ContactTolerance), Depth);
+        QueryBox.Size = new Vector3(2 * (halfSize.X - ContactTolerance), 2 * (halfSize.Y - ContactTolerance), 2 * Tuning.HalfDepth);
         BoxQuery.Transform = new Transform3D(Basis.Identity, center);
         BoxQuery.Motion = motion;
         BoxQuery.CollisionMask = (uint)layers;

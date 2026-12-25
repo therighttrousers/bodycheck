@@ -278,7 +278,33 @@ script = ExtResource("1_cfok5")
 action = SubResource("Resource_0dufa")
 input_mappings = Array[ExtResource("3_ogumj")]([SubResource("Resource_v21ud"), SubResource("Resource_uw6x1"), SubResource("Resource_cwtmu")])
 
+[sub_resource type="Resource" id="Resource_cr0s1"]
+script = ExtResource("2_quwkl")
+name = &"cross"
+
+[sub_resource type="Resource" id="Resource_cr0s2"]
+script = ExtResource("4_ar4q0")
+key = 86
+
+[sub_resource type="Resource" id="Resource_cr0s3"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_cr0s2")
+
+[sub_resource type="Resource" id="Resource_cr0s4"]
+script = ExtResource("11_1qacw")
+axis = 4
+actuation_threshold = 0.2
+
+[sub_resource type="Resource" id="Resource_cr0s5"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_cr0s4")
+
+[sub_resource type="Resource" id="Resource_cr0s6"]
+script = ExtResource("1_cfok5")
+action = SubResource("Resource_cr0s1")
+input_mappings = Array[ExtResource("3_ogumj")]([SubResource("Resource_cr0s3"), SubResource("Resource_cr0s5")])
+
 [resource]
 script = ExtResource("12_gfof3")
 display_name = "Play"
-mappings = Array[ExtResource("1_cfok5")]([SubResource("Resource_66c4w"), SubResource("Resource_jt4v6"), SubResource("Resource_q436e"), SubResource("Resource_xgo22"), SubResource("Resource_l66gh")])
+mappings = Array[ExtResource("1_cfok5")]([SubResource("Resource_66c4w"), SubResource("Resource_jt4v6"), SubResource("Resource_q436e"), SubResource("Resource_xgo22"), SubResource("Resource_l66gh"), SubResource("Resource_cr0s6")])

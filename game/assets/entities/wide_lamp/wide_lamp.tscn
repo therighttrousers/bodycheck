@@ -63,7 +63,6 @@ _data = {
 [node name="WideLamp" type="Node3D" unique_id=115466404]
 
 [node name="Model" parent="." unique_id=84582005 instance=ExtResource("1_78kjh")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 
 [node name="Lights" type="Node3D" parent="Model/Top" parent_id_path=PackedInt32Array(84582005, 165552756) index="3" unique_id=2085115804]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.125, 0)

@@ -4,13 +4,13 @@ using BodyCheck.Core.Maths;
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
-/// Drives a robot. What it does depends on the game state's <see cref="RobotDisposition"/>. A robot that is asleep stays
-/// behind the playable area. When it wakes, it moves into the playable area and patrols. If robots attack, it aims and
-/// fires its laser when it sees the player.
+/// Drives a robot. What it does depends on the game state's <see cref="RobotDisposition"/>. A robot that is asleep
+/// stays in the background strip. When it wakes, it moves to the foreground strip and patrols. If robots attack, it
+/// aims and fires its laser when it sees the player.
 /// </summary>
 public sealed class RobotController(RobotEntity entity) : IController<RobotEntity>
 {
-    // A robot sleeps behind the playable area. It stands up, then walks forward into the playable area. The durations
+    // A robot sleeps in the background strip. It stands up, then walks forward into the foreground strip. The durations
     // were chosen by eye to suit the animations.
     private static readonly WakeTuning WakeTuning = new()
     {
@@ -47,8 +47,8 @@ public sealed class RobotController(RobotEntity entity) : IController<RobotEntit
     }
 
     /// <summary>
-    /// Puts the robot in its place, asleep or awake. A sleeping robot's facing is random, so that robots don't look alike,
-    /// but it depends only on where the robot is, so that it is the same each time the world is built.
+    /// Puts the robot in its place, asleep or awake. A sleeping robot's facing is random, so that robots don't look
+    /// alike, but it depends only on where the robot is, so that it is the same each time the world is built.
     /// </summary>
     public void RestoreGameState()
     {
@@ -61,8 +61,8 @@ public sealed class RobotController(RobotEntity entity) : IController<RobotEntit
     }
 
     /// <summary>
-    /// Sleeps or wakes, aims and fires the laser, patrols or turns to face the target, and runs the robot. Call this once per step, with
-    /// the game delta time.
+    /// Sleeps or wakes, aims and fires the laser, patrols or turns to face the target, and runs the robot. Call this
+    /// once per step, with the game delta time.
     /// </summary>
     public void Apply(float gameDt, float realDt, IDefer defer)
     {

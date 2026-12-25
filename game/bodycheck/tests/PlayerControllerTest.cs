@@ -630,7 +630,7 @@ public class PlayerControllerTest
             highestFeet = MathF.Max(highestFeet, Player.Position.Y - Player.HalfSize.Y);
             if (i == 0)
             {
-                Vector3 v = Telemetry.Get(Metric.PredictedVelocity, Vector2.Zero).ToVector3();
+                Vector3 v = Telemetry.Get(Metric.PredictedVelocity, Vector2.Zero).ToVector3(0);
                 predictedAngle = Mathf.RadToDeg(MathF.Atan2(v.X, v.Y));
             }
         }

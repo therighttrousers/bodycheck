@@ -17,9 +17,11 @@ namespace BodyCheck.Core.Levels;
 /// every level is empty.
 /// </description></item>
 /// <item><description>
-/// Each level has exactly four layers: <see cref="LdtkLayerName.SolidGeometry"/>, an IntGrid whose values are tile
-/// kinds (<see cref="TileIndex"/>); <see cref="LdtkLayerName.CameraBoundary"/>, an IntGrid where 1 is a tile the camera
-/// keeps out of view and 0 is one it doesn't; and <see cref="LdtkLayerName.Entities"/> and
+/// Each level has exactly five layers: <see cref="LdtkLayerName.SolidGeometry"/>, an IntGrid whose values are tile
+/// kinds (<see cref="TileIndex"/>); <see cref="LdtkLayerName.BackgroundExceptions"/>, an IntGrid that specifies where
+/// the background strip's tiles differ from those: 0 is the same tile, 1 is an empty tile, and any other value is one
+/// more than the tile kind; <see cref="LdtkLayerName.CameraBoundary"/>, an IntGrid where 1 is a tile the camera keeps
+/// out of view and 0 is one it doesn't; and <see cref="LdtkLayerName.Entities"/> and
 /// <see cref="LdtkLayerName.Control"/>, whose entities are read alike. The split only helps the editor show them.
 /// </description></item>
 /// <item><description>
@@ -141,7 +143,8 @@ public static class LdtkReader
     /// Reads one level as a room named after the level, with <paramref name="origin"/> as its bottom-left tile. The
     /// level must have exactly one layer for each name the reader needs, of the type that name requires, and each layer
     /// must cover the level exactly. The tiles come from the <see cref="LdtkLayerName.SolidGeometry"/> layer, and the
-    /// camera boundary from the <see cref="LdtkLayerName.CameraBoundary"/> layer.
+    /// camera boundary from the <see cref="LdtkLayerName.CameraBoundary"/> layer. The background strip has the same
+    /// tiles, except where the <see cref="LdtkLayerName.BackgroundExceptions"/> layer specifies another.
     /// </summary>
     private static Room ReadLevel(string path, LdtkLevel level, Vector2I origin)
     {
@@ -174,11 +177,12 @@ public static class LdtkReader
         }
 
         LdtkLayerInstance solid = Layer(LdtkLayerName.SolidGeometry, LdtkLayerType.IntGrid);
+        LdtkLayerInstance exceptions = Layer(LdtkLayerName.BackgroundExceptions, LdtkLayerType.IntGrid);
         LdtkLayerInstance entities = Layer(LdtkLayerName.Entities, LdtkLayerType.Entities);
         LdtkLayerInstance control = Layer(LdtkLayerName.Control, LdtkLayerType.Entities);
         LdtkLayerInstance boundary = Layer(LdtkLayerName.CameraBoundary, LdtkLayerType.IntGrid);
 
-        foreach (LdtkLayerInstance grid in (ReadOnlySpan<LdtkLayerInstance>)[solid, boundary])
+        foreach (LdtkLayerInstance grid in (ReadOnlySpan<LdtkLayerInstance>)[solid, exceptions, boundary])
         {
             if (grid.IntGridCsv.Length != width * height)
             {
@@ -193,16 +197,22 @@ public static class LdtkReader
             for (int x = 0; x < width; x++)
             {
                 var i = row * width + x;
-                // IntGrid values are tile indices, so a value outside the enum's range is an error.
-                var index = (TileIndex)solid.IntGridCsv[i];
-                if (index < TileIndex.Empty || index >= TileIndex.Count)
-                {
-                    throw Invalid(path, $"In level '{level.Identifier}', {solid.Identifier} at {x},{row} "
-                        + $"(index {i}) is out of bounds (value = {index}).");
-                }
-                tiles.SetTileIndex(x, height - 1 - row, index);
+                int y = height - 1 - row;
+                // The exceptions' values are one more than the tile index, because LDtk's 0 means no exception, so an
+                // empty tile needs a value of its own.
+                int value = solid.IntGridCsv[i], exception = exceptions.IntGridCsv[i];
+                tiles.SetTileIndex(Strip.Foreground, x, y, Index(solid, i, value));
+                tiles.SetTileIndex(Strip.Background, x, y, Index(exceptions, i, exception == 0 ? value : exception - 1));
             }
         }
+
+        // A value outside the enum's range is an error. The message reports the value in the file, not the converted
+        // index.
+        TileIndex Index(LdtkLayerInstance grid, int i, int index) =>
+            index >= (int)TileIndex.Empty && index < (int)TileIndex.Count
+                ? (TileIndex)index
+                : throw Invalid(path, $"In level '{level.Identifier}', {grid.Identifier} at {i % width},{i / width} "
+                    + $"(index {i}) is out of bounds (value = {grid.IntGridCsv[i]}).");
 
         // Flipped, as the tiles are.
         var cameraBoundary = new bool[width, height];

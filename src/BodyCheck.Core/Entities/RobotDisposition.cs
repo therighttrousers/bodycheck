@@ -10,10 +10,10 @@ namespace BodyCheck.Core.Entities;
 [JsonConverter(typeof(StrictEnumConverter<RobotDisposition>))]
 public enum RobotDisposition
 {
-    /// <summary>They sleep behind the playable area.</summary>
+    /// <summary>They sleep in the background strip.</summary>
     Asleep = 0,
 
-    /// <summary>They are in the playable area and patrol, but don't attack.</summary>
+    /// <summary>They are in the foreground strip and patrol, but don't attack.</summary>
     Awake = 1,
 
     /// <summary>They also attack the player.</summary>

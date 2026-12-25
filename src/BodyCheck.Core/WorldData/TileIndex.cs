@@ -1,8 +1,9 @@
 namespace BodyCheck.Core.WorldData;
 
 /// <summary>
-/// The kinds of tile. Each value matches the IntGrid value that the level files use for it, so renumbering them breaks
-/// existing levels. Every kind except <see cref="Empty"/> is solid. For now the kinds differ only in how they look.
+/// The kinds of tile. Each value matches the value that the level files' <c>SolidGeometry</c> layer uses for it, and is
+/// one less than the value that their <c>BackgroundExceptions</c> layer uses, so renumbering them breaks existing
+/// levels. Every kind except <see cref="Empty"/> is solid. For now the kinds differ only in how they look.
 /// </summary>
 public enum TileIndex
 {

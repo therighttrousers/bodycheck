@@ -283,10 +283,10 @@ public sealed class Room : IOffsetTileGrid
     public float EnvironmentBlend { get; }
 
     /// <summary>
-    /// Returns the tile at <paramref name="x"/> and <paramref name="y"/>, counted from the room's bottom-left tile.
-    /// Returns <see cref="TileIndex.Empty"/> outside the room.
+    /// Returns the tile of <paramref name="strip"/> at <paramref name="x"/> and <paramref name="y"/>, counted from the
+    /// room's bottom-left tile. Returns <see cref="TileIndex.Empty"/> outside the room.
     /// </summary>
-    public TileIndex GetTileIndex(int x, int y) => _tiles.GetTileIndex(x, y);
+    public TileIndex GetTileIndex(Strip strip, int x, int y) => _tiles.GetTileIndex(strip, x, y);
 
     /// <summary>
     /// Returns whether the tile at <paramref name="x"/> and <paramref name="y"/>, counted from the room's bottom-left

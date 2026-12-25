@@ -9,10 +9,13 @@ public static class BodyCheckCoreExtensions
 {
     extension(Vector2 self)
     {
-        /// <summary>Converts this vector to a <see cref="Vector3"/> in the z = 0 plane.</summary>
-        public Vector3 ToVector3()
+        /// <summary>
+        /// Adds a z component to this vector. For a position, supply its Z. For a direction, an offset or a force that
+        /// is parallel to the strips, supply 0.
+        /// </summary>
+        public Vector3 ToVector3(float z)
         {
-            return new Vector3(self.X, self.Y, 0);
+            return new Vector3(self.X, self.Y, z);
         }
 
         /// <summary>

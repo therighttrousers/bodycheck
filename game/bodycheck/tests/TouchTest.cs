@@ -285,7 +285,7 @@ public class TouchTest
 
         await _run.Tick(RoomRun.Idle, 10);
         AssertThat(_run.Node.InteractTrigger?.Id).IsEqual("Moves");
-        Vector2 top = _run.Node.InteractTriggerTop!.Value;
+        Vector3 top = _run.Node.InteractTriggerTop!.Value;
         AssertFloat(top.X).IsEqualApprox(blockEntity.Position.X, 0.01f);
         AssertFloat(top.Y).IsEqualApprox(4, 0.01f);
         await _run.Tick(new PlayerInput(0, 1, false), 1);

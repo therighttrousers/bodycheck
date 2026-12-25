@@ -218,6 +218,7 @@ internal enum LdtkLayerName
     Control,
     Entities,
     CameraBoundary,
+    BackgroundExceptions,
     SolidGeometry,
 }
 

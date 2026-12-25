@@ -81,10 +81,10 @@ Game controls:
   - Arrow keys (right hand)
   - Gamepad left stick
   - Gamepad D-pad
-- Jump/phase/spawn:
+- Jump/phase/spawn/cross:
   - J/K/L (right hand)
-  - C/X/Z (left hand)
-  - Gamepad A/X/RT (these are Xbox names; uses buttons in the same positions on other controllers)
+  - C/X/Z/V (left hand)
+  - Gamepad A/X/RT/LT (these are Xbox names; uses buttons in the same positions on other controllers)
 - Map: Tab, or gamepad Back. Pauses the game and zooms out to show the whole world; press again to zoom back in.
 - Pause: Escape, or gamepad Start. The menu is a placeholder that only says the game is paused.
 

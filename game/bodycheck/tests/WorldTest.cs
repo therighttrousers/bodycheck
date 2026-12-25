@@ -76,12 +76,12 @@ public class WorldTest
         var world = new World("Test", [left, right]);
 
         AssertThat((world.Size.X, world.Size.Y)).IsEqual((7, 3));
-        AssertThat(world.GetTileIndex(0, 1)).IsEqual(TileIndex.Ground); // Left's '#'
-        AssertThat(world.GetTileIndex(1, 0)).IsEqual(TileIndex.Empty);
-        AssertThat(world.GetTileIndex(6, 1)).IsEqual(TileIndex.Ground); // Right's '#'
-        AssertThat(world.GetTileIndex(5, 2)).IsEqual(TileIndex.Empty);
-        AssertThat(world.GetTileIndex(3, 1)).IsEqual(TileIndex.Empty); // Between the rooms
-        AssertThat(world.GetTileIndex(0, 2)).IsEqual(TileIndex.Empty); // Above the left room
+        AssertThat(world.GetTileIndex(Strip.Foreground, 0, 1)).IsEqual(TileIndex.Ground); // Left's '#'
+        AssertThat(world.GetTileIndex(Strip.Foreground, 1, 0)).IsEqual(TileIndex.Empty);
+        AssertThat(world.GetTileIndex(Strip.Foreground, 6, 1)).IsEqual(TileIndex.Ground); // Right's '#'
+        AssertThat(world.GetTileIndex(Strip.Foreground, 5, 2)).IsEqual(TileIndex.Empty);
+        AssertThat(world.GetTileIndex(Strip.Foreground, 3, 1)).IsEqual(TileIndex.Empty); // Between the rooms
+        AssertThat(world.GetTileIndex(Strip.Foreground, 0, 2)).IsEqual(TileIndex.Empty); // Above the left room
 
         AssertArray(world.Bodies.Select(config => (config.Kind, config.MapOrigin))).ContainsExactly(
             (EntityKind.Block, new Vector2I(4, 1)));

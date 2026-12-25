@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using BodyCheck.Core;
 using BodyCheck.Core.WorldData;
 
 using Godot;
@@ -21,10 +22,10 @@ public enum GrowDirections
 }
 
 /// <summary>
-/// Spreads a <see cref="BackWall"/>'s tiles outward from the room's tiles of one kind. In each step, each tile spreads
-/// by chance into its empty neighbours in the allowed directions, so the growth is densest near the tiles it spreads
-/// from. It spreads only into empty tiles, so it doesn't spread behind tiles of other kinds, such as grass, and it
-/// stays inside the room.
+/// Spreads a <see cref="BackWall"/>'s tiles outward from the tiles of one kind in the room's background strip. In each
+/// step, each tile spreads by chance into its empty neighbours in the allowed directions, so the growth is densest near
+/// the tiles it spreads from. It spreads only into empty tiles, so it doesn't spread behind tiles of other kinds, such
+/// as grass, and it stays inside the room.
 /// </summary>
 [GlobalClass]
 public partial class BackWallGrowth : Resource
@@ -71,7 +72,7 @@ public partial class BackWallGrowth : Resource
         {
             for (int x = 0; x < room.Size.X; x++)
             {
-                if (room.GetTileIndex(x, y) == SpreadsFrom)
+                if (room.GetTileIndex(Strip.Background, x, y) == SpreadsFrom)
                 {
                     tiles.Add(new Vector2I(x, y));
                 }
@@ -89,7 +90,7 @@ public partial class BackWallGrowth : Resource
                     // Each tile and direction makes one random choice, the same in every step. So a direction that
                     // fails once fails in every later step, and Times doesn't give it another chance.
                     if (next.X >= 0 && next.Y >= 0 && next.X < room.Size.X && next.Y < room.Size.Y &&
-                        room.GetTileIndex(next.X, next.Y) == TileIndex.Empty &&
+                        room.GetTileIndex(Strip.Background, next.X, next.Y) == TileIndex.Empty &&
                         RoomDecorator.RandomForTile(room, coord, $"{salt}_grow_{direction}") < Chance)
                     {
                         tiles.Add(next);

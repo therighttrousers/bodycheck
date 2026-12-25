@@ -60,7 +60,6 @@ _data = {
 [node name="SystemConsole" type="Node3D" unique_id=1916853475]
 
 [node name="Model" parent="." unique_id=815573706 instance=ExtResource("1_bxemf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 
 [node name="ScreenContents" type="Node3D" parent="Model" unique_id=1676544782]
 

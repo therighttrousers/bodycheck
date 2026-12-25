@@ -15,6 +15,7 @@ Relevant decision records:
 - [083: Showing damage and health](../decision-records/083-showing-damage-and-health.md)
 - [084: Blocks in tunnels, and spike leniency](../decision-records/084-blocks-in-tunnels-and-spike-leniency.md)
 - [085: The map's layout strategy](../decision-records/085-map-layout.md)
+- [101: A second strip to play in](../decision-records/101-two-strips.md)
 
 The doc covers abilities and changes to the world. They are listed in the order in which the player encounters them.
 
@@ -115,6 +116,18 @@ The block talks. It is the only thing in the world that cannot move on its own a
 ### Upgrade: mirrored block
 
 With this upgrade, lasers reflect off the block rather than destroying it. The player can hide behind the block from a robot's laser, and can position it to redirect the laser into a turret, a switch or another robot. The mirror is what sets the spawned block apart from other blocks, which can have the same mass. In combat, it is one of the main ways for the player to do damage indirectly.
+
+## Ability: cross between strips
+
+Its place in the progression is not yet decided. (`101`)
+
+The player moves instantly between the foreground strip and the background strip behind it, and its velocity doesn't change. The player drops what it carries. The same input, V on a keyboard or the left trigger on a gamepad, crosses in either direction. (`101 §1.1`, `§1.3`, `§1.5`)
+
+If a tile or an entity blocks the player, the press is buffered for `PlayerCrossBufferTicks`, 0.1 seconds, and the player crosses if there is room within that time. Otherwise, the crossing is cancelled. There is no cooldown. (`101 §1.4`)
+
+The tiles of the strip that the player isn't in are darkened, to show which strip it is in. Entities aren't darkened. (`101 §3.5`)
+
+Each strip has its own tiles and spikes. Lamps, consoles, chests and lampflies are solid in the background. Doors and platforms span both strips. Awake robots are in the foreground, but their lasers hit things in both. A respawn returns the player to the foreground. (`101 §2.3`, `§2.4`, `§2.5`)
 
 ## Ability: sleep
 
@@ -224,3 +237,7 @@ How phase behaves underwater, where drag shortens every throw, is open. Do curre
 What, apart from abilities, world changes and water, plays the role of doors and keys? The options are real doors and keys, or quests. The examples given for quests are "hack A in section B before you can get into C in section D" and "destroy a haywire defense before a door opens".
 
 Which single additional ability would interact most interestingly with all of the above is open.
+
+Whether what the player carries should cross with it is open. For now, the player drops it, because anything that rests on the player's head counts as carried, so carrying it across would often move things that the user didn't mean to move. A redesign of carrying could reconsider this. (`101 §1.3`)
+
+Why no other character crosses is open. The plan is to write several explanations as dialogue, and compare them. (`101 §4.1`)

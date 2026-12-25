@@ -53,8 +53,22 @@ public class AssetLibrary : IAssetLibrary
     /// <summary>The opacity of the player's block, which makes it look ghostly.</summary>
     private const float PlayerBlockAlpha = 0.4f;
 
-    /// <summary>The tile meshes already built, keyed by tile and darkening. Each is built once.</summary>
-    private readonly Dictionary<(TileIndex index, float darkening), (Mesh Mesh, Transform3D Transform)> _tiles = [];
+    /// <summary>
+    /// The tile meshes already built, keyed by their materials and tile kind. Each is built once.
+    /// </summary>
+    private readonly Dictionary<(TileMaterials, TileIndex), (Mesh Mesh, Transform3D Transform)> _tiles = [];
+
+    /// <summary>
+    /// The materials of every front tile that this library makes, which can be darkened and cut
+    /// away.
+    /// </summary>
+    public SeeThroughMaterials FrontTileMaterials { get; } = new();
+
+    /// <summary>The materials of every back tile that this library makes, which can be darkened.</summary>
+    public TileMaterials BackTileMaterials { get; } = new();
+
+    /// <summary>The materials of every back wall that this library makes, which can be darkened.</summary>
+    public TileMaterials BackWallMaterials { get; } = new();
 
     /// <summary>The decorators for each environment, loaded once per environment and reused for every room.</summary>
     private readonly Dictionary<RoomEnvironment, RoomDecorator[]> _decorators = [];
@@ -116,41 +130,66 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Gets the mesh and transform for a tile, darkened by <paramref name="darkening"/> (0 for none). The transform
-    /// places the mesh as its scene does, relative to the scene's root. Callers must not change the mesh, since every
-    /// caller with the same tile and darkening gets the same one.
+    /// Creates the visual of a room's front tiles: one multimesh, on <see cref="RenderLayer.FrontTiles"/>, with the
+    /// materials of <see cref="FrontTileMaterials"/>. The caller owns the returned node.
     /// </summary>
-    public (Mesh Mesh, Transform3D Transform) GetTileMesh(TileIndex index, float darkening = 0)
+    public Node3D GetFrontTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes)
     {
-        if (!_tiles.TryGetValue((index, darkening), out var tile))
-        {
-            (Mesh mesh, Transform3D transform) = LoadMesh(TileTable.Scenes[index]);
-            tile = _tiles[(index, darkening)] = (darkening == 0 ? mesh : DarkenedMesh(mesh, darkening), transform);
-        }
-        return tile;
-    }
-
-    /// <summary>
-    /// Creates the visual of a room's front tiles: one multimesh, on <see cref="RenderLayer.InMap"/>. The caller owns
-    /// the returned node.
-    /// </summary>
-    public Node3D GetFrontTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes, float darkening)
-    {
-        MultiMeshInstance3D tiles = TileMeshes.BuildTilesMesh(boxes, GetTileMesh(index, darkening));
-        tiles.Layers = (uint)RenderLayer.InMap;
+        MultiMeshInstance3D tiles = BuildTiles(index, boxes, FrontTileMaterials);
+        tiles.Layers = (uint)RenderLayer.FrontTiles;
         return tiles;
     }
 
     /// <summary>
-    /// Creates the visual of a room's back tiles: one multimesh. The caller owns the returned node.
+    /// Creates the visual of a room's back tiles: one multimesh, with the materials of <see cref="BackTileMaterials"/>.
+    /// The caller owns the returned node.
     /// </summary>
-    public Node3D GetBackTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes, float darkening) =>
-        TileMeshes.BuildTilesMesh(boxes, GetTileMesh(index, darkening));
+    public Node3D GetBackTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes) =>
+        BuildTiles(index, boxes, BackTileMaterials);
+
+    /// <summary>
+    /// Creates the visual of a room's back wall, drawn as tiles: one multimesh, with the materials of
+    /// <see cref="BackWallMaterials"/>. The caller owns the returned node.
+    /// </summary>
+    public Node3D GetBackWallVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes) =>
+        BuildTiles(index, boxes, BackWallMaterials);
+
+    /// <summary>
+    /// Builds one multimesh with a tile in each of <paramref name="boxes"/>, with <paramref name="materials"/>. Each
+    /// box's rotation, in radians, turns its tile about the z axis.
+    /// </summary>
+    private MultiMeshInstance3D BuildTiles(
+        TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes, TileMaterials materials)
+    {
+        if (!_tiles.TryGetValue((materials, index), out var tile))
+        {
+            (Mesh mesh, Transform3D transform) = LoadMesh(TileTable.Scenes[index]);
+            tile = _tiles[(materials, index)] = (materials.Copy(mesh), transform);
+        }
+
+        var multimesh = new MultiMesh
+        {
+            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            InstanceCount = boxes.Count,
+            Mesh = tile.Mesh,
+        };
+        foreach (var (i, (box, rot)) in boxes.Index())
+        {
+            // Scale before rotating, so each box's size applies along the tile's own axes.
+            var transform =
+                new Transform3D(Basis.Identity, box.GetCenter())
+                    .RotatedLocal(Vector3.Back, rot)
+                    .ScaledLocal(box.Size);
+            // The tile's transform applies first, so the box's transform places and scales the whole tile.
+            multimesh.SetInstanceTransform(i, transform * tile.Transform);
+        }
+        return new MultiMeshInstance3D() { Multimesh = multimesh };
+    }
 
     /// <summary>
     /// Creates the visual of a room: a node at the room's origin, with a child for each of its environment's decorators
-    /// that adds something. A room's tiles are drawn by its environment's <see cref="Tiles"/> decorator. The caller owns
-    /// the returned node.
+    /// that adds something. A room's tiles are drawn by its environment's <see cref="Tiles"/> decorator. The caller
+    /// owns the returned node.
     /// </summary>
     public Node3D GetRoomVisual(Room room)
     {
@@ -231,8 +270,8 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a vertical door of a given <paramref name="size"/>, which should be at least twice as high
-    /// as it is wide.
+    /// Creates the visual for a vertical door of a given <paramref name="size"/>, which should be at least twice as
+    /// high as it is wide.
     /// </summary>
     private static Node3D InstantiateDoor(Vector2 size)
     {
@@ -246,17 +285,14 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a background prop: its model's scene, stretched to the size of the prop's box if its entry
-    /// in the table says to. A model that isn't in the table gets a plain box, of the prop's size and map colour.
+    /// Creates the visual for a background prop: its model's scene, stretched to the size of the prop's box if its
+    /// entry in the table says to. A model that isn't in the table gets a plain box, of the prop's size and map colour.
     /// </summary>
     private Node3D InstantiateBackgroundProp(EntityConfig.BackgroundProp config)
     {
         if (!BackgroundPropTable.Scenes.TryGetValue(config.Model, out BackgroundPropEntry? entry))
         {
-            var box = Box(config.MapSize, config.MapColor, alpha: 1);
-            // The box is behind the playable area, as the props' models are.
-            box.Position += new Vector3(0, 0, Constants.BackgroundZ);
-            return box;
+            return Box(config.MapSize, config.MapColor, alpha: 1);
         }
 
         var root = entry.Scene.Instantiate<Node3D>();
@@ -282,9 +318,9 @@ public class AssetLibrary : IAssetLibrary
 
     /// <summary>
     /// Stretches a scene made of three slices, one above another, from <paramref name="oldSize"/> to
-    /// <paramref name="newSize"/>. The top and bottom slices are scaled to the new width and keep their aspect ratio. The
-    /// middle slice is scaled to the new width, and to the height left between the other two. Nothing changes along Z. If
-    /// the new height leaves no room for the middle slice, it is hidden, and the other two overlap.
+    /// <paramref name="newSize"/>. The top and bottom slices are scaled to the new width and keep their aspect ratio.
+    /// The middle slice is scaled to the new width, and to the height left between the other two. Nothing changes along
+    /// Z. If the new height leaves no room for the middle slice, it is hidden, and the other two overlap.
     /// </summary>
     /// <param name="scene">
     /// The parent of the slices, which are its children <c>Bottom</c>, <c>Middle</c> and <c>Top</c>. Each may have any
@@ -292,8 +328,8 @@ public class AssetLibrary : IAssetLibrary
     /// the top slice.
     /// </param>
     /// <param name="oldSize">
-    /// The size of the box that the slices fill together. The box is centred on the scene's origin. Parts that stick out
-    /// of it, such as a lamp's shades, stick out in proportion afterward.
+    /// The size of the box that the slices fill together. The box is centred on the scene's origin. Parts that stick
+    /// out of it, such as a lamp's shades, stick out in proportion afterward.
     /// </param>
     /// <param name="newSize">The size of the box to fill, which is centred on the scene's origin too.</param>
     private static void StretchVerticalThreeSliceScene(Node3D scene, Vector2 oldSize, Vector2 newSize)
@@ -332,8 +368,9 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Returns the lowest and highest Y of the meshes in <paramref name="node"/> and its descendants, in the coordinates
-    /// of <paramref name="ancestor"/>. Neither node needs to be in the scene tree. Throws if there are no meshes.
+    /// Returns the lowest and highest Y of the meshes in <paramref name="node"/> and its descendants, in the
+    /// coordinates of <paramref name="ancestor"/>. Neither node needs to be in the scene tree. Throws if there are no
+    /// meshes.
     /// </summary>
     private static (float Bottom, float Top) VerticalExtent(Node3D node, Node3D ancestor)
     {
@@ -436,13 +473,6 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Returns a copy of <paramref name="mesh"/> with the albedo colour of each <see cref="BaseMaterial3D"/> surface
-    /// darkened by <paramref name="factor"/>.
-    /// </summary>
-    private static Mesh DarkenedMesh(Mesh mesh, float factor) =>
-        WithMaterials(mesh, material => material.AlbedoColor = material.AlbedoColor.Darkened(factor));
-
-    /// <summary>
     /// Makes the meshes under <paramref name="node"/> see-through, replacing each with a copy. Meshes that other
     /// instances of the same scene share, such as those of block entities, are left unchanged.
     /// </summary>
@@ -467,7 +497,7 @@ public class AssetLibrary : IAssetLibrary
     /// <paramref name="change"/>. The copy and its materials are new, so the original isn't changed. Other surfaces are
     /// copied as they are.
     /// </summary>
-    private static Mesh WithMaterials(Mesh mesh, Action<BaseMaterial3D> change)
+    internal static Mesh WithMaterials(Mesh mesh, Action<BaseMaterial3D> change)
     {
         var copy = (Mesh)mesh.Duplicate();
         for (int i = 0; i < copy.GetSurfaceCount(); i++)

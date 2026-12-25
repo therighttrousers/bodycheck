@@ -8,6 +8,7 @@
 [ext_resource type="AudioStream" uid="uid://b8qt1lbwiencp" path="res://assets/entities/player/sounds/cancel.wav" id="5_hvsop"]
 [ext_resource type="AudioStream" uid="uid://bh3nb8eg1s2wu" path="res://assets/entities/shared/sounds/laser_beam.wav" id="7_x1ji0"]
 [ext_resource type="Script" uid="uid://bvv55e8n0wf1q" path="res://bodycheck/entities/LaserBeam.cs" id="7_ydmpv"]
+[ext_resource type="Script" uid="uid://dqs35t1vumjyu" path="res://bodycheck/entities/CrossFlash.cs" id="8_cr0ss"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8tra1"]
 albedo_color = Color(0.86, 0.7281334, 0.06879999, 1)
@@ -227,6 +228,17 @@ states/Start/position = Vector2(79.96805, 155.69078)
 transitions = ["Start", "Idle", SubResource("AnimationNodeStateMachineTransition_512o4"), "Jump", "InAir", SubResource("AnimationNodeStateMachineTransition_hvsop"), "InAir", "Idle", SubResource("AnimationNodeStateMachineTransition_a0sfp"), "Idle", "Jump", SubResource("AnimationNodeStateMachineTransition_2h3ep"), "Idle", "Move", SubResource("AnimationNodeStateMachineTransition_ik5y6"), "Move", "Idle", SubResource("AnimationNodeStateMachineTransition_a1pq2"), "Move", "InAir", SubResource("AnimationNodeStateMachineTransition_00emu"), "InAir", "Move", SubResource("AnimationNodeStateMachineTransition_kxahi"), "Move", "Jump", SubResource("AnimationNodeStateMachineTransition_gvx1h"), "Idle", "InAir", SubResource("AnimationNodeStateMachineTransition_e7l1j"), "Jump", "Move", SubResource("AnimationNodeStateMachineTransition_elv8a"), "Jump", "Idle", SubResource("AnimationNodeStateMachineTransition_ydmpv"), "Start", "Asleep", SubResource("AnimationNodeStateMachineTransition_fpwjn"), "Asleep", "Standing", SubResource("AnimationNodeStateMachineTransition_58vou"), "Standing", "MovingForward", SubResource("AnimationNodeStateMachineTransition_j7t0r"), "MovingForward", "Idle", SubResource("AnimationNodeStateMachineTransition_aun8c"), "Standing", "Asleep", SubResource("AnimationNodeStateMachineTransition_5vyip"), "MovingForward", "Standing", SubResource("AnimationNodeStateMachineTransition_l66sp"), "Idle", "MovingForward", SubResource("AnimationNodeStateMachineTransition_mcrs5")]
 graph_offset = Vector2(-56, 126.097046)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cr0ss"]
+transparency = 1
+blend_mode = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(0.3, 0.75, 1, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cr0ss"]
+material = SubResource("StandardMaterial3D_cr0ss")
+size = Vector3(0.8, 1.8, 1.8)
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lsr0b"]
 albedo_color = Color(1, 0.1, 0.05, 1)
 emission_enabled = true
@@ -271,13 +283,21 @@ Streams = Dictionary[int, AudioStream]({
 1: ExtResource("2_elv8a"),
 2: ExtResource("3_512o4"),
 3: ExtResource("5_hvsop"),
-5: ExtResource("5_hvsop")
+5: ExtResource("5_hvsop"),
+8: ExtResource("2_elv8a"),
+9: ExtResource("5_hvsop")
 })
 VolumesDb = Dictionary[int, float]({
 1: -5.0,
-2: -5.0
+2: -5.0,
+8: -5.0
 })
 metadata/_custom_type_script = "uid://bhce8wcrkqb6w"
+
+[node name="CrossFlash" type="MeshInstance3D" parent="." unique_id=1311975260]
+cast_shadow = 0
+mesh = SubResource("BoxMesh_cr0ss")
+script = ExtResource("8_cr0ss")
 
 [node name="LaserBeam" type="Node3D" parent="." unique_id=1733284419]
 script = ExtResource("7_ydmpv")

@@ -17,6 +17,24 @@ public sealed record BodyTuning
     public required Vector2 HalfSize { get; init; }
 
     /// <summary>
+    /// Half the depth of the body's box along Z, in tiles. The default fits inside one strip. Use
+    /// <see cref="BothStripsHalfDepth"/> for a body that spans both.
+    /// </summary>
+    public float HalfDepth { get; init; } = 0.4f;
+
+    /// <summary>
+    /// The Z that the world places the body at: the middle of a strip, or <see cref="Constants.StripBoundaryZ"/> for a
+    /// body that spans both.
+    /// </summary>
+    public float StartZ { get; init; } = Constants.ForegroundZ;
+
+    /// <summary>
+    /// The half depth of a body that spans both strips. At <see cref="Constants.StripBoundaryZ"/>, its front and back
+    /// align with those of bodies with the default depth in each strip.
+    /// </summary>
+    private const float BothStripsHalfDepth = 0.9f;
+
+    /// <summary>
     /// The point of the box where the visual's origin sits, as a fraction of the box's full size from its centre.
     /// (0, -0.5) is the bottom centre. The world also places the body by this point, at the same point of its map box,
     /// which is usually larger than the body.
@@ -116,12 +134,14 @@ public sealed record BodyTuning
     /// <summary>
     /// The tuning for a platform that covers <paramref name="mapSize"/> tiles. It is smaller than its map box by
     /// <see cref="PlatformMargin"/> on each side, and its mass scales with the map's width. It can't be carried, so
-    /// that the player can't wear a platform that comes down on its head.
+    /// that the player can't wear a platform that comes down on its head. It spans both strips.
     /// </summary>
     /// <param name="mapSize">The map's size in tiles. Should be positive.</param>
     public static BodyTuning Platform(Vector2I mapSize) => new()
     {
         HalfSize = (Vector2)mapSize / 2f - PlatformMargin,
+        HalfDepth = BothStripsHalfDepth,
+        StartZ = Constants.StripBoundaryZ,
         Anchor = Vector2.Zero,
         Mass = () => mapSize.X * Features.Current.PlatformMassPerTile,
         EngineFriction = () => Features.Current.PlatformEngineFriction,
@@ -142,12 +162,14 @@ public sealed record BodyTuning
     /// <summary>
     /// The tuning for a vertical door that covers <paramref name="mapSize"/> tiles. The door is locked on X, so that
     /// nothing pushes it sideways. Its mask leaves out tiles, so that it can hide in them, and includes the door stops.
-    /// It can't be carried, so that the player can't carry a door, and can't be phased.
+    /// It can't be carried, so that the player can't carry a door, and can't be phased. It spans both strips.
     /// </summary>
     /// <param name="mapSize">The door's size in tiles. Should be positive.</param>
     public static BodyTuning VerticalDoor(Vector2I mapSize) => new()
     {
         HalfSize = (Vector2)mapSize / 2f,
+        HalfDepth = BothStripsHalfDepth,
+        StartZ = Constants.StripBoundaryZ,
         Anchor = Vector2.Zero,
         Mass = () => mapSize.X * mapSize.Y * Features.Current.DoorMassPerTile,
         CollisionLayer = PhysicsLayer.Character,
@@ -170,28 +192,29 @@ public sealed record BodyTuning
     };
 
     /// <summary>
-    /// A lampfly, which collides only with the tiles, so that nothing else can push it and the player passes in front
-    /// of it.
+    /// A lampfly. It is in the background strip, so a player in the foreground passes in front of it.
     /// </summary>
     public static BodyTuning Lampfly { get; } = new()
     {
         HalfSize = new(0.4f, 0.35f),
         Mass = () => Features.Current.LampflyMass,
         EngineFriction = () => Features.Current.LampflyEngineFriction,
-        CollisionLayer = PhysicsLayer.None,
-        CollisionMask = PhysicsLayer.Static,
+        StartZ = Constants.BackgroundZ,
+        CollisionLayer = PhysicsLayer.Prop,
     };
 
     /// <summary>
-    /// A background prop that fills a box of <paramref name="mapSize"/> tiles. No other body collides with it. Freeze
-    /// it, so that it stays where it is.
+    /// A background prop that fills a box of <paramref name="mapSize"/> tiles in the background strip. It is solid
+    /// there, and can't be carried or phased. Freeze it, so that it stays where it is.
     /// </summary>
     public static BodyTuning BackgroundProp(Vector2I mapSize) => new()
     {
         HalfSize = (Vector2)mapSize / 2f,
         Anchor = Vector2.Zero,
         Mass = () => 1,
-        CollisionLayer = PhysicsLayer.None,
-        CollisionMask = PhysicsLayer.Static,
+        StartZ = Constants.BackgroundZ,
+        CollisionLayer = PhysicsLayer.Prop,
+        CanBeCarried = false,
+        CanBePhased = false,
     };
 }

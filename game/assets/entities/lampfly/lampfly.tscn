@@ -21,7 +21,7 @@ length = 0.001
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("Node3D/Lights:visible")
+tracks/0/path = NodePath("Lights:visible")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -37,7 +37,7 @@ length = 0.001
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("Node3D/Lights:visible")
+tracks/0/path = NodePath("Lights:visible")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -53,7 +53,7 @@ length = 1.75
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("Node3D/Lights:visible")
+tracks/0/path = NodePath("Lights:visible")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -119,18 +119,15 @@ _data = {
 
 [node name="Lampfly" type="Node3D" unique_id=1108184222]
 
-[node name="Node3D" type="Node3D" parent="." unique_id=98881160]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+[node name="Model" parent="." unique_id=1540596939 instance=ExtResource("1_q13bi")]
 
-[node name="Model" parent="Node3D" unique_id=1540596939 instance=ExtResource("1_q13bi")]
+[node name="Lights" type="Node3D" parent="." unique_id=1595946135]
 
-[node name="Lights" type="Node3D" parent="Node3D" unique_id=1595946135]
-
-[node name="Eyes" type="MeshInstance3D" parent="Node3D/Lights" unique_id=1130481281]
+[node name="Eyes" type="MeshInstance3D" parent="Lights" unique_id=1130481281]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.21442863, 0.32144487)
 mesh = SubResource("QuadMesh_wkyp5")
 
-[node name="LampSpotLight" type="SpotLight3D" parent="Node3D/Lights" unique_id=567378347]
+[node name="LampSpotLight" type="SpotLight3D" parent="Lights" unique_id=567378347]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0.3374312, 0)
 light_color = Color(1, 0.98039216, 0.78431374, 1)
 light_energy = 5.0
@@ -138,13 +135,13 @@ shadow_enabled = true
 distance_fade_enabled = true
 spot_range = 20.0
 
-[node name="ConeOmniLight" type="OmniLight3D" parent="Node3D/Lights" unique_id=2076567784]
+[node name="ConeOmniLight" type="OmniLight3D" parent="Lights" unique_id=2076567784]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1500628, 0)
 light_color = Color(1, 0.98039216, 0.78431374, 1)
 omni_range = 0.4
 omni_attenuation = 2.0
 
-[node name="SelfSpotLight" type="SpotLight3D" parent="Node3D/Lights" unique_id=392345833]
+[node name="SelfSpotLight" type="SpotLight3D" parent="Lights" unique_id=392345833]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 1.2358991, 0)
 light_color = Color(1, 0.98039216, 0.78431374, 1)
 light_energy = 2.0
@@ -152,7 +149,7 @@ spot_range = 1.403437
 spot_attenuation = 0.0
 spot_angle = 23.808151
 
-[node name="TopOmniLight" type="OmniLight3D" parent="Node3D/Lights" unique_id=678870297]
+[node name="TopOmniLight" type="OmniLight3D" parent="Lights" unique_id=678870297]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7685981, 0)
 light_color = Color(1, 0.98039216, 0.78431374, 1)
 omni_range = 3.0
@@ -166,4 +163,4 @@ libraries/ = SubResource("AnimationLibrary_xbxas")
 [node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=1012808562]
 bus = &"Sfx"
 
-[editable path="Node3D/Model"]
+[editable path="Model"]

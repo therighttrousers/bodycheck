@@ -6,8 +6,8 @@ using Godot;
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
-/// Drives a player's body from its input: run, jump, phase, spawn, and corner correction. It also owns the player's
-/// <see cref="Health"/>, and freezes the player for a time after a load or a hazard.
+/// Drives a player's body from its input: run, jump, phase, spawn, cross, and corner correction. It also owns the
+/// player's <see cref="Health"/>, and freezes the player for a time after a load or a hazard.
 /// </summary>
 public sealed class PlayerController : IController<PlayerEntity>
 {
@@ -20,6 +20,7 @@ public sealed class PlayerController : IController<PlayerEntity>
     private readonly RunAction _run;
     private readonly JumpAction _jump;
     private readonly SpawnAction _spawn;
+    private readonly CrossAction _cross;
     private readonly CornerCorrectionAction _cornerCorrection;
     private readonly FreezeAction _freeze;
 
@@ -52,6 +53,7 @@ public sealed class PlayerController : IController<PlayerEntity>
         _run = new RunAction(entity, RunTuning.Player);
         _jump = new JumpAction(entity, JumpTuning.Player);
         _spawn = new SpawnAction(entity, SpawnTuning.Player);
+        _cross = new CrossAction(entity);
         _cornerCorrection = new CornerCorrectionAction(entity, CornerCorrectionTuning.Player);
         _freeze = new FreezeAction(entity);
     }
@@ -89,7 +91,7 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// Freezes the player's body for <paramref name="freezeTime"/> and makes the player invulnerable for
     /// <paramref name="invulnerableTime"/>, both in seconds of game time, replacing any freeze or invulnerability
     /// already under way. While the player is frozen, the controller reads input and runs the leniency timers, but
-    /// doesn't drive, jump, phase or spawn. Don't call it for a player that something is about to move.
+    /// doesn't drive, jump, phase, spawn or cross. Don't call it for a player that something is about to move.
     /// </summary>
     public void Freeze(float freezeTime, float invulnerableTime)
     {
@@ -151,7 +153,7 @@ public sealed class PlayerController : IController<PlayerEntity>
     }
 
     /// <summary>
-    /// Applies the player's input for one step: phase, spawn, run, jump, and corner correction. Called once per
+    /// Applies the player's input for one step: phase, spawn, cross, run, jump, and corner correction. Called once per
     /// step, with the game and real delta times. The leniency timers count down in real time, since they are leniency
     /// for player input, so they don't stretch as the game slows down. While paused, <see cref="ApplyPaused"/>
     /// runs instead, and only the phase direction buffer counts down. While frozen, the leniency timers run but the
@@ -175,6 +177,12 @@ public sealed class PlayerController : IController<PlayerEntity>
             _leniency.JumpBufferLeft = Features.TicksToTime(Features.Current.PlayerJumpBufferTicks);
         }
 
+        // Buffer a cross press too, so that a press just before there is room still crosses.
+        if (recent.CrossJustPressed)
+        {
+            _leniency.CrossBufferLeft = Features.TicksToTime(Features.Current.PlayerCrossBufferTicks);
+        }
+
         bool frozen = _freeze.Apply(gameDt);
         if (frozen)
         {
@@ -189,6 +197,10 @@ public sealed class PlayerController : IController<PlayerEntity>
             if (_world.GameState.Player.CanSpawn)
             {
                 _spawn.Apply(_world.PlayerBlock, recent.SpawnJustPressed, gameDt, defer);
+            }
+            if (_world.GameState.Player.CanCross)
+            {
+                ApplyCross(realDt, defer);
             }
 
             // A jump starts when a press is buffered and the player was recently on the ground.
@@ -218,6 +230,7 @@ public sealed class PlayerController : IController<PlayerEntity>
 
         _leniency.GroundTimeLeft = Math.Max(0, _leniency.GroundTimeLeft - realDt);
         _leniency.JumpBufferLeft = Math.Max(0, _leniency.JumpBufferLeft - realDt);
+        _leniency.CrossBufferLeft = Math.Max(0, _leniency.CrossBufferLeft - realDt);
     }
 
     /// <summary>
@@ -345,6 +358,7 @@ public sealed class PlayerController : IController<PlayerEntity>
             _leniency.GroundTimeLeft = 0;
             _jump.Interrupt();
             _leniency.JumpBufferLeft = 0;
+            _leniency.CrossBufferLeft = 0;
         }
         return outcome;
     }
@@ -370,7 +384,7 @@ public sealed class PlayerController : IController<PlayerEntity>
     {
         var held = new Vector2(input.XAxis, input.YAxis);
         // Use the nearest of eight directions, so that a diagonal stick input counts as a direction.
-        var direction = held.Length() >= DirectionDeadZone ? Vector2.EightWay(held).ToVector3() : Vector3.Zero;
+        var direction = held.Length() >= DirectionDeadZone ? Vector2.EightWay(held).ToVector3(0) : Vector3.Zero;
         if (direction != Vector3.Zero)
         {
             _leniency.Direction = direction;
@@ -385,6 +399,27 @@ public sealed class PlayerController : IController<PlayerEntity>
             }
         }
         return _leniency.Direction;
+    }
+
+    /// <summary>
+    /// Tries to cross to the other strip while a press is buffered. Raises <see cref="EntityCue.CrossCancelled"/> if
+    /// there is still no room when the buffer expires.
+    /// </summary>
+    private void ApplyCross(float realDt, IDefer defer)
+    {
+        if (_leniency.CrossBufferLeft <= 0)
+        {
+            return;
+        }
+        if (_cross.Apply(defer))
+        {
+            _leniency.CrossBufferLeft = 0;
+        }
+        else if (_leniency.CrossBufferLeft <= realDt)
+        {
+            _leniency.CrossBufferLeft = 0;
+            _entity.RaiseCue(EntityCue.CrossCancelled);
+        }
     }
 
     private Vector3 ApplyRun(float move, float gameDt, bool jumps)
@@ -417,6 +452,7 @@ public sealed class PlayerController : IController<PlayerEntity>
     {
         public bool JumpJustPressed => Current.JumpHeld && !Previous.JumpHeld;
         public bool SpawnJustPressed => Current.SpawnHeld && !Previous.SpawnHeld;
+        public bool CrossJustPressed => Current.CrossHeld && !Previous.CrossHeld;
         public bool InteractJustPressed => Current.InteractHeld && !Previous.InteractHeld;
 
         /// <summary>
@@ -427,13 +463,15 @@ public sealed class PlayerController : IController<PlayerEntity>
 
     /// <summary>
     /// The timers that forgive a late or early input: coyote time for a jump from just off the ground, the jump buffer
-    /// for a jump pressed just before landing, and the buffer for a phase direction released just early. Each timer
-    /// counts down in real time. Coyote time also says when the player runs with its forces for the ground.
+    /// for a jump pressed just before landing, the buffer for a cross press just before there is room, and the
+    /// buffer for a phase direction released just early. Each timer counts down in real time. Coyote time also says
+    /// when the player runs with its forces for the ground.
     /// </summary>
     private struct Leniency
     {
         public float GroundTimeLeft;
         public float JumpBufferLeft;
+        public float CrossBufferLeft;
         public Vector3 Direction;
         public float DirectionTimeLeft;
     }

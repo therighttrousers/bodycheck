@@ -15,9 +15,9 @@ public interface IOffsetTileGrid
     /// <summary>The grid's bounds in world coordinates.</summary>
     Rect2I Bounds { get; }
     /// <summary>
-    /// Returns the tile at <paramref name="x"/> and <paramref name="y"/>, counted from the grid's bottom-left tile.
-    /// Subtract <see cref="Origin"/> from a world position before calling this. Returns <see cref="TileIndex.Empty"/>
-    /// outside the grid.
+    /// Returns the tile of <paramref name="strip"/> at <paramref name="x"/> and <paramref name="y"/>, counted from the
+    /// grid's bottom-left tile. Subtract <see cref="Origin"/> from a world position before calling this. Returns
+    /// <see cref="TileIndex.Empty"/> outside the grid.
     /// </summary>
-    TileIndex GetTileIndex(int x, int y);
+    TileIndex GetTileIndex(Strip strip, int x, int y);
 }

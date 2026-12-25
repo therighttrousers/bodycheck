@@ -31,6 +31,7 @@ Relevant decision records:
 - [061: Environments per room](../../docs/decision-records/061-room-environments.md)
 - [064: Starting again at a respawn](../../docs/decision-records/064-starting-again-at-a-respawn.md)
 - [068: What the map draws, and how it looks](../../docs/decision-records/068-map-rendering.md)
+- [101: A second strip to play in](../../docs/decision-records/101-two-strips.md)
 
 ## What it is
 
@@ -163,9 +164,11 @@ Code that reports doesn't know what reads, so telemetry places no limit on how t
 
 `Constants` contains the constants that more than one subsystem or the game needs. Other constants move into it as we come across them (`012 §2.3`).
 
+`Strip` names the two strips of a world, the foreground and the background, and converts between a strip and its Z. A body's Z is the only record of which strip it is in (`101 §1.1`).
+
 `TilePixels` is the size in pixels of a tile's face (`009 §5.1`).
 
-`BackgroundZ` is the Z of what is just behind the playable area, such as a sleeping robot (`100 §2.5`). The playable area is at 0.
+`ForegroundZ` and `BackgroundZ` are the Z of the middle of each strip, and `StripBoundaryZ` is the Z where the strips meet (`100 §2.5`, `101 §2.3`).
 
 `Gravity` is read from the project setting (`025 §2.2`). It is for code that needs gravity without an entity's gravity scale applied.
 
