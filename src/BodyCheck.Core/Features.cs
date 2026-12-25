@@ -426,6 +426,13 @@ public sealed record Features
 
     /// <summary>How a spawned block moves when the player spawns it.</summary>
     public SpawnMotion PlayerSpawnMotion { get; init; } = SpawnMotion.AtRest;
+
+    /// <summary>
+    /// How many ticks of real time, at <see cref="TuningTicksPerSecond"/>, a press that crosses between the strips is
+    /// remembered for, counting the tick of the press. The player crosses if the way becomes clear within this time. At
+    /// 1, the way must be clear on the tick of the press.
+    /// </summary>
+    public int PlayerCrossBufferTicks { get; init; } = 6;
     #endregion
 
     #region Robots

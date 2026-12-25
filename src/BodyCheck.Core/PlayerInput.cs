@@ -9,12 +9,14 @@ namespace BodyCheck.Core;
 /// <param name="JumpHeld">Whether the jump button is held.</param>
 /// <param name="PhaseHeld">Whether the phase button is held.</param>
 /// <param name="SpawnHeld">Whether the spawn button is held.</param>
+/// <param name="CrossHeld">Whether the button that crosses between the strips is held.</param>
 public readonly record struct PlayerInput(
     float XAxis = 0,
     float YAxis = 0,
     bool JumpHeld = false,
     bool PhaseHeld = false,
-    bool SpawnHeld = false)
+    bool SpawnHeld = false,
+    bool CrossHeld = false)
 {
     /// <summary>
     /// Whether the player is pressing up, which interacts with things. Up also looks, but only once it has been held a
@@ -24,7 +26,7 @@ public readonly record struct PlayerInput(
 
     /// <summary>
     /// Whether the player's input asks the camera to look up or down. Looking needs vertical input alone, so any other
-    /// input, such as moving, jumping, phasing or spawning, stops it.
+    /// input, such as moving, jumping, phasing, spawning or crossing, stops it.
     /// </summary>
-    public bool CanLook => YAxis != 0 && XAxis == 0 && !JumpHeld && !PhaseHeld && !SpawnHeld;
+    public bool CanLook => YAxis != 0 && XAxis == 0 && !JumpHeld && !PhaseHeld && !SpawnHeld && !CrossHeld;
 }

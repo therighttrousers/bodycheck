@@ -93,6 +93,6 @@ public sealed class LampflyController(SwitchEntity entity) : IController<SwitchE
             features.LampflySmoothTime,
             Entity.Mass);
         float maxThrust = features.LampflyMaxThrustFrac * Entity.Mass * Constants.Gravity;
-        Entity.ApplyCentralForce(force.LimitLength(maxThrust).ToVector3());
+        Entity.ApplyCentralForce(force.LimitLength(maxThrust).ToVector3(0));
     }
 }

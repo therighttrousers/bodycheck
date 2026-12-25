@@ -28,6 +28,7 @@ public sealed class World
     private readonly float _blendReach;
 
     private readonly TileGrid _tiles;
+    private readonly TileGrid _backgroundTiles;
     private readonly bool[,] _cameraBoundary;
 
     /// <summary>
@@ -73,6 +74,7 @@ public sealed class World
         // Rooms can leave gaps. A cell that no room covers stays empty, and is not a camera boundary.
         Size = new Vector2I(Rooms.Max(room => room.Bounds.End.X), Rooms.Max(room => room.Bounds.End.Y));
         _tiles = new TileGrid(Size.X, Size.Y);
+        _backgroundTiles = new TileGrid(Size.X, Size.Y);
         _cameraBoundary = new bool[Size.X, Size.Y];
         foreach (Room room in Rooms)
         {
@@ -80,7 +82,10 @@ public sealed class World
             {
                 for (int x = 0; x < room.Size.X; x++)
                 {
-                    _tiles.SetTileIndex(x + room.Origin.X, y + room.Origin.Y, room.GetTileIndex(x, y));
+                    _tiles.SetTileIndex(
+                        x + room.Origin.X, y + room.Origin.Y, room.GetTileIndex(Strip.Foreground, x, y));
+                    _backgroundTiles.SetTileIndex(
+                        x + room.Origin.X, y + room.Origin.Y, room.GetTileIndex(Strip.Background, x, y));
                     _cameraBoundary[x + room.Origin.X, y + room.Origin.Y] = room.IsCameraBoundary(x, y);
                 }
             }
@@ -112,13 +117,14 @@ public sealed class World
         Controls = WithActivationTriggers(name, controls, byId, roomNames);
         ConfigsById = byId;
 
-        // A hazard respawn on spikes would send the player back onto the spikes, again and again.
+        // A hazard respawn on spikes would send the player back onto the spikes, again and again. It is in the
+        // foreground strip, so only the spikes there matter.
         foreach (EntityConfig.HazardRespawn hazardRespawn in Controls.OfType<EntityConfig.HazardRespawn>())
         {
             int below = hazardRespawn.MapOrigin.Y - 1;
             for (int x = hazardRespawn.MapOrigin.X; x < hazardRespawn.MapOrigin.X + hazardRespawn.MapSize.X; x++)
             {
-                if (GetTileIndex(x, below) == TileIndex.Spikes)
+                if (GetTileIndex(Strip.Foreground, x, below) == TileIndex.Spikes)
                 {
                     throw new ArgumentException(
                         $"In world '{name}', the hazard respawn '{hazardRespawn.Id}' in room "
@@ -374,10 +380,14 @@ public sealed class World
     public Vector2I Size { get; }
 
     /// <summary>
-    /// Returns the tile at <paramref name="x"/> and <paramref name="y"/>, in world tiles. Returns
-    /// <see cref="TileIndex.Empty"/> outside the world.
+    /// Returns the tile of <paramref name="strip"/> at <paramref name="x"/> and <paramref name="y"/>, in world tiles.
+    /// Returns <see cref="TileIndex.Empty"/> outside the world.
     /// </summary>
-    public TileIndex GetTileIndex(int x, int y) => _tiles.GetTileIndex(x, y);
+    public TileIndex GetTileIndex(Strip strip, int x, int y) => strip switch
+    {
+        Strip.Foreground => _tiles.GetTileIndex(x, y),
+        Strip.Background => _backgroundTiles.GetTileIndex(x, y),
+    };
 
     /// <summary>
     /// Returns whether the world tile at <paramref name="x"/> and <paramref name="y"/> is on a camera boundary, which

@@ -10,6 +10,7 @@ namespace BodyCheck.Core.WorldData;
 public sealed class Room : IOffsetTileGrid
 {
     private readonly TileGrid _tiles;
+    private readonly TileGrid _backgroundTiles;
     private readonly bool[,]? _cameraBoundary;
 
     /// <summary>
@@ -29,7 +30,8 @@ public sealed class Room : IOffsetTileGrid
     /// <param name="name">The room's name, which error messages use.</param>
     /// <param name="origin">The room's bottom-left tile.</param>
     /// <param name="tiles">
-    /// The room's tiles. The room reads them for as long as it exists, so don't change them afterwards.
+    /// The tiles of the room's foreground strip. The room reads them for as long as it exists, so don't change them
+    /// afterwards.
     /// </param>
     /// <param name="entityConfigs">
     /// The room's entities, with positions relative to the room. The room copies the list.
@@ -48,14 +50,18 @@ public sealed class Room : IOffsetTileGrid
     /// <param name="musicVolume">
     /// How loud the room plays its area's music, from 0 for silence to 1 for full volume.
     /// </param>
+    /// <param name="backgroundTiles">
+    /// The tiles of the room's background strip, which must be the size of <paramref name="tiles"/>, or null if both
+    /// strips have the same tiles. Don't change them afterwards.
+    /// </param>
     /// <exception cref="ArgumentException">
-    /// Thrown if an entity is invalid, the camera boundary's size differs from the tiles, the blend is negative or NaN,
+    /// Thrown if an entity is invalid, the size of the camera boundary or the background differs from the tiles, the blend is negative or NaN,
     /// or the music's volume is outside 0 to 1.
     /// </exception>
     public Room(
         string name, Vector2I origin, TileGrid tiles, IEnumerable<EntityConfig> entityConfigs, bool[,]? cameraBoundary = null,
         RoomEnvironment environment = RoomEnvironment.Default, float environmentBlend = DefaultEnvironmentBlend,
-        Area area = Area.None, float musicVolume = 1)
+        Area area = Area.None, float musicVolume = 1, TileGrid? backgroundTiles = null)
     {
         Name = name;
         Area = area;
@@ -75,8 +81,15 @@ public sealed class Room : IOffsetTileGrid
         }
         EnvironmentBlend = environmentBlend;
         _tiles = tiles;
+        _backgroundTiles = backgroundTiles ?? tiles;
         Origin = origin;
         Size = tiles.Size;
+        if (_backgroundTiles.Size != Size)
+        {
+            throw new ArgumentException(
+                $"In room '{name}', the background is {_backgroundTiles.Size.X}x{_backgroundTiles.Size.Y} tiles, not "
+                + $"{Size.X}x{Size.Y}.", nameof(backgroundTiles));
+        }
         if (cameraBoundary is not null
             && (cameraBoundary.GetLength(0) != Size.X || cameraBoundary.GetLength(1) != Size.Y))
         {
@@ -283,10 +296,14 @@ public sealed class Room : IOffsetTileGrid
     public float EnvironmentBlend { get; }
 
     /// <summary>
-    /// Returns the tile at <paramref name="x"/> and <paramref name="y"/>, counted from the room's bottom-left tile.
+    /// Returns the tile of <paramref name="strip"/> at <paramref name="x"/> and <paramref name="y"/>, counted from the room's bottom-left tile.
     /// Returns <see cref="TileIndex.Empty"/> outside the room.
     /// </summary>
-    public TileIndex GetTileIndex(int x, int y) => _tiles.GetTileIndex(x, y);
+    public TileIndex GetTileIndex(Strip strip, int x, int y) => strip switch
+    {
+        Strip.Foreground => _tiles.GetTileIndex(x, y),
+        Strip.Background => _backgroundTiles.GetTileIndex(x, y),
+    };
 
     /// <summary>
     /// Returns whether the tile at <paramref name="x"/> and <paramref name="y"/>, counted from the room's bottom-left

@@ -32,10 +32,16 @@ public partial class WorldNode : Node3D, IScriptWorld
     public const int PhysicsPriority = 0;
 
     /// <summary>
-    /// The depth, in world units, of the world's tile, door-stop and trigger colliders. They are centred on the playable
-    /// area, and reach half a tile past <see cref="Constants.BackgroundZ"/>, so that bodies there have a floor.
+    /// The Z of the front and the back of the world's tile, door-stop and trigger colliders. They reach half a tile past
+    /// <see cref="Constants.BackgroundZ"/>, so that they cover the background strip.
     /// </summary>
-    private const float Depth = 2 * (0.5f - Constants.BackgroundZ);
+    private const float FrontZ = 1.5f, BackZ = Constants.BackgroundZ - 0.5f;
+
+    /// <summary>The depth, in tiles, of the door-stop and trigger colliders, which cover both strips.</summary>
+    private const float Depth = FrontZ - BackZ;
+
+    /// <summary>The Z of the middle of the door-stop and trigger colliders.</summary>
+    private const float MiddleZ = (FrontZ + BackZ) / 2;
 
     /// <summary>The entities in the world, by id. Ordered, so that entities step in the same order each time.</summary>
     private readonly OrderedDictionary<string, Entity> _entities = [];
@@ -172,7 +178,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         var doorStops = new StaticBody3D { CollisionLayer = (uint)PhysicsLayer.DoorStop };
         foreach (Vector2I cell in DoorStopCells(World))
         {
-            var position = new Vector3(cell.X + 0.5f, cell.Y + 0.5f, 0);
+            var position = new Vector3(cell.X + 0.5f, cell.Y + 0.5f, MiddleZ);
             doorStops.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(1, 1, Depth) }, Position = position });
         }
         AddChild(doorStops);
@@ -193,7 +199,9 @@ public partial class WorldNode : Node3D, IScriptWorld
             Visible = false,
         };
 
-        Player = CreatePlayer(assets.GetPlayerVisual(), playerBody ?? BodyTuning.Player);
+        Player = new PlayerEntity(Constants.PlayerId, playerBody ?? BodyTuning.Player, assets.GetPlayerVisual());
+        PlayerLight = new OmniLight3D { OmniRange = 15, ShadowEnabled = true, Position = new Vector3(0, 0, PlayerLightZ) };
+        Player.AddChild(PlayerLight);
         Player.Position = StartPosition(Player, CurrentHazardRespawn);
         AddChild(Player);
         // Entities step in the order they were added, so the player steps first and the player block last.
@@ -226,7 +234,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         foreach (EntityConfig config in world.Bodies.Concat(world.Controls))
         {
             Node3D marker = assets.GetMapMarkerVisual(config.MapSize, config.MapColor);
-            marker.Position = config.MapCenter.ToVector3();
+            marker.Position = config.MapCenter.ToVector3(Constants.ForegroundZ);
             MapMarkers.AddChild(marker);
         }
         AddChild(MapMarkers);
@@ -257,7 +265,7 @@ public partial class WorldNode : Node3D, IScriptWorld
             // removed. Its position is offset by where the entity starts, so the area begins where the trigger is on
             // the map.
             Entity? movesWith = trigger.MovesWith is string id ? bodies[id] : null;
-            area.Position = trigger.MapCenter.ToVector3() - (movesWith?.Position ?? Vector3.Zero);
+            area.Position = trigger.MapCenter.ToVector3(MiddleZ) - (movesWith?.Position ?? Vector3.Zero);
             (movesWith ?? (Node)this).AddChild(area);
             _triggerAreas.Add(new TriggerArea(trigger, area, Triggers[trigger.Id], movesWith));
         }
@@ -412,18 +420,11 @@ public partial class WorldNode : Node3D, IScriptWorld
 
     /// <summary>
     /// Returns the position that places <paramref name="entity"/> in <paramref name="box"/>. The entity's anchor sets
-    /// where it sits in the box's spare space.
+    /// where it sits in the box's spare space, and its tuning sets its Z.
     /// </summary>
     private static Vector3 StartPosition(Entity entity, EntityConfig box) =>
-        (box.MapCenter + ((Vector2)box.MapSize - 2 * entity.HalfSize) * entity.Tuning.Anchor).ToVector3();
-
-    /// <summary>Creates the player, with a light that moves with it.</summary>
-    private static PlayerEntity CreatePlayer(Node3D? visual, BodyTuning body)
-    {
-        var player = new PlayerEntity(Constants.PlayerId, body, visual);
-        player.AddChild(new OmniLight3D { OmniRange = 15, ShadowEnabled = true, Position = new Vector3(0, 0, 2) });
-        return player;
-    }
+        (box.MapCenter + ((Vector2)box.MapSize - 2 * entity.HalfSize) * entity.Tuning.Anchor)
+        .ToVector3(entity.Tuning.StartZ);
 
     /// <summary>Creates a robot with a <see cref="RobotController"/>.</summary>
     private static RobotEntity CreateRobot(EntityConfig.Robot config, Node3D? visual)
@@ -487,51 +488,71 @@ public partial class WorldNode : Node3D, IScriptWorld
 
     /// <summary>
     /// Returns the triangles of a mesh made of the exposed faces of the solid tiles of <paramref name="world"/>. A face
-    /// is exposed where a solid tile borders an empty tile or the world's edge. Each straight run of exposed faces that
-    /// point the same way becomes one rectangle, so a flat wall, floor or ceiling has no seams.
+    /// is exposed where a solid tile borders an empty tile of the same strip, or the world's edge, or where it is in
+    /// front of or behind an empty tile of the other strip. Each straight run of exposed faces that point the same way
+    /// becomes one rectangle, so a flat wall, floor or ceiling has no seams along a strip.
     /// </summary>
     private static Vector3[] TileSurface(World world)
     {
         var triangles = new List<Vector3>();
 
-        // The faces on the lines between rows, where line y is between rows y - 1 and y.
-        for (int y = 0; y <= world.Size.Y; y++)
+        AddSides(Strip.Foreground, Constants.StripBoundaryZ, FrontZ);
+        AddSides(Strip.Background, BackZ, Constants.StripBoundaryZ);
+
+        // The faces between the strips. They stop a body from crossing into a tile.
+        for (int y = 0; y < world.Size.Y; y++)
         {
-            foreach (var (start, end, side) in Runs(world.Size.X, x => Side(new(x, y - 1), new(x, y))))
+            foreach (var (start, end, side) in Runs(
+                world.Size.X, x => Side(IsSolid(Strip.Background, x, y), IsSolid(Strip.Foreground, x, y))))
             {
-                AddRectangle(new Vector2(start, y), new Vector2(end, y), new Vector3(0, side, 0));
-            }
-        }
-        // The faces on the lines between columns, where line x is between columns x - 1 and x.
-        for (int x = 0; x <= world.Size.X; x++)
-        {
-            foreach (var (start, end, side) in Runs(world.Size.Y, y => Side(new(x - 1, y), new(x, y))))
-            {
-                AddRectangle(new Vector2(x, start), new Vector2(x, end), new Vector3(side, 0, 0));
+                const float z = Constants.StripBoundaryZ;
+                AddRectangle(new(start, y, z), new(end, y, z), new(end, y + 1, z), new(start, y + 1, z), new(0, 0, side));
             }
         }
         return [.. triangles];
 
-        bool IsSolid(Vector2I cell) =>
-            cell.X >= 0 && cell.Y >= 0 && cell.X < world.Size.X && cell.Y < world.Size.Y
-            && world.GetTileIndex(cell.X, cell.Y) != TileIndex.Empty;
+        // Adds the faces of a strip's tiles that face along X and Y. They reach from back to front.
+        void AddSides(Strip strip, float back, float front)
+        {
+            // The faces on the lines between rows, where line y is between rows y - 1 and y.
+            for (int y = 0; y <= world.Size.Y; y++)
+            {
+                foreach (var (start, end, side) in Runs(
+                    world.Size.X, x => Side(IsSolid(strip, x, y - 1), IsSolid(strip, x, y))))
+                {
+                    AddRectangle(
+                        new(start, y, back), new(start, y, front), new(end, y, front), new(end, y, back), new(0, side, 0));
+                }
+            }
+            // The faces on the lines between columns, where line x is between columns x - 1 and x.
+            for (int x = 0; x <= world.Size.X; x++)
+            {
+                foreach (var (start, end, side) in Runs(
+                    world.Size.Y, y => Side(IsSolid(strip, x - 1, y), IsSolid(strip, x, y))))
+                {
+                    AddRectangle(
+                        new(x, start, back), new(x, start, front), new(x, end, front), new(x, end, back), new(side, 0, 0));
+                }
+            }
+        }
 
-        // Returns which way the face between two neighbouring cells points, along the axis from before to after: 1 if
+        // Tiles outside the world are empty.
+        bool IsSolid(Strip strip, int x, int y) => world.GetTileIndex(strip, x, y) != TileIndex.Empty;
+
+        // Returns which way the face between two neighbouring tiles points, along the axis from before to after: 1 if
         // only before is solid, -1 if only after is solid, and 0 if there is no face.
-        int Side(Vector2I before, Vector2I after) => (IsSolid(before), IsSolid(after)) switch
+        static int Side(bool before, bool after) => (before, after) switch
         {
             (true, false) => 1,
             (false, true) => -1,
             _ => 0,
         };
 
-        // Adds the rectangle from a to b, as deep as the world's other colliders, facing along normal.
-        void AddRectangle(Vector2 a, Vector2 b, Vector3 normal)
+        // Adds the rectangle with corners a, b, c and d, in order around it, facing along normal.
+        void AddRectangle(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
         {
-            const float z = Depth / 2;
-            Vector3 aBack = new(a.X, a.Y, -z), aFront = new(a.X, a.Y, z), bBack = new(b.X, b.Y, -z), bFront = new(b.X, b.Y, z);
-            AddTriangle(aBack, aFront, bFront, normal);
-            AddTriangle(aBack, bFront, bBack, normal);
+            AddTriangle(a, b, c, normal);
+            AddTriangle(a, c, d, normal);
         }
 
         // The engine collides with a triangle only from the side where its vertices run clockwise, so the triangle is
@@ -582,6 +603,16 @@ public partial class WorldNode : Node3D, IScriptWorld
 
     /// <summary>The player's entity.</summary>
     public PlayerEntity Player { get; }
+
+    /// <summary>
+    /// The light that moves with the player, except along Z: it is always in front of the foreground's tiles. While the
+    /// player is in the background strip, those tiles can be between the light and the player, so whoever draws them
+    /// must stop them from casting its shadows.
+    /// </summary>
+    public OmniLight3D PlayerLight { get; }
+
+    /// <summary>The Z of <see cref="PlayerLight"/>, in the world's coordinates.</summary>
+    private const float PlayerLightZ = 2;
 
     /// <summary>
     /// The entity for the player's block. It starts hidden and disabled. <see cref="Remove"/> throws for it.
@@ -720,11 +751,15 @@ public partial class WorldNode : Node3D, IScriptWorld
 
     /// <summary>
     /// The top middle of the area of <see cref="InteractTrigger"/>, in global coordinates (the world's coordinates when
-    /// the world isn't transformed), where a prompt for it can be placed. Null when there is no live interact trigger.
+    /// the world isn't transformed), where a prompt for it can be placed. A trigger that moves with an entity has the
+    /// entity's Z, and any other is in the foreground strip. Null when there is no live interact trigger.
     /// </summary>
-    public Vector2? InteractTriggerTop =>
+    public Vector3? InteractTriggerTop =>
         _interactTrigger is { IsLive: true } trigger
-            ? trigger.Area.GlobalPosition.ToVector2() + new Vector2(0, trigger.Config.MapSize.Y / 2f)
+            ? (trigger.Area.GlobalPosition + new Vector3(0, trigger.Config.MapSize.Y / 2f, 0)) with
+            {
+                Z = trigger.MovesWith?.GlobalPosition.Z ?? Constants.ForegroundZ,
+            }
             : null;
 
     /// <summary>The scripts that are running, in the order they started.</summary>
@@ -907,6 +942,8 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         // Actions from the entity steps run before triggers are fired, so that triggers see their results.
         _defer.DrainAfterEntityStepsActions();
+        // After the actions, which can move the player to the other strip.
+        PlayerLight.Position = PlayerLight.Position with { Z = PlayerLightZ - Player.Position.Z };
 
         // Triggers and tasks start on the second tick, not the first. The engine steps the world after a tick, so the
         // first tick would see no contacts or overlaps. A world built during a physics tick may already have been
@@ -1193,7 +1230,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Returns the tiles directly under <paramref name="entity"/>'s box, one for each column that the box spans, when
+    /// Returns the tiles of its strip directly under <paramref name="entity"/>'s box, one for each column that it spans, when
     /// the bottom of the box is level with the tops of a row of tiles, within <see cref="StandingTolerance"/>.
     /// Otherwise returns none. A box that only touches a column at its edge doesn't span it, nor does a box that
     /// overlaps it by at most <paramref name="leniency"/>.
@@ -1210,7 +1247,8 @@ public partial class WorldNode : Node3D, IScriptWorld
         int first = (int)MathF.Floor(entity.Position.X - entity.HalfSize.X + inset);
         int last = (int)MathF.Floor(entity.Position.X + entity.HalfSize.X - inset);
         // A large leniency can inset the box past its own middle, so that it spans no column.
-        return Enumerable.Range(first, Math.Max(0, last - first + 1)).Select(x => World.GetTileIndex(x, top - 1));
+        return Enumerable.Range(first, Math.Max(0, last - first + 1))
+            .Select(x => World.GetTileIndex(entity.Strip, x, top - 1));
     }
 
     /// <summary>

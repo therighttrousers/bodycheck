@@ -50,7 +50,8 @@ public class LdtkReaderTest
     /// <paramref name="worldX"/> and <paramref name="worldY"/> pixels. Its layers are in the project file, not in a
     /// separate level file. Its pixel width is width times 16, unless <paramref name="pxWid"/> is given, for a level
     /// whose width in pixels differs from its layers' width. The indices in <paramref name="solid"/> and
-    /// <paramref name="boundary"/> are the tiles that are set, counted from the top left in reading order. The level
+    /// <paramref name="boundary"/> are the tiles that are set, counted from the top left in reading order. <paramref name="exceptions"/> are
+    /// the values of every tile of the BackgroundExceptions layer, which has none by default. The level
     /// contains the entities and control entities it receives, and its Environment, EnvironmentBlend, Area and
     /// MusicVolume fields have the values given, which default to Default, 6, None and 1.
     /// </summary>
@@ -58,7 +59,7 @@ public class LdtkReaderTest
         int worldX, int worldY, string entities = "", int[]? solid = null, int width = 20, int height = 15,
         int? pxWid = null, int worldDepth = 0, string identifier = "Test", string control = "", int[]? boundary = null,
         string environment = "Default", string environmentBlend = "6", string area = "None",
-        string musicVolume = "1")
+        string musicVolume = "1", int[]? exceptions = null)
     {
         string Grid(int[]? set)
         {
@@ -81,6 +82,9 @@ public class LdtkReaderTest
                 { "__identifier": "SolidGeometry", "__type": "IntGrid", "__cWid": {{width}}, "__cHei": {{height}}, "__gridSize": 16,
                   "__pxTotalOffsetX": 0, "__pxTotalOffsetY": 0,
                   "intGridCsv": [{{Grid(solid)}}], "entityInstances": [] },
+                { "__identifier": "BackgroundExceptions", "__type": "IntGrid", "__cWid": {{width}}, "__cHei": {{height}}, "__gridSize": 16,
+                  "__pxTotalOffsetX": 0, "__pxTotalOffsetY": 0,
+                  "intGridCsv": [{{string.Join(", ", exceptions ?? new int[width * height])}}], "entityInstances": [] },
                 { "__identifier": "CameraBoundary", "__type": "IntGrid", "__cWid": {{width}}, "__cHei": {{height}}, "__gridSize": 16,
                   "__pxTotalOffsetX": 0, "__pxTotalOffsetY": 0,
                   "intGridCsv": [{{Grid(boundary)}}], "entityInstances": [] },
@@ -142,8 +146,8 @@ public class LdtkReaderTest
         Room lower = world.Rooms[1];
 
         AssertThat(upper.Origin).IsEqual(new Vector2I(0, 15));
-        AssertThat(upper.GetTileIndex(0, 14)).IsEqual(TileIndex.Ground); // Its top left tile
-        AssertThat(upper.GetTileIndex(1, 14)).IsEqual(TileIndex.Empty);
+        AssertThat(upper.GetTileIndex(Strip.Foreground, 0, 14)).IsEqual(TileIndex.Ground); // Its top left tile
+        AssertThat(upper.GetTileIndex(Strip.Foreground, 1, 14)).IsEqual(TileIndex.Empty);
         AssertThat(upper.IsCameraBoundary(1, 14)).IsTrue(); // Its top row's second tile
         AssertThat(upper.IsCameraBoundary(0, 14)).IsFalse();
         AssertThat(world.IsCameraBoundary(1, 29)).IsTrue(); // The same, in the world
@@ -170,7 +174,7 @@ public class LdtkReaderTest
         Room big = world.Rooms[0];
         Room small = world.Rooms[1];
         AssertThat((big.Origin, big.Size)).IsEqual((Vector2I.Zero, new Vector2I(40, 30)));
-        AssertThat(big.GetTileIndex(0, 0)).IsEqual(TileIndex.Ground); // Its bottom left tile
+        AssertThat(big.GetTileIndex(Strip.Foreground, 0, 0)).IsEqual(TileIndex.Ground); // Its bottom left tile
         // Pixel 656 is tile 41. Pixel 480 is the world's bottom, 30 tiles down. The small level's bottom is at pixel
         // 128 (48 plus 5 tiles), which is 22 tiles above the world's bottom.
         AssertThat((small.Origin, small.Size)).IsEqual((new Vector2I(41, 22), new Vector2I(7, 5)));
@@ -490,4 +494,33 @@ public class LdtkReaderTest
     [TestCase]
     public void Rejects_a_world_without_levels() =>
         Thrown<InvalidDataException>(() => ReadOne(Project("")));
+
+    /// <summary>
+    /// The background strip has the foreground's tiles, except where the exceptions layer gives another: 1 is an empty
+    /// tile, and any other value is one more than its tile index.
+    /// </summary>
+    [TestCase]
+    public void Reads_the_background_as_exceptions_to_the_foreground()
+    {
+        int[] exceptions = new int[20 * 15];
+        exceptions[1] = 1;
+        exceptions[2] = 1 + (int)TileIndex.Spikes;
+
+        Room room = ReadOne(Project(Level(0, 0, PlayerStart, solid: [0, 1], exceptions: exceptions))).Rooms.Single();
+
+        AssertArray(Enumerable.Range(0, 4).Select(x => room.GetTileIndex(Strip.Foreground, x, 14)))
+            .ContainsExactly(TileIndex.Ground, TileIndex.Ground, TileIndex.Empty, TileIndex.Empty);
+        AssertArray(Enumerable.Range(0, 4).Select(x => room.GetTileIndex(Strip.Background, x, 14)))
+            .ContainsExactly(TileIndex.Ground, TileIndex.Empty, TileIndex.Spikes, TileIndex.Empty);
+    }
+
+    [TestCase]
+    public void Rejects_an_exception_that_isnt_a_tile()
+    {
+        int[] exceptions = new int[20 * 15];
+        exceptions[3] = 1 + (int)TileIndex.Count;
+
+        AssertThat(Thrown<InvalidDataException>(() => ReadOne(Project(Level(0, 0, PlayerStart, exceptions: exceptions)))).Message)
+            .Contains("BackgroundExceptions at 3,0");
+    }
 }

@@ -17,8 +17,10 @@ namespace BodyCheck.Core.Levels;
 /// every level is empty.
 /// </description></item>
 /// <item><description>
-/// Each level has exactly four layers: <see cref="LdtkLayerName.SolidGeometry"/>, an IntGrid whose values are tile
-/// kinds (<see cref="TileIndex"/>); <see cref="LdtkLayerName.CameraBoundary"/>, an IntGrid where 1 is a tile the camera
+/// Each level has exactly five layers: <see cref="LdtkLayerName.SolidGeometry"/>, an IntGrid whose values are tile
+/// kinds (<see cref="TileIndex"/>); <see cref="LdtkLayerName.BackgroundExceptions"/>, an IntGrid that says where the
+/// background strip's tiles differ from those, with 0 where they don't, 1 for an empty tile, and one more than the tile
+/// kind for any other; <see cref="LdtkLayerName.CameraBoundary"/>, an IntGrid where 1 is a tile the camera
 /// keeps out of view and 0 is one it doesn't; and <see cref="LdtkLayerName.Entities"/> and
 /// <see cref="LdtkLayerName.Control"/>, whose entities are read alike. The split only helps the editor show them.
 /// </description></item>
@@ -141,7 +143,8 @@ public static class LdtkReader
     /// Reads one level as a room named after the level, with <paramref name="origin"/> as its bottom-left tile. The
     /// level must have exactly one layer for each name the reader needs, of the type that name requires, and each layer
     /// must cover the level exactly. The tiles come from the <see cref="LdtkLayerName.SolidGeometry"/> layer, and the
-    /// camera boundary from the <see cref="LdtkLayerName.CameraBoundary"/> layer.
+    /// camera boundary from the <see cref="LdtkLayerName.CameraBoundary"/> layer. The background strip has the same tiles,
+    /// except where the <see cref="LdtkLayerName.BackgroundExceptions"/> layer says otherwise.
     /// </summary>
     private static Room ReadLevel(string path, LdtkLevel level, Vector2I origin)
     {
@@ -174,11 +177,12 @@ public static class LdtkReader
         }
 
         LdtkLayerInstance solid = Layer(LdtkLayerName.SolidGeometry, LdtkLayerType.IntGrid);
+        LdtkLayerInstance exceptions = Layer(LdtkLayerName.BackgroundExceptions, LdtkLayerType.IntGrid);
         LdtkLayerInstance entities = Layer(LdtkLayerName.Entities, LdtkLayerType.Entities);
         LdtkLayerInstance control = Layer(LdtkLayerName.Control, LdtkLayerType.Entities);
         LdtkLayerInstance boundary = Layer(LdtkLayerName.CameraBoundary, LdtkLayerType.IntGrid);
 
-        foreach (LdtkLayerInstance grid in (ReadOnlySpan<LdtkLayerInstance>)[solid, boundary])
+        foreach (LdtkLayerInstance grid in (ReadOnlySpan<LdtkLayerInstance>)[solid, exceptions, boundary])
         {
             if (grid.IntGridCsv.Length != width * height)
             {
@@ -188,6 +192,7 @@ public static class LdtkReader
         }
         // LDtk's rows run down from the top, but the tile grid's y runs up, so each row is flipped.
         var tiles = new TileGrid(width, height);
+        var backgroundTiles = new TileGrid(width, height);
         for (int row = 0; row < height; row++)
         {
             for (int x = 0; x < width; x++)
@@ -201,6 +206,17 @@ public static class LdtkReader
                         + $"(index {i}) is out of bounds (value = {index}).");
                 }
                 tiles.SetTileIndex(x, height - 1 - row, index);
+
+                // The exceptions' values are one more than the tile index, because LDtk's 0 means no exception, so an
+                // empty tile needs a value of its own.
+                int exception = exceptions.IntGridCsv[i];
+                TileIndex backgroundIndex = exception == 0 ? index : (TileIndex)(exception - 1);
+                if (backgroundIndex < TileIndex.Empty || backgroundIndex >= TileIndex.Count)
+                {
+                    throw Invalid(path, $"In level '{level.Identifier}', {exceptions.Identifier} at {x},{row} "
+                        + $"(index {i}) is out of bounds (value = {exception}).");
+                }
+                backgroundTiles.SetTileIndex(x, height - 1 - row, backgroundIndex);
             }
         }
 
@@ -235,7 +251,8 @@ public static class LdtkReader
                 ReadLevelField(path, level, "Environment", LdtkJsonContext.Default.RoomEnvironment),
                 ReadLevelField(path, level, "EnvironmentBlend", LdtkJsonContext.Default.Single),
                 ReadLevelField(path, level, "Area", LdtkJsonContext.Default.Area),
-                ReadLevelField(path, level, "MusicVolume", LdtkJsonContext.Default.Single));
+                ReadLevelField(path, level, "MusicVolume", LdtkJsonContext.Default.Single),
+                backgroundTiles);
         }
         catch (ArgumentException e)
         {

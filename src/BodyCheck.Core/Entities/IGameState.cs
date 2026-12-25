@@ -50,6 +50,8 @@ public interface IGameState
         bool CanPhase { get; }
         /// <summary>Whether the player can spawn its block.</summary>
         bool CanSpawn { get; }
+        /// <summary>Whether the player can cross between the strips.</summary>
+        bool CanCross { get; }
         /// <summary>The player's health when full, in whole units. It is positive.</summary>
         int MaxHealth { get; }
     }

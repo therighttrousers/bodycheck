@@ -14,10 +14,16 @@ public static class Constants
     /// </summary>
     public const int TilePixels = 16;
 
-    /// <summary>
-    /// The Z of whatever is just behind the playable area, such as a sleeping robot. The playable area is at Z = 0.
-    /// </summary>
+    /// <summary>The Z of the middle of <see cref="Strip.Foreground"/>.</summary>
+    public const float ForegroundZ = 0;
+
+    /// <summary>The Z of the middle of <see cref="Strip.Background"/>.</summary>
     public const float BackgroundZ = -1;
+
+    /// <summary>
+    /// The Z where the two strips meet. A body that reaches into both strips, such as a door, is centred here.
+    /// </summary>
+    public const float StripBoundaryZ = (ForegroundZ + BackgroundZ) / 2;
 
     /// <summary>
     /// The id of the player's entity. The save file stores the player under this id. The player isn't configured in a
