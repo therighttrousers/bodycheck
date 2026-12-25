@@ -103,14 +103,3 @@ jolt_physics_3d/simulation/continuous_cd_max_penetration=0.0
 jolt_physics_3d/collisions/collision_margin_fraction=0.005
 3d/default_gravity=28.125
 common/physics_interpolation=true
-
-[shader_globals]
-
-see_through_center={
-"type": "vec3",
-"value": Vector3(0, 0, 0)
-}
-see_through_radius={
-"type": "float",
-"value": 0.0
-}

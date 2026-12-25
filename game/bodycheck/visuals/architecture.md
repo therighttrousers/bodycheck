@@ -14,13 +14,11 @@ Relevant decision records:
 
 This directory contains the code that makes the world's visuals when a world is built: the visuals of entities, rooms' tiles and map markers, the scenes of environments, and the decorations of rooms.
 
-`AssetLibrary` is the game's asset library. It implements Core's `IAssetLibrary`. It makes the visual for each kind of entity that has one, and some kinds have none. It also makes the visual of each room and the map markers, supplies the mesh for each kind of tile, and makes the scene of each room environment and of the map's environment.
+`AssetLibrary` is the game's asset library. It implements Core's `IAssetLibrary`. It makes the visual for each kind of entity that has one, and some kinds have none. It also makes the visual of each room, the map markers, and the scene of each room environment and of the map's environment.
 
-Supplying visuals and tile meshes through `AssetLibrary` means Core has no knowledge of the game's assets (`012 §3.1`, `020 §2.2`).
+Supplying visuals through `AssetLibrary` means Core has no knowledge of the game's assets (`012 §3.1`, `020 §2.2`).
 
 The decorators are the other half of this directory. A room's visual is what its environment's decorators make, including its tiles. A decorator adds things to every room of an environment, and the things it adds are generated procedurally from the room. `RoomDecorator` is the base of all decorators. It is a `Resource`, and a decorator's settings are its exported properties. `RoomDecorations` is a node in an environment's scene, named `Decorations`. It lists the environment's decorators.
-
-`TileMeshes` builds the multimesh that draws one tile mesh in many boxes. Decorators use it for rooms' tiles and for what else they build from tiles.
 
 ## What it is not for
 
@@ -51,7 +49,7 @@ The `Tiles` decorator draws a room's tiles. It draws each kind of tile as two la
 
 `StripDarkening` darkens the tiles of the strip that the player isn't in, except that the front tiles are never darkened in the map. The back wall is darkened with the background strip (`101 §3.5`). The front tiles, the back tiles and the back walls each share one set of materials, a `TileMaterials`, so darkening a layer changes a few materials however many rooms there are.
 
-`SeeThrough` shows the player while front tiles cover its whole box, as the camera sees it, by cutting them away around the player. While the player is in the background, it also stops the front tiles from casting shadows from the player's light. It sets the shader globals of `see_through.gdshaderinc`, which `project.godot` declares. `SeeThroughMaterials`, the `TileMaterials` of the front tiles, has two materials for each surface: a `StandardMaterial3D`, and shaders that look the same and can cut the tile away. The shaders cost more GPU time even where nothing is cut away, so the tiles have them only while something is (`101 §3.1`).
+`SeeThrough` shows the player while front tiles cover its whole box, as the camera sees it, by cutting them away around the player. While the player is in the background, it also stops the front tiles from casting shadows from the player's light. `SeeThroughMaterials`, the `TileMaterials` of the front tiles, has two materials for each surface: a `StandardMaterial3D`, and shaders that look the same and can cut the tile away. The shaders cost more GPU time even where nothing is cut away, so the tiles have them only while something is. Both shaders are in `front_tile.gdshaderinc` (`101 §3.1`).
 
 Since tiles are drawn by a decorator, an environment whose `Decorations` doesn't list a `Tiles` has rooms with invisible tiles.
 
@@ -77,6 +75,6 @@ For environments, including decorations, `BackWall` and `BackWallGrowth`, see [r
 
 A decorator must be pure and deterministic, with the limits below, so that it could run in the editor to preview a room later (`062 §3.6`, `§3.7`).
 
-- Its only inputs are the room, its settings, and the meshes and tile visuals that `AssetLibrary` makes.
+- Its only inputs are the room, its settings, and the visuals that `AssetLibrary` makes.
 - It never depends on the scene tree, on the game's state, or on anything that changes while the game is running.
 - It produces engine nodes, in the room's coordinates.

@@ -8,8 +8,8 @@ namespace BodyCheck.Entities;
 /// <summary>
 /// A flash that covers the player's jump from one strip to the other. Put it in the player's visual, and give it a mesh
 /// that is centred on its origin and as large as the player's box in both strips. On the cue
-/// <see cref="EntityCue.Crossed"/>, the mesh appears where the player is, across both strips, and narrows to nothing. It
-/// stays there while the player moves on.
+/// <see cref="EntityCue.Crossed"/>, the mesh appears where the player is, across both strips, and narrows to nothing.
+/// It stays there while the player moves on.
 /// </summary>
 [GlobalClass]
 public partial class CrossFlash : MeshInstance3D, ICuePresenter

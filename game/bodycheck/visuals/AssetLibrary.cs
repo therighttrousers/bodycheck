@@ -58,7 +58,10 @@ public class AssetLibrary : IAssetLibrary
     /// </summary>
     private readonly Dictionary<(TileMaterials, TileIndex), (Mesh Mesh, Transform3D Transform)> _tiles = [];
 
-    /// <summary>The materials of every front tile that this library makes, which can be darkened and cut away.</summary>
+    /// <summary>
+    /// The materials of every front tile that this library makes, which can be darkened and cut
+    /// away.
+    /// </summary>
     public SeeThroughMaterials FrontTileMaterials { get; } = new();
 
     /// <summary>The materials of every back tile that this library makes, which can be darkened.</summary>
@@ -152,8 +155,8 @@ public class AssetLibrary : IAssetLibrary
         BuildTiles(index, boxes, BackWallMaterials);
 
     /// <summary>
-    /// Builds a tile in each of <paramref name="boxes"/>, with <paramref name="materials"/>. The tile's transform places
-    /// its mesh as the tile's scene does, relative to the scene's root.
+    /// Builds one multimesh with a tile in each of <paramref name="boxes"/>, with <paramref name="materials"/>. Each
+    /// box's rotation, in radians, turns its tile about the z axis.
     /// </summary>
     private MultiMeshInstance3D BuildTiles(
         TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes, TileMaterials materials)
@@ -163,7 +166,24 @@ public class AssetLibrary : IAssetLibrary
             (Mesh mesh, Transform3D transform) = LoadMesh(TileTable.Scenes[index]);
             tile = _tiles[(materials, index)] = (materials.Copy(mesh), transform);
         }
-        return TileMeshes.BuildTilesMesh(boxes, tile);
+
+        var multimesh = new MultiMesh
+        {
+            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            InstanceCount = boxes.Count,
+            Mesh = tile.Mesh,
+        };
+        foreach (var (i, (box, rot)) in boxes.Index())
+        {
+            // Scale before rotating, so each box's size applies along the tile's own axes.
+            var transform =
+                new Transform3D(Basis.Identity, box.GetCenter())
+                    .RotatedLocal(Vector3.Back, rot)
+                    .ScaledLocal(box.Size);
+            // The tile's transform applies first, so the box's transform places and scales the whole tile.
+            multimesh.SetInstanceTransform(i, transform * tile.Transform);
+        }
+        return new MultiMeshInstance3D() { Multimesh = multimesh };
     }
 
     /// <summary>
@@ -476,7 +496,7 @@ public class AssetLibrary : IAssetLibrary
     /// <paramref name="change"/>. The copy and its materials are new, so the original isn't changed. Other surfaces are
     /// copied as they are.
     /// </summary>
-    private static Mesh WithMaterials(Mesh mesh, Action<BaseMaterial3D> change)
+    internal static Mesh WithMaterials(Mesh mesh, Action<BaseMaterial3D> change)
     {
         var copy = (Mesh)mesh.Duplicate();
         for (int i = 0; i < copy.GetSurfaceCount(); i++)

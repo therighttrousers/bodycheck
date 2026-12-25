@@ -30,35 +30,14 @@ public partial class StripDarkening(WorldNode world, AssetLibrary assets, Func<f
     /// <summary>How much the back wall is darkened while the player is in the background.</summary>
     private const float WallDarkeningInBackground = 0.4f;
 
-    /// <summary>
-    /// How long, in seconds, the darkening takes to change over when the player crosses. At 0, it changes at once.
-    /// </summary>
-    private const float ChangeTime = 0;
-
-    /// <summary>How far the darkening has changed over, from 0 for a player in the foreground to 1.</summary>
-    private float _inBackground;
-
-    public override void _Ready()
-    {
-        // The map can open while the game is paused.
-        ProcessMode = ProcessModeEnum.Always;
-        _inBackground = Target;
-        Apply();
-    }
+    /// <summary>Keeps the node processing while the game is paused, since the map can open then.</summary>
+    public override void _Ready() => ProcessMode = ProcessModeEnum.Always;
 
     public override void _Process(double delta)
     {
-        // Dividing by 0 would give NaN in a frame that takes no time.
-        _inBackground = ChangeTime > 0 ? Mathf.MoveToward(_inBackground, Target, (float)delta / ChangeTime) : Target;
-        Apply();
-    }
-
-    private float Target => world.Player.Strip == Strip.Background ? 1 : 0;
-
-    private void Apply()
-    {
-        assets.FrontTileMaterials.Darkening = FrontDarkening * _inBackground * (1 - mapAmount());
-        assets.BackTileMaterials.Darkening = BackDarkening * (1 - _inBackground);
-        assets.BackWallMaterials.Darkening = Mathf.Lerp(WallDarkening, WallDarkeningInBackground, _inBackground);
+        bool inBackground = world.Player.Strip == Strip.Background;
+        assets.FrontTileMaterials.Darkening = inBackground ? FrontDarkening * (1 - mapAmount()) : 0;
+        assets.BackTileMaterials.Darkening = inBackground ? 0 : BackDarkening;
+        assets.BackWallMaterials.Darkening = inBackground ? WallDarkeningInBackground : WallDarkening;
     }
 }

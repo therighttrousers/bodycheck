@@ -22,10 +22,10 @@ public enum GrowDirections
 }
 
 /// <summary>
-/// Spreads a <see cref="BackWall"/>'s tiles outward from the tiles of one kind in the room's background strip. In each step, each tile spreads
-/// by chance into its empty neighbours in the allowed directions, so the growth is densest near the tiles it spreads
-/// from. It spreads only into empty tiles, so it doesn't spread behind tiles of other kinds, such as grass, and it
-/// stays inside the room.
+/// Spreads a <see cref="BackWall"/>'s tiles outward from the tiles of one kind in the room's background strip. In each
+/// step, each tile spreads by chance into its empty neighbours in the allowed directions, so the growth is densest near
+/// the tiles it spreads from. It spreads only into empty tiles, so it doesn't spread behind tiles of other kinds, such
+/// as grass, and it stays inside the room.
 /// </summary>
 [GlobalClass]
 public partial class BackWallGrowth : Resource

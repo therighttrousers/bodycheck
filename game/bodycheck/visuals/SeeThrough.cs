@@ -10,8 +10,7 @@ namespace BodyCheck.Visuals;
 
 /// <summary>
 /// Shows the player while front tiles cover it, by cutting them away around the player. Add this node to the world that
-/// it receives. Only one can be in the tree at a time, except while one world replaces another, because it sets global
-/// shader uniforms.
+/// it receives.
 /// </summary>
 /// <param name="world">The world whose player is shown.</param>
 /// <param name="materials">The materials of the world's front tiles.</param>
@@ -20,7 +19,10 @@ namespace BodyCheck.Visuals;
 /// </param>
 public partial class SeeThrough(WorldNode world, SeeThroughMaterials materials, Func<float> mapAmount) : Node
 {
-    /// <summary>The radius, in tiles, of the area that is cut away. It shows a little of what is around the player.</summary>
+    /// <summary>
+    /// The radius, in tiles, of the area that is cut away. It shows a little of what is around the
+    /// player.
+    /// </summary>
     private const float Radius = 5f;
 
     /// <summary>How long, in seconds, the area takes to open or close.</summary>
@@ -38,20 +40,11 @@ public partial class SeeThrough(WorldNode world, SeeThroughMaterials materials, 
     /// </summary>
     private const uint BackgroundShadowMask = ~(uint)RenderLayer.FrontTiles;
 
-    private static readonly StringName CenterUniform = "see_through_center", RadiusUniform = "see_through_radius";
-
     /// <summary>How far open the area is, from 0 to 1.</summary>
     private float _open;
 
     /// <summary>Keeps the node processing while the game is paused, so that the map shows whole tiles.</summary>
     public override void _Ready() => ProcessMode = ProcessModeEnum.Always;
-
-    /// <summary>Closes the area, since the uniforms and the materials outlive this node.</summary>
-    public override void _ExitTree()
-    {
-        RenderingServer.GlobalShaderParameterSet(RadiusUniform, 0f);
-        materials.CanCutAway = false;
-    }
 
     public override void _Process(double delta)
     {
@@ -63,9 +56,7 @@ public partial class SeeThrough(WorldNode world, SeeThroughMaterials materials, 
 
         bool opens = inBackground && mapAmount() == 0 && IsCovered(center);
         _open = Mathf.MoveToward(_open, opens ? 1 : 0, (float)delta / OpenTime);
-        materials.CanCutAway = _open > 0;
-        RenderingServer.GlobalShaderParameterSet(CenterUniform, center);
-        RenderingServer.GlobalShaderParameterSet(RadiusUniform, _open * Radius);
+        materials.CutAway(center, _open * Radius);
     }
 
     /// <summary>

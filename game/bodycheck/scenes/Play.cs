@@ -104,7 +104,6 @@ public partial class Play : Node
     private bool _showMapMarkers;
     private bool _showCameraDebug;
     private CameraDebug _cameraDebug = null!;
-    /// <summary>How a player behind the front tiles is shown, in this world and those loaded after it.</summary>
     /// <summary>
     /// The game's state, which every built world is given. Only a new game (Ctrl+F5) or loading the save at the start
     /// replaces it. Switching worlds, reloading and cycling save points keep it.

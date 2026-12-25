@@ -6,8 +6,8 @@ using Godot;
 namespace BodyCheck.State;
 
 /// <summary>
-/// The data that the player saves: whether it can phase, whether it can spawn its block, whether it can cross between the
-/// strips, and its maximum health.
+/// The data that the player saves: whether it can phase, whether it can spawn its block, whether it can cross between
+/// the strips, and its maximum health.
 /// </summary>
 public sealed record PlayerData : EntityData
 {

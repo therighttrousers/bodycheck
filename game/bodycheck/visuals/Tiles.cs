@@ -10,9 +10,9 @@ namespace BodyCheck.Visuals;
 
 /// <summary>
 /// A decorator that draws a room's tiles. Each kind of tile is drawn in two layers: the front tiles, which are those of
-/// the foreground strip, and the back tiles, which are those of the background strip. Each tile is drawn as a box one tile
-/// wide and one tall, with a random depth along z and a random quarter-turn to hide repetition in the art. Spikes are
-/// never deepened or turned, so they keep the size and orientation of their mesh.
+/// the foreground strip, and the back tiles, which are those of the background strip. Each tile is drawn as a box one
+/// tile wide and one tall, with a random depth along z and a random quarter-turn to hide repetition in the art. Spikes
+/// are never deepened or turned, so they keep the size and orientation of their mesh.
 /// </summary>
 /// <remarks>
 /// Every environment needs one, or its rooms have no visible tiles.
@@ -30,22 +30,21 @@ public partial class Tiles : RoomDecorator
 
         for (TileIndex index = TileIndex.Empty + 1; index < TileIndex.Count; index++)
         {
-            // Front boxes start at z = -0.5, which BackWall also depends on.
             var frontTiles = new List<(Aabb Box, float Rot)>();
             foreach (var coord in Coords(room, Strip.Foreground, index))
             {
                 float depth = 1 + RandomExtraDepth(room, coord, index, "front_tiles_depth");
                 float rot = RandomRotation(room, coord, index, "front_tiles_rot");
-                frontTiles.Add((new Aabb(new Vector3(coord.X, coord.Y, -0.5f), new Vector3(1, 1, depth)), rot));
+                frontTiles.Add((new Aabb(new Vector3(coord.X, coord.Y, Constants.StripBoundaryZ), new Vector3(1, 1, depth)), rot));
             }
 
-            // Back boxes touch the front boxes at z = -0.5 and extend away from them.
+            // Back boxes touch the front boxes and extend away from them.
             var backTiles = new List<(Aabb Box, float Rot)>();
             foreach (var coord in Coords(room, Strip.Background, index))
             {
                 float depth = 1 + RandomExtraDepth(room, coord, index, "back_tiles_depth");
                 float rot = RandomRotation(room, coord, index, "back_tiles_rot");
-                backTiles.Add((new Aabb(new Vector3(coord.X, coord.Y, -0.5f - depth), new Vector3(1, 1, depth)), rot));
+                backTiles.Add((new Aabb(new Vector3(coord.X, coord.Y, Constants.StripBoundaryZ - depth), new Vector3(1, 1, depth)), rot));
             }
 
             if (frontTiles.Count > 0)
