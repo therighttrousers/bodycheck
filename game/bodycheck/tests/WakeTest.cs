@@ -9,6 +9,8 @@ using BodyCheck.State;
 
 using GdUnit4;
 
+using Godot;
+
 using static BodyCheck.Tests.RoomRun;
 using static GdUnit4.Assertions;
 
@@ -16,7 +18,7 @@ namespace BodyCheck.Tests;
 
 /// <summary>
 /// Tests that robots sleep in the background strip, and wake and move to the foreground strip when the game state's
-/// <see cref="FacilityState.RobotDisposition"/> changes.
+/// <see cref="FacilityState.RobotDisposition"/> changes. Also tests that a lampfly wakes before it flies.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
@@ -81,5 +83,46 @@ public class WakeTest
         await run.Tick(Idle, 180);
 
         AssertThat(Robot.Laser.Stage).IsEqual(LaserStage.Off);
+    }
+
+    /// <summary>
+    /// The lampfly's box starts high above the floor, so the lampfly must drop to the floor, wake there, and then rise.
+    /// </summary>
+    [TestCase]
+    public async Task A_lampfly_wakes_on_the_ground_for_half_a_second_and_then_rises()
+    {
+        var lampflyConfig = new EntityConfig.Lampfly
+        {
+            Id = "lampfly",
+            MapOrigin = new Vector2I(4, 4),
+            MapSize = new Vector2I(1, 1),
+            MapColor = Colors.White,
+        };
+        string[] rows =
+        [
+            "############",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#.P........#",
+            "############",
+        ];
+        Room text = RoomOf(rows);
+        _run = new RoomRun(new Room(
+            text.Name, text.Origin, TileGrid.FromText(rows), [.. text.EntityConfigs, lampflyConfig]));
+        var lampfly = (SwitchEntity)_run.Node.EntitiesOf(EntityKind.Lampfly).Single();
+
+        // The lampfly turns on in the first tick, because the player starts near it.
+        await _run.Tick(Idle, 2);
+        AssertThat(lampfly.IsOn).IsTrue();
+        float ground = lampfly.Position.Y;
+        AssertThat(ground).IsEqualApprox(1 + lampfly.HalfSize.Y, 0.02f);
+
+        await _run.Tick(Idle, (int)(0.4f * Engine.PhysicsTicksPerSecond));
+        AssertThat(lampfly.Position.Y).IsEqualApprox(ground, 0.02f);
+
+        await _run.Tick(Idle, Engine.PhysicsTicksPerSecond);
+        AssertThat(lampfly.Position.Y).IsGreater(ground + 0.1f);
+        AssertThat(lampfly.Position.Z).IsEqual(Constants.BackgroundZ);
     }
 }

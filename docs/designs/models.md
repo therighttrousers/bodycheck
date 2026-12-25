@@ -141,7 +141,7 @@ The face is a scene of its own, `entities/shared/face_display.tscn`, which the p
 A lampfly publishes only `IsOn`, which is whether it is on. It is off until the player first comes within `LampflyAutoTurnOnDistance` of it, and the game state saves whether it is on. A background prop, such as a wide lamp, publishes only `IsOn` too, and is turned on by an action or, if its `ProximityTurnsOn` is true, by the player coming near (`099 §5.1`). Both use the tree in `entities/shared/switch_animation_tree.tscn`, and each wrapper scene has an `AnimationPlayer` of its own beside the tree. The tree is a state machine with `turn_off`, `turn_on` and `RESET`. The wrapper's animations of those names toggle the visibility of its `Lights`, or of a console's `ScreenContents`. `Lights` contains the lights and, on a lampfly, the eyes:
 
 - `turn_off` hides the lights at once. `turn_on` and `RESET` move to it when `IsOn` is false.
-- `turn_on` flickers the lights on. A lampfly's plays the face's `switch.wav` at each flicker, and a prop's has no sound. It then moves to `RESET`, which shows them.
+- `turn_on` flickers the lights on. A lampfly's plays the face's `switch.wav` at each flicker, and a prop's has no sound. It then moves to `RESET`, which shows them. A lampfly's flickers for 1.5 seconds: the half second that `LampflyController` keeps it on the ground, and its first second in the air (`100 §2.7`).
 - From `Start`, the tree moves to `RESET` if `IsOn` is true, and to `turn_off` otherwise. So a lampfly or a prop that is already on when its world is built shows its lights without flickering, as a door's face does.
 
 The tree is in the group `unstepped_animation` for the same reason as the face's.

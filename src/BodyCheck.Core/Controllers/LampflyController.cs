@@ -6,16 +6,29 @@ using Godot;
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
-/// Flies a lampfly. A lampfly is off, resting on the ground, until the player first comes within
-/// <see cref="Features.LampflyAutoTurnOnDistance"/> of it. It then turns on, and stays on. While it is on, it cancels
-/// its weight, swings from side to side, and hovers around where it started in a small ellipse.
+/// Flies a lampfly. A lampfly is off, asleep on the ground, until the player first comes within
+/// <see cref="Features.LampflyAutoTurnOnDistance"/> of it. It then turns on, and stays on. It spends a moment waking on
+/// the ground before it flies. While it flies, it cancels its weight, swings from side to side, and hovers around where
+/// it started in a small ellipse.
 /// </summary>
 /// <param name="entity">The lampfly's entity, which the controller flies.</param>
 public sealed class LampflyController(SwitchEntity entity) : IController<SwitchEntity>
 {
+    // A lampfly sleeps and flies in the background strip, so it has nowhere to move to once it has woken. The turn_on
+    // animation in lampfly.tscn flickers for 1.5 seconds, so the lights still flicker for the first second of the
+    // flight.
+    private static readonly WakeTuning WakeTuning = new()
+    {
+        WakingDuration = 0.5f,
+        MovingDuration = 0,
+        AsleepZ = Constants.BackgroundZ,
+        AwakeZ = Constants.BackgroundZ,
+    };
+
+    private readonly WakeAction _wakeAction = new(entity, WakeTuning);
     private IWorldView _world = null!;
     private Vector3 _originalPosition;
-    // The lampfly's phase in its swing and hover, in radians. It advances by the game time while the lampfly is on.
+    // The lampfly's phase in its swing and hover, in radians. It advances by the game time while the lampfly flies.
     private float _phase;
 
     /// <summary>
@@ -35,12 +48,13 @@ public sealed class LampflyController(SwitchEntity entity) : IController<SwitchE
     }
 
     /// <summary>
-    /// Drops a lampfly that is off onto whatever is below it, without playing the fall. A lampfly that is on stays
-    /// where the world's data puts it, where it hovers.
+    /// Drops a lampfly that is off onto whatever is below it, without playing the fall. A lampfly that is on is awake
+    /// at once, even if the state was saved while it was waking. It stays where the world's data puts it, where it
+    /// hovers.
     /// </summary>
     public void RestoreGameState()
     {
-        if (!State.IsOn)
+        if (_wakeAction.SetWakeState(State.IsOn) == WakeState.Asleep)
         {
             Entity.MoveAndCollide(Vector3.Down * 1000);
         }
@@ -52,7 +66,8 @@ public sealed class LampflyController(SwitchEntity entity) : IController<SwitchE
     private IGameState.ISwitchState State => _world.GameState.GetEntity<IGameState.ISwitchState>(Entity.Id);
 
     /// <summary>
-    /// Turns the lampfly on if the player gets near, updates its animation members, and flies it if it is on.
+    /// Turns the lampfly on if the player gets near, updates its animation members, wakes it if it is on, and flies it
+    /// once it is awake.
     /// </summary>
     public void Apply(float gameDt, float realDt, IDefer defer)
     {
@@ -70,7 +85,7 @@ public sealed class LampflyController(SwitchEntity entity) : IController<SwitchE
         // Update animations.
         Entity.IsOn = State.IsOn;
 
-        if (!State.IsOn)
+        if (_wakeAction.Apply(State.IsOn, gameDt, defer) != WakeState.Awake)
         {
             return;
         }

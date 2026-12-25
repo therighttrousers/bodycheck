@@ -37,7 +37,7 @@ A door is turned on and off by actions. If its `ProximityTurnsOn` is true, it al
 
 A robot does what the game state's `RobotDisposition` says: it sleeps, or it is awake and patrols, or it also attacks (`100 §1.1`). It sleeps and wakes with a `WakeAction`, and patrols only once that says it is awake.
 
-A lampfly turns on when the player first comes within `LampflyAutoTurnOnDistance` of it, and stays on. While it is off, it rests on the ground. While it is on, it shows its lights and flies. It cancels its weight with a constant force, swings from side to side, and steers toward a goal that moves in a small ellipse around where it started. It steers with the force of a critically damped spring, limited to `LampflyMaxThrustFrac` of its weight, so it rises slowly when it first turns on. Each lampfly starts its swing at a random phase, so that lampflies don't move in step.
+A lampfly turns on when the player first comes within `LampflyAutoTurnOnDistance` of it, and stays on. It sleeps and wakes with a `WakeAction` (`100 §2.7`). While it is off, it is asleep on the ground. When it turns on, its lights begin to flicker, and it stays on the ground for half a second before it flies. While it flies, it cancels its weight with a constant force, swings from side to side, and steers toward a goal that moves in a small ellipse around where it started. It steers with the force of a critically damped spring, limited to `LampflyMaxThrustFrac` of its weight, so it rises slowly when it first flies. Each lampfly starts its swing at a random phase, so that lampflies don't move in step.
 
 A background prop is turned on and off by `ProximitySwitchController`, which does nothing else, so other entities that only turn on and off can use it. The prop responds to the on/off actions and to `ProximityTurnsOn` as a door does, but within `LampflyAutoTurnOnDistance` (`099 §5.1`).
 
@@ -117,7 +117,7 @@ A door, a lampfly or a background prop copies whether it is on to its entity ear
 
 A robot restores its place, asleep or awake, and the way it faces, in `RestoreGameState`. A sleeping robot's facing is chosen at random from where it is, so that it is the same each time. In `Ready`, a robot and the player set their `WakeState` to `Awake`, because the animation tree may read it before the first tick.
 
-A lampfly that is off is dropped onto whatever is below it with `MoveAndCollide`. A lampfly that is on starts where the world's data puts it, and flies from there.
+A lampfly that is off is dropped onto whatever is below it with `MoveAndCollide`. A lampfly that is on is awake at once, even if the state was saved while it was waking. It starts where the world's data puts it, and flies from there.
 
 Doors replay the last action they did (open or close), if any, but use `MoveAndCollide` instead of applying forces (which would take multiple ticks) or calling `Open` or `Close` (which would take multiple ticks and play sounds). Doors might not end up in exactly the same state as when the game state was saved; for example, a block can keep a door from entirely closing.
 
