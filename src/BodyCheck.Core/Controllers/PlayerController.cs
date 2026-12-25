@@ -6,8 +6,8 @@ using Godot;
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
-/// Drives a player's body from its input: run, jump, phase, spawn, cross, and corner correction. It also owns the player's
-/// <see cref="Health"/>, and freezes the player for a time after a load or a hazard.
+/// Drives a player's body from its input: run, jump, phase, spawn, cross, and corner correction. It also owns the
+/// player's <see cref="Health"/>, and freezes the player for a time after a load or a hazard.
 /// </summary>
 public sealed class PlayerController : IController<PlayerEntity>
 {
@@ -402,8 +402,8 @@ public sealed class PlayerController : IController<PlayerEntity>
     }
 
     /// <summary>
-    /// Tries to cross to the other strip while a press is buffered. Raises <see cref="EntityCue.CrossCancelled"/> if the way
-    /// is still blocked when the buffer runs out.
+    /// Tries to cross to the other strip while a press is buffered. Raises <see cref="EntityCue.CrossCancelled"/> if
+    /// the way is still blocked when the buffer runs out.
     /// </summary>
     private void ApplyCross(float realDt, IDefer defer)
     {
@@ -411,7 +411,7 @@ public sealed class PlayerController : IController<PlayerEntity>
         {
             return;
         }
-        if (_cross.Apply(_entity.Strip.Other, defer))
+        if (_cross.Apply(defer))
         {
             _leniency.CrossBufferLeft = 0;
         }
@@ -464,7 +464,8 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// <summary>
     /// The timers that forgive a late or early input: coyote time for a jump from just off the ground, the jump buffer
     /// for a jump pressed just before landing, the buffer for a cross pressed just before the way is clear, and the
-    /// buffer for a phase direction released just early. Each timer counts down in real time. Coyote time also says when the player runs with its forces for the ground.
+    /// buffer for a phase direction released just early. Each timer counts down in real time. Coyote time also says
+    /// when the player runs with its forces for the ground.
     /// </summary>
     private struct Leniency
     {

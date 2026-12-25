@@ -12,19 +12,14 @@ namespace BodyCheck.Core.Controllers;
 public sealed class CrossAction(Entity entity)
 {
     /// <summary>
-    /// Crosses to <paramref name="strip"/>, unless a tile or another entity is in the way. Returns whether the way
-    /// was clear, which is also true if the entity is already in that strip. The move runs after every entity has
-    /// stepped. Supply the <paramref name="defer"/> that the entity steps use.
+    /// Crosses to the other strip, unless a tile or another entity is in the way. Returns whether the way was clear.
+    /// The move runs after every entity has stepped. Supply the <paramref name="defer"/> that the entity steps use.
     /// </summary>
-    public bool Apply(Strip strip, IDefer defer)
+    public bool Apply(IDefer defer)
     {
-        if (entity.Strip == strip)
-        {
-            return true;
-        }
-
-        float distance = MathF.Abs(strip.Z - entity.Position.Z);
-        Vector3 direction = strip.Z < entity.Position.Z ? Vector3.Forward : Vector3.Back;
+        float z = entity.Strip.Other.Z;
+        float distance = MathF.Abs(z - entity.Position.Z);
+        Vector3 direction = z < entity.Position.Z ? Vector3.Forward : Vector3.Back;
         // A check for overlaps at the destination isn't enough: the tiles' collider is a surface, so a box that is
         // wholly inside the tiles overlaps nothing. The cast meets the surface on the way in.
         float room = entity.RoomToMove(
@@ -37,7 +32,7 @@ public sealed class CrossAction(Entity entity)
         // Reads the position when the move runs, so that another move queued in the same tick isn't undone.
         defer.RunAfterEntitySteps(() =>
         {
-            entity.MoveTo(entity.Position with { Z = strip.Z });
+            entity.MoveTo(entity.Position with { Z = z });
             entity.RaiseCue(EntityCue.Crossed);
         });
         return true;

@@ -32,8 +32,8 @@ public partial class WorldNode : Node3D, IScriptWorld
     public const int PhysicsPriority = 0;
 
     /// <summary>
-    /// The Z of the front and the back of the world's tile, door-stop and trigger colliders. They reach half a tile past
-    /// <see cref="Constants.BackgroundZ"/>, so that they cover the background strip.
+    /// The Z of the front and the back of the world's tile, door-stop and trigger colliders. They reach half a tile
+    /// past <see cref="Constants.BackgroundZ"/>, so that they cover the background strip.
     /// </summary>
     private const float FrontZ = 1.5f, BackZ = Constants.BackgroundZ - 0.5f;
 
@@ -1230,10 +1230,10 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Returns the tiles of its strip directly under <paramref name="entity"/>'s box, one for each column that it spans, when
-    /// the bottom of the box is level with the tops of a row of tiles, within <see cref="StandingTolerance"/>.
-    /// Otherwise returns none. A box that only touches a column at its edge doesn't span it, nor does a box that
-    /// overlaps it by at most <paramref name="leniency"/>.
+    /// Returns the tiles of its strip directly under <paramref name="entity"/>'s box, one for each column that it
+    /// spans, when the bottom of the box is level with the tops of a row of tiles, within
+    /// <see cref="StandingTolerance"/>. Otherwise returns none. A box that only touches a column at its edge doesn't
+    /// span it, nor does a box that overlaps it by at most <paramref name="leniency"/>.
     /// </summary>
     private IEnumerable<TileIndex> TilesUnder(Entity entity, float leniency)
     {

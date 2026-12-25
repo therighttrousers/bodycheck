@@ -47,8 +47,7 @@ public class CrossTest
     {
         Room text = RoomRun.RoomOf(rows);
         _run = new RoomRun(new Room(
-            "Test", default, TileGrid.FromText(rows), text.EntityConfigs.Concat(configs),
-            backgroundTiles: background is null ? null : TileGrid.FromText(background)));
+            "Test", default, TileGrid.FromText(rows, background), text.EntityConfigs.Concat(configs)));
         await _run.Tick(RoomRun.Idle, 30);
         return _run.Player;
     }
@@ -117,7 +116,10 @@ public class CrossTest
         AssertThat(player.Strip).IsEqual(Strip.Foreground);
     }
 
-    /// <summary>The hole under the player is only in the background, so the player falls only after it crosses.</summary>
+    /// <summary>
+    /// The hole under the player is only in the background, so the player falls only after it
+    /// crosses.
+    /// </summary>
     [TestCase]
     public async Task The_player_falls_through_a_hole_in_its_own_strip_only()
     {

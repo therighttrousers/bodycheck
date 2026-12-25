@@ -260,14 +260,13 @@ public partial class CollisionDebug : Node
             return;
         }
 
-        var center = Telemetry.Get<Vector2>(Metric.CornerCorrectionCenter);
+        var from = Telemetry.Get<Vector3>(Metric.CornerCorrectionCenter);
         var nudge = Telemetry.Get<Vector2>(Metric.CornerCorrectionNudge);
         var nudgeLength = nudge.Length();
         // Draw at least the minimum length, so that a small nudge is still visible.
         nudge = nudge.Normalized() * MathF.Max(CorrectionNudgeMinLength, nudgeLength);
 
-        Vector3 from = center.ToVector3(Constants.ForegroundZ);
-        Vector3 to = (center + nudge).ToVector3(Constants.ForegroundZ);
+        Vector3 to = from + nudge.ToVector3(0);
         // Perpendicular to the nudge, so that the line has width.
         Vector3 across = new Vector3(-nudge.Y, nudge.X, 0).Normalized() * CorrectionHalfWidth;
         _correctionMesh.SurfaceBegin(Mesh.PrimitiveType.Triangles);

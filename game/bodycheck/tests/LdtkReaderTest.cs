@@ -50,10 +50,10 @@ public class LdtkReaderTest
     /// <paramref name="worldX"/> and <paramref name="worldY"/> pixels. Its layers are in the project file, not in a
     /// separate level file. Its pixel width is width times 16, unless <paramref name="pxWid"/> is given, for a level
     /// whose width in pixels differs from its layers' width. The indices in <paramref name="solid"/> and
-    /// <paramref name="boundary"/> are the tiles that are set, counted from the top left in reading order. <paramref name="exceptions"/> are
-    /// the values of every tile of the BackgroundExceptions layer, which has none by default. The level
-    /// contains the entities and control entities it receives, and its Environment, EnvironmentBlend, Area and
-    /// MusicVolume fields have the values given, which default to Default, 6, None and 1.
+    /// <paramref name="boundary"/> are the tiles that are set, counted from the top left in reading order.
+    /// <paramref name="exceptions"/> are the values of every tile of the BackgroundExceptions layer, which has none by
+    /// default. The level contains the entities and control entities it receives, and its Environment,
+    /// EnvironmentBlend, Area and MusicVolume fields have the values given, which default to Default, 6, None and 1.
     /// </summary>
     private static string Level(
         int worldX, int worldY, string entities = "", int[]? solid = null, int width = 20, int height = 15,

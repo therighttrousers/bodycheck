@@ -29,8 +29,8 @@ public sealed record BodyTuning
     public float StartZ { get; init; } = Constants.ForegroundZ;
 
     /// <summary>
-    /// The half depth of a body at <see cref="Constants.StripBoundaryZ"/> that reaches as far forward and back as bodies
-    /// in the two strips do.
+    /// The half depth of a body at <see cref="Constants.StripBoundaryZ"/> that reaches as far forward and back as
+    /// bodies in the two strips do.
     /// </summary>
     private const float BothStripsHalfDepth = 0.9f;
 

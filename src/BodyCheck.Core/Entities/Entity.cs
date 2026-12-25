@@ -511,9 +511,9 @@ public partial class Entity : RigidBody3D
     /// <paramref name="direction"/> before it hits something on <paramref name="layers"/>, up to
     /// <paramref name="distance"/>. The result is <paramref name="distance"/> if the box meets nothing, so a smaller
     /// result means it meets something, and the box then ends touching that thing, short only by the cast's own error.
-    /// The box is as deep as this body, and doesn't count this body. It isn't stopped by what it only touches where it starts, and it may not be
-    /// stopped by what it starts overlapping by more than <see cref="ContactTolerance"/>. The answer is as of the
-    /// engine's last step.
+    /// The box is as deep as this body, and doesn't count this body. It isn't stopped by what it only touches where it
+    /// starts, and it may not be stopped by what it starts overlapping by more than <see cref="ContactTolerance"/>. The
+    /// answer is as of the engine's last step.
     /// </summary>
     /// <param name="direction">Should be a unit vector.</param>
     public float RoomToMove(Vector2 halfSize, Vector3 center, Vector3 direction, float distance, PhysicsLayer layers)

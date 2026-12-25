@@ -143,8 +143,8 @@ public static class LdtkReader
     /// Reads one level as a room named after the level, with <paramref name="origin"/> as its bottom-left tile. The
     /// level must have exactly one layer for each name the reader needs, of the type that name requires, and each layer
     /// must cover the level exactly. The tiles come from the <see cref="LdtkLayerName.SolidGeometry"/> layer, and the
-    /// camera boundary from the <see cref="LdtkLayerName.CameraBoundary"/> layer. The background strip has the same tiles,
-    /// except where the <see cref="LdtkLayerName.BackgroundExceptions"/> layer says otherwise.
+    /// camera boundary from the <see cref="LdtkLayerName.CameraBoundary"/> layer. The background strip has the same
+    /// tiles, except where the <see cref="LdtkLayerName.BackgroundExceptions"/> layer says otherwise.
     /// </summary>
     private static Room ReadLevel(string path, LdtkLevel level, Vector2I origin)
     {
@@ -192,33 +192,26 @@ public static class LdtkReader
         }
         // LDtk's rows run down from the top, but the tile grid's y runs up, so each row is flipped.
         var tiles = new TileGrid(width, height);
-        var backgroundTiles = new TileGrid(width, height);
         for (int row = 0; row < height; row++)
         {
             for (int x = 0; x < width; x++)
             {
                 var i = row * width + x;
-                // IntGrid values are tile indices, so a value outside the enum's range is an error.
-                var index = (TileIndex)solid.IntGridCsv[i];
-                if (index < TileIndex.Empty || index >= TileIndex.Count)
-                {
-                    throw Invalid(path, $"In level '{level.Identifier}', {solid.Identifier} at {x},{row} "
-                        + $"(index {i}) is out of bounds (value = {index}).");
-                }
-                tiles.SetTileIndex(x, height - 1 - row, index);
-
+                int y = height - 1 - row;
                 // The exceptions' values are one more than the tile index, because LDtk's 0 means no exception, so an
                 // empty tile needs a value of its own.
-                int exception = exceptions.IntGridCsv[i];
-                TileIndex backgroundIndex = exception == 0 ? index : (TileIndex)(exception - 1);
-                if (backgroundIndex < TileIndex.Empty || backgroundIndex >= TileIndex.Count)
-                {
-                    throw Invalid(path, $"In level '{level.Identifier}', {exceptions.Identifier} at {x},{row} "
-                        + $"(index {i}) is out of bounds (value = {exception}).");
-                }
-                backgroundTiles.SetTileIndex(x, height - 1 - row, backgroundIndex);
+                int value = solid.IntGridCsv[i], exception = exceptions.IntGridCsv[i];
+                tiles.SetTileIndex(Strip.Foreground, x, y, Index(solid, i, value));
+                tiles.SetTileIndex(Strip.Background, x, y, Index(exceptions, i, exception == 0 ? value : exception - 1));
             }
         }
+
+        // A value outside the enum's range is an error. The message gives the value in the file.
+        TileIndex Index(LdtkLayerInstance grid, int i, int index) =>
+            index >= (int)TileIndex.Empty && index < (int)TileIndex.Count
+                ? (TileIndex)index
+                : throw Invalid(path, $"In level '{level.Identifier}', {grid.Identifier} at {i % width},{i / width} "
+                    + $"(index {i}) is out of bounds (value = {grid.IntGridCsv[i]}).");
 
         // Flipped, as the tiles are.
         var cameraBoundary = new bool[width, height];
@@ -251,8 +244,7 @@ public static class LdtkReader
                 ReadLevelField(path, level, "Environment", LdtkJsonContext.Default.RoomEnvironment),
                 ReadLevelField(path, level, "EnvironmentBlend", LdtkJsonContext.Default.Single),
                 ReadLevelField(path, level, "Area", LdtkJsonContext.Default.Area),
-                ReadLevelField(path, level, "MusicVolume", LdtkJsonContext.Default.Single),
-                backgroundTiles);
+                ReadLevelField(path, level, "MusicVolume", LdtkJsonContext.Default.Single));
         }
         catch (ArgumentException e)
         {
