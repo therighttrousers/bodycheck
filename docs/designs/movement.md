@@ -85,7 +85,7 @@ The nudge is made after the entity steps, like a phase's moves. It is drawn inte
 
 ## Physics engine
 
-Rationale: decision record `001`. Bodies are simulated by Jolt, Godot's 3D physics engine. Each body is an `Entity`, a `RigidBody3D` with a box shape. Movement along Z and rotation are locked, except that a block can rotate about Z. There are two strips, one tile apart along Z: the foreground at Z = 0 and the background at Z = -1, each with its own tiles. Doors and platforms reach into both (`101 §2.3`). A sleeping robot's body is in the background, and the robot is moved to Z = 0 as it wakes (`100 §2.1`, `§2.2`).
+Rationale: decision record `001`. Bodies are simulated by Jolt, Godot's 3D physics engine. Each body is an `Entity`, a `RigidBody3D` with a box shape. Movement along Z and rotation are locked, except that a block can rotate about Z. The world has two strips, one tile apart along Z: the foreground at Z = 0 and the background at Z = -1. Each has its own tiles. Doors and platforms span both strips (`101 §2.3`). The bodies of lampflies and background props are in the background, and are solid there (`101 §2.5`). A sleeping robot's body is in the background, and the robot is moved to Z = 0 as it wakes (`100 §2.1`, `§2.2`).
 
 The player is not a `CharacterBody3D`, because that kind of body has no mass and cannot be pushed (`001 §1.1`). A walker is a `WalkerEntity`, which is the player or a robot. A walker moves itself with its controller's traction, described below (`001 §2.1`). The player is a `PlayerEntity`. It is the one body whose friction changes with what it touches and does. It grips what it stands on at its ground coefficient, which it has only on the ground, so it slides along walls in the air (`027 §1.2`, `032 §1.1`).
 
@@ -95,7 +95,7 @@ Tiles have friction 0.5 by default (the feature `TileDefaultFriction`). The play
 
 The solid tiles are one static body, whose shape is one concave mesh of the tiles' exposed faces. Each flat wall, floor or ceiling is one rectangle of the mesh, so that no seam can catch a body (`078 §1.2`). A body inside tiles isn't pushed out (`078 §1.3`).
 
-Bodies are on physics layers: tiles on the static layer, blocks on the prop layer, and the player, robots and platforms on the character layer. Doors are on the character layer too, and there is also a door-stop layer. Not every entity collides with all three layers. A door's mask leaves out tiles and includes door stops, which only doors collide with. So, apart from doors and door stops, the layers change nothing about what collides yet. The layers let queries choose what they see. See [Core's physics layers](../../src/BodyCheck.Core/architecture.md#physics-layers).
+Bodies are on physics layers: tiles on the static layer, blocks, lampflies and background props on the prop layer, and the player, robots and platforms on the character layer. Doors are on the character layer too, and there is also a door-stop layer. Not every entity collides with all three layers. A door's mask leaves out tiles and includes door stops, which only doors collide with. So, apart from doors and door stops, the layers change nothing about what collides yet. The layers let queries choose what they see. See [Core's physics layers](../../src/BodyCheck.Core/architecture.md#physics-layers).
 
 Four project settings make contacts exact and corners sharp (`001 §1.3`):
 - collision margin fraction 0.005;

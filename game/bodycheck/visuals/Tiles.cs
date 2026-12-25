@@ -9,10 +9,10 @@ using Godot;
 namespace BodyCheck.Visuals;
 
 /// <summary>
-/// A decorator that draws a room's tiles. Each kind of tile is drawn in two layers: the front tiles, which are those of
-/// the foreground strip, and the back tiles, which are those of the background strip. Each tile is drawn as a box one
-/// tile wide and one tall, with a random depth along z and a random quarter-turn to hide repetition in the art. Spikes
-/// are never deepened or turned, so they keep the size and orientation of their mesh.
+/// A decorator that draws a room's tiles. Each kind of tile is drawn in two layers: the front tiles, which are the
+/// foreground strip's, and the back tiles, which are the background strip's. Each tile is drawn as a box one tile wide
+/// and one tall, with a random depth along z and a random quarter-turn to hide repetition in the art. Spikes always
+/// have the size and orientation of their mesh.
 /// </summary>
 /// <remarks>
 /// Every environment needs one, or its rooms have no visible tiles.

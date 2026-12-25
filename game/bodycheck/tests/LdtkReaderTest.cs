@@ -496,8 +496,8 @@ public class LdtkReaderTest
         Thrown<InvalidDataException>(() => ReadOne(Project("")));
 
     /// <summary>
-    /// The background strip has the foreground's tiles, except where the exceptions layer gives another: 1 is an empty
-    /// tile, and any other value is one more than its tile index.
+    /// The background strip has the foreground's tiles, except where the exceptions layer specifies another: 1 is an
+    /// empty tile, and any other value is one more than its tile index.
     /// </summary>
     [TestCase]
     public void Reads_the_background_as_exceptions_to_the_foreground()

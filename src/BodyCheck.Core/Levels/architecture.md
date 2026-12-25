@@ -61,7 +61,7 @@ A level saved in its own file is read whole from that file: its layers, its fiel
 
 ## Tiles and the camera boundary
 
-Each value in the `SolidGeometry` layer is a tile's kind, a `TileIndex`. The reader rejects a value that isn't a `TileIndex`. The `BackgroundExceptions` layer says where the background strip's tiles differ: 0 is the same tile, 1 (`Open`) is no tile, and any other value is one more than a `TileIndex`. The reader makes a whole grid for each strip, so nothing else knows about exceptions (`101 §2.1`). LDtk draws the layer with `assets/authoring/ldtk-atlas.png`, which has a cell for each tile kind, so levels in the editor look roughly as they do in the game (`057 §1.1`, `§1.4`, `§3.2`). The reader ignores what LDtk writes for auto-layering.
+Each value in the `SolidGeometry` layer is a tile's kind, a `TileIndex`. The reader rejects a value that isn't a `TileIndex`. The `BackgroundExceptions` layer specifies where the background strip's tiles differ from the foreground's: 0 means the same tile, 1 (`Open`) means an empty tile, and any other value is one more than a `TileIndex`. The reader applies the exceptions, so the `TileGrid` that it creates contains every tile of both strips (`101 §2.1`). LDtk draws the layer with `assets/authoring/ldtk-atlas.png`, which has a cell for each tile kind, so levels in the editor look roughly as they do in the game (`057 §1.1`, `§1.4`, `§3.2`). The reader ignores what LDtk writes for auto-layering.
 
 In the `CameraBoundary` layer, 1 marks a tile the camera keeps out of view, and 0 marks a tile it doesn't. The reader rejects any other value (`042 §5.3`).
 

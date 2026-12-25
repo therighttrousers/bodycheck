@@ -187,8 +187,8 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
     }
 
     /// <summary>
-    /// Returns the nearest phasable entity in reach of the walker and at its depth, measured from a point ahead of the
-    /// walker in the direction held, or null when there is none.
+    /// Returns the nearest phasable entity in reach of the walker that overlaps it along Z, measured from a point ahead
+    /// of the walker in the direction held, or null when there is none.
     /// </summary>
     private Entity? TargetedEntity(Vector3 direction)
     {
@@ -307,7 +307,7 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
             // were.
             defer.RunAfterEntitySteps(() =>
             {
-                // Each stays at its own depth, which can differ, as a platform's and the player's do.
+                // Leave each body's Z unchanged. The two can differ, since a platform is centred between the strips.
                 Player.MoveThroughEntities(playerDestination with { Z = Player.Position.Z });
                 Target.MoveThroughEntities(targetDestination with { Z = Target.Position.Z });
             });

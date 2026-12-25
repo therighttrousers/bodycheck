@@ -21,7 +21,7 @@ public static class Constants
     public const float BackgroundZ = -1;
 
     /// <summary>
-    /// The Z where the two strips meet. A body that reaches into both strips, such as a door, is centred here.
+    /// The Z where the two strips meet. A body that spans both strips, such as a door, is centred here.
     /// </summary>
     public const float StripBoundaryZ = (ForegroundZ + BackgroundZ) / 2;
 

@@ -309,9 +309,9 @@ public sealed record Features
 
     /// <summary>
     /// How far, in tiles, the player may stand over the edge of a spike tile without standing on it, such as beside a
-    /// block that doesn't quite cover the spikes. It applies only while the player also stands on a body, or on a
-    /// solid tile that isn't spikes. At 0, any overlap beyond the contact tolerance counts. Should be zero or positive, and well under
-    /// the player's width.
+    /// block that doesn't quite cover the spikes. It applies only while the player also stands on a body, or on a solid
+    /// tile that isn't spikes. At 0, any overlap beyond the contact tolerance counts. Should be zero or positive, and
+    /// well under the player's width.
     /// </summary>
     public float SpikeLeniency { get; init; } = 0.25f;
 
@@ -337,7 +337,8 @@ public sealed record Features
 
     /// <summary>
     /// How long, in seconds of game time, the player is frozen and invulnerable after the game loads a world at a save
-    /// point, as on continuing a game or after the player dies. A player that starts at the PlayerStart isn't frozen. It gives the player time to see where they are before they can move.
+    /// point, as on continuing a game or after the player dies. A player that starts at the PlayerStart isn't frozen.
+    /// It gives the player time to see where they are before they can move.
     /// </summary>
     public float PlayerLoadFreeze { get; init; } = 0.5f;
 
@@ -348,7 +349,9 @@ public sealed record Features
     /// </summary>
     public float PlayerHealDelay { get; init; } = 2;
 
-    /// <summary>How long, in seconds of game time, the player takes to heal each unit of health once it heals.</summary>
+    /// <summary>
+    /// How long, in seconds of game time, the player takes to heal each unit of health once it heals.
+    /// </summary>
     public float PlayerHealInterval { get; init; } = 1;
 
     /// <summary>
@@ -428,9 +431,9 @@ public sealed record Features
     public SpawnMotion PlayerSpawnMotion { get; init; } = SpawnMotion.AtRest;
 
     /// <summary>
-    /// How many ticks of real time, at <see cref="TuningTicksPerSecond"/>, a press that crosses between the strips is
-    /// remembered for, counting the tick of the press. The player crosses if the way becomes clear within this time. At
-    /// 1, the way must be clear on the tick of the press.
+    /// How many ticks of real time, at <see cref="TuningTicksPerSecond"/>, a cross press is buffered for, counting the
+    /// tick of the press. The player crosses if there is room within this time. At 1, there must be room on the tick of
+    /// the press.
     /// </summary>
     public int PlayerCrossBufferTicks { get; init; } = 6;
     #endregion

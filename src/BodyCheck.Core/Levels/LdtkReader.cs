@@ -18,10 +18,10 @@ namespace BodyCheck.Core.Levels;
 /// </description></item>
 /// <item><description>
 /// Each level has exactly five layers: <see cref="LdtkLayerName.SolidGeometry"/>, an IntGrid whose values are tile
-/// kinds (<see cref="TileIndex"/>); <see cref="LdtkLayerName.BackgroundExceptions"/>, an IntGrid that says where the
-/// background strip's tiles differ from those, with 0 where they don't, 1 for an empty tile, and one more than the tile
-/// kind for any other; <see cref="LdtkLayerName.CameraBoundary"/>, an IntGrid where 1 is a tile the camera
-/// keeps out of view and 0 is one it doesn't; and <see cref="LdtkLayerName.Entities"/> and
+/// kinds (<see cref="TileIndex"/>); <see cref="LdtkLayerName.BackgroundExceptions"/>, an IntGrid that specifies where
+/// the background strip's tiles differ from those: 0 is the same tile, 1 is an empty tile, and any other value is one
+/// more than the tile kind; <see cref="LdtkLayerName.CameraBoundary"/>, an IntGrid where 1 is a tile the camera keeps
+/// out of view and 0 is one it doesn't; and <see cref="LdtkLayerName.Entities"/> and
 /// <see cref="LdtkLayerName.Control"/>, whose entities are read alike. The split only helps the editor show them.
 /// </description></item>
 /// <item><description>
@@ -144,7 +144,7 @@ public static class LdtkReader
     /// level must have exactly one layer for each name the reader needs, of the type that name requires, and each layer
     /// must cover the level exactly. The tiles come from the <see cref="LdtkLayerName.SolidGeometry"/> layer, and the
     /// camera boundary from the <see cref="LdtkLayerName.CameraBoundary"/> layer. The background strip has the same
-    /// tiles, except where the <see cref="LdtkLayerName.BackgroundExceptions"/> layer says otherwise.
+    /// tiles, except where the <see cref="LdtkLayerName.BackgroundExceptions"/> layer specifies another.
     /// </summary>
     private static Room ReadLevel(string path, LdtkLevel level, Vector2I origin)
     {
@@ -206,7 +206,8 @@ public static class LdtkReader
             }
         }
 
-        // A value outside the enum's range is an error. The message gives the value in the file.
+        // A value outside the enum's range is an error. The message reports the value in the file, not the converted
+        // index.
         TileIndex Index(LdtkLayerInstance grid, int i, int index) =>
             index >= (int)TileIndex.Empty && index < (int)TileIndex.Count
                 ? (TileIndex)index

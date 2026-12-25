@@ -6,10 +6,10 @@ using Godot;
 namespace BodyCheck.Entities;
 
 /// <summary>
-/// A flash that covers the player's jump from one strip to the other. Put it in the player's visual, and give it a mesh
-/// that is centred on its origin and as large as the player's box in both strips. On the cue
-/// <see cref="EntityCue.Crossed"/>, the mesh appears where the player is, across both strips, and narrows to nothing.
-/// It stays there while the player moves on.
+/// A flash that shows where the player crossed from one strip to the other. Add it to the player's visual, with a mesh
+/// that is centred on its origin, is as wide and tall as the player's box, and spans both strips. On the cue
+/// <see cref="EntityCue.Crossed"/>, the mesh appears at the player's position, and narrows until it disappears. It
+/// doesn't follow the player.
 /// </summary>
 [GlobalClass]
 public partial class CrossFlash : MeshInstance3D, ICuePresenter

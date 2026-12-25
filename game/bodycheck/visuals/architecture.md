@@ -43,13 +43,13 @@ The table `assets/entities/background_prop_scenes.tres`, a `BackgroundPropScenes
 
 ### Tiles
 
-The table `assets/tiles/tile_scenes.tres`, a `TileScenes`, maps every kind of tile except `Empty` to a wrapper scene in `assets/tiles/` (`057 §3.1`, `097 §1.1`). `AssetLibrary` builds each mesh once, and reuses it.
+The table `assets/tiles/tile_scenes.tres`, a `TileScenes`, maps every kind of tile except `Empty` to a wrapper scene in `assets/tiles/` (`057 §3.1`, `097 §1.1`). `AssetLibrary` builds one mesh for each tile kind in each layer, and reuses it.
 
 The `Tiles` decorator draws a room's tiles. It draws each kind of tile as two layers: the front tiles, which are the foreground strip's, and the back tiles behind them, which are the background strip's. It chooses each tile's box, and `AssetLibrary` makes the multimesh that draws a layer's boxes. Each tile gets a random depth and is turned by a random quarter-turn, to hide repetition in the art (`020 §2.1`, `057 §2.1`, `§2.3`). Spikes get neither, so that they keep the size and orientation of their mesh. The front tiles are on the `FrontTiles` render layer, which the map draws too.
 
-`StripDarkening` darkens the tiles of the strip that the player isn't in, except that the front tiles are never darkened in the map. The back wall is darkened with the background strip (`101 §3.5`). The front tiles, the back tiles and the back walls each share one set of materials, a `TileMaterials`, so darkening a layer changes a few materials however many rooms there are.
+`StripDarkening` darkens the tiles of the strip that the player isn't in, except that the front tiles are never darkened in the map. The back wall is darkened with the background strip (`101 §3.5`). The front tiles, the back tiles and the back walls each share one set of materials, a `TileMaterials`, so the number of materials to change doesn't depend on the number of rooms.
 
-`SeeThrough` shows the player while front tiles cover its whole box, as the camera sees it, by cutting them away around the player. While the player is in the background, it also stops the front tiles from casting shadows from the player's light. `SeeThroughMaterials`, the `TileMaterials` of the front tiles, has two materials for each surface: a `StandardMaterial3D`, and shaders that look the same and can cut the tile away. The shaders cost more GPU time even where nothing is cut away, so the tiles have them only while something is. Both shaders are in `front_tile.gdshaderinc` (`101 §3.1`).
+`SeeThrough` cuts away the front tiles around the player while they hide its whole box from the camera. While the player is in the background, it also stops the front tiles from casting shadows from the player's light. `SeeThroughMaterials`, the `TileMaterials` of the front tiles, has two materials for each surface: a `StandardMaterial3D`, and a pair of shaders that render the same surface and can cut it away. The shaders cost more GPU time even where nothing is cut away, so the tiles use them only while there is a cutaway. The two shaders share `front_tile.gdshaderinc` (`101 §3.1`).
 
 Since tiles are drawn by a decorator, an environment whose `Decorations` doesn't list a `Tiles` has rooms with invisible tiles.
 

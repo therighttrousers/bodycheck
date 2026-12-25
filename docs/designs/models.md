@@ -109,7 +109,7 @@ Transitions between the states of the tree's state machine are expressions, such
 
 | Property | Meaning | Set by |
 |---|---|---|
-| `WakeState` | How far it is through waking: 0 asleep, 1 standing up, 2 walking into the playable area, 3 awake. It is always 3 for the player. An expression compares it as a number. | The controller |
+| `WakeState` | How far it is through waking: 0 asleep, 1 standing up, 2 walking into the foreground strip, 3 awake. It is always 3 for the player. An expression compares it as a number. | The controller |
 | `IsGrounded` | On the ground, as far as animation is concerned. For the player, that includes the coyote ticks after leaving it. | The controller |
 | `IsMoving` | Trying to walk or run. | The controller |
 | `IsJumping` | Pushing upward in a jump. | The controller |
@@ -150,7 +150,7 @@ A prop that looks the same on and off, such as the chest, needs no tree and no `
 
 The consoles have a `ScreenContents` in place of `Lights`. It contains the screen's glow and the shared scene `entities/shared/screen_contents_mesh.tscn`, a quad just in front of the screen. The quad scrolls `screen_contents.png` with the shader `screen_contents.gdshader`.
 
-A visual's origin is at Z = 0, and the body's Z puts it in the right strip. A door's and a platform's models are 1.8 tiles deep and centred on their origins, because their bodies reach into both strips (`101 §2.3`).
+Centre a model on Z = 0. The body's Z places it in the correct strip. The models of doors and platforms are 1.8 tiles deep, because their bodies span both strips (`101 §2.3`).
 
 The face's tree is in the group `unstepped_animation`, because its flicker in `turn_on` is keyed every 1/30 of a second, which is finer than the steps (`081 §2.1`).
 
@@ -204,6 +204,7 @@ The game's tests load the same wrapper scenes as the game does, because the test
 
 ## Open questions
 
+- What shape a background prop's collider should be. For now, it is the prop's whole box in LDtk. The leaning is towards colliders that fit each prop's model more closely than one axis-aligned box, such as a few boxes laid out in the editor (`101 §2.6`).
 - Whether game-resolution art with nearest filtering is the style, as on the platform, or only suits the front face (`037 §4.3`).
 - Whether a model's size belongs in its import settings or in its wrapper scene, as with Bob, which is imported at 0.85.
 - A walker's walk is wrong at very low speeds, such as the player's when a tunnel has knocked a block off its head (`019 §6.4`).

@@ -15,10 +15,10 @@ uniform vec3 cutaway_center;
 // The radius of the cutaway, in tiles at the player's depth. It must be positive.
 uniform float cutaway_radius = 1.0;
 
-// How much of a tile is left in the middle of the cutaway, so that the player can tell that a tile is there.
+// The opacity of a tile in the middle of the cutaway. It is above 0, so that the user can see that a tile is there.
 const float CUTAWAY_LEAST = 0.12;
 
-// Returns how much of the tile to show at a fragment, from 0 to 1. vertex is the fragment's position in view space. The
+// Returns the tile's opacity at a fragment, from 0 to 1. vertex is the fragment's position in view space. The
 // distance is measured from the line of sight to the player, so that the cutaway is a circle around the player on
 // screen, however far in front of the player the tile is.
 float amount_shown(vec3 vertex, mat4 view_matrix) {
@@ -35,7 +35,7 @@ void fragment() {
     }
     ALPHA = amount;
 #else
-    // The tiles still cast whole shadows, so the light behind them doesn't change as they are cut away.
+    // The cut away part still casts shadows, so that the light behind the tiles doesn't change as the cutaway opens.
     if (!IN_SHADOW_PASS && amount < 1.0) {
         discard;
     }

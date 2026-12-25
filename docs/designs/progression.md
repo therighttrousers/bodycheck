@@ -119,15 +119,15 @@ With this upgrade, lasers reflect off the block rather than destroying it. The p
 
 ## Ability: cross between strips
 
-This ability is a prototype. (`101`) Its place in the progression is not yet decided.
+Its place in the progression is not yet decided. (`101`)
 
-The player moves between the foreground strip and the background strip behind it, at once, and keeps its velocity. What the player carries stays behind. The input is V on a keyboard, and the left trigger on a gamepad, and it crosses to the strip that the player is not in. (`101 §1.1`, `§1.3`, `§1.5`)
+The player moves instantly between the foreground strip and the background strip behind it, and its velocity doesn't change. The player drops what it carries. The same input, V on a keyboard or the left trigger on a gamepad, crosses in either direction. (`101 §1.1`, `§1.3`, `§1.5`)
 
-If a tile or an entity is in the way, the press is remembered for `PlayerCrossBufferTicks`, 0.1 seconds, and the player crosses if the way becomes clear. Otherwise, the crossing is cancelled. There is no cooldown. (`101 §1.4`)
+If a tile or an entity blocks the player, the press is buffered for `PlayerCrossBufferTicks`, 0.1 seconds, and the player crosses if there is room within that time. Otherwise, the crossing is cancelled. There is no cooldown. (`101 §1.4`)
 
-The tiles of the strip that the player isn't in are darkened, to show which strip it is in. Entities aren't. (`101 §3.5`)
+The tiles of the strip that the player isn't in are darkened, to show which strip it is in. Entities aren't darkened. (`101 §3.5`)
 
-Each strip has its own tiles and spikes. Lamps, consoles, chests and lampflies are solid in the background. Doors and platforms are in both strips. Awake robots are in the foreground, but their lasers reach both. A respawn returns the player to the foreground. (`101 §2.3`, `§2.4`, `§2.5`)
+Each strip has its own tiles and spikes. Lamps, consoles, chests and lampflies are solid in the background. Doors and platforms span both strips. Awake robots are in the foreground, but their lasers hit things in both. A respawn returns the player to the foreground. (`101 §2.3`, `§2.4`, `§2.5`)
 
 ## Ability: sleep
 
@@ -236,6 +236,8 @@ How phase behaves underwater, where drag shortens every throw, is open. Do curre
 
 What, apart from abilities, world changes and water, plays the role of doors and keys? The options are real doors and keys, or quests. The examples given for quests are "hack A in section B before you can get into C in section D" and "destroy a haywire defense before a door opens".
 
-Which single additional ability would interact most interestingly with all of the above is open. Crossing between strips is a candidate.
+Which single additional ability would interact most interestingly with all of the above is open.
 
-Playtesting should check whether the left trigger suits crossing. (`101 §1.5`) What should happen to what the player carries is also open. (`101 §1.3`)
+Whether what the player carries should cross with it is open. For now, the player drops it, because anything that rests on the player's head counts as carried, so carrying it across would often move things that the user didn't mean to move. A redesign of carrying could reconsider this. (`101 §1.3`)
+
+Why no other character crosses is open. The plan is to write several explanations as dialogue, and compare them. (`101 §4.1`)

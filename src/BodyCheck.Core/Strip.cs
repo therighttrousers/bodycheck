@@ -1,8 +1,8 @@
 namespace BodyCheck.Core;
 
 /// <summary>
-/// One of the two strips of a world, one behind the other. Each is one tile deep and has its own tiles. A body's Z says
-/// which strip it is in. A deep body, such as a door, reaches into both.
+/// One of the two strips of a world, one behind the other. Each is one tile deep and has its own tiles. A body's Z
+/// determines which strip it is in. A deep body, such as a door, spans both.
 /// </summary>
 public enum Strip
 {
@@ -32,7 +32,9 @@ public static class Strips
             Strip.Background => Strip.Foreground,
         };
 
-        /// <summary>Returns the strip that contains <paramref name="z"/>, or the nearer one if neither does.</summary>
+        /// <summary>
+        /// Returns the strip that contains <paramref name="z"/>, or the nearer strip if neither contains it.
+        /// </summary>
         public static Strip At(float z) => z < Constants.StripBoundaryZ ? Strip.Background : Strip.Foreground;
     }
 }

@@ -9,29 +9,28 @@ using Godot;
 namespace BodyCheck.Visuals;
 
 /// <summary>
-/// Shows the player while front tiles cover it, by cutting them away around the player. Add this node to the world that
+/// Cuts away the front tiles around the player while they hide it from the camera. Add this node to the world that
 /// it receives.
 /// </summary>
 /// <param name="world">The world whose player is shown.</param>
 /// <param name="materials">The materials of the world's front tiles.</param>
 /// <param name="mapAmount">
-/// Returns how far the view is into the map, from 0 to 1. The tiles aren't cut away in the map.
+/// Returns how far the view has changed from play to the map, from 0 to 1. The tiles aren't cut away in the map.
 /// </param>
 public partial class SeeThrough(WorldNode world, SeeThroughMaterials materials, Func<float> mapAmount) : Node
 {
     /// <summary>
-    /// The radius, in tiles, of the area that is cut away. It shows a little of what is around the
-    /// player.
+    /// The radius of the cutaway, in tiles. It is larger than the player, to show the space around it.
     /// </summary>
     private const float Radius = 5f;
 
-    /// <summary>How long, in seconds, the area takes to open or close.</summary>
+    /// <summary>How long, in seconds, the cutaway takes to open or close.</summary>
     private const float OpenTime = 0.12f;
 
     /// <summary>
-    /// How much of each edge of the player's box, in tiles, can show past the front tiles while they still count as
-    /// covering it. It keeps the area from closing when the feet are a hair below the floor, or the camera moves a
-    /// little.
+    /// How far, in tiles, each edge of the player's box can extend past the front tiles while they still count as
+    /// covering it. This prevents the cutaway from closing when the feet are slightly below the floor, or the camera
+    /// moves slightly.
     /// </summary>
     private const float Margin = 0.1f;
 
@@ -40,10 +39,12 @@ public partial class SeeThrough(WorldNode world, SeeThroughMaterials materials, 
     /// </summary>
     private const uint BackgroundShadowMask = ~(uint)RenderLayer.FrontTiles;
 
-    /// <summary>How far open the area is, from 0 to 1.</summary>
+    /// <summary>How far open the cutaway is, from 0 to 1.</summary>
     private float _open;
 
-    /// <summary>Keeps the node processing while the game is paused, so that the map shows whole tiles.</summary>
+    /// <summary>
+    /// Makes the node process while the game is paused, so that the cutaway closes when the map opens.
+    /// </summary>
     public override void _Ready() => ProcessMode = ProcessModeEnum.Always;
 
     public override void _Process(double delta)
@@ -51,7 +52,8 @@ public partial class SeeThrough(WorldNode world, SeeThroughMaterials materials, 
         Vector3 center = world.Player.GetGlobalTransformInterpolated().Origin;
         bool inBackground = world.Player.Strip == Strip.Background;
 
-        // The front tiles are between the light and the player then, so their shadows would hide the player.
+        // In the background, the front tiles are between the light and the player, so their shadows would darken the
+        // player.
         world.PlayerLight.ShadowCasterMask = inBackground ? BackgroundShadowMask : uint.MaxValue;
 
         bool opens = inBackground && mapAmount() == 0 && IsCovered(center);

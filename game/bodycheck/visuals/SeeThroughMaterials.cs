@@ -6,14 +6,13 @@ using Godot;
 namespace BodyCheck.Visuals;
 
 /// <summary>
-/// The materials of the front tiles. Each surface has two: its own, and one that looks the same and that
-/// <see cref="SeeThrough"/> can cut away around the player. The second costs more GPU time, so the surfaces
-/// have it only while something is cut away.
+/// The materials of the front tiles. Each surface has two: its own, and one that renders the same surface but can be
+/// cut away. The second costs more GPU time, so the surfaces use it only while there is a cutaway.
 /// </summary>
 /// <remarks>
-/// The settings of the materials must be ones that the shader has: albedo, metallic, specular, roughness and a normal
-/// map, with textures whose filter is nearest with mipmaps. Others, such as emission, are lost while
-/// the tiles are cut away.
+/// Use only the material settings that the shader supports: albedo, metallic, specular, roughness and a normal map,
+/// with textures whose filter is nearest with mipmaps. Other settings, such as emission, have no effect while there is
+/// a cutaway.
 /// </remarks>
 public sealed class SeeThroughMaterials : TileMaterials
 {
@@ -29,9 +28,9 @@ public sealed class SeeThroughMaterials : TileMaterials
     /// Cuts away the meshes from <see cref="Copy"/> around the line of sight to <paramref name="center"/>, a global
     /// position. It applies to every one of them, wherever it is drawn, until the next call.
     /// </summary>
-    /// <param name="center">The centre of the area that is cut away.</param>
+    /// <param name="center">The centre of the cutaway.</param>
     /// <param name="radius">
-    /// The radius of the area, in tiles at the depth of the centre. At 0, nothing is cut
+    /// The radius of the cutaway, in tiles at the depth of the centre. At 0, nothing is cut
     /// away.
     /// </param>
     public void CutAway(Vector3 center, float radius)
@@ -81,7 +80,9 @@ public sealed class SeeThroughMaterials : TileMaterials
     private void Apply((Mesh Mesh, int Surface, BaseMaterial3D Whole, ShaderMaterial CutAway) surface) =>
         surface.Mesh.SurfaceSetMaterial(surface.Surface, _isCutAway ? surface.CutAway : surface.Whole);
 
-    /// <summary>Returns a material that looks like <paramref name="source"/> and can be cut away.</summary>
+    /// <summary>
+    /// Returns a material that renders the same surface as <paramref name="source"/>, and can be cut away.
+    /// </summary>
     private static ShaderMaterial CreateCutAway(BaseMaterial3D source)
     {
         ShaderMaterial material = Create(source, "res://bodycheck/visuals/front_tile.gdshader");
@@ -96,7 +97,7 @@ public sealed class SeeThroughMaterials : TileMaterials
         material.SetShaderParameter(Metallic, source.Metallic);
         material.SetShaderParameter(Specular, source.MetallicSpecular);
         material.SetShaderParameter(Roughness, source.Roughness);
-        // A missing texture leaves the shader's default, which is white, or a flat normal.
+        // Without a texture, the shader uses its default: white, or a flat normal.
         if (source.AlbedoTexture is Texture2D albedo)
         {
             material.SetShaderParameter(AlbedoTexture, albedo);

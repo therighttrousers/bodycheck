@@ -14,7 +14,7 @@ namespace BodyCheck.Visuals;
 /// <param name="world">The world whose player is shown.</param>
 /// <param name="assets">The library that made the visuals of the world's rooms.</param>
 /// <param name="mapAmount">
-/// Returns how far the view is into the map, from 0 to 1. The front tiles aren't darkened in the map.
+/// Returns how far the view has changed from play to the map, from 0 to 1. The front tiles aren't darkened in the map.
 /// </param>
 public partial class StripDarkening(WorldNode world, AssetLibrary assets, Func<float> mapAmount) : Node
 {
@@ -30,7 +30,7 @@ public partial class StripDarkening(WorldNode world, AssetLibrary assets, Func<f
     /// <summary>How much the back wall is darkened while the player is in the background.</summary>
     private const float WallDarkeningInBackground = 0.4f;
 
-    /// <summary>Keeps the node processing while the game is paused, since the map can open then.</summary>
+    /// <summary>Makes the node process while the game is paused, since the map can open then.</summary>
     public override void _Ready() => ProcessMode = ProcessModeEnum.Always;
 
     public override void _Process(double delta)

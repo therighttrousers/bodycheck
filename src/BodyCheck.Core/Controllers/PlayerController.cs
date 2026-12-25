@@ -177,7 +177,7 @@ public sealed class PlayerController : IController<PlayerEntity>
             _leniency.JumpBufferLeft = Features.TicksToTime(Features.Current.PlayerJumpBufferTicks);
         }
 
-        // Remember a cross press too, so that a press just before the way is clear still crosses.
+        // Buffer a cross press too, so that a press just before there is room still crosses.
         if (recent.CrossJustPressed)
         {
             _leniency.CrossBufferLeft = Features.TicksToTime(Features.Current.PlayerCrossBufferTicks);
@@ -403,7 +403,7 @@ public sealed class PlayerController : IController<PlayerEntity>
 
     /// <summary>
     /// Tries to cross to the other strip while a press is buffered. Raises <see cref="EntityCue.CrossCancelled"/> if
-    /// the way is still blocked when the buffer runs out.
+    /// there is still no room when the buffer expires.
     /// </summary>
     private void ApplyCross(float realDt, IDefer defer)
     {
@@ -463,7 +463,7 @@ public sealed class PlayerController : IController<PlayerEntity>
 
     /// <summary>
     /// The timers that forgive a late or early input: coyote time for a jump from just off the ground, the jump buffer
-    /// for a jump pressed just before landing, the buffer for a cross pressed just before the way is clear, and the
+    /// for a jump pressed just before landing, the buffer for a cross press just before there is room, and the
     /// buffer for a phase direction released just early. Each timer counts down in real time. Coyote time also says
     /// when the player runs with its forces for the ground.
     /// </summary>

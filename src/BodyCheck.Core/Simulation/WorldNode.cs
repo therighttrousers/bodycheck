@@ -32,12 +32,12 @@ public partial class WorldNode : Node3D, IScriptWorld
     public const int PhysicsPriority = 0;
 
     /// <summary>
-    /// The Z of the front and the back of the world's tile, door-stop and trigger colliders. They reach half a tile
-    /// past <see cref="Constants.BackgroundZ"/>, so that they cover the background strip.
+    /// The Z of the front and the back of the world's tile, door-stop and trigger colliders. The back is half a tile
+    /// past <see cref="Constants.BackgroundZ"/>, so that they span the background strip.
     /// </summary>
     private const float FrontZ = 1.5f, BackZ = Constants.BackgroundZ - 0.5f;
 
-    /// <summary>The depth, in tiles, of the door-stop and trigger colliders, which cover both strips.</summary>
+    /// <summary>The depth, in tiles, of the door-stop and trigger colliders, which span both strips.</summary>
     private const float Depth = FrontZ - BackZ;
 
     /// <summary>The Z of the middle of the door-stop and trigger colliders.</summary>
@@ -499,7 +499,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         AddSides(Strip.Foreground, Constants.StripBoundaryZ, FrontZ);
         AddSides(Strip.Background, BackZ, Constants.StripBoundaryZ);
 
-        // The faces between the strips. They stop a body from crossing into a tile.
+        // The faces between the strips. They prevent a body from crossing into a tile.
         for (int y = 0; y < world.Size.Y; y++)
         {
             foreach (var (start, end, side) in Runs(
@@ -511,7 +511,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         return [.. triangles];
 
-        // Adds the faces of a strip's tiles that face along X and Y. They reach from back to front.
+        // Adds the faces of a strip's tiles that face along X and Y. They extend along Z from back to front.
         void AddSides(Strip strip, float back, float front)
         {
             // The faces on the lines between rows, where line y is between rows y - 1 and y.
@@ -605,9 +605,9 @@ public partial class WorldNode : Node3D, IScriptWorld
     public PlayerEntity Player { get; }
 
     /// <summary>
-    /// The light that moves with the player, except along Z: it is always in front of the foreground's tiles. While the
-    /// player is in the background strip, those tiles can be between the light and the player, so whoever draws them
-    /// must stop them from casting its shadows.
+    /// The light that follows the player along X and Y. Its Z is fixed, in front of the foreground's tiles. While the
+    /// player is in the background strip, those tiles can be between the light and the player, so exclude them from the
+    /// light's shadows then.
     /// </summary>
     public OmniLight3D PlayerLight { get; }
 
@@ -942,7 +942,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         // Actions from the entity steps run before triggers are fired, so that triggers see their results.
         _defer.DrainAfterEntityStepsActions();
-        // After the actions, which can move the player to the other strip.
+        // Do this after the actions, since they can move the player to the other strip.
         PlayerLight.Position = PlayerLight.Position with { Z = PlayerLightZ - Player.Position.Z };
 
         // Triggers and tasks start on the second tick, not the first. The engine steps the world after a tick, so the
@@ -1205,7 +1205,9 @@ public partial class WorldNode : Node3D, IScriptWorld
         PlayerDied?.Invoke();
     }
 
-    /// <summary>Returns the live robots whose lasers are firing and whose beams hit <paramref name="entity"/>.</summary>
+    /// <summary>
+    /// Returns the live robots whose lasers are firing and whose beams hit <paramref name="entity"/>.
+    /// </summary>
     private IEnumerable<RobotEntity> RobotsFiringOn(Entity entity) =>
         _entities.Values.OfType<RobotEntity>()
             .Where(robot => robot.IsLive() && robot.Laser.Stage == LaserStage.Firing && robot.Laser.Hit == entity);
@@ -1230,8 +1232,8 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Returns the tiles of its strip directly under <paramref name="entity"/>'s box, one for each column that it
-    /// spans, when the bottom of the box is level with the tops of a row of tiles, within
+    /// Returns the tiles directly under <paramref name="entity"/>'s box, in the entity's strip, one for each column
+    /// that the box spans, when the bottom of the box is level with the tops of a row of tiles, within
     /// <see cref="StandingTolerance"/>. Otherwise returns none. A box that only touches a column at its edge doesn't
     /// span it, nor does a box that overlaps it by at most <paramref name="leniency"/>.
     /// </summary>

@@ -62,7 +62,8 @@ public partial class PhaseAimMarker : Node2D
         }
 
         Entity target = phase.Target;
-        // The player's depth, for the outline too: a target can be deeper than the player's strip, as a platform is.
+        // The outline is drawn at the player's Z too, because a target that spans both strips, such as a platform, has
+        // a different Z.
         float z = phase.Player.Position.Z;
         Vector2 ToScreen(Vector2 point) => camera.UnprojectPosition(point.ToVector3(z));
 

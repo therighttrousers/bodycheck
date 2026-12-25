@@ -4,7 +4,7 @@ Relevant decision records:
 - [099: The first repair](../decision-records/099-first-repair.md)
 - [100: Sleeping robots](../decision-records/100-sleeping-robots.md)
 
-Every NPC in the playable area can be phased through. One behind it, such as a sleeping robot, shouldn't be (`100 §3.1`), but for now it can be.
+The player can phase through an NPC only if their bodies overlap along Z. So a player in the foreground strip can phase through every NPC there, but not through one in the background strip, such as a sleeping robot (`100 §3.1`).
 
 ## Class: turret
 
@@ -18,7 +18,7 @@ A robot has about the player's size and about the player's weight. The player mi
 
 A robot that is not benign has glowing red eyes. Robot types are benign, laser and rocket.
 
-The robots start the game asleep. They sleep hunched over, one tile behind the playable area, so the player walks past them. The game state has one disposition for all robots, which is asleep, awake or attacking (`100 §1.1`). When it changes from asleep, every robot stands up, walks forward into the playable area, and begins to patrol. If something is in the way, the two are pushed apart (`100 §2.1`, `§2.2`, `§2.3`). Robots that never attack, whatever the disposition, are planned (`099 §2.2`).
+The robots start the game asleep. They sleep hunched over in the background strip, so a player in the foreground strip walks past them. The game state has one disposition for all robots, which is asleep, awake or attacking (`100 §1.1`). When it changes from asleep, every robot stands up, walks forward into the foreground strip, and begins to patrol. If something is in the way, the two are pushed apart (`100 §2.1`, `§2.2`, `§2.3`). Robots that never attack, whatever the disposition, are planned (`099 §2.2`).
 
 On solid ground, an awake robot patrols slowly. A robot keeps facing the targets it has detected.
 

@@ -19,6 +19,6 @@ Code that decides what an entity does doesn't belong here, since that is Core's.
 
 Characters' sounds are `AudioStreamPlayer3D`s. The camera is the listener for these sounds, so it hears them from where the camera is. The camera is in the game's viewport, and `GameView` turns on 3D audio listening there. A `SubViewport` has 3D audio listening off unless it is turned on. With it off, no 3D sound is heard at all, so the camera can hear characters' sounds only because the container turns listening on.
 
-`CrossFlash` is in the player's scene. It is a flash that covers the player's jump from one strip to the other, on the cue `Crossed` (`101 §1.1`).
+`CrossFlash` is in the player's scene. It plays a flash when the player crosses, on the cue `Crossed`, so that the instant move is easy to follow (`101 §1.1`).
 
 `LaserBeam` is in the robot's scene. It draws the robot's laser from the laser's state every frame, in `_Process`. It plays its sound from the moment the laser locks until the laser stops firing. If the laser gives up before then, it stops the sound. `LaserBeam` drives its sound from the laser's stage, not from a cue, because a sound that lasts as long as a stage is driven by the stage (`035 §6.1`).

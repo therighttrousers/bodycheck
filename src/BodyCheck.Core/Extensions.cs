@@ -10,8 +10,8 @@ public static class BodyCheckCoreExtensions
     extension(Vector2 self)
     {
         /// <summary>
-        /// Adds a z component to this vector. For a position, supply the depth it is at. For a direction, an offset or
-        /// a force in the plane of play, supply 0.
+        /// Adds a z component to this vector. For a position, supply its Z. For a direction, an offset or a force that
+        /// is parallel to the strips, supply 0.
         /// </summary>
         public Vector3 ToVector3(float z)
         {

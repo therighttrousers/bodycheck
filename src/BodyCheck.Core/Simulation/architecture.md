@@ -59,7 +59,7 @@ The world builds the tile collider from the non-empty tiles of both strips. It i
 
 The doors' stops are another static body, on the `DoorStop` layer. Only doors collide with the `DoorStop` layer, because a door passes through tiles to hide in them (`049 §1.1`).
 
-The colliders of the door stops and the triggers cover both strips. An entity starts at the Z that its tuning gives. The player's light moves with the player, but stays in front of the foreground's tiles, whichever strip the player is in (`101 §3.2`).
+The colliders of the door stops and the triggers span both strips. An entity's tuning specifies the Z that it starts at. The player's light follows the player along X and Y, but its Z is fixed, in front of the foreground's tiles (`101 §3.2`).
 
 The world adds a visual for each room, which the asset library makes. The visual contains the room's tiles and whatever else the room's environment adds, such as a back wall. Simulation doesn't know how tiles look, so that the game can change how they are drawn without changing Core (`012 §3.1`, `062 §3.4`).
 

@@ -5,15 +5,16 @@ using Godot;
 namespace BodyCheck.Core.Controllers;
 
 /// <summary>
-/// Moves an entity between the foreground strip and the background strip. The move is instant and leaves the entity's
-/// velocity unchanged, so the entity is always in one strip or the other, and its Z says which. Whatever the entity
-/// carries stays behind. Call <see cref="Apply"/> on each step that the entity should try to cross.
+/// Moves an entity between the foreground strip and the background strip. The move is instant, so the entity is never
+/// between the strips, and doesn't change the entity's velocity. The entity drops whatever it carries. Call
+/// <see cref="Apply"/> on each step that the entity should try to cross.
 /// </summary>
 public sealed class CrossAction(Entity entity)
 {
     /// <summary>
-    /// Crosses to the other strip, unless a tile or another entity is in the way. Returns whether the way was clear.
-    /// The move runs after every entity has stepped. Supply the <paramref name="defer"/> that the entity steps use.
+    /// Crosses to the other strip, unless a tile or another entity blocks the entity. Returns whether there was room to
+    /// cross. The move runs after every entity has stepped. Supply the <paramref name="defer"/> that the entity steps
+    /// use.
     /// </summary>
     public bool Apply(IDefer defer)
     {

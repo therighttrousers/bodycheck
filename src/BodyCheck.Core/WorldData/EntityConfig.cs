@@ -220,7 +220,7 @@ public abstract record EntityConfig
     }
 
     /// <summary>
-    /// A thing behind the playable area that can be turned on and off, such as a lamp. Nothing collides with it.
+    /// An object in the background strip that can be turned on and off, such as a lamp. It is solid there.
     /// Some models, such as the lamp's, are stretched to fit its box, and others keep their size.
     /// </summary>
     public sealed record BackgroundProp : EntityConfig

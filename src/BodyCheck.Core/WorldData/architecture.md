@@ -57,7 +57,7 @@ An entity's configuration has its kind, as an `EntityKind`, its id and, if it ha
 
 Each tile has a kind, a `TileIndex` (`057 §1.1`, `§1.2`). `Empty` means no tile, and every other kind is solid. For now the kinds differ only in how they look. The values are those of the LDtk project's `SolidGeometry` layer. `Count` is the last value, so that code can loop over the kinds below it. A text room's `#` is `Ground`.
 
-A room has the tiles of two strips, the foreground and the background, and so does a world. A room that is given no background tiles has the foreground's in both (`101 §2.1`).
+A room and a world each contain the tiles of two strips, the foreground and the background, in one `TileGrid` (`101 §2.1`).
 
 A room may mark tiles as its camera boundary, which the camera keeps out of view (`042 §5.3`). A text room marks none. A world merges the marks the same way it merges tiles. Outside the rooms, the marks are false, because what the camera does there is for the camera to decide (`042 §5.3`).
 

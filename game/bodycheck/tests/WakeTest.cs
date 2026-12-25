@@ -15,8 +15,8 @@ using static GdUnit4.Assertions;
 namespace BodyCheck.Tests;
 
 /// <summary>
-/// Robots sleep behind the playable area, and wake and move into it when the game state's
-/// <see cref="FacilityState.RobotDisposition"/> says so.
+/// Tests that robots sleep in the background strip, and wake and move to the foreground strip when the game state's
+/// <see cref="FacilityState.RobotDisposition"/> changes.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
@@ -48,7 +48,9 @@ public class WakeTest
         Features.Reset();
     }
 
-    /// <summary>A woken robot must reach the plane of play exactly, because nothing moves it along Z afterwards.</summary>
+    /// <summary>
+    /// A woken robot must reach the foreground strip exactly, because nothing moves it along Z afterwards.
+    /// </summary>
     [TestCase]
     public async Task A_woken_robot_moves_from_behind_the_playable_area_into_it()
     {

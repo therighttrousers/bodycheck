@@ -54,7 +54,7 @@ Actions return values that allow controllers to correctly respond to them and co
 - `LaserAction` returns a `Laser`, which names the entity that its beam hits.
 - `FreezeAction` returns whether the body was frozen in the tick, so that the controller can skip its other actions.
 - `WakeAction` returns a `WakeState`, which is the stage of waking that the entity is in.
-- `CrossAction` returns whether the way was clear, so that the controller can try again.
+- `CrossAction` returns whether there was room to cross, so that the controller can try again.
 - `SpawnAction` and `CornerCorrectionAction` return nothing.
 
 Each controller decides how its actions interact. That includes which action wins on a given tick, and how one action's outcome affects another. The controller affects the other action by calling a verb that action offers, not by touching its timers. For example, a phase ends a jump by way of `JumpAction.Interrupt`.
@@ -79,7 +79,7 @@ During a cutscene, the player's controller acts on its `ScriptedInput`. A script
 
 The controller handles the start and end of a cutscene in `GameModeChanged`. On entering a cutscene, it resets its leniency. This stops anything pressed before the cutscene from acting during it. On leaving a cutscene, it resets the scripted input to none. This stops a script from leaving the player running. These resets happen only at the start and end, so a script that runs and jumps the player keeps its own leniency during the cutscene (`050 §1.5`).
 
-The player's leniency stays in the player's controller: coyote time, the buffered jump press, the buffered press that crosses, and the buffered direction for phasing. These stay there because they are leniency for player input, and because coyote time also decides when the player runs with its ground forces.
+The player's leniency stays in the player's controller: coyote time, the buffered jump press, the buffered cross press, and the buffered direction for phasing. These stay there because they are leniency for player input, and because coyote time also decides when the player runs with its ground forces.
 
 ### Health, the freeze and invulnerability
 

@@ -29,7 +29,7 @@ public partial class BackWall : RoomDecorator
 
     /// <summary>
     /// How far the wall starts behind the front of the back tiles, in tiles. It is a minimum: each wall tile is at
-    /// least this far back. The back tiles are 1 to 1.75 tiles deep, so at a depth of 1, some of them reach further
+    /// least this far back. The back tiles are 1 to 1.75 tiles deep, so at a depth of 1, some of them extend further
     /// back than the wall.
     /// </summary>
     [Export(PropertyHint.Range, "0,4")] public float Depth { get; set; } = 1;

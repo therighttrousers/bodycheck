@@ -15,8 +15,8 @@ using static GdUnit4.Assertions;
 namespace BodyCheck.Tests;
 
 /// <summary>
-/// Tests crossing between the foreground strip and the background strip, and what the player meets in each: its tiles,
-/// its spikes and its entities.
+/// Tests crossing between the foreground strip and the background strip, and the tiles, spikes and entities that the
+/// player collides with in each.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
@@ -40,8 +40,9 @@ public class CrossTest
     }
 
     /// <summary>
-    /// Starts a room whose strips have the tiles of <paramref name="rows"/> and <paramref name="background"/>. The
-    /// entities are those of <paramref name="rows"/> and <paramref name="configs"/>. Waits for the bodies to settle.
+    /// Starts a room with the foreground tiles in <paramref name="rows"/>, the background tiles in
+    /// <paramref name="background"/>, and the entities in <paramref name="rows"/> and <paramref name="configs"/>. Waits
+    /// for the bodies to settle.
     /// </summary>
     private async Task<Entity> Start(string[] rows, string[]? background = null, params EntityConfig[] configs)
     {
@@ -94,7 +95,7 @@ public class CrossTest
         AssertThat(player.Strip).IsEqual(Strip.Foreground);
     }
 
-    /// <summary>The background's tiles fill the player's place, so the player's box would be inside them.</summary>
+    /// <summary>The background is solid behind the player, so the player's box would be inside its tiles.</summary>
     [TestCase]
     public async Task The_player_cant_cross_into_tiles()
     {
@@ -134,12 +135,12 @@ public class CrossTest
         AssertFloat(player.Bottom()).IsEqualApprox(1, 0.05f);
         AssertThat(player.Strip).IsEqual(Strip.Background);
 
-        // The foreground is solid here, so there is no way back from the bottom of the hole.
+        // The foreground is solid here, so the player can't cross back from the bottom of the hole.
         await PressCross();
         AssertThat(player.Strip).IsEqual(Strip.Background);
     }
 
-    /// <summary>The respawn is in the foreground, so it also brings the player back there.</summary>
+    /// <summary>The respawn is in the foreground, so it also returns the player to that strip.</summary>
     [TestCase]
     public async Task Background_spikes_hurt_only_in_the_background_and_send_the_player_back_to_the_foreground()
     {

@@ -18,19 +18,19 @@ public sealed record BodyTuning
 
     /// <summary>
     /// Half the depth of the body's box along Z, in tiles. The default fits inside one strip. Use
-    /// <see cref="BothStripsHalfDepth"/> for a body that reaches into both.
+    /// <see cref="BothStripsHalfDepth"/> for a body that spans both.
     /// </summary>
     public float HalfDepth { get; init; } = 0.4f;
 
     /// <summary>
     /// The Z that the world places the body at: the middle of a strip, or <see cref="Constants.StripBoundaryZ"/> for a
-    /// body that reaches into both.
+    /// body that spans both.
     /// </summary>
     public float StartZ { get; init; } = Constants.ForegroundZ;
 
     /// <summary>
-    /// The half depth of a body at <see cref="Constants.StripBoundaryZ"/> that reaches as far forward and back as
-    /// bodies in the two strips do.
+    /// The half depth of a body that spans both strips. At <see cref="Constants.StripBoundaryZ"/>, its front and back
+    /// align with those of bodies with the default depth in each strip.
     /// </summary>
     private const float BothStripsHalfDepth = 0.9f;
 
@@ -134,7 +134,7 @@ public sealed record BodyTuning
     /// <summary>
     /// The tuning for a platform that covers <paramref name="mapSize"/> tiles. It is smaller than its map box by
     /// <see cref="PlatformMargin"/> on each side, and its mass scales with the map's width. It can't be carried, so
-    /// that the player can't wear a platform that comes down on its head. It reaches into both strips.
+    /// that the player can't wear a platform that comes down on its head. It spans both strips.
     /// </summary>
     /// <param name="mapSize">The map's size in tiles. Should be positive.</param>
     public static BodyTuning Platform(Vector2I mapSize) => new()
@@ -162,7 +162,7 @@ public sealed record BodyTuning
     /// <summary>
     /// The tuning for a vertical door that covers <paramref name="mapSize"/> tiles. The door is locked on X, so that
     /// nothing pushes it sideways. Its mask leaves out tiles, so that it can hide in them, and includes the door stops.
-    /// It can't be carried, so that the player can't carry a door, and can't be phased. It reaches into both strips.
+    /// It can't be carried, so that the player can't carry a door, and can't be phased. It spans both strips.
     /// </summary>
     /// <param name="mapSize">The door's size in tiles. Should be positive.</param>
     public static BodyTuning VerticalDoor(Vector2I mapSize) => new()

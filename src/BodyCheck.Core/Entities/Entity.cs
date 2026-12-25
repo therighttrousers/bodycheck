@@ -26,8 +26,8 @@ public readonly record struct ContactPoint(Vector3 Position, Vector3 Normal);
 /// <see cref="Entity.RaiseCue"/>.
 /// </summary>
 /// <remarks>
-/// Scenes save a cue as its number, so renumbering the cues gives existing sounds to other cues. Give a new cue a number
-/// that no cue has had.
+/// Scenes save a cue as its number, so renumbering the cues gives existing sounds to other cues. Give a new cue a
+/// number that no cue has had.
 /// </remarks>
 public enum EntityCue
 {
@@ -60,7 +60,7 @@ public enum EntityCue
     /// <summary>The player crossed to the other strip. The cue is raised after the move.</summary>
     Crossed = 8,
 
-    /// <summary>The player tried to cross to the other strip, where there is no room.</summary>
+    /// <summary>The player tried to cross to the other strip, but there was no room.</summary>
     CrossCancelled = 9,
 }
 
@@ -292,7 +292,7 @@ public partial class Entity : RigidBody3D
     /// <summary>Half the size of the body's box, in tiles.</summary>
     public Vector2 HalfSize => Tuning.HalfSize;
 
-    /// <summary>The strip that the body's centre is in.</summary>
+    /// <summary>The strip that contains the body's centre.</summary>
     public Strip Strip => Strip.At(Position.Z);
 
     /// <summary>Whether this body and <paramref name="other"/> overlap along Z, so that they can touch.</summary>

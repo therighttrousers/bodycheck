@@ -54,7 +54,7 @@ public class AssetLibrary : IAssetLibrary
     private const float PlayerBlockAlpha = 0.4f;
 
     /// <summary>
-    /// The tile meshes already built, keyed by the materials that they have and the tile. Each is built once.
+    /// The tile meshes already built, keyed by their materials and tile kind. Each is built once.
     /// </summary>
     private readonly Dictionary<(TileMaterials, TileIndex), (Mesh Mesh, Transform3D Transform)> _tiles = [];
 
@@ -188,8 +188,8 @@ public class AssetLibrary : IAssetLibrary
 
     /// <summary>
     /// Creates the visual of a room: a node at the room's origin, with a child for each of its environment's decorators
-    /// that adds something. A room's tiles are drawn by its environment's <see cref="Tiles"/> decorator. The caller owns
-    /// the returned node.
+    /// that adds something. A room's tiles are drawn by its environment's <see cref="Tiles"/> decorator. The caller
+    /// owns the returned node.
     /// </summary>
     public Node3D GetRoomVisual(Room room)
     {
@@ -270,8 +270,8 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a vertical door of a given <paramref name="size"/>, which should be at least twice as high
-    /// as it is wide.
+    /// Creates the visual for a vertical door of a given <paramref name="size"/>, which should be at least twice as
+    /// high as it is wide.
     /// </summary>
     private static Node3D InstantiateDoor(Vector2 size)
     {
@@ -285,8 +285,8 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates the visual for a background prop: its model's scene, stretched to the size of the prop's box if its entry
-    /// in the table says to. A model that isn't in the table gets a plain box, of the prop's size and map colour.
+    /// Creates the visual for a background prop: its model's scene, stretched to the size of the prop's box if its
+    /// entry in the table says to. A model that isn't in the table gets a plain box, of the prop's size and map colour.
     /// </summary>
     private Node3D InstantiateBackgroundProp(EntityConfig.BackgroundProp config)
     {
@@ -318,9 +318,9 @@ public class AssetLibrary : IAssetLibrary
 
     /// <summary>
     /// Stretches a scene made of three slices, one above another, from <paramref name="oldSize"/> to
-    /// <paramref name="newSize"/>. The top and bottom slices are scaled to the new width and keep their aspect ratio. The
-    /// middle slice is scaled to the new width, and to the height left between the other two. Nothing changes along Z. If
-    /// the new height leaves no room for the middle slice, it is hidden, and the other two overlap.
+    /// <paramref name="newSize"/>. The top and bottom slices are scaled to the new width and keep their aspect ratio.
+    /// The middle slice is scaled to the new width, and to the height left between the other two. Nothing changes along
+    /// Z. If the new height leaves no room for the middle slice, it is hidden, and the other two overlap.
     /// </summary>
     /// <param name="scene">
     /// The parent of the slices, which are its children <c>Bottom</c>, <c>Middle</c> and <c>Top</c>. Each may have any
@@ -328,8 +328,8 @@ public class AssetLibrary : IAssetLibrary
     /// the top slice.
     /// </param>
     /// <param name="oldSize">
-    /// The size of the box that the slices fill together. The box is centred on the scene's origin. Parts that stick out
-    /// of it, such as a lamp's shades, stick out in proportion afterward.
+    /// The size of the box that the slices fill together. The box is centred on the scene's origin. Parts that stick
+    /// out of it, such as a lamp's shades, stick out in proportion afterward.
     /// </param>
     /// <param name="newSize">The size of the box to fill, which is centred on the scene's origin too.</param>
     private static void StretchVerticalThreeSliceScene(Node3D scene, Vector2 oldSize, Vector2 newSize)
@@ -368,8 +368,9 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Returns the lowest and highest Y of the meshes in <paramref name="node"/> and its descendants, in the coordinates
-    /// of <paramref name="ancestor"/>. Neither node needs to be in the scene tree. Throws if there are no meshes.
+    /// Returns the lowest and highest Y of the meshes in <paramref name="node"/> and its descendants, in the
+    /// coordinates of <paramref name="ancestor"/>. Neither node needs to be in the scene tree. Throws if there are no
+    /// meshes.
     /// </summary>
     private static (float Bottom, float Top) VerticalExtent(Node3D node, Node3D ancestor)
     {
