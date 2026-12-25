@@ -77,6 +77,14 @@ Anti-goals:
 
   Claude suggested giving the walk a speed instead of a duration, so that the walk cycle could follow it. Neil rejected it, because the walk already looks plausible.
 
+- [x] 2.7 How does a lampfly wake?
+
+  As first built, it took off as soon as it turned on, while its lights were still flickering.
+
+  Decision (Neil), for #379: it uses `WakeAction`. It flickers on the ground for 0.5 seconds, then flickers for 1 second more while it rises. Neil first asked for 1 second on the ground and 0.5 seconds rising, and changed it after trying it, because he liked it a little better.
+
+  How (Claude): it is `Waking` for 0.5 seconds, and its `Moving` lasts no time, because it sleeps and flies in the same strip. The rise is its ordinary flight, and has no set duration. Only the length of the flicker in `turn_on`, 1.5 seconds, sets when the flickering stops, so the 1 second isn't in the code.
+
 ## 3. What else meets a sleeping robot
 
 - [x] 3.1 Can the player phase through something that is behind the playable area?
