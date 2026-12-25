@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dl82wakgiawgx"
+path="res://.godot/imported/FirstRepair.dialogue-f48b526d52ae82582ff4d615439250a3.tres"
+
+[deps]
+
+source_file="res://assets/dialogue/FirstRepair.dialogue"
+dest_files=["res://.godot/imported/FirstRepair.dialogue-f48b526d52ae82582ff4d615439250a3.tres"]
+
+[params]
+
+defaults=true

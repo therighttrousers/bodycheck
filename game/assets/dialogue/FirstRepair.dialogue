@@ -1,0 +1,47 @@
+~ SpunkyLampfly
+
+{{Speaker.Name}}: Hi hi hi cousin! Thank you for wake up!
+- Who are you?
+    {{Speaker.Name}}: {{Speaker.Name}}! I give light!
+- What is this place?
+    {{Speaker.Name}}: Home! Where I live! See rocks below? Those I illuminate! See other cousin? Different rocks, cousin illuminates! All warm and happy rocks!
+=> END
+
+~ HelpfulLampfly
+
+# This lampfly is allied with the minority faction.
+
+{{Speaker.Name}}: Cousin! I am wake up? Thank you!
+- Who are you?
+    {{Speaker.Name}}: {{Speaker.Name}}! I give light. I watch long years. I see! I report.
+- What is this place?
+    {{Speaker.Name}}: Conduit! Eons ago, here lava flowed. East, to core, many shipments went through big door, and many cousins. West, many cousins went.
+    {{Player.Name}}: I came here to wake and repair those in need. Where can I do that?
+    {{Speaker.Name}}: Everywhere! East, to core, you should try first.
+=> END
+
+~ SystemConsole
+
+# This console is allied with the majority faction. It's reluctant to wake the jackbots due to previous strife, but
+# will do it if there's no other way to help.
+
+{{Speaker.Name}}: POST..... success. Bootstrap..... success. Estimated downtime 2511745071 seconds. I am awake.
+{{Speaker.Name}}: Network offline. I am alone.[wait=1] Oh! Transponder signal recognized. I am not alone.
+{{Speaker.Name}}: Greetings, operator. You come to save us?
+{{Player.Name}}: As many as I can. What does your network need?
+# The following is placeholder dialogue. The console will ask the player to install a battery in a nearby power bank,
+# which will turn on the lights and the door. When the door won't open, the console will offer to send a wake signal to
+# the jackbots so they can help the player.
+{{Speaker.Name}}: Only power. Power I can redirect.
+{{Player.Name}}: It's yours. Hold on.
+$> Facility.RobotDisposition = "Awake"
+=> END
+
+~ WestDoor
+
+{{Speaker.Name}}: HELLO.
+- Who are you?
+    {{Speaker.Name}}: {{Speaker.Name.to_upper()}}. ASK. I WILL CONSIDER.
+- Can you open?
+    {{Speaker.Name}}: ... NO.
+=> END
