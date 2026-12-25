@@ -9,10 +9,10 @@
 [node name="Door" type="Node3D" unique_id=642139528]
 
 [node name="Model" parent="." unique_id=439238122 instance=ExtResource("1_y02jf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.8, 0, 0, -0.45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.8, 0, 0, 0)
 
 [node name="FaceDisplay" parent="." unique_id=1024528944 instance=ExtResource("2_vj1jh")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.8)
 
 [node name="CueSounds" type="AudioStreamPlayer3D" parent="." unique_id=1386204957]
 bus = &"Sfx"

@@ -266,8 +266,8 @@ public partial class CollisionDebug : Node
         // Draw at least the minimum length, so that a small nudge is still visible.
         nudge = nudge.Normalized() * MathF.Max(CorrectionNudgeMinLength, nudgeLength);
 
-        Vector3 from = center.ToVector3();
-        Vector3 to = (center + nudge).ToVector3();
+        Vector3 from = center.ToVector3(Constants.ForegroundZ);
+        Vector3 to = (center + nudge).ToVector3(Constants.ForegroundZ);
         // Perpendicular to the nudge, so that the line has width.
         Vector3 across = new Vector3(-nudge.Y, nudge.X, 0).Normalized() * CorrectionHalfWidth;
         _correctionMesh.SurfaceBegin(Mesh.PrimitiveType.Triangles);

@@ -26,9 +26,6 @@ public partial class BackWall : RoomDecorator
     /// <summary>The kind of tile whose mesh draws the wall.</summary>
     [Export] public TileIndex DrawnAs { get; set; } = TileIndex.Ground;
 
-    /// <summary>How much the wall's mesh is darkened, from 0 to 1.</summary>
-    [Export(PropertyHint.Range, "0,1")] public float Darkening { get; set; } = 0.6f;
-
     /// <summary>
     /// How far the wall starts behind the back of the room's front layer of tiles (z = -0.5), in tiles. It is a
     /// minimum: each wall tile is at least this far back. Behind that front layer is a darker layer, 1 to 1.75 tiles
@@ -74,7 +71,7 @@ public partial class BackWall : RoomDecorator
             float rot = Mathf.Floor(RandomForTile(room, coord, "back_wall_rot") * 4) * Mathf.Pi / 2;
             boxes.Add((new Aabb(new Vector3(coord.X, coord.Y, front - thickness), new Vector3(1, 1, thickness)), rot));
         }
-        var node = TileMeshes.BuildTilesMesh(boxes, assets.GetTileMesh(DrawnAs, Darkening));
+        Node3D node = assets.GetBackWallVisual(DrawnAs, boxes);
         node.Name = "BackWall";
         return node;
     }

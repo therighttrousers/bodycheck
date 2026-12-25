@@ -64,7 +64,7 @@ public partial class InteractPrompt : CanvasLayer
     {
         Camera3D? camera = GetViewport().GetCamera3D();
         if (camera is null || World?.InteractTrigger is not EntityConfig.Trigger trigger
-            || World.InteractTriggerTop is not Vector2 top)
+            || World.InteractTriggerTop is not Vector3 top)
         {
             _prompt.Visible = false;
             return;
@@ -80,7 +80,7 @@ public partial class InteractPrompt : CanvasLayer
             _prompt.ResetSize();
         }
 
-        Vector2 bottomCentre = camera.UnprojectPosition(top.ToVector3()) - new Vector2(0, Gap);
+        Vector2 bottomCentre = camera.UnprojectPosition(top) - new Vector2(0, Gap);
         Vector2 size = _prompt.Size;
         // Round to whole pixels, so the pixel art doesn't shimmer as the camera moves.
         _prompt.Position = (bottomCentre - new Vector2(size.X / 2, size.Y)).Round();

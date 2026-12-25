@@ -14,7 +14,7 @@ public static class TileMeshes
     /// </summary>
     /// <param name="boxes">The bounds of each box, and its rotation in radians.</param>
     /// <param name="tile">
-    /// The tile's mesh and transform, from <see cref="AssetLibrary.GetTileMesh"/>.
+    /// The tile's mesh, and the transform that places it in a box one tile in size, centred on the origin.
     /// </param>
     /// <returns>The node. The caller adds it to the scene tree.</returns>
     public static MultiMeshInstance3D BuildTilesMesh(

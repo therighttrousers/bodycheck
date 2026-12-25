@@ -65,7 +65,8 @@ public partial class GameInput : Node
     /// <summary>The debugging and playtesting keys, each of which matches only without other modifiers.</summary>
     public InputContext Debug { get; }
 
-    /// <summary>The player's input: <c>move_x</c>, <c>move_y</c>, <c>jump</c>, <c>phase</c> and <c>spawn</c>.</summary>
+    /// <summary>The player's input: <c>move_x</c>, <c>move_y</c>, <c>jump</c>, <c>phase</c>, <c>spawn</c> and
+    /// <c>cross</c>.</summary>
     public InputContext Play { get; }
 
     /// <summary>The dialogue's input: <c>advance</c>, <c>choose_up</c> and <c>choose_down</c>.</summary>
@@ -87,7 +88,8 @@ public partial class GameInput : Node
         Math.Clamp(Play.Action("move_y").Value, -1, 1),
         Play.Action("jump").Held,
         Play.Action("phase").Held,
-        Play.Action("spawn").Held);
+        Play.Action("spawn").Held,
+        Play.Action("cross").Held);
 
     /// <summary>
     /// Makes every action read as released and zero from the next tick on, for good, whichever contexts are enabled.

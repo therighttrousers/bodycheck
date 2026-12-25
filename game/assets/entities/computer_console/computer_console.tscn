@@ -60,7 +60,6 @@ _data = {
 [node name="ComputerConsole" type="Node3D" unique_id=1135214215]
 
 [node name="Model" parent="." unique_id=1799197071 instance=ExtResource("1_wvj5y")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 
 [node name="ScreenContents" type="Node3D" parent="Model" unique_id=416596712]
 

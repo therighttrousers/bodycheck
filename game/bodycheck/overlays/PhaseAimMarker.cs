@@ -61,9 +61,11 @@ public partial class PhaseAimMarker : Node2D
             return;
         }
 
-        Vector2 ToScreen(Vector2 point) => camera.UnprojectPosition(point.ToVector3());
-
         Entity target = phase.Target;
+        // The player's depth, for the outline too: a target can be deeper than the player's strip, as a platform is.
+        float z = phase.Player.Position.Z;
+        Vector2 ToScreen(Vector2 point) => camera.UnprojectPosition(point.ToVector3(z));
+
         Vector2 targetCenter = target.Position.ToVector2();
         // Pad the box by 0.15, so the outline sits just outside the body's edges.
         Vector2 corner = target.HalfSize + new Vector2(0.15f, 0.15f);

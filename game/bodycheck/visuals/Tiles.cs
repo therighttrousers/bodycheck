@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 
+using BodyCheck.Core;
 using BodyCheck.Core.WorldData;
 
 using Godot;
@@ -8,10 +9,10 @@ using Godot;
 namespace BodyCheck.Visuals;
 
 /// <summary>
-/// A decorator that draws a room's tiles. Each kind of tile is drawn in two layers: the front tiles, which the player
-/// stands on, and the back tiles behind them. Each tile is drawn as a box one tile wide and one tall, with a random
-/// depth along z and a random quarter-turn to hide repetition in the art. Spikes are never deepened or turned, so they
-/// keep the size and orientation of their mesh.
+/// A decorator that draws a room's tiles. Each kind of tile is drawn in two layers: the front tiles, which are those of
+/// the foreground strip, and the back tiles, which are those of the background strip. Each tile is drawn as a box one tile
+/// wide and one tall, with a random depth along z and a random quarter-turn to hide repetition in the art. Spikes are
+/// never deepened or turned, so they keep the size and orientation of their mesh.
 /// </summary>
 /// <remarks>
 /// Every environment needs one, or its rooms have no visible tiles.
@@ -19,15 +20,6 @@ namespace BodyCheck.Visuals;
 [GlobalClass]
 public partial class Tiles : RoomDecorator
 {
-    /// <summary>How much the front tiles' mesh is darkened, from 0 for none to 1 for black.</summary>
-    [Export(PropertyHint.Range, "0,1")] public float FrontTilesDarkening { get; set; } = 0.0f;
-
-    /// <summary>
-    /// How much the back tiles' mesh is darkened, from 0 for none to 1 for black. Darkening makes them look set back
-    /// behind the front tiles.
-    /// </summary>
-    [Export(PropertyHint.Range, "0,1")] public float BackTilesDarkening { get; set; } = 0.4f;
-
     /// <summary>
     /// Builds the tiles of a room. Returns a node named <c>Tiles</c>, which has one child for each layer of each kind
     /// of tile in the room.
@@ -38,21 +30,9 @@ public partial class Tiles : RoomDecorator
 
         for (TileIndex index = TileIndex.Empty + 1; index < TileIndex.Count; index++)
         {
-            var coords = new List<Vector2I>();
-            for (int y = 0; y < room.Size.Y; y++)
-            {
-                for (int x = 0; x < room.Size.X; x++)
-                {
-                    if (room.GetTileIndex(x, y) == index)
-                    {
-                        coords.Add(new Vector2I(x, y));
-                    }
-                }
-            }
-
             // Front boxes start at z = -0.5, which BackWall also depends on.
             var frontTiles = new List<(Aabb Box, float Rot)>();
-            foreach (var coord in coords)
+            foreach (var coord in Coords(room, Strip.Foreground, index))
             {
                 float depth = 1 + RandomExtraDepth(room, coord, index, "front_tiles_depth");
                 float rot = RandomRotation(room, coord, index, "front_tiles_rot");
@@ -61,7 +41,7 @@ public partial class Tiles : RoomDecorator
 
             // Back boxes touch the front boxes at z = -0.5 and extend away from them.
             var backTiles = new List<(Aabb Box, float Rot)>();
-            foreach (var coord in coords)
+            foreach (var coord in Coords(room, Strip.Background, index))
             {
                 float depth = 1 + RandomExtraDepth(room, coord, index, "back_tiles_depth");
                 float rot = RandomRotation(room, coord, index, "back_tiles_rot");
@@ -70,16 +50,31 @@ public partial class Tiles : RoomDecorator
 
             if (frontTiles.Count > 0)
             {
-                node.AddChild(assets.GetFrontTilesVisual(index, frontTiles, FrontTilesDarkening));
+                node.AddChild(assets.GetFrontTilesVisual(index, frontTiles));
             }
 
             if (backTiles.Count > 0)
             {
-                node.AddChild(assets.GetBackTilesVisual(index, backTiles, BackTilesDarkening));
+                node.AddChild(assets.GetBackTilesVisual(index, backTiles));
             }
         }
 
         return node;
+    }
+
+    /// <summary>Returns the coordinates of the tiles of one kind in one strip of a room.</summary>
+    private static IEnumerable<Vector2I> Coords(Room room, Strip strip, TileIndex index)
+    {
+        for (int y = 0; y < room.Size.Y; y++)
+        {
+            for (int x = 0; x < room.Size.X; x++)
+            {
+                if (room.GetTileIndex(strip, x, y) == index)
+                {
+                    yield return new Vector2I(x, y);
+                }
+            }
+        }
     }
 
     /// <summary>Returns a tile's depth beyond one tile: 0, 0.25, 0.5 or 0.75. It is always 0 for spikes.</summary>

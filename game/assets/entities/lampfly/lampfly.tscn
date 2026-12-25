@@ -120,7 +120,6 @@ _data = {
 [node name="Lampfly" type="Node3D" unique_id=1108184222]
 
 [node name="Node3D" type="Node3D" parent="." unique_id=98881160]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 
 [node name="Model" parent="Node3D" unique_id=1540596939 instance=ExtResource("1_q13bi")]
 

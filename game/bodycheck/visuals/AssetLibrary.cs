@@ -53,8 +53,19 @@ public class AssetLibrary : IAssetLibrary
     /// <summary>The opacity of the player's block, which makes it look ghostly.</summary>
     private const float PlayerBlockAlpha = 0.4f;
 
-    /// <summary>The tile meshes already built, keyed by tile and darkening. Each is built once.</summary>
-    private readonly Dictionary<(TileIndex index, float darkening), (Mesh Mesh, Transform3D Transform)> _tiles = [];
+    /// <summary>
+    /// The tile meshes already built, keyed by the materials that they have and the tile. Each is built once.
+    /// </summary>
+    private readonly Dictionary<(TileMaterials, TileIndex), (Mesh Mesh, Transform3D Transform)> _tiles = [];
+
+    /// <summary>The materials of every front tile that this library makes, which can be darkened and cut away.</summary>
+    public SeeThroughMaterials FrontTileMaterials { get; } = new();
+
+    /// <summary>The materials of every back tile that this library makes, which can be darkened.</summary>
+    public TileMaterials BackTileMaterials { get; } = new();
+
+    /// <summary>The materials of every back wall that this library makes, which can be darkened.</summary>
+    public TileMaterials BackWallMaterials { get; } = new();
 
     /// <summary>The decorators for each environment, loaded once per environment and reused for every room.</summary>
     private readonly Dictionary<RoomEnvironment, RoomDecorator[]> _decorators = [];
@@ -116,36 +127,44 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Gets the mesh and transform for a tile, darkened by <paramref name="darkening"/> (0 for none). The transform
-    /// places the mesh as its scene does, relative to the scene's root. Callers must not change the mesh, since every
-    /// caller with the same tile and darkening gets the same one.
+    /// Creates the visual of a room's front tiles: one multimesh, on <see cref="RenderLayer.FrontTiles"/>, with the
+    /// materials of <see cref="FrontTileMaterials"/>. The caller owns the returned node.
     /// </summary>
-    public (Mesh Mesh, Transform3D Transform) GetTileMesh(TileIndex index, float darkening = 0)
+    public Node3D GetFrontTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes)
     {
-        if (!_tiles.TryGetValue((index, darkening), out var tile))
-        {
-            (Mesh mesh, Transform3D transform) = LoadMesh(TileTable.Scenes[index]);
-            tile = _tiles[(index, darkening)] = (darkening == 0 ? mesh : DarkenedMesh(mesh, darkening), transform);
-        }
-        return tile;
-    }
-
-    /// <summary>
-    /// Creates the visual of a room's front tiles: one multimesh, on <see cref="RenderLayer.InMap"/>. The caller owns
-    /// the returned node.
-    /// </summary>
-    public Node3D GetFrontTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes, float darkening)
-    {
-        MultiMeshInstance3D tiles = TileMeshes.BuildTilesMesh(boxes, GetTileMesh(index, darkening));
-        tiles.Layers = (uint)RenderLayer.InMap;
+        MultiMeshInstance3D tiles = BuildTiles(index, boxes, FrontTileMaterials);
+        tiles.Layers = (uint)RenderLayer.FrontTiles;
         return tiles;
     }
 
     /// <summary>
-    /// Creates the visual of a room's back tiles: one multimesh. The caller owns the returned node.
+    /// Creates the visual of a room's back tiles: one multimesh, with the materials of <see cref="BackTileMaterials"/>.
+    /// The caller owns the returned node.
     /// </summary>
-    public Node3D GetBackTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes, float darkening) =>
-        TileMeshes.BuildTilesMesh(boxes, GetTileMesh(index, darkening));
+    public Node3D GetBackTilesVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes) =>
+        BuildTiles(index, boxes, BackTileMaterials);
+
+    /// <summary>
+    /// Creates the visual of a room's back wall, drawn as tiles: one multimesh, with the materials of
+    /// <see cref="BackWallMaterials"/>. The caller owns the returned node.
+    /// </summary>
+    public Node3D GetBackWallVisual(TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes) =>
+        BuildTiles(index, boxes, BackWallMaterials);
+
+    /// <summary>
+    /// Builds a tile in each of <paramref name="boxes"/>, with <paramref name="materials"/>. The tile's transform places
+    /// its mesh as the tile's scene does, relative to the scene's root.
+    /// </summary>
+    private MultiMeshInstance3D BuildTiles(
+        TileIndex index, IReadOnlyList<(Aabb Box, float Rot)> boxes, TileMaterials materials)
+    {
+        if (!_tiles.TryGetValue((materials, index), out var tile))
+        {
+            (Mesh mesh, Transform3D transform) = LoadMesh(TileTable.Scenes[index]);
+            tile = _tiles[(materials, index)] = (materials.Copy(mesh), transform);
+        }
+        return TileMeshes.BuildTilesMesh(boxes, tile);
+    }
 
     /// <summary>
     /// Creates the visual of a room: a node at the room's origin, with a child for each of its environment's decorators
@@ -253,10 +272,7 @@ public class AssetLibrary : IAssetLibrary
     {
         if (!BackgroundPropTable.Scenes.TryGetValue(config.Model, out BackgroundPropEntry? entry))
         {
-            var box = Box(config.MapSize, config.MapColor, alpha: 1);
-            // The box is behind the playable area, as the props' models are.
-            box.Position += new Vector3(0, 0, Constants.BackgroundZ);
-            return box;
+            return Box(config.MapSize, config.MapColor, alpha: 1);
         }
 
         var root = entry.Scene.Instantiate<Node3D>();
@@ -434,13 +450,6 @@ public class AssetLibrary : IAssetLibrary
         }
         return null;
     }
-
-    /// <summary>
-    /// Returns a copy of <paramref name="mesh"/> with the albedo colour of each <see cref="BaseMaterial3D"/> surface
-    /// darkened by <paramref name="factor"/>.
-    /// </summary>
-    private static Mesh DarkenedMesh(Mesh mesh, float factor) =>
-        WithMaterials(mesh, material => material.AlbedoColor = material.AlbedoColor.Darkened(factor));
 
     /// <summary>
     /// Makes the meshes under <paramref name="node"/> see-through, replacing each with a copy. Meshes that other

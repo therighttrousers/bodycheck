@@ -104,6 +104,7 @@ public partial class Play : Node
     private bool _showMapMarkers;
     private bool _showCameraDebug;
     private CameraDebug _cameraDebug = null!;
+    /// <summary>How a player behind the front tiles is shown, in this world and those loaded after it.</summary>
     /// <summary>
     /// The game's state, which every built world is given. Only a new game (Ctrl+F5) or loading the save at the start
     /// replaces it. Switching worlds, reloading and cycling save points keep it.
@@ -513,6 +514,8 @@ public partial class Play : Node
         _world.AddChild(new EnvironmentMixer(world, _assets, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
         MusicDirector.Current.Follow(_world, musicCues, () => _cameraRig.ViewCentre);
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));
+        _world.AddChild(new SeeThrough(_world, _assets.FrontTileMaterials, () => _cameraRig.MapAmount));
+        _world.AddChild(new StripDarkening(_world, _assets, () => _cameraRig.MapAmount));
         _view.Viewport.AddChild(_world);
         _cameraRig.Follow(_world);
         _cameraDebug = new CameraDebug(_cameraRig.Framing!.Map) { Visible = _showCameraDebug };
