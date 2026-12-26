@@ -10,8 +10,7 @@ namespace BodyCheck.Visuals;
 
 /// <summary>
 /// A decorator that grows blades of grass on top of a room's <see cref="TileIndex.Grass"/> tiles, in both strips. A
-/// tile grows grass if the tile above it in its strip is empty. The room's top row grows none, because what is above it
-/// is in another room.
+/// tile grows grass if it is open, as <see cref="Tiles.OpenCoords"/> defines it.
 /// </summary>
 /// <remarks>
 /// It grows blades on the tiles that <see cref="Tiles"/> draws, so list it with a <see cref="Tiles"/>.
@@ -77,13 +76,8 @@ public partial class GrassBlades : RoomDecorator
     private List<Transform3D> Grow(Room room, Strip strip, string salt)
     {
         var blades = new List<Transform3D>();
-        foreach (Vector2I coord in Tiles.Coords(room, strip, TileIndex.Grass))
+        foreach (Vector2I coord in Tiles.OpenCoords(room, strip, TileIndex.Grass))
         {
-            if (coord.Y == room.Size.Y - 1 || room.GetTileIndex(strip, coord.X, coord.Y + 1) != TileIndex.Empty)
-            {
-                continue;
-            }
-
             Aabb tile = Tiles.GetBox(room, strip, coord);
             Rand rand = RandForTile(room, coord, salt);
             int count = Mathf.RoundToInt(Density * tile.Size.X * tile.Size.Z);

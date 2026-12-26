@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using BodyCheck.Core;
 using BodyCheck.Core.WorldData;
@@ -86,6 +87,15 @@ public partial class Tiles : RoomDecorator
             }
         }
     }
+
+    /// <summary>
+    /// Returns the coordinates of the open tiles of one kind in one strip of a room, so that another decorator can put
+    /// things on them. A tile is open if the tile above it in its strip is empty. No tile in the room's top row is
+    /// open, because what is above it is in another room.
+    /// </summary>
+    internal static IEnumerable<Vector2I> OpenCoords(Room room, Strip strip, TileIndex index) =>
+        Coords(room, strip, index).Where(coord =>
+            coord.Y < room.Size.Y - 1 && room.GetTileIndex(strip, coord.X, coord.Y + 1) == TileIndex.Empty);
 
     /// <summary>Returns a tile's depth beyond one tile: 0, 0.25, 0.5 or 0.75. It is always 0 for spikes.</summary>
     private static float RandomExtraDepth(Room room, Vector2I coord, TileIndex index, string salt)

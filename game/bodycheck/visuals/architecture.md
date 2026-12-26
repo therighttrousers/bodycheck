@@ -69,9 +69,9 @@ Each environment's decorators are in its `Decorations` child, and an environment
 
 `AssetLibrary` puts what each decorator makes for a room under a single node, placed at the room's origin, and the world adds that node. It is an error if a scene's `Decorations` isn't a `RoomDecorations`, or if a `RoomDecorations` lists an empty slot (`062 §3.4`).
 
-`Tiles`, `BackWall` and `GrassBlades` are decorators: each derives from `RoomDecorator`. `BackWall` adds a back wall. Its growths are `BackWallGrowth` resources, which it lists in its `Growths` property. `GrassBlades` grows grass on top of the `Grass` tiles. It gets the box of each tile from `Tiles`, so that the grass covers exactly the depth that is drawn.
+`Tiles`, `BackWall`, `GrassBlades` and `Fireflies` are decorators: each derives from `RoomDecorator`. `BackWall` adds a back wall. Its growths are `BackWallGrowth` resources, which it lists in its `Growths` property. `GrassBlades` grows grass on top of the `Grass` tiles. It gets the box of each tile from `Tiles`, so that the grass covers exactly the depth that is drawn. `Fireflies` puts fireflies in the air above the same tiles. It instantiates a scene of particles, and gives it the places in the room where they can appear.
 
-For environments, including decorations, `BackWall`, `BackWallGrowth` and `GrassBlades`, see [rendering.md](../../../docs/designs/rendering.md#environments).
+For environments, including decorations, `BackWall`, `BackWallGrowth`, `GrassBlades` and `Fireflies`, see [rendering.md](../../../docs/designs/rendering.md#environments).
 
 ## Decorator rules
 
