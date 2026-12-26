@@ -13,6 +13,7 @@ Relevant decision records:
 - [099: The first repair](../decision-records/099-first-repair.md)
 - [100: Sleeping robots](../decision-records/100-sleeping-robots.md)
 - [101: A second strip to play in](../decision-records/101-two-strips.md)
+- [102: Restoring the game state in `Ready`](../decision-records/102-restoring-in-ready.md)
 
 This doc covers what the game requires of a 3D model, and how code and art meet in a model. The models now in the game are placeholders.
 
@@ -128,13 +129,13 @@ Code sets some tree parameters each tick, because a blend space and a time scale
 
 Bob is the model of the player and the robots. Bob's tree is a state machine with `Idle`, `Move`, `Jump` and `InAir`, and with `Asleep`, `Standing` and `MovingForward` for waking. `Move` is a blend space of idle at 0 tiles per second, walk at 0.05 and at 3, and run at 6, followed by a time scale.
 
-A robot wakes through `Asleep`, `Standing`, `MovingForward` and `Idle`, in that order, as its `WakeState` rises (`100 §2.2`). `Asleep` shows the first frame of `walk_push`, which is a placeholder. `RobotController` sets how long the robot stands up and walks, chosen by eye to suit these animations. The tree also has transitions back from `Idle` to `Asleep`, so that it reaches the right pose from any of these states. Each of them must stay, because a robot that is asleep appears awake until the world's first tick.
+A robot wakes through `Asleep`, `Standing`, `MovingForward` and `Idle`, in that order, as its `WakeState` rises (`100 §2.2`). `Asleep` shows the first frame of `walk_push`, which is a placeholder. `RobotController` sets how long the robot stands up and walks, chosen by eye to suit these animations. The tree also has transitions back from `Idle` to `Asleep`, so that it reaches the right pose from any of these states. Keep them, although nothing in the game puts a woken robot back to sleep yet (`100 §2.2`).
 
 The face is a scene of its own, `entities/shared/face_display.tscn`, which the platform's and the door's wrapper scenes contain. It contains the face's tree and its `AnimationPlayer`, because neither `.glb` has animations. The tree is a state machine with `turn_off`, `turn_on`, `smile`, `straight` and `frown`:
 
 - `turn_off` hides the face at once. Every state moves to it when `IsOn` is false.
 - `turn_on` flickers the face on, frowning, because starting up takes effort. An audio track plays `switch.wav` at each flicker. It then moves to `straight`, and the change of expression shows that the entity now has a will of its own.
-- From `Start`, the tree moves to `straight` if `IsOn` is true, and to `turn_off` otherwise. So an entity that is already on when its world is built shows its face without flickering. For this, the controller sets `IsOn` from the game state in `Ready`, which runs before the world enters the scene tree, and so before the tree's first step.
+- From `Start`, the tree moves to `straight` if `IsOn` is true, and to `turn_off` otherwise. So an entity that is already on when its world is built shows its face without flickering. For this, the controller sets `IsOn` from the game state in `Ready`, which runs before the tree's first step (`102 §1.1`).
 - `turn_off` must stay instant while an entity that is off passes through it from `Start`, or every door that is off would play it whenever its world is built.
 - The mouth clips show one mouth and hide the others. The face shows straight when `Strain` is above 0.15, and it frowns when `Strain` is above 0.4. Transitions between mouths are immediate, and they pass through `straight`.
 

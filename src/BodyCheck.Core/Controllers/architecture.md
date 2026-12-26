@@ -14,6 +14,7 @@ Relevant decision records:
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 - [100: Sleeping robots](../../../docs/decision-records/100-sleeping-robots.md)
 - [101: A second strip to play in](../../../docs/decision-records/101-two-strips.md)
+- [102: Restoring the game state in `Ready`](../../../docs/decision-records/102-restoring-in-ready.md)
 
 ## What it is
 
@@ -111,11 +112,13 @@ A controller should never use both ways to respond to actions from routes. If an
 
 ## Restoring game state
 
-At the start of a world's tick, each controller's `RestoreGameState` method is called to restore its entity to the same state as it was in when the game state was last saved - or at least, to a similar state. This should be done in a way that minimizes entity interactions.
+In `Ready`, each controller restores its entity to the same state as it was in when the game state was last saved - or at least, to a similar state. All initialization that depends on the game state belongs there, so that it has one place (`102 §1.1`). This should be done in a way that minimizes entity interactions.
 
-A door, a lampfly or a background prop copies whether it is on to its entity earlier, in `Ready`, because its animation tree can step before the world's first tick. The world readies its controllers before it enters the scene tree, so the tree sees the saved value from its first step.
+The world readies its controllers once it is in the scene tree, from the lowest entity to the highest, before any animation tree advances. So an animation tree sees the restored values from its first step, and an entity that drops lands on what is below it in its final place (`102 §2.1`). An entity that rises, such as an opening door, is blocked by an entity above it, so don't start an entity above one.
 
-A robot restores its place, asleep or awake, and the way it faces, in `RestoreGameState`. A sleeping robot's facing is chosen at random from where it is, so that it is the same each time. In `Ready`, a robot and the player set their `WakeState` to `Awake`, because the animation tree may read it before the first tick.
+A door, a lampfly or a background prop copies whether it is on to its entity.
+
+A robot restores its place, asleep or awake, and the way it faces. A sleeping robot's facing is chosen at random from where it is, so that it is the same each time. The player sets its `WakeState` to `Awake`, because it never sleeps. A robot and the player set `IsGrounded` to true, because nothing has contacts before the first tick, and they would otherwise start in their falling pose (`102 §1.2`).
 
 A lampfly that is off is dropped onto whatever is below it with `MoveAndCollide`. A lampfly that is on is awake at once, even if the state was saved while it was waking. It starts where the world's data puts it, and flies from there.
 

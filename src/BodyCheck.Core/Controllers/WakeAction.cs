@@ -31,7 +31,7 @@ public sealed record WakeTuning
 /// <summary>
 /// Puts an entity to sleep and wakes it. A sleeping entity that is told to wake spends time waking, then moves along Z
 /// to where it is awake. One that is told to sleep does so at once. Call <see cref="SetWakeState"/> once, when the
-/// world restores the game state, and then <see cref="Apply"/> once per step. The action owns the entity's Z, so
+/// controller is readied, and then <see cref="Apply"/> once per step. The action owns the entity's Z, so
 /// nothing else should set it.
 /// </summary>
 public sealed class WakeAction(Entity entity, WakeTuning tuning)
@@ -41,7 +41,7 @@ public sealed class WakeAction(Entity entity, WakeTuning tuning)
 
     /// <summary>
     /// Puts the entity straight into its place, awake or asleep, with no waking or moving. Returns the state it is in.
-    /// It moves the entity at once, so call it only from <see cref="IController{TEntity}.RestoreGameState"/>.
+    /// It moves the entity at once, so call it only from <see cref="IController{TEntity}.Ready"/>.
     /// </summary>
     public WakeState SetWakeState(bool awake)
     {
@@ -60,14 +60,14 @@ public sealed class WakeAction(Entity entity, WakeTuning tuning)
     {
         _state = WakeState.Awake;
         _stateTime = 0;
-        entity.MoveTo(entity.Position with { Z = tuning.AwakeZ }, true);
+        entity.MoveTo(entity.Position with { Z = tuning.AwakeZ });
     }
 
     private void SetAsleep()
     {
         _state = WakeState.Asleep;
         _stateTime = 0;
-        entity.MoveTo(entity.Position with { Z = tuning.AsleepZ }, true);
+        entity.MoveTo(entity.Position with { Z = tuning.AsleepZ });
     }
 
     /// <summary>

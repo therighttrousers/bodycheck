@@ -14,22 +14,20 @@ public interface IController<out TEntity> : IActionTarget where TEntity : Entity
     public TEntity Entity { get; }
 
     /// <summary>
-    /// Called once the whole world has been built, or at once for an entity added to a built world, before any
-    /// <see cref="Apply"/>, <see cref="ApplyPaused"/> or action. Receives the world, which the controller reads other
-    /// entities and the game state from. Store the world if the controller needs it later, and read it each time,
-    /// rather than copying what it sees once, so that what it sees is current.
+    /// Called once, as soon as the whole world has entered the scene tree, or at once for an entity added to a world
+    /// in the tree. It comes before any animation tree advances, and before any <see cref="Apply"/>,
+    /// <see cref="ApplyPaused"/> or action. Receives the world, which the controller reads other entities and the game
+    /// state from. Store the world if the controller needs it later, and read it each time, rather than copying what it
+    /// sees once, so that what it sees is current.
     /// </summary>
+    /// <remarks>
+    /// Put all initialization that depends on the game state here, such as an entity's animation properties, or a
+    /// door's open or closed position. The game state outlives the world, and a rebuilt world starts from its data, so
+    /// put back what the state says has happened, rather than replaying it. Move the entity at once, to where it is at
+    /// rest, because the next frame shows it there. It can collide with every other entity, but only those that started
+    /// lower are sure to be in their final places.
+    /// </remarks>
     public void Ready(IWorldView world)
-    {
-    }
-
-    /// <summary>
-    /// Called once, at the start of the world's first tick, after <see cref="Ready"/> and before anything steps, with
-    /// the world in the engine's space. This is how the saved state is restored. Override it to apply the state to the
-    /// entity, such as a door's open or closed position. The game state outlives the world, and a rebuilt world starts
-    /// from its data, so what the state says has happened is put back, not replayed.
-    /// </summary>
-    public void RestoreGameState()
     {
     }
 

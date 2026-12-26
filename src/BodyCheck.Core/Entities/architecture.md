@@ -23,6 +23,7 @@ Relevant decision records:
 - [080: Hazard respawns and save points](../../../docs/decision-records/080-hazard-respawns-and-save-points.md)
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 - [100: Sleeping robots](../../../docs/decision-records/100-sleeping-robots.md)
+- [102: Restoring the game state in `Ready`](../../../docs/decision-records/102-restoring-in-ready.md)
 
 ## What it is
 
@@ -106,11 +107,11 @@ The player and the NPCs use the same interface, `IController<TEntity>`. A contro
 
 ### Controller lifecycle
 
-`IController.Ready` is a default member that does nothing. The simulation calls it once the world is built, or at once for an entity added to a built world, and always before the controller runs. It receives the `IWorldView`, which the simulation implements (`050 §2.3`). So a controller never sees a partly built world, and needn't know the order in which the world is built.
+`IController.Ready` is a default member that does nothing. The simulation calls it once the world is built and in the scene tree, or at once for an entity added to a world in the tree, and always before the controller runs or an animation tree advances (`102 §1.1`). It receives the `IWorldView`, which the simulation implements (`050 §2.3`). So a controller never sees a partly built world, and needn't know the order in which the world is built.
 
 `IWorldView` is the part of the world that a controller reads and changes beyond its own entity. It gives the player, the player's block and the game's mode, and each controller decides what a mode means for it. A controller stores the world view and reads from it each time it needs something, rather than reading once and keeping the result. That lets an action that waits across ticks see current values. `IWorldView` grows when a controller needs more from it (`050 §2.3`).
 
-`IController.RestoreGameState` is another default member that does nothing. The world calls it once, at the start of the world's first tick, before anything steps. A controller uses it to make its entity match the game state, such as a door that was opened before the world was rebuilt. The game state outlives the world, and a rebuilt world starts from its data, so the saved state is put back rather than replayed (`065 §2.3`).
+A controller also uses `Ready` to make its entity match the game state, such as a door that was opened before the world was rebuilt. The game state outlives the world, and a rebuilt world starts from its data, so the saved state is put back rather than replayed (`065 §2.3`).
 
 ### Game mode changes
 

@@ -43,26 +43,18 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
     }
 
     /// <summary>
-    /// Stores the world that the door reads its saved state from, and shows the face if the saved state says the door
-    /// is on.
+    /// Stores the world that the door reads its saved state from, and restores that state. The door shows its face if it
+    /// is on, and moves to the position that its last saved action set, without playing the move. A door that hasn't
+    /// been asked to open or close since the game started stays where the world's data puts it, even between its stops.
+    /// A door that has been asked moves at once until it meets its stop, or whatever is in the way, as an action would.
     /// </summary>
     public void Ready(IWorldView world)
     {
         _world = world;
-        // The world readies its controllers before it enters the scene tree, so the face's animation tree sees the
-        // saved value from its first step. A door that is already on then shows its face without playing turn_on.
+        // The animation tree sees this value from its first step, so a door that is already on shows its face without
+        // playing turn_on.
         Entity.IsOn = State.IsOn;
-    }
 
-    /// <summary>
-    /// Moves the door to the position that its last saved action set, without playing the move. The world calls this
-    /// once whenever the world is built, before the first tick, after the game state has been restored into it. A door
-    /// that hasn't been asked to open or close since the game started stays where the world's data puts it, even
-    /// between its stops. A door that has been asked moves at once until it meets its stop, or whatever is in the way,
-    /// as an action would.
-    /// </summary>
-    public void RestoreGameState()
-    {
         OpenableAction lastAction = State.LastAction;
         if (lastAction != OpenableAction.None)
         {
