@@ -32,6 +32,7 @@ Relevant decision records:
 - [091: Building the music director](../../../docs/decision-records/091-music-director.md)
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 - [101: A second strip to play in](../../../docs/decision-records/101-two-strips.md)
+- [102: Restoring the game state in `Ready`](../../../docs/decision-records/102-restoring-in-ready.md)
 
 ## What it is
 
@@ -145,13 +146,17 @@ The target of a `SavePoint` or a `HazardRespawn` is an `Activation`, which respo
 
 The world is the `IScriptWorld` that scripts receive. It keeps the cutscene requests that scripts and dialogue runners make with `RequestCutscene`, each request once, even when two requests share options. `WorldNode.CutsceneOptions` joins the options of the open requests, and it is null when no request is open. The game reads `CutsceneOptions` after the tick (`051 §3.1`, `§3.6`).
 
-The world is the `IWorldView` that controllers receive. It gives the view through each controller's `Ready`, and it calls `Ready` at the end of its constructor, once everything is built.
+The world is the `IWorldView` that controllers receive. It gives the view through each controller's `Ready`, which it calls in its own `_Ready`, once everything is built and in the engine's space.
 
 The game supplies its mode through a function, `GameModeSource`. The world reads it when asked, so the world keeps no copy of the mode. With no `GameModeSource`, the game is always playing, as in tests and probes.
 
 Before it steps its controllers, on either path (played or paused), the world calls each controller's `GameModeChanged` if the mode differs from the one it last stepped them in (`050 §4.3`).
 
-At the start of its first tick, on either path, before anything steps, and while it is in the engine's space, the world calls each controller's `RestoreGameState`, once. So each entity comes to agree with the game's state, which outlives the world (`065 §2.3`). Then it records each entity's `InitialTransform`, so that a script can put an entity back where the world started it, as restored.
+In `Ready`, each controller makes its entity agree with the game's state, which outlives the world (`065 §2.3`). The world can't call `Ready` in its constructor, because bodies can't collide until they are in the engine's space. It doesn't wait for its first tick, because a frame can come before that tick, and would show entities that aren't restored (`102 §1.1`).
+
+The world readies the controllers in order of their entities' height, the lowest first, so that an entity that drops lands on what is below it. It passes each entity's new transform to the physics engine at once, with `ForceUpdateTransform`, so that the next entity collides with it where it is now (`102 §2.1`). Entities at the same height are readied in the order they step.
+
+Once every controller is ready, the world records each entity's `InitialTransform`, so that a script can put an entity back where the world started it, as restored. It also poses each entity's model, so that no frame shows an unanimated one (`102 §1.2`).
 
 ## Features
 
@@ -166,5 +171,7 @@ The world receives an `IAssetLibrary`. The library makes each kind of entity's v
 `WorldNode.MapMarkers` draws a box where each entity starts. Each box has the size and colour of the entity's box in LDtk. The markers are for comparing the world with its map. They show in the map. They also show entities with no body, such as save points and the other control entities, including the triggers that the world's data adds. A trigger's marker is its area (`048 §1.8`).
 
 ## Open questions
+
+How to restore entities once readying the lowest first isn't enough is undecided. It fails for an entity that the game state puts far from where it starts, such as a rotating entity with an arm lower than its pivot, and for a block that starts on something that moves away. The leaning is to place entities in `Ready`, and then run the physics forward, hidden from the player, until everything rests (`102 §2.2`).
 
 Who owns what crosses a room's edge is undecided. Examples are a block pushed through an opening, or a robot riding a platform across a room's edge. The question waits for the design of respawn, caching and pausing. A node per room would let Godot's `ProcessMode` pause a room, but then entities would belong to a room's node, which needs a rule for who owns what crosses an edge. Colliders built per room would also stop tiles merging at rooms' edges (`013 §1.1`).

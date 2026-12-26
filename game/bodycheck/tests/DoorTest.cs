@@ -114,8 +114,8 @@ public class DoorTest
     }
 
     /// <summary>
-    /// The door is 3 tiles high and starts against its open stop. Built again with the same state, the door is put on
-    /// its close stop in the first tick, before anything steps. So the test ticks only once before checking.
+    /// The door is 3 tiles high and starts against its open stop. Built again with the same state, the door is on its
+    /// close stop as soon as the world is in the scene tree, before the first tick.
     /// </summary>
     [TestCase]
     public async Task A_door_closed_before_its_world_is_built_again_is_closed_in_the_new_world()
@@ -142,7 +142,6 @@ public class DoorTest
         _run.Free();
 
         _run = new RoomRun(room, state: state);
-        await _run.Tick(RoomRun.Idle);
         AssertThat(Door.Freeze).IsTrue();
         AssertFloat(Door.Bottom()).IsEqualApprox(1, 0.05f);
     }

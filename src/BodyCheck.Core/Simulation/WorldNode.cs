@@ -68,9 +68,6 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// <summary>Whether a physics tick has run. Triggers are fired and tasks run only after the first tick.</summary>
     private bool _stepped;
 
-    /// <summary>Whether the entities have restored their state from the game state.</summary>
-    private bool _restored;
-
     /// <summary>
     /// Whether the first trigger check has run. That check fires the <see cref="TriggerFiredBy.WorldStart"/>
     /// triggers, and no other check does.
@@ -268,13 +265,6 @@ public partial class WorldNode : Node3D, IScriptWorld
             area.Position = trigger.MapCenter.ToVector3(MiddleZ) - (movesWith?.Position ?? Vector3.Zero);
             (movesWith ?? (Node)this).AddChild(area);
             _triggerAreas.Add(new TriggerArea(trigger, area, Triggers[trigger.Id], movesWith));
-        }
-
-        // Controllers are readied last, so that none sees the world half built. An entity added later must be readied
-        // as soon as it is built.
-        foreach (Entity entity in _entities.Values)
-        {
-            entity.Controller?.Ready(this);
         }
     }
 
@@ -870,7 +860,6 @@ public partial class WorldNode : Node3D, IScriptWorld
     {
         _defer.DrainAfterPhysicsStepActions();
         UpdateFromFeatures();
-        RestoreGameState();
 
         if (!ControllersEnabled)
         {
@@ -910,7 +899,6 @@ public partial class WorldNode : Node3D, IScriptWorld
         // Actions that the last tick queued run first, so this tick starts from the state they leave.
         _defer.DrainAfterPhysicsStepActions();
         UpdateFromFeatures();
-        RestoreGameState();
 
         _defer.Clear();
         try
@@ -957,30 +945,6 @@ public partial class WorldNode : Node3D, IScriptWorld
         FlushRemovals();
     }
 
-    /// <summary>
-    /// Restores each entity's state from the game state, then records each entity's
-    /// <see cref="Entity.InitialTransform"/>. Runs once, in the world's first step, whether that is a physics tick or a
-    /// <see cref="StepPaused"/> call. It doesn't run in the constructor, because the world must be in
-    /// the engine's space first. It runs before anything moves, so that the saved state is in place first.
-    /// </summary>
-    private void RestoreGameState()
-    {
-        if (_restored)
-        {
-            return;
-        }
-        _restored = true;
-        foreach (Entity entity in _entities.Values)
-        {
-            entity.Controller?.RestoreGameState();
-        }
-        // Recorded after every controller has restored, since restoring one entity can move another.
-        foreach (Entity entity in _entities.Values)
-        {
-            entity.InitialTransform = entity.GlobalTransform;
-        }
-    }
-
     /// <summary>Tells each controller when the game mode has changed since the last step.</summary>
     private void NotifyGameModeChanged()
     {
@@ -1004,6 +968,38 @@ public partial class WorldNode : Node3D, IScriptWorld
         // Features may have changed while the world was out of the tree, so apply them on the next step.
         _featuresChanged = true;
         Features.Changed += OnFeaturesChanged;
+    }
+
+    /// <summary>
+    /// Readies the controllers, which restore their entities from the game state, then records each entity's
+    /// <see cref="Entity.InitialTransform"/>. An entity added later must be readied as soon as it is in the tree.
+    /// </summary>
+    /// <remarks>
+    /// Controllers are readied here, not in the constructor, because an entity can't collide until it is in the
+    /// engine's space. They are readied here, not in the first tick, because a frame can come before that tick, and its
+    /// animation trees must see the restored state.
+    /// </remarks>
+    public override void _Ready()
+    {
+        // The lowest is readied first, so that an entity that drops lands on what is below it in its final place. The
+        // sort is stable, so that entities at the same height are readied in the same order each time.
+        foreach (Entity entity in _entities.Values.OrderBy(entity => entity.Position.Y))
+        {
+            entity.Controller?.Ready(this);
+            // Godot would otherwise pass the new transform to the physics engine only later in the frame, and the
+            // entities readied next would collide with this one where it was.
+            entity.ForceUpdateTransform();
+        }
+        // Done after every controller is ready, since readying one entity can move another.
+        foreach (Entity entity in _entities.Values)
+        {
+            // The entity starts where it is, so its visual mustn't glide there.
+            entity.ResetPhysicsInterpolation();
+            entity.InitialTransform = entity.GlobalTransform;
+            // A frame can come before the animation trees next advance, and pausing the game then would leave it on the
+            // screen.
+            entity.PoseVisual();
+        }
     }
 
     /// <summary>Unsubscribes from feature changes. Godot takes a node out of the tree before freeing it.</summary>

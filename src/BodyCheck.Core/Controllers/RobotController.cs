@@ -34,30 +34,21 @@ public sealed class RobotController(RobotEntity entity) : IController<RobotEntit
     public RobotEntity Entity => entity;
 
     /// <summary>
-    /// Sets the world that the robot reads the player from. Call this once, before <see cref="Apply"/>.
+    /// Sets the world that the robot reads the game state and the player from, and puts the robot in its place, asleep
+    /// or awake. A sleeping robot's facing is random, so that robots don't look alike, but it depends only on where the
+    /// robot is, so that it is the same each time the world is built.
     /// </summary>
     public void Ready(IWorldView world)
     {
         _world = world;
-        // Set animation properties before the animation tree can see their uninitialized values. This has to be done
-        // here because there's a race between the animation tree reading values and RestoreGameState (which is run on
-        // the first physics tick after reload). If not done here, the robot could slide around hunched over until it
-        // finishes standing. We initialize to WakeState.Awake because it's safe. See GitHub issue #383.
-        SetAnimationProperties(WakeState.Awake, move: 0);
-    }
-
-    /// <summary>
-    /// Puts the robot in its place, asleep or awake. A sleeping robot's facing is random, so that robots don't look
-    /// alike, but it depends only on where the robot is, so that it is the same each time the world is built.
-    /// </summary>
-    public void RestoreGameState()
-    {
         bool awake = _world.GameState.Facility.RobotDisposition >= RobotDisposition.Awake;
         _facing = awake
             ? PatrolBehaviour.ArbitraryFirstMove
             : new Rand($"Robot.Facing,{(int)Entity.Position.X},{(int)Entity.Position.Y}").NextFloat() * 2 - 1;
         var wakeState = _wakeAction.SetWakeState(awake);
         SetAnimationProperties(wakeState, move: 0);
+        // There are no contacts before the first tick, and without this an awake robot would start in its falling pose.
+        entity.IsGrounded = true;
     }
 
     /// <summary>

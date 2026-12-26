@@ -86,6 +86,67 @@ public class WakeTest
     }
 
     /// <summary>
+    /// The models must be posed before the first tick, because a frame can come before it, and a pause can leave that
+    /// frame on the screen.
+    /// </summary>
+    [TestCase(RobotDisposition.Asleep, "Asleep")]
+    [TestCase(RobotDisposition.Awake, "Idle")]
+    public void Models_are_posed_as_soon_as_the_world_is_in_the_tree(RobotDisposition disposition, string robotPose)
+    {
+        RoomRun run = Start(disposition);
+
+        AssertThat(PoseOf(Robot)).IsEqual(robotPose);
+        AssertThat(PoseOf(run.Player)).IsEqual("Idle");
+
+        static string PoseOf(Entity entity) =>
+            entity.FindChildren("*", "AnimationTree", owned: false)
+                .Single()
+                .Get("parameters/playback")
+                .As<AnimationNodeStateMachinePlayback>()
+                .GetCurrentNode();
+    }
+
+    /// <summary>
+    /// The lampfly must land on the robot where it sleeps, in the background strip, and not on the floor. That must not
+    /// depend on which of them comes first in the level. Both are in place before the first tick.
+    /// </summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public void A_sleeping_lampfly_starts_on_top_of_the_sleeping_robot_below_it(bool lampflyFirst)
+    {
+        var lampflyConfig = new EntityConfig.Lampfly
+        {
+            Id = "lampfly",
+            MapOrigin = new Vector2I(9, 5),
+            MapSize = new Vector2I(1, 1),
+            MapColor = Colors.White,
+        };
+        string[] rows =
+        [
+            "############",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#P.......R.#",
+            "############",
+        ];
+        Room text = RoomOf(rows);
+        var state = new GameState { Facility = { RobotDisposition = nameof(RobotDisposition.Asleep) } };
+        _run = new RoomRun(
+            new Room(
+                text.Name,
+                text.Origin,
+                TileGrid.FromText(rows),
+                lampflyFirst ? [lampflyConfig, .. text.EntityConfigs] : [.. text.EntityConfigs, lampflyConfig]),
+            state: state);
+        var lampfly = (SwitchEntity)_run.Node.EntitiesOf(EntityKind.Lampfly).Single();
+
+        AssertThat(Robot.Position.Z).IsEqual(Constants.BackgroundZ);
+        AssertThat(lampfly.Bottom()).IsEqualApprox(Robot.Top(), 0.02f);
+    }
+
+    /// <summary>
     /// The lampfly's box starts high above the floor, so the lampfly must drop to the floor, wake there, and then rise.
     /// </summary>
     [TestCase]
