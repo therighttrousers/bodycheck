@@ -185,6 +185,7 @@ public partial class Play : Node
         _gameModeManager.Input = _input.Modes;
         AddChild(_gameModeManager);
         AddChild(new Muffler(_gameModeManager));
+        AddChild(new ShaderClock());
 
         _pauseMenu.Visible = false;
         _pauseMenu.ResumePressed += _gameModeManager.RequestMenu; // Not juiced: don't want to disorient

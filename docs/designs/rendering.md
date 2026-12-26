@@ -38,6 +38,7 @@ Relevant decision records:
 - [095: Drop-down lists in low resolution](../decision-records/095-low-resolution-drop-downs.md)
 - [097: Tables in resources](../decision-records/097-tables-in-resources.md)
 - [101: A second strip to play in](../decision-records/101-two-strips.md)
+- [103: The time that shaders use](../decision-records/103-shader-time.md)
 
 The image is Mode X with modern lighting. It is 320x240, like a VGA card of the mid-1990s. The image is drawn with shadows, ambient occlusion, reflections and bloom. Its references are Mode X for the image, and Star Fox, Quake and Descent for geometry. (`003`)
 
@@ -142,6 +143,14 @@ A post-import script, `nearest_textures_import.gd`, gives imported models neares
 
 `AnimationStepper` advances animations 10 times per second of real time, and each step advances them by the game time that has passed. It steps in real time so that slow motion doesn't make the animations choppier. (`038 §4.1`) A mixer in the group `unstepped_animation` advances every frame instead. The face display's tree is in it, because a lit display isn't a stored pose. (`081 §2.1`, `§2.2`) See [models.md](models.md#animation).
 
+## Shader time
+
+Shaders that animate things in the world run on game time, as entities and particles do. They slow down with the game, stop while it is paused, and then continue from where they stopped. The engine's `TIME` doesn't do that: it follows the engine's time scale, but keeps running while the tree is paused. So such a shader includes `game/bodycheck/look/game_time.gdshaderinc`, and calls `game_time_or_real()` instead of using `TIME`. (`050 §3.1`, `103 §1.1`)
+
+`ShaderClock` advances the time, which is the global uniform `game_time`. Where there is no clock, such as in the editor, `game_time_or_real()` returns `TIME`, so shaders are still animated there. (`103 §1.2`)
+
+The grass and the consoles' screens use it. The fire on the title screen uses `TIME`, because the title screen is never paused. (`103 §2.2`)
+
 ## Palette
 
 `Palette.cs` generates the palette as an sRGB image at game startup. (`004 §2.6`) The colours are defined in HSV. (`003 §3.1`, `004 §4.6`) The palette has 128 colours: 8 grays and 4 values per ramp. (`004 §4.3`, `§4.4`)
@@ -185,6 +194,8 @@ The rendering is judged by eye in the game's main world, `Main`.
 
 ## Open questions
 
+The trees' leaves don't sway. The Cosmo Tree Gen addon has a shader for leaves that sway, `leaves.gdshader`, which none of our trees use. It uses `TIME`. If a tree uses it, the leaning is to change it to use game time, and to make that change again whenever the addon is updated. (`103 §2.1`)
+
 The map doesn't yet show where the player is. It doesn't show the background strip. Whether it should is open: it could show the strip once the player can cross, or never, so that secrets are harder to find. (`101 §3.4`) The colours of the map's wall and light were picked from captures, and haven't been judged in play.
 
 The width of the shroud's blur was set by eye. (`069 §2.1`) A bought map that shows an area dimly needs a third value for the texels, and isn't built. (`069 §2.2`)
@@ -224,8 +235,6 @@ An earlier version of the framing weighed how much boundary each candidate view 
 When the camera should depart from the 16-pixel distance is open. The leaning is to zoom out for cinematics, or to show something important that is hard to see at the normal distance. Contextual zoom may prove better after both are tried. (`009 §5.2`)
 
 On a 16:9 monitor there are black bars at the sides of the image. It is undecided whether to fill them, and with what.
-
-Shader time is open. A shader's `TIME` obeys the engine's time scale but ignores the tree's pause. So the slowdown before a phase would slow shader animations, and releasing the phase would make them snap back. The plan is a time uniform that the game advances itself. Which clock it runs on is open. (`050 §3.1`, `§3.2`) The shader of the consoles' screens, `screen_contents.gdshader`, and the shader of the grass, `grass_blade.gdshader`, still use `TIME`.
 
 The palette is meant to become an asset. It is generated at startup until it is final. Then it becomes a file, and the generating code becomes the first piece of an asset pipeline. (`004 §2.6`)
 

@@ -103,3 +103,10 @@ jolt_physics_3d/simulation/continuous_cd_max_penetration=0.0
 jolt_physics_3d/collisions/collision_margin_fraction=0.005
 3d/default_gravity=28.125
 common/physics_interpolation=true
+
+[shader_globals]
+
+game_time={
+"type": "float",
+"value": -1.0
+}

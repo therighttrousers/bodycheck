@@ -97,7 +97,7 @@ No part uses `scenes/`.
 - `scenes/` uses `shroud/` to add the shroud to each world.
 - `scenes/` uses `music/` to have the music director follow each world, to give each world's scripts that world's music cues, and to cue the title screen's music.
 - `scenes/` uses `hud/` to show the HUD over the world, and to show in it that the game has been saved.
-- `scenes/` uses `look/` for the game's view, in which it puts the title's art and the main menu, or the world, the camera and the in-world overlays, for the faults of the monitor's signal, such as the one that plays as a scene leaves, and for stepped animation and the keys that switch the look.
+- `scenes/` uses `look/` for the game's view, in which it puts the title's art and the main menu, or the world, the camera and the in-world overlays, for the faults of the monitor's signal, such as the one that plays as a scene leaves, and for stepped animation, the time that shaders use and the keys that switch the look.
 - `scenes/` uses `content/` to read the worlds and the configurations, and to move between them.
 - `scenes/` uses `input/` to create the game's input, to enable the menu's input context on the title screen and the input contexts that suit each mode, to give the player's controller the user's input, to read the playtesters' keys, and to stop reading input while a scene leaves.
 - `scenes/` uses `visuals/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.

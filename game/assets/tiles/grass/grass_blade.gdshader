@@ -8,6 +8,7 @@
 shader_type spatial;
 render_mode world_vertex_coords, cull_disabled, specular_disabled;
 
+#include "res://bodycheck/look/game_time.gdshaderinc"
 #include "res://bodycheck/visuals/cutaway.gdshaderinc"
 
 group_uniforms color;
@@ -62,11 +63,12 @@ void vertex() {
 
     vec2 direction = normalize(wind_direction);
     float along = dot(root.xz, direction);
-    float phase = TAU * (TIME * sway_rate + random);
+    float time = game_time_or_real();
+    float phase = TAU * (time * sway_rate + random);
     // The second wave's rate is no simple multiple of the first's, so that the sway doesn't visibly repeat.
     float sway = 0.7 * sin(phase) + 0.3 * sin(phase * 2.37);
     // The slower wave makes some gusts weaker than others.
-    float gust_phase = TAU * (along - TIME * gust_speed) / gust_spacing;
+    float gust_phase = TAU * (along - time * gust_speed) / gust_spacing;
     float gust = 0.5 + 0.5 * sin(gust_phase + 0.6 * random);
     gust *= gust * (0.65 + 0.35 * sin(gust_phase * 0.29));
 
