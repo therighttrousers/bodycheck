@@ -1,0 +1,65 @@
+[gd_scene format=3 uid="uid://ehlmvd0so3c7"]
+
+[ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://tkx17ndtr24j" path="res://bodycheck/menus/DeveloperMenu.cs" id="2_developer"]
+[ext_resource type="Script" uid="uid://bsxrbxgyydl8s" path="res://bodycheck/menus/DropDown.cs" id="3_dropdown"]
+[ext_resource type="Script" uid="uid://2e6wy0blge7m" path="res://bodycheck/menus/CancelButton.cs" id="4_cancel"]
+
+[node name="DeveloperMenu" type="Control" unique_id=1480236911]
+auto_translate_mode = 2
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_developer")
+
+[node name="Center" type="CenterContainer" parent="." unique_id=613940275]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="Center" unique_id=1179251337]
+layout_mode = 2
+
+[node name="Items" type="VBoxContainer" parent="Center/PanelContainer" unique_id=2017385546]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Center/PanelContainer/Items" unique_id=358172604]
+custom_minimum_size = Vector2(240, 180)
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Margin" type="MarginContainer" parent="Center/PanelContainer/Items/Scroll" unique_id=1729046138]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="List" type="VBoxContainer" parent="Center/PanelContainer/Items/Scroll/Margin" unique_id=894610327]
+layout_mode = 2
+
+[node name="RobotDispositionItem" type="HBoxContainer" parent="Center/PanelContainer/Items/Scroll/Margin/List" unique_id=1263857490]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Center/PanelContainer/Items/Scroll/Margin/List/RobotDispositionItem" unique_id=470591823]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Robot disposition"
+
+[node name="RobotDisposition" type="OptionButton" parent="Center/PanelContainer/Items/Scroll/Margin/List/RobotDispositionItem" unique_id=1906327458]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("3_dropdown")
+
+[node name="Back" type="Button" parent="Center/PanelContainer/Items" unique_id=752418069]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Back"
+script = ExtResource("4_cancel")

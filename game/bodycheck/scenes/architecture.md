@@ -100,7 +100,7 @@ Before it builds a world, `Play` populates a `GameState` from that world's data.
 
 `Play` shows and hides these overlays according to the game's mode:
 
-- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, with no fault of the monitor's signal, so that resuming doesn't disorient the player. Its Return to Title leaves for `title.tscn`. `Play` plays `MenuStyle`'s faults when the pause menu opens or closes a submenu (`087 §4.5`). Only the play time is saved then, as [Saving](#saving) describes. Leaving the tree, the mode manager unpauses the tree, and the muffler unmuffles the sound, so the title screen runs normally (`075 §1.4`).
+- The pause menu shows only in the menu mode. Its Resume requests the menu from the mode manager, which closes it, with no fault of the monitor's signal, so that resuming doesn't disorient the player. Its Return to Title leaves for `title.tscn`. `Play` supplies the menu with the current `GameState`, which the developer menu changes. `Play` plays `MenuStyle`'s faults when the pause menu opens or closes a submenu (`087 §4.5`). Only the play time is saved then, as [Saving](#saving) describes. Leaving the tree, the mode manager unpauses the tree, and the muffler unmuffles the sound, so the title screen runs normally (`075 §1.4`).
 - When the window loses focus, `Play` opens the pause menu with the mode manager's `OpenMenu`, from any mode, because the game has nothing that a player would want to keep running in the background. It doesn't while a probe runs, while the movie writer records, or once the scene is leaving (`089 §3.1`, `§3.2`).
 - The dialogue box shows only in the cutscene mode.
 - The interact prompt shows only while playing.
