@@ -253,7 +253,7 @@ public sealed record Features
     /// Whether letting go of jump before the apex stops the player's rise, by cancelling its upward velocity, whatever
     /// gave the player that velocity.
     /// </summary>
-    public bool PlayerJumpStopOnRelease { get; init; } = false;
+    public bool PlayerJumpStopOnRelease { get; init; } = true;
 
     /// <summary>
     /// With <see cref="PlayerJumpStopOnRelease"/>, the least that the player's jump rises, in tiles. Letting go of jump

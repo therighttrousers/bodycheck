@@ -498,8 +498,9 @@ public class PhaseTest
 
     /// <summary>
     /// The <see cref="GameModeManager"/> pauses the game for this phase, rather than the test. The platform is directly
-    /// above the player, so the player jumps first. The release ends the pause on the next tick, and the throw moves the
-    /// player above the platform before that tick's engine step, rather than throwing it into the platform from below.
+    /// above the player, so the player jumps first, and holds jump to continue rising into reach. The release ends the
+    /// pause on the next tick, and the throw moves the player above the platform before that tick's engine step, rather
+    /// than throwing it into the platform from below.
     /// </summary>
     [TestCase]
     public async Task ReleasedWhilePausedByTheGamePhasesUpThroughAPlatform()
@@ -521,7 +522,7 @@ public class PhaseTest
         await _run.Tick(RoomRun.Idle, 30);
         await _run.Tick(RoomRun.Jump, 7);
 
-        var aimUp = new PlayerInput(0, 1, false, PhaseHeld: true);
+        var aimUp = new PlayerInput(0, 1, true, PhaseHeld: true);
         for (int i = 0; i < 120 && _manager.GameMode != GameMode.Phasing; i++)
         {
             await _run.Tick(aimUp);

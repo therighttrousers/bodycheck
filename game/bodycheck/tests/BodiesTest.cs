@@ -527,13 +527,12 @@ public class BodiesTest
 
         // Clear telemetry, so the rise read afterwards comes from this jump alone.
         Telemetry.Reset();
-        await run.Tick(Jump);
-        // Two seconds, enough for the jump to land, which is when the rise is reported.
-        await run.Tick(Idle, 120);
+        // Jump is held, because letting go would stop the rise at a set height, whatever the block took from the jump.
+        // Two seconds is enough for the jump to land, which is when the rise is reported.
+        await run.Tick(Jump, 120);
 
-        // A jump from tiles pressed for one tick, the shortest jump, rises between 2 and 3 tiles, so a jump from a
-        // block must too. A held jump rises 4 to 5 tiles.
-        AssertThat(Telemetry.Get<float>(Metric.AirRise)).IsBetween(2f, 3f);
+        // A held jump from tiles rises between 4 and 5 tiles, so a held jump from a block must too.
+        AssertThat(Telemetry.Get<float>(Metric.AirRise)).IsBetween(4f, 5f);
         AssertThat(block.Position.X).IsEqualApprox(blockStart, 0.01f);
     }
 
@@ -648,7 +647,7 @@ public class BodiesTest
         await run.Tick(Jump, 120);
 
         // Holding jump for 120 ticks gives the tallest jump, which rises 4 to 5 tiles, so a rise of 5 or more is a
-        // boost. A tap rises 2 to 3 tiles. The fallback is huge, so a jump that never lands fails the test.
+        // boost. The fallback is huge, so a jump that never lands fails the test.
         AssertThat(Telemetry.Get(Metric.AirRise, 1e10f)).IsLess(5f);
     }
 }

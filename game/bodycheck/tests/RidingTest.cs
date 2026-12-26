@@ -84,8 +84,8 @@ public class RidingTest
     }
 
     /// <summary>
-    /// Measures the rise of a tap from the robot. It should match a tap from the tiles, which is between two and three
-    /// tiles.
+    /// Measures the rise of a held jump from the robot. It should match a held jump from the tiles, which is between
+    /// four and five tiles. Letting go would stop the rise at a set height, whatever the robot took from the jump.
     /// </summary>
     [TestCase]
     public async Task A_jump_from_a_robot_is_as_high_as_a_jump_from_tiles()
@@ -93,10 +93,9 @@ public class RidingTest
         await Start();
         Telemetry.Reset();
 
-        await Tick(Jump);
-        await Tick(Idle, 120);
+        await Tick(Jump, 120);
 
-        AssertThat(Telemetry.Get<float>(Metric.AirRise)).IsBetween(2f, 3f);
+        AssertThat(Telemetry.Get<float>(Metric.AirRise)).IsBetween(4f, 5f);
     }
 
     /// <summary>
