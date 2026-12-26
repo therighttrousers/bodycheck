@@ -23,6 +23,7 @@ public partial class ColorPass : CanvasLayer
         Visible = false,
     };
 
+    private bool _dither;
     private float _lightnessSpread; // Calculated from the palette
     private float _chromaSpread = 0.015f; // Set by hand, from experimentation
 
@@ -43,6 +44,7 @@ public partial class ColorPass : CanvasLayer
 
         _material.SetShaderParameter("palette", paletteTexture);
         _material.SetShaderParameter("palette_lab", paletteLabTexture);
+        Dither = _dither;
         LightnessSpread = Palette.LightnessSpread(paletteLab);
         ChromaSpread = _chromaSpread;
 
@@ -54,7 +56,8 @@ public partial class ColorPass : CanvasLayer
 
     /// <summary>
     /// Whether the palette card is shown. While it is, the game can't be seen. The card is under the colour pass, so
-    /// the colours shown are the palette after the pass has recoloured and dithered them, as in the game.
+    /// the colours shown are the palette after the pass has recoloured them, as in the game. They are also dithered if
+    /// <see cref="Dither"/> is set.
     /// </summary>
     public bool PaletteShown
     {
@@ -64,11 +67,16 @@ public partial class ColorPass : CanvasLayer
 
     /// <summary>
     /// Whether to dither. Dithering adds an ordered pattern to each pixel's colour before the pixel is snapped, so that
-    /// colours between palette colours show as a mix of them.
+    /// colours between palette colours show as a mix of them. Off by default, which leaves solid bands.
     /// </summary>
     public bool Dither
     {
-        set => _material.SetShaderParameter("dither", value);
+        get => _dither;
+        set
+        {
+            _dither = value;
+            _material.SetShaderParameter("dither", value);
+        }
     }
 
     /// <summary>
