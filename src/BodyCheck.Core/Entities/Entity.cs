@@ -283,9 +283,8 @@ public partial class Entity : RigidBody3D
     public BodyTuning Tuning { get; }
 
     /// <summary>
-    /// The body's global transform at the start of its world's first tick, after the controllers have restored the
-    /// game state and before anything has moved. Use it to put a body back where the world started it. It is the
-    /// identity until the world records it.
+    /// The body's global transform once every controller in its world is ready, before the world's first tick. Use it to
+    /// put a body back where the world started it. It is the identity until the world records it.
     /// </summary>
     public Transform3D InitialTransform { get; internal set; } = Transform3D.Identity;
 

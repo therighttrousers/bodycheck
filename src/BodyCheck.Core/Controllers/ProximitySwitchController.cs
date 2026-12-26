@@ -26,8 +26,8 @@ public sealed class ProximitySwitchController(SwitchEntity entity, bool proximit
     public void Ready(IWorldView world)
     {
         _world = world;
-        // The world readies its controllers before it enters the scene tree, so the models' animation tree sees the
-        // saved value from its first step. A model that is already on then shows its lights without turning on.
+        // The animation tree sees this value from its first step, so a model that is already on shows its lights
+        // without playing turn_on.
         Entity.IsOn = State.IsOn;
     }
 

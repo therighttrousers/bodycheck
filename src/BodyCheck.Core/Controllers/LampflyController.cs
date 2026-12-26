@@ -32,8 +32,9 @@ public sealed class LampflyController(SwitchEntity entity) : IController<SwitchE
     private float _phase;
 
     /// <summary>
-    /// Stores the world that the lampfly reads its saved state from, and shows its lights if the saved state says the
-    /// lampfly is on.
+    /// Stores the world that the lampfly reads its saved state from, and restores that state. A lampfly that is off
+    /// drops onto whatever is below it, without playing the fall. A lampfly that is on shows its lights and is awake at
+    /// once, even if the state was saved while it was waking. It stays where the world's data puts it, where it hovers.
     /// </summary>
     public void Ready(IWorldView world)
     {
@@ -42,18 +43,9 @@ public sealed class LampflyController(SwitchEntity entity) : IController<SwitchE
         // Start each lampfly at a random phase, so that lampflies that are on when the world is built don't move in
         // step.
         _phase = Random.Shared.NextSingle() * 2 * MathF.PI;
-        // The world readies its controllers before it enters the scene tree, so the lights' animation tree sees the
-        // saved value from its first step. A lampfly that is already on then shows its lights without playing turn_on.
+        // The animation tree sees this value from its first step, so a lampfly that is already on shows its lights
+        // without playing turn_on.
         Entity.IsOn = State.IsOn;
-    }
-
-    /// <summary>
-    /// Drops a lampfly that is off onto whatever is below it, without playing the fall. A lampfly that is on is awake
-    /// at once, even if the state was saved while it was waking. It stays where the world's data puts it, where it
-    /// hovers.
-    /// </summary>
-    public void RestoreGameState()
-    {
         if (_wakeAction.SetWakeState(State.IsOn) == WakeState.Asleep)
         {
             Entity.MoveAndCollide(Vector3.Down * 1000);
