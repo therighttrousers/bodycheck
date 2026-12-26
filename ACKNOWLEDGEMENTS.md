@@ -36,6 +36,8 @@ The icons of keys and buttons are [Input Prompts Pixel 16×](https://kenney.nl/a
 
 The fire on the title screen, `game/assets/title/fire.gdshader`, is based on [Fire Shader for Godot Engine 4](https://godotshaders.com/shader/fire-shader-for-godot-engine-4/), by Yui Kinomoto (arlez80), under the MIT License. We changed it from a `spatial` shader to a `canvas_item` shader.
 
+The grass outside, `game/assets/tiles/grass/grass_blade.gdshader`, is based on the idea of [Procedural Wind Grass](https://godotshaders.com/shader/procedural-wind-grass-vertex-sway-gust-waves/), by longnightpress, under the MIT License. We wrote our own shader, with the same mix of swaying blades and travelling gusts.
+
 The placeholder title's font is [Bold Type](https://www.dafont.com/bold-type.font), by rayhan, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 These placeholder sounds, from [Freesound](https://freesound.org/), are in the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/), which doesn't ask for credit, but we thank their authors anyway:

@@ -43,5 +43,14 @@ public abstract partial class RoomDecorator : Resource
     /// A name for this choice. Supply a different salt for each independent choice, or the choices will match.
     /// </param>
     public static float RandomForTile(Room room, Vector2I coord, string salt) =>
-        new Rand($"{room.Name},{coord.X},{coord.Y},{salt}").NextFloat();
+        RandForTile(room, coord, salt).NextFloat();
+
+    /// <summary>
+    /// Returns a generator of random numbers for a tile, for a choice that needs many of them. Its sequence is the same
+    /// each time for the same room, tile and salt, as the number from <see cref="RandomForTile"/> is, which is the
+    /// first of the sequence.
+    /// </summary>
+    /// <inheritdoc cref="RandomForTile" path="/param"/>
+    public static Rand RandForTile(Room room, Vector2I coord, string salt) =>
+        new($"{room.Name},{coord.X},{coord.Y},{salt}");
 }

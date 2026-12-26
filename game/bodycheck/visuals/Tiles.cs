@@ -33,18 +33,15 @@ public partial class Tiles : RoomDecorator
             var frontTiles = new List<(Aabb Box, float Rot)>();
             foreach (var coord in Coords(room, Strip.Foreground, index))
             {
-                float depth = 1 + RandomExtraDepth(room, coord, index, "front_tiles_depth");
                 float rot = RandomRotation(room, coord, index, "front_tiles_rot");
-                frontTiles.Add((new Aabb(new Vector3(coord.X, coord.Y, Constants.StripBoundaryZ), new Vector3(1, 1, depth)), rot));
+                frontTiles.Add((GetBox(room, Strip.Foreground, coord), rot));
             }
 
-            // Back boxes touch the front boxes and extend away from them.
             var backTiles = new List<(Aabb Box, float Rot)>();
             foreach (var coord in Coords(room, Strip.Background, index))
             {
-                float depth = 1 + RandomExtraDepth(room, coord, index, "back_tiles_depth");
                 float rot = RandomRotation(room, coord, index, "back_tiles_rot");
-                backTiles.Add((new Aabb(new Vector3(coord.X, coord.Y, Constants.StripBoundaryZ - depth), new Vector3(1, 1, depth)), rot));
+                backTiles.Add((GetBox(room, Strip.Background, coord), rot));
             }
 
             if (frontTiles.Count > 0)
@@ -61,8 +58,22 @@ public partial class Tiles : RoomDecorator
         return node;
     }
 
+    /// <summary>
+    /// Returns the box that a tile is drawn in, in the room's coordinates, so that another decorator can put things on
+    /// the tile. The tile must not be empty.
+    /// </summary>
+    internal static Aabb GetBox(Room room, Strip strip, Vector2I coord)
+    {
+        TileIndex index = room.GetTileIndex(strip, coord.X, coord.Y);
+        bool isFront = strip == Strip.Foreground;
+        float depth = 1 + RandomExtraDepth(room, coord, index, isFront ? "front_tiles_depth" : "back_tiles_depth");
+        // Back boxes touch the front boxes and extend away from them.
+        float z = isFront ? Constants.StripBoundaryZ : Constants.StripBoundaryZ - depth;
+        return new Aabb(new Vector3(coord.X, coord.Y, z), new Vector3(1, 1, depth));
+    }
+
     /// <summary>Returns the coordinates of the tiles of one kind in one strip of a room.</summary>
-    private static IEnumerable<Vector2I> Coords(Room room, Strip strip, TileIndex index)
+    internal static IEnumerable<Vector2I> Coords(Room room, Strip strip, TileIndex index)
     {
         for (int y = 0; y < room.Size.Y; y++)
         {

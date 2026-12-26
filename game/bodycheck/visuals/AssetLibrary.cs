@@ -59,12 +59,19 @@ public class AssetLibrary : IAssetLibrary
     private readonly Dictionary<(TileMaterials, TileIndex), (Mesh Mesh, Transform3D Transform)> _tiles = [];
 
     /// <summary>
-    /// The materials of every front tile that this library makes, which can be darkened and cut
-    /// away.
+    /// The copies already made of the meshes of plants, keyed by their materials and the mesh that was copied.
+    /// </summary>
+    private readonly Dictionary<(TileMaterials, Mesh), Mesh> _plants = [];
+
+    /// <summary>
+    /// The materials of every front tile that this library makes, and of the plants on them, which can be darkened and
+    /// cut away.
     /// </summary>
     public SeeThroughMaterials FrontTileMaterials { get; } = new();
 
-    /// <summary>The materials of every back tile that this library makes, which can be darkened.</summary>
+    /// <summary>
+    /// The materials of every back tile that this library makes, and of the plants on them, which can be darkened.
+    /// </summary>
     public TileMaterials BackTileMaterials { get; } = new();
 
     /// <summary>The materials of every back wall that this library makes, which can be darkened.</summary>
@@ -167,21 +174,62 @@ public class AssetLibrary : IAssetLibrary
             tile = _tiles[(materials, index)] = (materials.Copy(mesh), transform);
         }
 
-        var multimesh = new MultiMesh
+        return BuildInstances(tile.Mesh, [.. boxes.Select(item =>
         {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            InstanceCount = boxes.Count,
-            Mesh = tile.Mesh,
-        };
-        foreach (var (i, (box, rot)) in boxes.Index())
-        {
+            var (box, rot) = item;
             // Scale before rotating, so each box's size applies along the tile's own axes.
             var transform =
                 new Transform3D(Basis.Identity, box.GetCenter())
                     .RotatedLocal(Vector3.Back, rot)
                     .ScaledLocal(box.Size);
             // The tile's transform applies first, so the box's transform places and scales the whole tile.
-            multimesh.SetInstanceTransform(i, transform * tile.Transform);
+            return transform * tile.Transform;
+        })]);
+    }
+
+    /// <summary>
+    /// Creates the visual of plants that grow on a room's front tiles, such as blades of grass: one multimesh, which
+    /// draws <paramref name="plant"/> with each of <paramref name="transforms"/>. The plants are darkened and cut away
+    /// with the front tiles, so their materials must be ones that <see cref="SeeThroughMaterials"/> supports. They cast
+    /// no shadows, and the map doesn't draw them. The caller owns the returned node.
+    /// </summary>
+    public Node3D GetFrontPlantsVisual(Mesh plant, IReadOnlyList<Transform3D> transforms) =>
+        BuildPlants(plant, transforms, FrontTileMaterials);
+
+    /// <summary>
+    /// Creates the visual of plants that grow on a room's back tiles, as <see cref="GetFrontPlantsVisual"/> does for
+    /// front tiles. The plants are darkened with the back tiles. The caller owns the returned node.
+    /// </summary>
+    public Node3D GetBackPlantsVisual(Mesh plant, IReadOnlyList<Transform3D> transforms) =>
+        BuildPlants(plant, transforms, BackTileMaterials);
+
+    /// <summary>Builds one multimesh of plants, with <paramref name="materials"/>.</summary>
+    private MultiMeshInstance3D BuildPlants(Mesh plant, IReadOnlyList<Transform3D> transforms, TileMaterials materials)
+    {
+        if (!_plants.TryGetValue((materials, plant), out Mesh? mesh))
+        {
+            mesh = _plants[(materials, plant)] = materials.Copy(plant);
+        }
+        MultiMeshInstance3D plants = BuildInstances(mesh, transforms);
+        // The shadows of front plants would fall on a player in the background, as those of front tiles would.
+        plants.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        // The wind can move a plant out of the box that the engine computes from the transforms.
+        plants.ExtraCullMargin = 1;
+        return plants;
+    }
+
+    /// <summary>Builds one multimesh that draws <paramref name="mesh"/> with each transform.</summary>
+    private static MultiMeshInstance3D BuildInstances(Mesh mesh, IReadOnlyList<Transform3D> transforms)
+    {
+        var multimesh = new MultiMesh
+        {
+            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            InstanceCount = transforms.Count,
+            Mesh = mesh,
+        };
+        foreach (var (i, transform) in transforms.Index())
+        {
+            multimesh.SetInstanceTransform(i, transform);
         }
         return new MultiMeshInstance3D() { Multimesh = multimesh };
     }
@@ -480,7 +528,7 @@ public class AssetLibrary : IAssetLibrary
     {
         if (node is MeshInstance3D meshInstance)
         {
-            meshInstance.Mesh = WithMaterials(meshInstance.Mesh, material =>
+            meshInstance.Mesh = WithMaterials<BaseMaterial3D>(meshInstance.Mesh, material =>
             {
                 material.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
                 material.AlbedoColor = material.AlbedoColor with { A = PlayerBlockAlpha };
@@ -493,18 +541,18 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Returns a copy of <paramref name="mesh"/> whose <see cref="BaseMaterial3D"/> surfaces are changed by
-    /// <paramref name="change"/>. The copy and its materials are new, so the original isn't changed. Other surfaces are
-    /// copied as they are.
+    /// Returns a copy of <paramref name="mesh"/> whose materials of type <typeparamref name="T"/> are changed by
+    /// <paramref name="change"/>. The copy and those materials are new, so the original isn't changed. Other surfaces
+    /// are copied as they are.
     /// </summary>
-    internal static Mesh WithMaterials(Mesh mesh, Action<BaseMaterial3D> change)
+    internal static Mesh WithMaterials<T>(Mesh mesh, Action<T> change) where T : Material
     {
         var copy = (Mesh)mesh.Duplicate();
         for (int i = 0; i < copy.GetSurfaceCount(); i++)
         {
-            if (copy.SurfaceGetMaterial(i) is BaseMaterial3D material)
+            if (copy.SurfaceGetMaterial(i) is T material)
             {
-                var changed = (BaseMaterial3D)material.Duplicate();
+                var changed = (T)material.Duplicate();
                 change(changed);
                 copy.SurfaceSetMaterial(i, changed);
             }

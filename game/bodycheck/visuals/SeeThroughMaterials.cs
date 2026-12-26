@@ -6,13 +6,15 @@ using Godot;
 namespace BodyCheck.Visuals;
 
 /// <summary>
-/// The materials of the front tiles. Each surface has two: its own, and one that renders the same surface but can be
-/// cut away. The second costs more GPU time, so the surfaces use it only while there is a cutaway.
+/// The materials of the front tiles and of what grows on them. A surface with a <see cref="BaseMaterial3D"/> has two:
+/// its own, and one that renders the same surface but can be cut away. The second costs more GPU time, so the surfaces
+/// use it only while there is a cutaway.
 /// </summary>
 /// <remarks>
-/// Use only the material settings that the shader supports: albedo, metallic, specular, roughness and a normal map,
-/// with textures whose filter is nearest with mipmaps. Other settings, such as emission, have no effect while there is
-/// a cutaway.
+/// In a <see cref="BaseMaterial3D"/>, use only the material settings that the shader supports: albedo, metallic,
+/// specular, roughness and a normal map, with textures whose filter is nearest with mipmaps. Other settings, such as
+/// emission, have no effect while there is a cutaway. The shader of a <see cref="ShaderMaterial"/> must cut itself
+/// away, with the uniforms and the function in <c>cutaway.gdshaderinc</c>.
 /// </remarks>
 public sealed class SeeThroughMaterials : TileMaterials
 {
@@ -36,10 +38,16 @@ public sealed class SeeThroughMaterials : TileMaterials
     public void CutAway(Vector3 center, float radius)
     {
         bool isCutAway = radius > 0;
-        if (isCutAway)
+        // They are also set once as the cutaway closes, since the materials with shaders of their own stay in use.
+        if (isCutAway || _isCutAway)
         {
             SetOnCutAways(CutawayCenter, _ => center);
             SetOnCutAways(CutawayRadius, _ => radius);
+            foreach (ShaderMaterial material in ShaderMaterials)
+            {
+                material.SetShaderParameter(CutawayCenter, center);
+                material.SetShaderParameter(CutawayRadius, radius);
+            }
         }
         if (isCutAway != _isCutAway)
         {
