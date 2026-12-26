@@ -4,6 +4,7 @@
 [ext_resource type="Theme" uid="uid://biedocrrnb8s1" path="res://assets/menus/menu_theme.tres" id="2_theme"]
 [ext_resource type="Script" uid="uid://2e6wy0blge7m" path="res://bodycheck/menus/CancelButton.cs" id="3_aar25"]
 [ext_resource type="PackedScene" uid="uid://xao3nheedcnk" path="res://assets/menus/options_menu.tscn" id="3_options"]
+[ext_resource type="PackedScene" uid="uid://ehlmvd0so3c7" path="res://assets/menus/developer_menu.tscn" id="5_developer"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_aar25"]
 font_size = 12
@@ -59,12 +60,23 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Options"
 
+[node name="Developer" type="Button" parent="Screen/Main/Items" unique_id=1387250946]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+text = "Developer"
+
 [node name="ReturnToTitle" type="Button" parent="Screen/Main/Items" unique_id=1514164999]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Return to Title"
 
 [node name="OptionsMenu" parent="Screen" unique_id=907356661 instance=ExtResource("3_options")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="DeveloperMenu" parent="Screen" unique_id=1480236911 instance=ExtResource("5_developer")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
