@@ -276,13 +276,13 @@ public class PlayerControllerTest
     }
 
     /// <summary>
-    /// A tap without drag rises as high as the impulse alone, which is the speed squared over twice gravity. The 0.2
-    /// tile tolerance allows for the physics ticks.
+    /// Without <see cref="Features.PlayerJumpStopOnRelease"/>, a tap without drag rises as high as the impulse alone,
+    /// which is the speed squared over twice gravity. The 0.2 tile tolerance allows for the physics ticks.
     /// </summary>
     [TestCase]
     public async Task A_tap_without_drag_jumps_about_as_high_as_the_impulse_alone()
     {
-        await Start(body: NoDrag);
+        await Start(new() { PlayerJumpStopOnRelease = false }, NoDrag);
         float impulseOnly = Features.Current.PlayerJumpSpeed * Features.Current.PlayerJumpSpeed / (2 * Gravity);
 
         float apex = await ApexOfJump(ticksHeld: 1);
@@ -294,17 +294,19 @@ public class PlayerControllerTest
     /// Holding jump adds the rise made under thrust to the height of a tap. The test jumps twice from a fresh world,
     /// once tapping and once holding for 600 ticks, so that the thrust is the only difference between the two. Thrust
     /// starts the tick after the impulse, by when gravity has acted once. It holds the speed of jump speed less one
-    /// tick of gravity for the thrust time, which gives risenUnderThrust. A tap gets no thrust.
+    /// tick of gravity for the thrust time, which gives risenUnderThrust. A tap gets no thrust. Letting go doesn't stop
+    /// the rise in this test, because the tap must rise as high as the impulse alone.
     /// </summary>
     [TestCase]
     public async Task Holding_jump_adds_the_distance_risen_under_thrust()
     {
-        await Start(FullThrust, NoDrag);
+        Features features = FullThrust with { PlayerJumpStopOnRelease = false };
+        await Start(features, NoDrag);
         float tap = await ApexOfJump(ticksHeld: 1);
 
         float risenUnderThrust = Features.Current.PlayerJumpThrustTime * (Features.Current.PlayerJumpSpeed - Gravity * Dt);
 
-        await Start(FullThrust, NoDrag);
+        await Start(features, NoDrag);
         float held = await ApexOfJump(ticksHeld: 600);
 
         AssertThat(held - tap).IsEqualApprox(risenUnderThrust, 0.01f);
@@ -312,17 +314,17 @@ public class PlayerControllerTest
 
 
     /// <summary>
-    /// A tap, which is the shortest jump, rises more than two tiles and less than three. These tests check design goals
-    /// for the default tuning: a jump reaches a ledge that many tiles up, but not one a tile higher.
+    /// A tap, which is the shortest jump, rises more than one tile and less than two. These tests check design goals for
+    /// the default tuning: a jump reaches a ledge that many tiles up, but not one a tile higher.
     /// </summary>
     [TestCase]
-    public async Task The_shortest_jump_clears_2_tiles_but_not_3()
+    public async Task The_shortest_jump_clears_1_tile_but_not_2()
     {
         await Start();
 
         float apex = await ApexOfJump(ticksHeld: 1);
 
-        AssertThat(apex).IsBetween(2f, 3f);
+        AssertThat(apex).IsBetween(1f, 2f);
     }
 
     /// <summary>

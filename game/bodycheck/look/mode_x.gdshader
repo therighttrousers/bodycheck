@@ -5,7 +5,7 @@ shader_type canvas_item;
 
 // The image drawn to the screen so far, which this pass recolours.
 uniform sampler2D screen : hint_screen_texture, filter_nearest;
-uniform bool dither = true;
+uniform bool dither;
 
 // The palette in sRGB, as Palette.CreateImage makes it. Nearest filtering keeps each colour exact.
 uniform sampler2D palette : filter_nearest;

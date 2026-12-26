@@ -39,7 +39,7 @@ Everything that moves is intelligent. There are no *enemies* as such, only chara
 
 ## Art direction
 
-The game uses 3D models, 3D tiles and 3D rendering, drawn at low resolution so that it looks much like pixel art. It might also contain some pixel art. The image is Mode X, which means 320x240 pixels and 256 colours, with dither. Details are in [rendering.md](rendering.md).
+The game uses 3D models, 3D tiles and 3D rendering, drawn at low resolution so that it looks much like pixel art. It might also contain some pixel art. The image is Mode X, which means 320x240 pixels and 256 colours. Details are in [rendering.md](rendering.md).
 
 Solid geometry matters more than texturing, and so does interesting lighting. Examples of that lighting are physically based lighting, reflection and refraction. Tron is an inspiration.
 

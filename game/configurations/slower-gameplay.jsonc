@@ -1,7 +1,7 @@
 // Configuration for slightly slower gameplay.
 {
     "GameplaySpeed": 0.85,
-    // Tune player jump speed for 2.5 lowest apex (no thrust).
+    // Tune player jump speed for a 2.5 apex without thrust, if letting go of jump did not stop the rise.
     "PlayerJumpSpeed": 12.67,
     // Note: leaving PlayerJumpThrustTime at default value because jump thrust is an affordance.
     // Tune jump thrust for 4.5 highest apex (full thrust) and ~1.0 highest apex while carrying a 1 kg block.

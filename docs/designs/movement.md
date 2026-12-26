@@ -43,9 +43,9 @@ Drive in the air is much weaker than on the ground. There is no friction in the 
 
 Rationale: decision record `000 §1.8`.
 
-A jump is an upward impulse when jump is pressed, followed by an upward thrust for as long as jump is held, up to a limit. Letting go ends the jump, so pressing again doesn't restart the thrust (`086 §1.7`). The thrust is a little weaker than gravity. Thrust ends early if the player stops rising, for example at a ceiling.
+A jump is an upward impulse when jump is pressed, followed by an upward thrust for as long as jump is held, up to a limit. Letting go ends the thrust, and pressing again doesn't restart it (`086 §1.7`). Letting go before the apex also stops the rise, by cancelling the player's upward velocity, but not until the player has risen `PlayerJumpMinHeight`, which is 1 tile (`086 §1.6`, `§1.8`, `§1.11`). So the player controls the jump's height by how long jump is held. The thrust is a little weaker than gravity. Thrust ends early if the player stops rising, for example at a ceiling.
 
-A tap gives the lowest jump, and holding gives the highest. The lowest jump clears a ledge 2 tiles up but not 3. The highest jump clears 4 tiles but not 5. Each jump height aims at the middle of its range, which leaves room to spare at the ledge and no temptation to try the next one. The feet rise about 2.5 tiles for the lowest jump and about 4.5 for the highest (measured 2.50 and 4.50).
+A tap gives the lowest jump, and holding gives the highest. The lowest jump clears a ledge 1 tile up but not 2. The highest jump clears 4 tiles but not 5. The highest jump aims at the middle of its range, which leaves room to spare at the ledge and no temptation to try the next one. The feet rise about 1.1 tiles for the lowest jump and about 4.5 for the highest (measured 1.09 and 4.50). The lowest jump rises slightly more than the minimum height, because the rise stops on the first tick that reaches the minimum (`086 §1.8`).
 
 Jump speed is about top speed, so a jump at full running speed starts at about 45 degrees. If jump is held, the angle stays within 3 degrees of 45 for as long as thrust lasts.
 
@@ -183,6 +183,7 @@ A robot is easy for the player to push. A robot facing the player stops to targe
 
 ## Open questions
 
+- `PlayerJumpStopOnRelease` was meant to be short-lived. When to remove the flag, and revisit the tests that set it, is open (`086`, Context).
 - Corner correction: how far it should reach, starting at 0.25 tiles either way, against Celeste's equivalent of 0.4 upward (`033 §2.4`, `§4.4`, `§5.1`, `§6.1`).
 - Corner correction: how lax its angles should be, currently 30 degrees upward and 10 forward (`033 §2.4`, `§4.4`, `§5.1`, `§6.1`).
 - Predicting the velocity leaves out friction while the player brakes or is idle, and leaves out what a carried body carries (`033 §6.2`).

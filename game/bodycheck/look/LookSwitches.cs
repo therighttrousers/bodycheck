@@ -38,7 +38,6 @@ public partial class LookSwitches : Node
     private readonly InputAction _sustain;
 
     private bool _lowRes = true;
-    private bool _dither = true;
     private bool _stepAnimations = true;
     /// <summary>The index of the chosen fault in <see cref="SignalFault.All"/>.</summary>
     private int _fault;
@@ -66,7 +65,7 @@ public partial class LookSwitches : Node
             (debug.Action("look_resolution"), () => _lowRes = !_lowRes),
             (debug.Action("look_animation"), () => _stepAnimations = !_stepAnimations),
             (debug.Action("look_color_pass"), () => _colorPass.Visible = !_colorPass.Visible),
-            (debug.Action("look_dither"), () => _dither = !_dither),
+            (debug.Action("look_dither"), () => _colorPass.Dither = !_colorPass.Dither),
             (debug.Action("look_palette"), () => _colorPass.PaletteShown = !_colorPass.PaletteShown),
             (debug.Action("look_lightness_down"), () => _colorPass.LightnessSpread -= 0.01f),
             (debug.Action("look_lightness_up"), () => _colorPass.LightnessSpread += 0.01f),
@@ -98,7 +97,7 @@ public partial class LookSwitches : Node
                 _stepAnimations ? "stepped animation" : "smooth animation",
                 // The colour settings only apply while the colour pass is shown.
                 _colorPass.Visible
-                    ? (_dither ? $"dither {_colorPass.LightnessSpread:0.00}/{_colorPass.ChromaSpread:0.000}" : "no dither")
+                    ? (_colorPass.Dither ? $"dither {_colorPass.LightnessSpread:0.00}/{_colorPass.ChromaSpread:0.000}" : "no dither")
                     : "full colour",
                 $"fault {SignalFault.All[_fault].Name}",
             };
@@ -147,15 +146,14 @@ public partial class LookSwitches : Node
     private void PlayFault() => _monitorSignal.Play(SignalFault.All[_fault]);
 
     /// <summary>
-    /// Applies the current settings to the world, the colour pass and the animation stepper, then logs the look and
-    /// raises <see cref="Changed"/>.
+    /// Applies the current settings to the world and the animation stepper, then logs the look and raises
+    /// <see cref="Changed"/>.
     /// </summary>
     private void Apply()
     {
         // A null resolution draws the world at the window's size.
         _view.Resolution = _lowRes ? Constants.Resolution : null;
 
-        _colorPass.Dither = _dither;
         _animationStepper.Enabled = _stepAnimations;
 
         GD.Print($"Look: {Summary}");

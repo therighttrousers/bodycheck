@@ -12,8 +12,8 @@ namespace BodyCheck.Hud;
 public partial class HudLayer : CanvasLayer
 {
     /// <summary>
-    /// Whether the colour pass dithers this layer. A dithered layer is drawn with the world's image, below the colour
-    /// pass, and an undithered one with the interface, above it.
+    /// Whether the colour pass recolours this layer, and dithers it when dither is on. A dithered layer is drawn with
+    /// the world's image, below the colour pass, and an undithered one with the interface, above it.
     /// </summary>
     [Export]
     public bool Dithered { get; set; }

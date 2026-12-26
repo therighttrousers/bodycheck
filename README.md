@@ -108,7 +108,7 @@ Rendering switches:
 - 1: low resolution on or off
 - 3: animations in steps or not
 - 4: colour pass on or off
-- 5: dither on or off
+- 5: dither on or off. It starts off.
 - 6: the palette, in place of the game, on or off
 - 7 and 8: the dither's lightness spread, down and up
 - 9 and 0: the dither's chroma spread, down and up

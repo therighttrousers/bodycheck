@@ -64,7 +64,7 @@ Godot's change of scene passes no arguments, so a scene that needs the game's st
 
 ## `Title`
 
-`Title` is the script of the main scene, the title screen. It shows the title's art, `assets/title/title_art.tscn`, and the main menu over it. The art is on the world's canvas layer, below the colour pass, so the colour pass quantizes and dithers the art but not the menu (`075 §2.3`). The title's text is part of the main menu, not the art, so that the file select menu can leave it out (`087 §4.3`). `Title` enables the menu's input context, so that the menu reads the same input as the pause menu.
+`Title` is the script of the main scene, the title screen. It shows the title's art, `assets/title/title_art.tscn`, and the main menu over it. The art is on the world's canvas layer, below the colour pass, so the colour pass recolours the art but not the menu (`075 §2.3`). The title's text is part of the main menu, not the art, so that the file select menu can leave it out (`087 §4.3`). `Title` enables the menu's input context, so that the menu reads the same input as the pause menu.
 
 When the screen starts, it plays the recovery's fault on the monitor's signal, and it plays `MenuStyle`'s faults when the main menu opens or closes a submenu. Choosing a slot in the file select menu leaves for `play.tscn`. Just before the scene changes, `Title` sets the slot in `UserState` and requests that it be saved, so quitting meanwhile leaves the current slot as it was. The play scene doesn't continue the fault of leaving: a saved game shows the recovery's fault, as every load does, and a new game shows none (`083 §5.7`).
 

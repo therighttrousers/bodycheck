@@ -1,6 +1,6 @@
 # 086: Stopping a jump's rise when jump is let go of
 
-Status: open. Whether to keep stopping on release (1.6) is still to be settled.
+Status: closed. Removing the flag went to the open questions of [movement.md](../designs/movement.md#open-questions).
 
 ## Context
 
@@ -48,9 +48,13 @@ The flag is short-lived. Whether the behaviour is kept or not, the flag will be 
 
   Decision (Neil): no. Applying a force to make up for one that the engine applies later from stale data is brittle, and it would set a precedent. The tests assert the drag instead.
 
-- [ ] 1.6 Is stopping on release kept?
+- [x] 1.6 Is stopping on release kept?
 
   With the flag on, the lowest jump rises about 0.21 tiles. The [movement design](../designs/movement.md#jumping) states that the lowest jump clears 2 tiles but not 3, and tests check that. Both apply to the flag's default, off, and change only if the behaviour is kept. Two configurations try it: `jump-stop-on-release.jsonc`, and `jump-stop-on-release-no-thrust.jsonc`, whose jump speed reaches 4.5 tiles without thrust.
+
+  Decision (Neil, 2026-12-25): yes. The flag is on by default. Neil likes it a lot better, because it gives much more control over the jump's height, and having to change configurations at the start of each session was annoying. The playtester hasn't reported on it, and Neil doesn't need to wait for that. `jump-stop-on-release.jsonc` is deleted, because it matches the defaults. `jump-stop-on-release-no-thrust.jsonc` stays as `no-thrust.jsonc`, without the flag.
+
+  Consequence (Claude): with the minimum height of 1 tile (1.8), the lowest jump clears 1 tile but not 2, in place of 2 but not 3. The highest jump is unchanged.
 
 - [x] 1.7 Does letting go of jump end the jump, whatever the flag?
 
