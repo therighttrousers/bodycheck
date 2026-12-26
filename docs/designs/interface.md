@@ -65,7 +65,7 @@ What a tooltip would explain is part of the control's own text instead. For exam
 
 Godot opens a drop-down's list in a window of its own. `GameView` embeds such windows in the game's viewport, so a list is drawn at the game's resolution and scaled up with the other controls. (`095 §1.1`)
 
-Godot doesn't close a list in the game's viewport when the player clicks outside it, so each drop-down hides its list when the list loses the focus, as `LanguageOptionButton` does. (`095 §1.2`)
+Godot doesn't close a list in the game's viewport when the player clicks outside it, so each drop-down is a `DropDown`, which hides its list when the list loses the focus. (`095 §1.2`)
 
 ## Languages
 
@@ -88,6 +88,8 @@ The Spanish translation translates only the title, *Núcleo Botota*, and the mai
 The interface's translations are gettext PO files in `game/assets/translations/`, one for each locale, and the project's settings list them. A message's ID is its English text. (`074 §2.1`) Godot's controls translate their text by default, using the text as the key, so a scene contains the English text and English needs no file. The same is true of text that code sets on a control, such as the fullscreen toggle's label.
 
 Godot's POT generation extracts the text of the menus' scenes, as it does the dialogue files. It doesn't read C# or the levels, so text that code sets, and text from the levels, such as the interact prompts, is added to the PO files by hand, with a reference to its source file.
+
+The developer menu isn't translated, because players aren't meant to see it. Its scene and the pause menu's Developer button turn off automatic translation.
 
 The names of areas, which the file select menu shows, are marked in `AreaNames` and translated in the context `area` (`090 §3.8`).
 
