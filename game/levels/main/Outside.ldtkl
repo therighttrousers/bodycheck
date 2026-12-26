@@ -463,7 +463,72 @@
 			"seed": 5676302,
 			"overrideTilesetUid": null,
 			"gridTiles": [],
-			"entityInstances": []
+			"entityInstances": [
+				{
+					"__identifier": "ScragglyTree1",
+					"__grid": [25,11],
+					"__pivot": [0,0],
+					"__tags": ["Prop"],
+					"__tile": null,
+					"__smartColor": "#49893E",
+					"iid": "c2f25b80-e4f0-11f1-92f5-4f9496f50c4c",
+					"width": 16,
+					"height": 48,
+					"defUid": 343,
+					"px": [400,176],
+					"fieldInstances": [],
+					"__worldX": -992,
+					"__worldY": 144
+				},
+				{
+					"__identifier": "EvergreenTree1",
+					"__grid": [35,5],
+					"__pivot": [0,0],
+					"__tags": ["Prop"],
+					"__tile": null,
+					"__smartColor": "#3E8948",
+					"iid": "614159d0-e4f0-11f1-92f5-4192a61cd86c",
+					"width": 16,
+					"height": 64,
+					"defUid": 344,
+					"px": [560,80],
+					"fieldInstances": [],
+					"__worldX": -832,
+					"__worldY": 48
+				},
+				{
+					"__identifier": "EvergreenTree1",
+					"__grid": [7,6],
+					"__pivot": [0,0],
+					"__tags": ["Prop"],
+					"__tile": null,
+					"__smartColor": "#3E8948",
+					"iid": "639730b0-e4f0-11f1-92f5-050ff91a7fa7",
+					"width": 16,
+					"height": 64,
+					"defUid": 344,
+					"px": [112,96],
+					"fieldInstances": [],
+					"__worldX": -1280,
+					"__worldY": 64
+				},
+				{
+					"__identifier": "ScragglyTree2",
+					"__grid": [43,10],
+					"__pivot": [0,0],
+					"__tags": ["Prop"],
+					"__tile": null,
+					"__smartColor": "#2CF569",
+					"iid": "fe8ae520-e4f0-11f1-92f5-0d96845f96c9",
+					"width": 16,
+					"height": 48,
+					"defUid": 345,
+					"px": [688,160],
+					"fieldInstances": [],
+					"__worldX": -704,
+					"__worldY": 128
+				}
+			]
 		},
 		{
 			"__identifier": "CameraBoundary",

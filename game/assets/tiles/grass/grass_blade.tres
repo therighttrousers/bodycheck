@@ -1,0 +1,28 @@
+[gd_resource type="QuadMesh" format=3 uid="uid://c4gr8ssb1ade5"]
+
+[ext_resource type="Shader" uid="uid://wv8vs6u65pfl" path="res://assets/tiles/grass/grass_blade.gdshader" id="1_blade"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blade"]
+render_priority = 0
+shader = ExtResource("1_blade")
+shader_parameter/cutaway_center = Vector3(0, 0, 0)
+shader_parameter/cutaway_radius = 0.0
+shader_parameter/darkening = 0.0
+shader_parameter/root_color = Color(0.0323, 0.17, 0.16082, 1)
+shader_parameter/tip_color = Color(0.35720003, 0.76, 0.5586, 1)
+shader_parameter/dry_color = Color(0.65646, 0.84, 0.3612, 1)
+shader_parameter/dryness = 0.250000011875
+shader_parameter/translucency = 0.5
+shader_parameter/tip_width = 0.3
+shader_parameter/droop = 0.25
+shader_parameter/wind_direction = Vector2(0.5, 0.5)
+shader_parameter/sway_strength = 0.10000000475
+shader_parameter/gust_strength = 1.0
+shader_parameter/sway_rate = 0.25
+shader_parameter/gust_spacing = 14.0
+shader_parameter/gust_speed = 10.0
+
+[resource]
+material = SubResource("ShaderMaterial_blade")
+subdivide_depth = 2
+center_offset = Vector3(0, 0.5, 0)

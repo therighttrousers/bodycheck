@@ -15,4 +15,7 @@ public enum BackgroundPropModel
     ComputerConsole = 2,
     /// <summary>A chest. It looks the same on and off.</summary>
     Chest = 3,
+    ScragglyTree1 = 4,
+    ScragglyTree2 = 5,
+    EvergreenTree1 = 6,
 }

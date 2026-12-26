@@ -1,0 +1,70 @@
+[gd_scene format=3 uid="uid://bga414fnfdndm"]
+
+[ext_resource type="Script" uid="uid://thf11ljosiks" path="res://addons/cosmo_tree_gen/core/cosmo_tree_gen.gd" id="1_5ercw"]
+[ext_resource type="Script" uid="uid://c0ggn4wsaa746" path="res://addons/cosmo_tree_gen/resources/trunk_params.gd" id="2_hy87o"]
+[ext_resource type="Script" uid="uid://1tt4by0vsl04" path="res://addons/cosmo_tree_gen/resources/foliage_params.gd" id="3_koq8b"]
+
+[sub_resource type="Resource" id="Resource_0kn71"]
+script = ExtResource("2_hy87o")
+height = 4.0
+radius_bottom = 0.2
+radius_top = 0.0
+lean = 0.13
+wobble = 0.5
+
+[sub_resource type="Curve" id="Curve_koq8b"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.19345242), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Resource" id="Resource_5ercw"]
+script = ExtResource("3_koq8b")
+type = 2
+leaf_count = 50
+leaf_size = 1.25
+leaf_size_curve = SubResource("Curve_koq8b")
+leaf_start = 0.094
+metadata/_custom_type_script = "uid://1tt4by0vsl04"
+
+[sub_resource type="Gradient" id="Gradient_73wmq"]
+colors = PackedColorArray(0.18962696, 0.09445842, 0.05573965, 1, 0.5901212, 0.3137403, 0, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_5ercw"]
+frequency = 0.1
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ql7u7"]
+width = 16
+height = 16
+noise = SubResource("FastNoiseLite_5ercw")
+color_ramp = SubResource("Gradient_73wmq")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eupbt"]
+albedo_texture = SubResource("NoiseTexture2D_ql7u7")
+
+[sub_resource type="Gradient" id="Gradient_mmibj"]
+colors = PackedColorArray(2.0455569e-07, 0.311067, 0.0843525, 1, 0.06545479, 0.52919704, 3.85046e-07, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_hy87o"]
+frequency = 0.5
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_27kks"]
+width = 16
+height = 16
+noise = SubResource("FastNoiseLite_hy87o")
+color_ramp = SubResource("Gradient_mmibj")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ngdst"]
+albedo_texture = SubResource("NoiseTexture2D_27kks")
+roughness = 0.7
+
+[node name="EvergreenTree1" type="Node3D" unique_id=413972984]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
+script = ExtResource("1_5ercw")
+noise_seed = 44
+trunk_params = SubResource("Resource_0kn71")
+foliage_params = SubResource("Resource_5ercw")
+trunk_material = SubResource("StandardMaterial3D_eupbt")
+foliage_material = SubResource("StandardMaterial3D_ngdst")
+texel_density = 32.0
+metadata/_custom_type_script = "uid://thf11ljosiks"

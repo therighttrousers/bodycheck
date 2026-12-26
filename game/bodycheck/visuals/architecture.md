@@ -51,6 +51,8 @@ The `Tiles` decorator draws a room's tiles. It draws each kind of tile as two la
 
 `SeeThrough` cuts away the front tiles around the player while they hide its whole box from the camera. While the player is in the background, it also stops the front tiles from casting shadows from the player's light. `SeeThroughMaterials`, the `TileMaterials` of the front tiles, has two materials for each surface: a `StandardMaterial3D`, and a pair of shaders that render the same surface and can cut it away. The shaders cost more GPU time even where nothing is cut away, so the tiles use them only while there is a cutaway. The two shaders share `front_tile.gdshaderinc` (`101 §3.1`).
 
+Plants that grow on tiles, such as grass, use the `TileMaterials` of the tiles that they grow on, so they are darkened and cut away with them. A plant's material has a shader of its own, which does both itself: `TileMaterials` sets its uniform `darkening`, and `SeeThroughMaterials` sets the uniforms in `cutaway.gdshaderinc`, which the front tiles' shaders include too.
+
 Since tiles are drawn by a decorator, an environment whose `Decorations` doesn't list a `Tiles` has rooms with invisible tiles.
 
 ### Map markers
@@ -67,9 +69,9 @@ Each environment's decorators are in its `Decorations` child, and an environment
 
 `AssetLibrary` puts what each decorator makes for a room under a single node, placed at the room's origin, and the world adds that node. It is an error if a scene's `Decorations` isn't a `RoomDecorations`, or if a `RoomDecorations` lists an empty slot (`062 §3.4`).
 
-`Tiles` and `BackWall` are decorators: each derives from `RoomDecorator`. `BackWall` adds a back wall. Its growths are `BackWallGrowth` resources, which it lists in its `Growths` property.
+`Tiles`, `BackWall`, `GrassBlades` and `Fireflies` are decorators: each derives from `RoomDecorator`. `BackWall` adds a back wall. Its growths are `BackWallGrowth` resources, which it lists in its `Growths` property. `GrassBlades` grows grass on top of the `Grass` tiles. It gets the box of each tile from `Tiles`, so that the grass covers exactly the depth that is drawn. `Fireflies` puts fireflies in the air above the same tiles. It instantiates a scene of particles, and gives it the places in the room where they can appear.
 
-For environments, including decorations, `BackWall` and `BackWallGrowth`, see [rendering.md](../../../docs/designs/rendering.md#environments).
+For environments, including decorations, `BackWall`, `BackWallGrowth`, `GrassBlades` and `Fireflies`, see [rendering.md](../../../docs/designs/rendering.md#environments).
 
 ## Decorator rules
 

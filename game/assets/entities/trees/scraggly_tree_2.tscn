@@ -1,0 +1,100 @@
+[gd_scene format=3 uid="uid://dr4fsultxm7p8"]
+
+[ext_resource type="Script" uid="uid://thf11ljosiks" path="res://addons/cosmo_tree_gen/core/cosmo_tree_gen.gd" id="1_eupbt"]
+[ext_resource type="Script" uid="uid://ceh6ii6tlpph4" path="res://addons/cosmo_tree_gen/resources/branch_level.gd" id="2_amepj"]
+[ext_resource type="Script" uid="uid://c0ggn4wsaa746" path="res://addons/cosmo_tree_gen/resources/trunk_params.gd" id="3_ql7u7"]
+[ext_resource type="Script" uid="uid://1tt4by0vsl04" path="res://addons/cosmo_tree_gen/resources/foliage_params.gd" id="4_5rulb"]
+
+[sub_resource type="Resource" id="Resource_utw5a"]
+script = ExtResource("2_amepj")
+count = 3
+start = 0.035
+end = 0.188
+radius = 0.55
+gnarl = 0.99
+up_force = -2.98
+metadata/_custom_type_script = "uid://ceh6ii6tlpph4"
+
+[sub_resource type="Resource" id="Resource_0v6bn"]
+script = ExtResource("3_ql7u7")
+height = 4.0
+radius_bottom = 0.2
+radius_top = 0.0
+lean = 0.9
+wobble = 1.1
+roots = SubResource("Resource_utw5a")
+
+[sub_resource type="Resource" id="Resource_7s1da"]
+script = ExtResource("2_amepj")
+start = 0.765
+end = 0.053
+angle = 38.5
+length = 0.377
+radius = 0.65
+segments = 2
+gnarl = 1.0
+up_force = -0.06000000000000005
+metadata/_custom_type_script = "uid://ceh6ii6tlpph4"
+
+[sub_resource type="Resource" id="Resource_ve4nl"]
+script = ExtResource("4_5rulb")
+type = 2
+icosphere_radius = 0.7
+icosphere_subdivisions = 0
+icosphere_amplitude = 0.6
+leaf_count = 6
+leaf_tip = true
+leaf_size = 0.7200000000000001
+leaf_aspect = 0.57
+leaf_start = 0.25
+leaf_angle = 56.95
+leaf_gravity = 0.166
+
+[sub_resource type="Gradient" id="Gradient_hjllt"]
+colors = PackedColorArray(0.41911113, 0.1655303, 0, 1, 0.62, 0.43224335, 0.13019998, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_s78td"]
+noise_type = 0
+frequency = 0.1
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_k1wc0"]
+resource_name = "trees"
+width = 16
+height = 16
+noise = SubResource("FastNoiseLite_s78td")
+color_ramp = SubResource("Gradient_hjllt")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2ccvf"]
+albedo_texture = SubResource("NoiseTexture2D_k1wc0")
+roughness = 0.9
+
+[sub_resource type="Gradient" id="Gradient_pwvmj"]
+colors = PackedColorArray(2.623126e-06, 0.4924717, 0.21646804, 1, 0.4089647, 0.72330743, 0, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_0v6bn"]
+frequency = 0.1
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ueiy5"]
+resource_name = "trees"
+width = 16
+height = 16
+noise = SubResource("FastNoiseLite_0v6bn")
+color_ramp = SubResource("Gradient_pwvmj")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dg2ef"]
+albedo_texture = SubResource("NoiseTexture2D_ueiy5")
+roughness = 0.5
+
+[node name="ScragglyTree2" type="Node3D" unique_id=1656564334]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, -1.5, 0)
+script = ExtResource("1_eupbt")
+noise_seed = 4
+trunk_params = SubResource("Resource_0v6bn")
+branch_levels = Array[ExtResource("2_amepj")]([SubResource("Resource_7s1da")])
+foliage_params = SubResource("Resource_ve4nl")
+trunk_material = SubResource("StandardMaterial3D_2ccvf")
+foliage_material = SubResource("StandardMaterial3D_dg2ef")
+texel_density = 32.0
+metadata/_custom_type_script = "uid://thf11ljosiks"

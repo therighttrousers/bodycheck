@@ -5,6 +5,10 @@
 [ext_resource type="Script" uid="uid://c8af017c4uavy" path="res://bodycheck/visuals/Tiles.cs" id="3_dfw66"]
 [ext_resource type="Script" uid="uid://cxklipv1b6xvr" path="res://bodycheck/visuals/BackWallGrowth.cs" id="4_35ssq"]
 [ext_resource type="Script" uid="uid://wiuaxcv6wsqp" path="res://bodycheck/visuals/BackWall.cs" id="5_lwr17"]
+[ext_resource type="Script" uid="uid://o3lo0mr2s6uo" path="res://bodycheck/visuals/GrassBlades.cs" id="6_grass"]
+[ext_resource type="QuadMesh" uid="uid://c4gr8ssb1ade5" path="res://assets/tiles/grass/grass_blade.tres" id="7_blade"]
+[ext_resource type="Script" uid="uid://y5iryvbr84vu" path="res://bodycheck/visuals/Fireflies.cs" id="8_fireflies"]
+[ext_resource type="PackedScene" uid="uid://b3fyl6gn8wxk2" path="res://assets/environments/fireflies/fireflies.tscn" id="9_swarm"]
 
 [sub_resource type="Resource" id="Resource_rq50c"]
 script = ExtResource("3_dfw66")
@@ -28,7 +32,21 @@ script = ExtResource("5_lwr17")
 Growths = Array[ExtResource("4_35ssq")]([SubResource("Resource_ddbav"), SubResource("Resource_w6bwr")])
 metadata/_custom_type_script = "uid://wiuaxcv6wsqp"
 
+[sub_resource type="Resource" id="Resource_grass"]
+script = ExtResource("6_grass")
+Blade = ExtResource("7_blade")
+Density = 24
+Height = 0.333
+HeightVariation = 1.0
+Width = 0.188
+metadata/_custom_type_script = "uid://o3lo0mr2s6uo"
+
+[sub_resource type="Resource" id="Resource_fireflies"]
+script = ExtResource("8_fireflies")
+Swarm = ExtResource("9_swarm")
+metadata/_custom_type_script = "uid://y5iryvbr84vu"
+
 [node name="Decorations" type="Node" unique_id=1550917621]
 script = ExtResource("1_dxwes")
-Decorators = Array[ExtResource("2_8367v")]([SubResource("Resource_rq50c"), SubResource("Resource_5qpxl")])
+Decorators = Array[ExtResource("2_8367v")]([SubResource("Resource_rq50c"), SubResource("Resource_5qpxl"), SubResource("Resource_grass"), SubResource("Resource_fireflies")])
 metadata/_custom_type_script = "uid://dv2chjk60lpwi"
