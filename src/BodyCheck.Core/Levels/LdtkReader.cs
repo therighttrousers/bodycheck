@@ -338,6 +338,9 @@ public static class LdtkReader
             LdtkEntityName.SystemConsole => Prop(BackgroundPropModel.SystemConsole),
             LdtkEntityName.ComputerConsole => Prop(BackgroundPropModel.ComputerConsole),
             LdtkEntityName.Chest => Prop(BackgroundPropModel.Chest),
+            LdtkEntityName.ScragglyTree1 => Prop(BackgroundPropModel.ScragglyTree1),
+            LdtkEntityName.ScragglyTree2 => Prop(BackgroundPropModel.ScragglyTree2),
+            LdtkEntityName.EvergreenTree1 => Prop(BackgroundPropModel.EvergreenTree1),
             LdtkEntityName.SavePoint => new EntityConfig.SavePoint()
             {
                 Id = id,
@@ -423,7 +426,8 @@ public static class LdtkReader
             MapSize = size,
             MapColor = color,
             Model = model,
-            ProximityTurnsOn = fields.Read("ProximityTurnsOn", LdtkJsonContext.Default.Boolean),
+            ProximityTurnsOn = entity.FieldInstances.Any(instance => instance.Identifier == "ProximityTurnsOn")
+                && fields.Read("ProximityTurnsOn", LdtkJsonContext.Default.Boolean),
         };
     }
 

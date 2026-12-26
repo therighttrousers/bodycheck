@@ -5,7 +5,10 @@
 [ext_resource type="PackedScene" uid="uid://dd8acuylg758a" path="res://assets/entities/wide_lamp/wide_lamp.tscn" id="3_scene"]
 [ext_resource type="PackedScene" uid="uid://btliwxrau3bg7" path="res://assets/entities/system_console/system_console.tscn" id="4_scene"]
 [ext_resource type="PackedScene" uid="uid://c0ybk68bwr1vu" path="res://assets/entities/computer_console/computer_console.tscn" id="5_scene"]
+[ext_resource type="PackedScene" uid="uid://ctew0d4grt1nj" path="res://assets/entities/trees/scraggly_tree_1.tscn" id="6_7ha6h"]
 [ext_resource type="PackedScene" uid="uid://dt3rtt2d5h3pl" path="res://assets/entities/chest/chest.tscn" id="6_scene"]
+[ext_resource type="PackedScene" uid="uid://bga414fnfdndm" path="res://assets/entities/trees/evergreen_tree_1.tscn" id="7_etic4"]
+[ext_resource type="PackedScene" uid="uid://dr4fsultxm7p8" path="res://assets/entities/trees/scraggly_tree_2.tscn" id="7_fgiw4"]
 
 [sub_resource type="Resource" id="Resource_wide_lamp"]
 script = ExtResource("2_entry")
@@ -25,11 +28,35 @@ Scene = ExtResource("5_scene")
 script = ExtResource("2_entry")
 Scene = ExtResource("6_scene")
 
+[sub_resource type="Resource" id="Resource_sbrmj"]
+script = ExtResource("2_entry")
+Scene = ExtResource("6_7ha6h")
+NodePath = ""
+ModelSize = Vector2i(1, 3)
+metadata/_custom_type_script = "uid://e15rfai0cchm"
+
+[sub_resource type="Resource" id="Resource_koq8b"]
+script = ExtResource("2_entry")
+Scene = ExtResource("7_fgiw4")
+NodePath = ""
+ModelSize = Vector2i(1, 3)
+metadata/_custom_type_script = "uid://e15rfai0cchm"
+
+[sub_resource type="Resource" id="Resource_0kn71"]
+script = ExtResource("2_entry")
+Scene = ExtResource("7_etic4")
+NodePath = ""
+ModelSize = Vector2i(1, 4)
+metadata/_custom_type_script = "uid://e15rfai0cchm"
+
 [resource]
 script = ExtResource("1_table")
 Scenes = Dictionary[int, ExtResource("2_entry")]({
 0: SubResource("Resource_wide_lamp"),
 1: SubResource("Resource_system_console"),
 2: SubResource("Resource_computer_console"),
-3: SubResource("Resource_chest")
+3: SubResource("Resource_chest"),
+4: SubResource("Resource_sbrmj"),
+5: SubResource("Resource_koq8b"),
+6: SubResource("Resource_0kn71")
 })
