@@ -41,7 +41,7 @@ The player starts with running and jumping. See [movement.md](movement.md).
 
 ## World change: activate robots
 
-Some robots start as dimly lit background objects. This change lights them up and brings them into the foreground. The activated robots patrol to and fro, turning around at walls and at any other solid thing, the player included.
+Some robots start as dimly lit background objects. This change lights them up and brings them into the foreground. The activated robots patrol to and fro, turning around at ledges, at walls and at any other solid thing, the player included.
 
 This adds traversal: the player can stand on a robot, ride it, and jump from it to reach places. The robots look mean enough that the player expects them to turn dangerous later. A robot has about the player's size and the same mass as the player.
 
