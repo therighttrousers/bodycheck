@@ -17,7 +17,7 @@ namespace BodyCheck.Menus;
 /// that the menu can list it.
 /// </remarks>
 [GlobalClass]
-public partial class LanguageOptionButton : OptionButton
+public partial class LanguageOptionButton : DropDown
 {
     /// <summary>The locale of the game's text, which has no translation of its own.</summary>
     private const string SourceLocale = "en";
@@ -31,6 +31,7 @@ public partial class LanguageOptionButton : OptionButton
 
     public override void _Ready()
     {
+        base._Ready();
         // Each language is listed by its own name, which must not be translated into the current language.
         AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         _locales = [SourceLocale, .. TranslationServer.GetLoadedLocales().Except([SourceLocale]).Order()];
@@ -40,11 +41,6 @@ public partial class LanguageOptionButton : OptionButton
         {
             AddItem(LanguageName(locale));
         }
-        // Godot closes a pop-up when the window behind it regains the focus, such as on a click outside the pop-up. But the
-        // menu is in a SubViewport, which isn't a Window, so the list only loses the focus. Hiding it is deferred, as
-        // Godot's own closing is, because the viewport is still changing the focus.
-        PopupMenu list = GetPopup();
-        list.FocusExited += () => list.CallDeferred(Window.MethodName.Hide);
         ItemSelected += index => ChooseLanguage((int)index);
         VisibilityChanged += ShowLocale;
         ShowLocale();
