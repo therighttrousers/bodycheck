@@ -107,6 +107,8 @@ public sealed class PlayerController : IController<PlayerEntity>
     {
         _world = world;
         _entity.WakeState = WakeState.Awake;
+        // There are no contacts before the first tick, and without this the player would start in its falling pose.
+        _entity.IsGrounded = true;
     }
 
     /// <summary>

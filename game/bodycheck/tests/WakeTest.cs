@@ -86,6 +86,27 @@ public class WakeTest
     }
 
     /// <summary>
+    /// The models must be posed before the first tick, because a frame can come before it, and a pause can leave that
+    /// frame on the screen.
+    /// </summary>
+    [TestCase(RobotDisposition.Asleep, "Asleep")]
+    [TestCase(RobotDisposition.Awake, "Idle")]
+    public void Models_are_posed_as_soon_as_the_world_is_in_the_tree(RobotDisposition disposition, string robotPose)
+    {
+        RoomRun run = Start(disposition);
+
+        AssertThat(PoseOf(Robot)).IsEqual(robotPose);
+        AssertThat(PoseOf(run.Player)).IsEqual("Idle");
+
+        static string PoseOf(Entity entity) =>
+            entity.FindChildren("*", "AnimationTree", owned: false)
+                .Single()
+                .Get("parameters/playback")
+                .As<AnimationNodeStateMachinePlayback>()
+                .GetCurrentNode();
+    }
+
+    /// <summary>
     /// The lampfly must land on the robot where it sleeps, in the background strip, and not on the floor. That must not
     /// depend on which of them comes first in the level. Both are in place before the first tick.
     /// </summary>

@@ -996,6 +996,9 @@ public partial class WorldNode : Node3D, IScriptWorld
             // The entity starts where it is, so its visual mustn't glide there.
             entity.ResetPhysicsInterpolation();
             entity.InitialTransform = entity.GlobalTransform;
+            // A frame can come before the animation trees next advance, and pausing the game then would leave it on the
+            // screen.
+            entity.PoseVisual();
         }
     }
 

@@ -199,6 +199,12 @@ public partial class Entity : RigidBody3D
     /// <summary>The AnimationTree in the visual, or null. Its expressions read the properties of this body.</summary>
     protected AnimationTree? AnimationTree { get; }
 
+    /// <summary>
+    /// Poses the visual to match this body's animation properties, without time passing. Call it once the controller
+    /// has set them for the first time, so that no frame shows the visual's unanimated pose.
+    /// </summary>
+    internal void PoseVisual() => AnimationTree?.Advance(0);
+
     /// <summary>The nodes in the visual that present this body's cues. Empty if the body has no visual.</summary>
     private readonly ICuePresenter[] _cuePresenters = [];
 

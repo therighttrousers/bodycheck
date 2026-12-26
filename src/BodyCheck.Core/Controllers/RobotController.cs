@@ -47,6 +47,8 @@ public sealed class RobotController(RobotEntity entity) : IController<RobotEntit
             : new Rand($"Robot.Facing,{(int)Entity.Position.X},{(int)Entity.Position.Y}").NextFloat() * 2 - 1;
         var wakeState = _wakeAction.SetWakeState(awake);
         SetAnimationProperties(wakeState, move: 0);
+        // There are no contacts before the first tick, and without this an awake robot would start in its falling pose.
+        entity.IsGrounded = true;
     }
 
     /// <summary>
