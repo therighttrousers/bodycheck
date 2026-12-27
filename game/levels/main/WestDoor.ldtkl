@@ -477,6 +477,114 @@
 					],
 					"__worldX": 1584,
 					"__worldY": 176
+				},
+				{
+					"__identifier": "Trigger",
+					"__grid": [28,33],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#D7CF43",
+					"iid": "a60e0a99-01bf-11f2-83d4-facded090851",
+					"width": 32,
+					"height": 32,
+					"defUid": 237,
+					"px": [448,528],
+					"fieldInstances": [
+						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
+							"entityIid": "a60ec0aa-01bf-11f2-995e-facded090851",
+							"layerIid": "18687b21-e4f0-11f1-b2cc-59a4d052ccf1",
+							"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}, "__tile": null, "defUid": 240, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["a60ec0aa-01bf-11f2-995e-facded090851"]
+						}] },
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Run", "__tile": null, "defUid": 242, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Run"]
+						}] },
+						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Interact", "__tile": null, "defUid": 272, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Interact"]
+						}] },
+						{ "__identifier": "Prompt", "__type": "LocalEnum.Prompt", "__value": "Interact", "__tile": null, "defUid": 312, "realEditorValues": [] },
+						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
+					],
+					"__worldX": 1632,
+					"__worldY": -32
+				},
+				{
+					"__identifier": "Sequence",
+					"__grid": [29,32],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#EAD4AA",
+					"iid": "a60ec0aa-01bf-11f2-995e-facded090851",
+					"width": 16,
+					"height": 16,
+					"defUid": 251,
+					"px": [464,512],
+					"fieldInstances": [
+						{ "__identifier": "Targets", "__type": "Array<EntityRef>", "__value": [ {
+							"entityIid": "a60ec147-01bf-11f2-8e73-facded090851",
+							"layerIid": "18687b21-e4f0-11f1-b2cc-59a4d052ccf1",
+							"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}, {
+							"entityIid": "a60e0a99-01bf-11f2-83d4-facded090851",
+							"layerIid": "18687b21-e4f0-11f1-b2cc-59a4d052ccf1",
+							"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						} ], "__tile": null, "defUid": 252, "realEditorValues": [ {
+							"id": "V_String",
+							"params": ["a60ec147-01bf-11f2-8e73-facded090851"]
+						}, {
+							"id": "V_String",
+							"params": ["a60e0a99-01bf-11f2-83d4-facded090851"]
+						} ] },
+						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "Run", "TurnOff" ], "__tile": null, "defUid": 253, "realEditorValues": [ {
+							"id": "V_String",
+							"params": ["Run"]
+						}, {
+							"id": "V_String",
+							"params": ["TurnOff"]
+						} ] }
+					],
+					"__worldX": 1648,
+					"__worldY": -48
+				},
+				{
+					"__identifier": "Script",
+					"__grid": [28,32],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#733E39",
+					"iid": "a60ec147-01bf-11f2-8e73-facded090851",
+					"width": 16,
+					"height": 16,
+					"defUid": 259,
+					"px": [448,512],
+					"fieldInstances": [
+						{ "__identifier": "ClassName", "__type": "String", "__value": "PlacePowerCell", "__tile": null, "defUid": 260, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["PlacePowerCell"]
+						}] },
+						{ "__identifier": "Entities", "__type": "Array<EntityRef>", "__value": [{
+							"entityIid": "f8ba3e90-e4f0-11f1-b3ff-4dc58c30a8af",
+							"layerIid": "18687b22-e4f0-11f1-b2cc-c766bb60b862",
+							"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}], "__tile": null, "defUid": 273, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["f8ba3e90-e4f0-11f1-b3ff-4dc58c30a8af"]
+						}] }
+					],
+					"__worldX": 1632,
+					"__worldY": -48
 				}
 			]
 		},
