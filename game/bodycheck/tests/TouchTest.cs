@@ -279,7 +279,7 @@ public class TouchTest
         await _run.Tick(new PlayerInput(0, 1, false), 1);
         AssertArray(setOffs).ContainsExactly("Moves");
 
-        _run.Node.Remove(blockEntity);
+        _run.Node.RemoveEntity(blockEntity);
         await _run.Tick(RoomRun.Idle, 2);
         AssertThat(_run.Node.InteractTrigger?.Id).IsEqual("Stays");
         await _run.Tick(new PlayerInput(0, 1, false), 1);

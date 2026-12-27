@@ -1,6 +1,7 @@
 using BodyCheck.Core.Controllers;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.Tasks;
+using BodyCheck.Core.WorldData;
 
 namespace BodyCheck.Core.Scripts;
 
@@ -37,4 +38,6 @@ public interface IScriptWorld : IWorldView
     /// was removed. Code that knows an entity only by its id, such as dialogue, uses this to find it.
     /// </summary>
     IReadOnlyDictionary<string, Entity> Entities { get; }
+
+    Entity CreateEntity(EntityConfig config);
 }

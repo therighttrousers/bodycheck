@@ -220,9 +220,9 @@ public class ScriptTest
 
         _ = Awaits();
         await _run.Tick(RoomRun.Idle, 2);
-        world.Remove(block);
+        world.RemoveEntity(block);
         // Removing a second time is harmless and changes nothing.
-        world.Remove(block);
+        world.RemoveEntity(block);
         AssertThat(block.IsLive()).IsFalse();
 
         // The block leaves the tree on the next step, after its scopes have ended.
@@ -234,8 +234,8 @@ public class ScriptTest
         // passes.
         AssertThat(!GodotObject.IsInstanceValid(block) || !block.IsInsideTree()).IsTrue();
         // The player and its block can't be removed.
-        AssertThrown(() => world.Remove(world.Player)).IsInstanceOf<ArgumentException>();
-        AssertThrown(() => world.Remove(world.PlayerBlock)).IsInstanceOf<ArgumentException>();
+        AssertThrown(() => world.RemoveEntity(world.Player)).IsInstanceOf<ArgumentException>();
+        AssertThrown(() => world.RemoveEntity(world.PlayerBlock)).IsInstanceOf<ArgumentException>();
     }
 
     /// <summary>A world-start trigger that starts off would never fire, so the room refuses it.</summary>

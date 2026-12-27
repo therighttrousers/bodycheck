@@ -43,6 +43,8 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// <summary>The Z of the middle of the door-stop and trigger colliders.</summary>
     private const float MiddleZ = (FrontZ + BackZ) / 2;
 
+    private readonly EntityFactory _entityFactory;
+
     /// <summary>The entities in the world, by id. Ordered, so that entities step in the same order each time.</summary>
     private readonly OrderedDictionary<string, Entity> _entities = [];
 
@@ -50,7 +52,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     private readonly OrderedDictionary<string, EntityConfig> _configs = [];
 
     /// <summary>
-    /// The entities that <see cref="Remove"/> has marked. <see cref="FlushRemovals"/> takes them out of the world.
+    /// The entities that <see cref="RemoveEntity"/> has marked. <see cref="FlushRemovals"/> takes them out of the world.
     /// </summary>
     private readonly List<Entity> _removed = [];
 
@@ -185,20 +187,11 @@ public partial class WorldNode : Node3D, IScriptWorld
             AddChild(assets.GetRoomVisual(room));
         }
 
-        // The block starts disabled, until the player spawns it, because a disabled body is out of the engine's space
-        // and isn't stepped.
-        PlayerBlock = new Entity(
-            Constants.PlayerBlockId,
-            BodyTuning.PlayerBlock,
-            assets.GetPlayerBlockVisual(BodyTuning.PlayerBlock.HalfSize))
-        {
-            ProcessMode = ProcessModeEnum.Disabled,
-            Visible = false,
-        };
+        _entityFactory = new EntityFactory(assets);
 
-        Player = new PlayerEntity(Constants.PlayerId, playerBody ?? BodyTuning.Player, assets.GetPlayerVisual());
-        PlayerLight = new OmniLight3D { OmniRange = 15, ShadowEnabled = true, Position = new Vector3(0, 0, PlayerLightZ) };
-        Player.AddChild(PlayerLight);
+        PlayerBlock = _entityFactory.CreatePlayerBlock();
+
+        (Player, PlayerLight, PlayerController) = _entityFactory.CreatePlayer(playerBody, PlayerLightZ, gameState);
         Player.Position = StartPosition(Player, CurrentHazardRespawn);
         AddChild(Player);
         // Entities step in the order they were added, so the player steps first and the player block last.
@@ -207,24 +200,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         var bodies = new Dictionary<string, Entity>();
         foreach (EntityConfig config in world.Bodies)
         {
-            Entity entity = config.Kind switch
-            {
-                EntityKind.Robot => CreateRobot((EntityConfig.Robot)config, assets.GetEntityVisual(config)),
-                EntityKind.Platform => CreatePlatform((EntityConfig.Platform)config, assets.GetEntityVisual(config)),
-                EntityKind.Block => CreateBlock((EntityConfig.Block)config, assets.GetEntityVisual(config)),
-                EntityKind.VerticalDoor => CreateVerticalDoor((EntityConfig.VerticalDoor)config, assets.GetEntityVisual(config)),
-                EntityKind.Lampfly => CreateLampfly((EntityConfig.Lampfly)config, assets.GetEntityVisual(config)),
-                EntityKind.BackgroundProp => CreateBackgroundProp((EntityConfig.BackgroundProp)config, assets.GetEntityVisual(config)),
-
-                EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
-                    or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script => throw new UnreachableException($"A {config.Kind} has no body."),
-            };
-
-            Debug.Assert(entity.GetType() == EntityClassOf(config.Kind), "EntityClassOf agrees with what is built.");
-            entity.Position = StartPosition(entity, config);
-            AddChild(entity);
-            _entities[config.Id] = entity;
-            _configs[config.Id] = config;
+            Entity entity = CreateEntity(config);
             bodies[config.Id] = entity;
         }
 
@@ -238,10 +214,6 @@ public partial class WorldNode : Node3D, IScriptWorld
 
         AddChild(PlayerBlock);
         _entities[PlayerBlock.Id] = PlayerBlock;
-
-        // Set here, not in CreatePlayer, because only the constructor can set this get-only property.
-        PlayerController = new PlayerController(Player, gameState);
-        Player.Controller = PlayerController;
 
         // Routes are built after the bodies and their controllers exist, because a body's controller is the target that
         // runs the actions routed to it.
@@ -382,7 +354,7 @@ public partial class WorldNode : Node3D, IScriptWorld
                     $"The world {world.Name} has a script, {config.Id}, and no script library to run it from.",
                     nameof(scripts));
             }
-            Type[] entityTypes = [.. config.Entities.Select(id => EntityClassOf(world.ConfigsById[id].Kind))];
+            Type[] entityTypes = [.. config.Entities.Select(id => EntityFactory.EntityClassOf(world.ConfigsById[id].Kind))];
             if (!scripts.Contains(config.ClassName, entityTypes))
             {
                 throw new ArgumentException(
@@ -394,81 +366,12 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Returns the <see cref="Entity"/> class that a body of <paramref name="kind"/> is built as. Keep it in step with
-    /// the Create methods, such as <see cref="CreateRobot"/>, since the constructor asserts that they agree.
-    /// </summary>
-    private static Type EntityClassOf(EntityKind kind) => kind switch
-    {
-        EntityKind.Robot => typeof(RobotEntity),
-        EntityKind.Platform => typeof(StrainingEntity),
-        EntityKind.VerticalDoor => typeof(StrainingEntity),
-        EntityKind.Block => typeof(Entity),
-        EntityKind.Lampfly => typeof(SwitchEntity),
-        EntityKind.BackgroundProp => typeof(SwitchEntity),
-        _ => throw new ArgumentException($"A {kind} has no body.", nameof(kind)),
-    };
-
-    /// <summary>
     /// Returns the position that places <paramref name="entity"/> in <paramref name="box"/>. The entity's anchor sets
     /// where it sits in the box's spare space, and its tuning sets its Z.
     /// </summary>
     private static Vector3 StartPosition(Entity entity, EntityConfig box) =>
         (box.MapCenter + ((Vector2)box.MapSize - 2 * entity.HalfSize) * entity.Tuning.Anchor)
         .ToVector3(entity.Tuning.StartZ);
-
-    /// <summary>Creates a robot with a <see cref="RobotController"/>.</summary>
-    private static RobotEntity CreateRobot(EntityConfig.Robot config, Node3D? visual)
-    {
-        var robot = new RobotEntity(config.Id, BodyTuning.Robot, visual);
-        robot.Controller = new RobotController(robot);
-        return robot;
-    }
-
-    /// <summary>Creates a platform that moves between the two ends of its range.</summary>
-    private static StrainingEntity CreatePlatform(EntityConfig.Platform config, Node3D? visual)
-    {
-        var platform = new StrainingEntity(config.Id, BodyTuning.Platform(config.MapSize), visual);
-        // The range ends are cells, so the platform moves between the centres of those cells.
-        var cellMiddle = new Vector2(0.5f, 0.5f);
-        platform.Controller = new PlatformController(platform, config.RangeA + cellMiddle, config.RangeB + cellMiddle);
-        return platform;
-    }
-
-    /// <summary>Creates a block, which is a body with no controller.</summary>
-    private static Entity CreateBlock(EntityConfig.Block config, Node3D? visual)
-    {
-        return new Entity(config.Id, BodyTuning.Block, visual);
-    }
-
-    /// <summary>Creates a vertical door, which its controller moves between its stops.</summary>
-    private static StrainingEntity CreateVerticalDoor(EntityConfig.VerticalDoor config, Node3D? visual)
-    {
-        // Frozen, so that physics leaves the door to its controller. The door can travel the distance between its
-        // stops, less its own height.
-        var door = new StrainingEntity(config.Id, BodyTuning.VerticalDoor(config.MapSize), visual) { Freeze = true };
-        door.Controller = new VerticalDoorController(
-            door,
-            startsClosed: config.StartsClosed(),
-            travel: Math.Abs(config.OpenStop.Y - config.CloseStop.Y) - config.MapSize.Y,
-            proximityTurnsOn: config.ProximityTurnsOn);
-        return door;
-    }
-
-    /// <summary>Creates a lampfly, which its controller flies once it is on.</summary>
-    private static SwitchEntity CreateLampfly(EntityConfig.Lampfly config, Node3D? visual)
-    {
-        var lampfly = new SwitchEntity(config.Id, BodyTuning.Lampfly, visual);
-        lampfly.Controller = new LampflyController(lampfly);
-        return lampfly;
-    }
-
-    /// <summary>Creates a background prop, which stays where it is. Its controller turns it on and off.</summary>
-    private static SwitchEntity CreateBackgroundProp(EntityConfig.BackgroundProp config, Node3D? visual)
-    {
-        var prop = new SwitchEntity(config.Id, BodyTuning.BackgroundProp(config.MapSize), visual) { Freeze = true };
-        prop.Controller = new ProximitySwitchController(prop, config.ProximityTurnsOn);
-        return prop;
-    }
 
     /// <summary>
     /// Returns the cells of the open and close stops of each vertical door in <paramref name="world"/>.
@@ -605,7 +508,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     private const float PlayerLightZ = 2;
 
     /// <summary>
-    /// The entity for the player's block. It starts hidden and disabled. <see cref="Remove"/> throws for it.
+    /// The entity for the player's block. It starts hidden and disabled. <see cref="RemoveEntity"/> throws for it.
     /// </summary>
     public Entity PlayerBlock { get; }
 
@@ -626,7 +529,18 @@ public partial class WorldNode : Node3D, IScriptWorld
         _entities.Values.Where(entity => _configs.TryGetValue(entity.Id, out EntityConfig? config) && config.Kind == kind);
 
     /// <inheritdoc/>
-    public void Remove(Entity entity)
+    public Entity CreateEntity(EntityConfig config)
+    {
+        Entity entity = _entityFactory.Create(config);
+        entity.Position = StartPosition(entity, config);
+        AddChild(entity);
+        _entities[config.Id] = entity;
+        _configs[config.Id] = config;
+        return entity;
+    }
+
+    /// <inheritdoc/>
+    public void RemoveEntity(Entity entity)
     {
         if (entity == Player || entity == PlayerBlock)
         {
