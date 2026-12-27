@@ -279,61 +279,34 @@ public static class LdtkReader
                 + "and from the level's corner.");
         }
         // The tile grid's y runs up, so the bottom edge's row is flipped to find the origin.
-        var origin = new Vector2I(leftPx / Constants.TilePixels, height - bottomPx / Constants.TilePixels);
-        var size = new Vector2I(entity.Width, entity.Height) / Constants.TilePixels;
-        var color = new Color(entity.SmartColor);
-        string id = entity.Iid;
+        var placement = new EntityPlacement
+        {
+            Id = entity.Iid,
+            MapOrigin = new Vector2I(leftPx / Constants.TilePixels, height - bottomPx / Constants.TilePixels),
+            MapSize = new Vector2I(entity.Width, entity.Height) / Constants.TilePixels,
+            MapColor = new Color(entity.SmartColor),
+        };
         string? name = fields.Name();
 
         EntityConfig config = entity.Identifier switch
         {
-            LdtkEntityName.PlayerStart => new EntityConfig.PlayerStart()
-            {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
-            },
-            LdtkEntityName.RobotBasic => new EntityConfig.Robot()
-            {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
-            },
+            LdtkEntityName.PlayerStart => new EntityConfig.PlayerStart { Placement = placement },
+            LdtkEntityName.RobotBasic => new EntityConfig.Robot { Placement = placement },
             LdtkEntityName.Platform => new EntityConfig.Platform()
             {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
+                Placement = placement,
                 RangeA = fields.Point("RangeA", height),
                 RangeB = fields.Point("RangeB", height),
             },
-            LdtkEntityName.Block => new EntityConfig.Block()
-            {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
-            },
+            LdtkEntityName.Block => new EntityConfig.Block { Placement = placement },
             LdtkEntityName.VerticalDoor => new EntityConfig.VerticalDoor()
             {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
+                Placement = placement,
                 OpenStop = fields.Point("OpenStop", height),
                 CloseStop = fields.Point("CloseStop", height),
                 ProximityTurnsOn = fields.Read("ProximityTurnsOn", LdtkJsonContext.Default.Boolean),
             },
-            LdtkEntityName.Lampfly => new EntityConfig.Lampfly()
-            {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
-            },
+            LdtkEntityName.Lampfly => new EntityConfig.Lampfly { Placement = placement },
             LdtkEntityName.WideLamp => Prop(BackgroundPropModel.WideLamp),
             LdtkEntityName.SystemConsole => Prop(BackgroundPropModel.SystemConsole),
             LdtkEntityName.ComputerConsole => Prop(BackgroundPropModel.ComputerConsole),
@@ -341,26 +314,11 @@ public static class LdtkReader
             LdtkEntityName.ScragglyTree1 => Prop(BackgroundPropModel.ScragglyTree1),
             LdtkEntityName.ScragglyTree2 => Prop(BackgroundPropModel.ScragglyTree2),
             LdtkEntityName.EvergreenTree1 => Prop(BackgroundPropModel.EvergreenTree1),
-            LdtkEntityName.SavePoint => new EntityConfig.SavePoint()
-            {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
-            },
-            LdtkEntityName.HazardRespawn => new EntityConfig.HazardRespawn()
-            {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
-            },
+            LdtkEntityName.SavePoint => new EntityConfig.SavePoint { Placement = placement },
+            LdtkEntityName.HazardRespawn => new EntityConfig.HazardRespawn { Placement = placement },
             LdtkEntityName.Trigger => new EntityConfig.Trigger()
             {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
+                Placement = placement,
                 Step = new Step(
                     fields.Read("Target", LdtkJsonContext.Default.LdtkEntityRef).EntityIid,
                     fields.Read("Action", LdtkJsonContext.Default.TriggerAction)),
@@ -372,46 +330,31 @@ public static class LdtkReader
             },
             LdtkEntityName.Sequence => new EntityConfig.Sequence()
             {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
+                Placement = placement,
                 Steps = fields.Steps(),
             },
             LdtkEntityName.Fanout => new EntityConfig.Fanout()
             {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
+                Placement = placement,
                 Steps = fields.Steps(),
             },
             LdtkEntityName.Once => new EntityConfig.Once()
             {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
+                Placement = placement,
                 Step = new Step(
                     fields.Read("Target", LdtkJsonContext.Default.LdtkEntityRef).EntityIid,
                     fields.Read("Action", LdtkJsonContext.Default.TriggerAction)),
             },
             LdtkEntityName.Dialogue => new EntityConfig.Dialogue()
             {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
+                Placement = placement,
                 File = fields.Read("DialogueFile", LdtkJsonContext.Default.String),
                 Title = fields.Read("DialogueTitle", LdtkJsonContext.Default.String),
                 Entities = fields.References("Entities"),
             },
             LdtkEntityName.Script => new EntityConfig.Script()
             {
-                Id = id,
-                MapOrigin = origin,
-                MapSize = size,
-                MapColor = color,
+                Placement = placement,
                 ClassName = fields.Read("ClassName", LdtkJsonContext.Default.String),
                 Entities = fields.References("Entities"),
             },
@@ -421,10 +364,7 @@ public static class LdtkReader
 
         EntityConfig.BackgroundProp Prop(BackgroundPropModel model) => new()
         {
-            Id = id,
-            MapOrigin = origin,
-            MapSize = size,
-            MapColor = color,
+            Placement = placement,
             Model = model,
             ProximityTurnsOn = entity.FieldInstances.Any(instance => instance.Identifier == "ProximityTurnsOn")
                 && fields.Read("ProximityTurnsOn", LdtkJsonContext.Default.Boolean),

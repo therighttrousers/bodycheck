@@ -62,10 +62,7 @@ public class CrossTest
 
     private static EntityConfig.BackgroundProp Lamp(Vector2I origin, Vector2I size) => new()
     {
-        Id = "lamp",
-        MapOrigin = origin,
-        MapSize = size,
-        MapColor = Colors.White,
+        Placement = new() { Id = "lamp", MapOrigin = origin, MapSize = size },
         Model = BackgroundPropModel.WideLamp,
         ProximityTurnsOn = false,
     };
@@ -175,10 +172,7 @@ public class CrossTest
     {
         Entity player = await Start(Flat, null, new EntityConfig.VerticalDoor
         {
-            Id = "door",
-            MapOrigin = new(6, 3),
-            MapSize = new(1, 3),
-            MapColor = Colors.White,
+            Placement = new() { Id = "door", MapOrigin = new(6, 3), MapSize = new(1, 3) },
             OpenStop = new(6, 7),
             CloseStop = new(6, 2),
             ProximityTurnsOn = false,

@@ -61,10 +61,7 @@ public class DoorTest
         Room room = RoomRun.RoomOf(rows);
         var door = new EntityConfig.VerticalDoor
         {
-            Id = "door",
-            MapOrigin = origin,
-            MapSize = size,
-            MapColor = Colors.White,
+            Placement = new() { Id = "door", MapOrigin = origin, MapSize = size },
             OpenStop = new Vector2I(origin.X, openStopY),
             CloseStop = new Vector2I(origin.X, closeStopY),
             ProximityTurnsOn = true,

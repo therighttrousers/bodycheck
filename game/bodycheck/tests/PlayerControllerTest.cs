@@ -922,10 +922,13 @@ public class PlayerControllerTest
         rows[rows.Length - 2 - startHeight] = "#.....P.....#";
         var platform = new EntityConfig.Platform
         {
-            Id = "platform",
-            MapOrigin = new Vector2I(5, startHeight),
-            MapSize = new Vector2I(3, 1),
-            MapColor = Colors.Green,
+            Placement = new()
+            {
+                Id = "platform",
+                MapOrigin = new Vector2I(5, startHeight),
+                MapSize = new Vector2I(3, 1),
+                MapColor = Colors.Green,
+            },
             RangeA = new Vector2I(6, startHeight),
             RangeB = new Vector2I(6, platformRises ? 12 : 2),
         };

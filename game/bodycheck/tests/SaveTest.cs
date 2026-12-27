@@ -72,20 +72,14 @@ public class SaveTest
         [
             new EntityConfig.VerticalDoor
             {
-                Id = "door",
-                MapOrigin = new Vector2I(6, 1),
-                MapSize = new Vector2I(1, 2),
-                MapColor = Colors.White,
+                Placement = new() { Id = "door", MapOrigin = new Vector2I(6, 1), MapSize = new Vector2I(1, 2) },
                 OpenStop = new Vector2I(6, 4),
                 CloseStop = new Vector2I(6, 0),
                 ProximityTurnsOn = true,
             },
             new EntityConfig.Trigger
             {
-                Id = "trigger",
-                MapOrigin = new Vector2I(2, 1),
-                MapSize = Vector2I.One,
-                MapColor = Colors.White,
+                Placement = new() { Id = "trigger", MapOrigin = new Vector2I(2, 1), MapSize = Vector2I.One },
                 Step = new Step("door", TriggerAction.Open),
                 StartsOn = true,
                 FiredBy = TriggerFiredBy.Touch,

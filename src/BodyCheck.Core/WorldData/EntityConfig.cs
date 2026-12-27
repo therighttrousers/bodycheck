@@ -116,11 +116,11 @@ public abstract record EntityConfig
     /// <summary>The kind of this entity. Each record returns its own kind.</summary>
     public abstract EntityKind Kind { get; }
 
-    /// <summary>
-    /// The entity's id. It must be unique across the world, because other entities refer to it by id. The game keeps
-    /// each entity's state, including its saved state, under this id, so it must stay stable when the map is edited.
-    /// </summary>
-    public required string Id { get; init; }
+    /// <summary>The entity's id, and the box that it starts in.</summary>
+    public required EntityPlacement Placement { get; init; }
+
+    /// <inheritdoc cref="EntityPlacement.Id"/>
+    public string Id => Placement.Id;
 
     /// <summary>
     /// An optional name, which is not translated. The game shows it and finds the entity by it, so no other entity in
@@ -128,23 +128,23 @@ public abstract record EntityConfig
     /// </summary>
     public string? Name { get; init; }
 
-    /// <summary>
-    /// The bottom-left tile of the entity's box. It is relative to its room until <see cref="MovedBy"/> moves it.
-    /// </summary>
-    public required Vector2I MapOrigin { get; init; }
-    /// <summary>The box's size in tiles. Both sides must be positive.</summary>
-    public required Vector2I MapSize { get; init; }
-    /// <summary>The colour of the box in debug views.</summary>
-    public required Color MapColor { get; init; }
+    /// <inheritdoc cref="EntityPlacement.MapOrigin"/>
+    public Vector2I MapOrigin => Placement.MapOrigin;
+    /// <inheritdoc cref="EntityPlacement.MapSize"/>
+    public Vector2I MapSize => Placement.MapSize;
+    /// <inheritdoc cref="EntityPlacement.MapColor"/>
+    public Color MapColor => Placement.MapColor;
 
     /// <summary>The centre of the box, in tiles.</summary>
     public Vector2 MapCenter => MapOrigin + (Vector2)MapSize / 2f;
 
     /// <summary>
     /// Returns a copy of this config moved by <paramref name="offset"/>. Override this in a kind with other positions,
-    /// so that all of them move with the entity. <see cref="World"/> calls this to move entities into the world.
+    /// and move them in the copy that the base returns, so that all of them move with the entity. <see cref="World"/>
+    /// calls this to move entities into the world.
     /// </summary>
-    public virtual EntityConfig MovedBy(Vector2I offset) => this with { MapOrigin = MapOrigin + offset };
+    public virtual EntityConfig MovedBy(Vector2I offset) =>
+        this with { Placement = Placement with { MapOrigin = MapOrigin + offset } };
 
     /// <summary>A robot, which has a body.</summary>
     public sealed record Robot : EntityConfig
@@ -165,7 +165,7 @@ public abstract record EntityConfig
         public required Vector2I RangeB { get; init; }
 
         public override EntityConfig MovedBy(Vector2I offset) =>
-            this with { MapOrigin = MapOrigin + offset, RangeA = RangeA + offset, RangeB = RangeB + offset };
+            (Platform)base.MovedBy(offset) with { RangeA = RangeA + offset, RangeB = RangeB + offset };
     }
 
     /// <summary>A block, which the player can carry.</summary>
@@ -195,7 +195,7 @@ public abstract record EntityConfig
         public required bool ProximityTurnsOn { get; init; }
 
         public override EntityConfig MovedBy(Vector2I offset) =>
-            this with { MapOrigin = MapOrigin + offset, OpenStop = OpenStop + offset, CloseStop = CloseStop + offset };
+            (VerticalDoor)base.MovedBy(offset) with { OpenStop = OpenStop + offset, CloseStop = CloseStop + offset };
 
         /// <summary>
         /// Returns whether the door starts closed. It does when its close stop is nearer the centre of its box than its

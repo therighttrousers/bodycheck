@@ -174,45 +174,22 @@ public sealed class Room : IOffsetTileGrid
                 // The first row is the top, so it has the highest y.
                 Vector2I mapOrigin = new(x, rows.Length - 1 - row);
                 string id = $"{name} {x},{row}";
+                EntityPlacement Placement(int width, int height, string color) => new()
+                {
+                    Id = id,
+                    MapOrigin = mapOrigin,
+                    MapSize = new Vector2I(width, height),
+                    MapColor = new Color(color),
+                };
                 // The colours and sizes match those of the same entities in LDtk.
                 EntityConfig? config = rows[row][x] switch
                 {
-                    'P' => new EntityConfig.PlayerStart()
-                    {
-                        MapOrigin = mapOrigin,
-                        MapSize = new Vector2I(1, 2),
-                        MapColor = new Color("#2C94F5"),
-                        Id = id,
-                    },
-                    'R' => new EntityConfig.Robot()
-                    {
-                        MapOrigin = mapOrigin,
-                        MapSize = new Vector2I(1, 2),
-                        MapColor = new Color("#FEAE34"),
-                        Id = id,
-                    },
+                    'P' => new EntityConfig.PlayerStart { Placement = Placement(1, 2, "#2C94F5") },
+                    'R' => new EntityConfig.Robot { Placement = Placement(1, 2, "#FEAE34") },
                     'H' => PlatformBetweenWalls(rows[row], x, mapOrigin, id),
-                    'B' => new EntityConfig.Block()
-                    {
-                        MapOrigin = mapOrigin,
-                        MapSize = new Vector2I(1, 1),
-                        MapColor = new Color("#BE4A2F"),
-                        Id = id,
-                    },
-                    'S' => new EntityConfig.SavePoint()
-                    {
-                        MapOrigin = mapOrigin,
-                        MapSize = new Vector2I(1, 2),
-                        MapColor = new Color("#43CCD7"),
-                        Id = id,
-                    },
-                    'Z' => new EntityConfig.HazardRespawn()
-                    {
-                        MapOrigin = mapOrigin,
-                        MapSize = new Vector2I(1, 2),
-                        MapColor = new Color("#A261FE"),
-                        Id = id,
-                    },
+                    'B' => new EntityConfig.Block { Placement = Placement(1, 1, "#BE4A2F") },
+                    'S' => new EntityConfig.SavePoint { Placement = Placement(1, 2, "#43CCD7") },
+                    'Z' => new EntityConfig.HazardRespawn { Placement = Placement(1, 2, "#A261FE") },
                     _ => null,
                 };
                 if (config is not null)
@@ -237,10 +214,13 @@ public sealed class Room : IOffsetTileGrid
         int rightWall = row.IndexOf('#', x) is int found and >= 0 ? found : row.Length;
         return new EntityConfig.Platform()
         {
-            MapOrigin = middleTile - new Vector2I(mapSize.X / 2, 0),
-            MapSize = mapSize,
-            MapColor = new Color("#63C74D"),
-            Id = id,
+            Placement = new()
+            {
+                Id = id,
+                MapOrigin = middleTile - new Vector2I(mapSize.X / 2, 0),
+                MapSize = mapSize,
+                MapColor = new Color("#63C74D"),
+            },
             RangeA = new Vector2I(leftWall + 2, middleTile.Y),
             RangeB = new Vector2I(rightWall - 2, middleTile.Y),
         };

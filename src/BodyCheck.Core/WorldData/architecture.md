@@ -51,7 +51,7 @@ A `Room` has a name, an origin in world coordinates, a tile grid and a configura
 
 A world contains its rooms' entity configurations, in world coordinates (`013 §4.4`, `045 §2.1`, `§2.2`). It keeps them in two lists. `Bodies` lists the entities with bodies, in the order they are built and stepped. `Controls` lists the control entities. Each list follows the order of the rooms, then each room's own order, so that whatever goes through a list does so in a known order. `ConfigsById` finds a configuration of either kind by its id.
 
-An entity's configuration has its kind, as an `EntityKind`, its id and, if it has one, its name. It also has its box and whatever else a level says about the entity. The id is unique in the world. The name is untranslated. Each kind has its own type of configuration, a nested record of `EntityConfig`, and an entity of a kind is built from that kind's configuration. An entity's box may lie outside its room.
+An entity's configuration has its kind, as an `EntityKind`, its id and, if it has one, its name. It also has its box and whatever else a level says about the entity. The id and the box, with the colour that debug views show the box in, are an `EntityPlacement`, which every kind of configuration contains. The id is unique in the world. The name is untranslated. Each kind has its own type of configuration, a nested record of `EntityConfig`, and an entity of a kind is built from that kind's configuration. An entity's box may lie outside its room.
 
 ## Tiles and camera boundaries
 

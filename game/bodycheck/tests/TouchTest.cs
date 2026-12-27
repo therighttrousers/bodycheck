@@ -53,10 +53,7 @@ public class TouchTest
     /// </summary>
     private static readonly EntityConfig.Script NothingScript = new()
     {
-        Id = "Nothing",
-        MapOrigin = Vector2I.Zero,
-        MapSize = Vector2I.One,
-        MapColor = Colors.White,
+        Placement = new() { Id = "Nothing", MapOrigin = Vector2I.Zero, MapSize = Vector2I.One },
         ClassName = nameof(Nothing),
         Entities = [],
     };
@@ -76,10 +73,7 @@ public class TouchTest
         Room room = RoomRun.RoomOf(rows);
         var trigger = new EntityConfig.Trigger
         {
-            Id = "Trigger",
-            MapOrigin = origin,
-            MapSize = size,
-            MapColor = Colors.White,
+            Placement = new() { Id = "Trigger", MapOrigin = origin, MapSize = size },
             Step = new Step(NothingScript.Id, TriggerAction.Run),
             StartsOn = true,
             FiredBy = setOffBy,
@@ -172,10 +166,7 @@ public class TouchTest
         EntityConfig.Trigger trigger = room.EntityConfigs.OfType<EntityConfig.Trigger>().Single();
         var fanout = new EntityConfig.Fanout
         {
-            Id = "Fanout",
-            MapOrigin = Vector2I.Zero,
-            MapSize = Vector2I.One,
-            MapColor = Colors.White,
+            Placement = new() { Id = "Fanout", MapOrigin = Vector2I.Zero, MapSize = Vector2I.One },
             Steps = [trigger.Step, new Step(trigger.Id, TriggerAction.TurnOff)],
         };
         _run = RunOf(new Room(
@@ -263,10 +254,7 @@ public class TouchTest
         EntityConfig block = room.EntityConfigs.Single(config => config.Kind == EntityKind.Block);
         static EntityConfig.Trigger Trigger(string id, Vector2I origin, string? movesWith) => new()
         {
-            Id = id,
-            MapOrigin = origin,
-            MapSize = new Vector2I(3, 3),
-            MapColor = Colors.White,
+            Placement = new() { Id = id, MapOrigin = origin, MapSize = new Vector2I(3, 3) },
             Step = new Step(NothingScript.Id, TriggerAction.Run),
             StartsOn = true,
             FiredBy = TriggerFiredBy.Interact,

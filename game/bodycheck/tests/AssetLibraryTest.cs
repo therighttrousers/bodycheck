@@ -27,10 +27,7 @@ public class AssetLibraryTest
 
     private static EntityConfig.VerticalDoor Door(Vector2I size) => new()
     {
-        Id = "door",
-        MapOrigin = Vector2I.Zero,
-        MapSize = size,
-        MapColor = Colors.White,
+        Placement = new() { Id = "door", MapOrigin = Vector2I.Zero, MapSize = size },
         OpenStop = new Vector2I(0, size.Y),
         CloseStop = new Vector2I(0, -1),
         ProximityTurnsOn = true,
@@ -38,10 +35,7 @@ public class AssetLibraryTest
 
     private static EntityConfig.BackgroundProp WideLamp(Vector2I size) => new()
     {
-        Id = "lamp",
-        MapOrigin = Vector2I.Zero,
-        MapSize = size,
-        MapColor = Colors.White,
+        Placement = new() { Id = "lamp", MapOrigin = Vector2I.Zero, MapSize = size },
         Model = BackgroundPropModel.WideLamp,
         ProximityTurnsOn = true,
     };

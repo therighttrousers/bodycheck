@@ -116,10 +116,7 @@ public class WakeTest
     {
         var lampflyConfig = new EntityConfig.Lampfly
         {
-            Id = "lampfly",
-            MapOrigin = new Vector2I(9, 5),
-            MapSize = new Vector2I(1, 1),
-            MapColor = Colors.White,
+            Placement = new() { Id = "lampfly", MapOrigin = new Vector2I(9, 5), MapSize = new Vector2I(1, 1) },
         };
         string[] rows =
         [
@@ -154,10 +151,7 @@ public class WakeTest
     {
         var lampflyConfig = new EntityConfig.Lampfly
         {
-            Id = "lampfly",
-            MapOrigin = new Vector2I(4, 4),
-            MapSize = new Vector2I(1, 1),
-            MapColor = Colors.White,
+            Placement = new() { Id = "lampfly", MapOrigin = new Vector2I(4, 4), MapSize = new Vector2I(1, 1) },
         };
         string[] rows =
         [

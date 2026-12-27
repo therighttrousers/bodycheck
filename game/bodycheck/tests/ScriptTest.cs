@@ -115,20 +115,14 @@ public class ScriptTest
         EntityConfig player = room.EntityConfigs.Single(config => config.Kind == EntityKind.PlayerStart);
         var script = new EntityConfig.Script
         {
-            Id = "Script",
-            MapOrigin = new Vector2I(1, 1),
-            MapSize = Vector2I.One,
-            MapColor = Colors.White,
+            Placement = new() { Id = "Script", MapOrigin = new Vector2I(1, 1), MapSize = Vector2I.One },
             ClassName = className,
             Entities = entities ?? [],
         };
         // The trigger covers the player's start, so a touch trigger goes off on the first tick.
         var trigger = new EntityConfig.Trigger
         {
-            Id = "Trigger",
-            MapOrigin = player.MapOrigin,
-            MapSize = player.MapSize,
-            MapColor = Colors.White,
+            Placement = new() { Id = "Trigger", MapOrigin = player.MapOrigin, MapSize = player.MapSize },
             Step = new Step(script.Id, TriggerAction.Run),
             StartsOn = startsOn,
             FiredBy = setOffBy,

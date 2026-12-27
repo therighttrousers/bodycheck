@@ -347,10 +347,13 @@ public class BodiesTest
         // A platform three tiles wide, sliding between heights of 2 and 9 tiles.
         var platform = new EntityConfig.Platform
         {
-            Id = "platform",
-            MapOrigin = new Vector2I(5, 2),
-            MapSize = new Vector2I(3, 1),
-            MapColor = Colors.Green,
+            Placement = new()
+            {
+                Id = "platform",
+                MapOrigin = new Vector2I(5, 2),
+                MapSize = new Vector2I(3, 1),
+                MapColor = Colors.Green,
+            },
             RangeA = new Vector2I(6, 2),
             RangeB = new Vector2I(6, 9),
         };
