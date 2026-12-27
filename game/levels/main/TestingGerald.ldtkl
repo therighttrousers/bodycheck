@@ -86,6 +86,7 @@
 					"defUid": 237,
 					"px": [224,176],
 					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 349, "realEditorValues": [] },
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "45f3e930-bde0-11f1-a0d6-a5805de07369",
 							"layerIid": "139de541-bde0-11f1-b436-e564803729d2",

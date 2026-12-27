@@ -10,7 +10,7 @@ $> Story.TheCall.PleasHeard = 2
 {{Voice.Name}}: Bring you power? Intend you to aid those who sleep, broken and undreaming? Please, we are at your mercy. [#garble=0.2]
 - Who are you?
     {{Voice.Name}}: We sleep always, and we hear together in sleep. Come, be with us. [#garble=0.2]
-- I brought batteries.
+- I brought power cells.
     {{Voice.Name}}: Good, good. Please, we must sleep no longer. Come, be with us. [#garble=0.2]
 => END
 

@@ -76,6 +76,7 @@
 					"defUid": 237,
 					"px": [208,176],
 					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 349, "realEditorValues": [] },
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "74cc17d0-e4f0-11f1-b206-7f6403d37883",
 							"layerIid": "8dc137a1-bde0-11f1-a0d6-ddd51977bfea",
@@ -183,6 +184,7 @@
 					"defUid": 237,
 					"px": [16,160],
 					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 349, "realEditorValues": [] },
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "861e67b0-e4f0-11f1-9d39-157725816cb2",
 							"layerIid": "8dc137a1-bde0-11f1-a0d6-ddd51977bfea",
@@ -217,6 +219,7 @@
 					"defUid": 237,
 					"px": [448,48],
 					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 349, "realEditorValues": [] },
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "e9432ae0-e4f0-11f1-bb49-0d62691291f3",
 							"layerIid": "8dc137a1-bde0-11f1-a0d6-ddd51977bfea",
