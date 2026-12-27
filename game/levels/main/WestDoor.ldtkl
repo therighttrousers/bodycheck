@@ -197,7 +197,7 @@
 				},
 				{
 					"__identifier": "Fanout",
-					"__grid": [25,30],
+					"__grid": [25,31],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
@@ -206,7 +206,7 @@
 					"width": 16,
 					"height": 16,
 					"defUid": 254,
-					"px": [400,480],
+					"px": [400,496],
 					"fieldInstances": [
 						{ "__identifier": "Targets", "__type": "Array<EntityRef>", "__value": [
 							{
@@ -321,7 +321,7 @@
 						] }
 					],
 					"__worldX": 1584,
-					"__worldY": -80
+					"__worldY": -64
 				},
 				{
 					"__identifier": "Trigger",
@@ -511,12 +511,6 @@
 								"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
 							},
 							{
-								"entityIid": "df400800-e4f0-11f1-8243-79d4af447579",
-								"layerIid": "18687b21-e4f0-11f1-b2cc-59a4d052ccf1",
-								"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
-								"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
-							},
-							{
 								"entityIid": "a60e0a99-01bf-11f2-83d4-facded090851",
 								"layerIid": "18687b21-e4f0-11f1-b2cc-59a4d052ccf1",
 								"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
@@ -530,20 +524,14 @@
 							"params": ["41a29130-e4f0-11f1-b2cc-ff7db2c4b966"]
 						}, {
 							"id": "V_String",
-							"params": ["df400800-e4f0-11f1-8243-79d4af447579"]
-						}, {
-							"id": "V_String",
 							"params": ["a60e0a99-01bf-11f2-83d4-facded090851"]
 						} ] },
-						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "Run", "Run", "Show", "TurnOff" ], "__tile": null, "defUid": 253, "realEditorValues": [ {
+						{ "__identifier": "Actions", "__type": "Array<LocalEnum.TriggerAction>", "__value": [ "Run", "Run", "TurnOff" ], "__tile": null, "defUid": 253, "realEditorValues": [ {
 							"id": "V_String",
 							"params": ["Run"]
 						}, {
 							"id": "V_String",
 							"params": ["Run"]
-						}, {
-							"id": "V_String",
-							"params": ["Show"]
 						}, {
 							"id": "V_String",
 							"params": ["TurnOff"]
@@ -554,7 +542,7 @@
 				},
 				{
 					"__identifier": "Script",
-					"__grid": [25,28],
+					"__grid": [25,29],
 					"__pivot": [0,0],
 					"__tags": ["Control"],
 					"__tile": null,
@@ -563,7 +551,7 @@
 					"width": 16,
 					"height": 16,
 					"defUid": 259,
-					"px": [400,448],
+					"px": [400,464],
 					"fieldInstances": [
 						{ "__identifier": "ClassName", "__type": "String", "__value": "PlacePowerCell", "__tile": null, "defUid": 260, "realEditorValues": [{
 							"id": "V_String",
@@ -577,36 +565,14 @@
 						}], "__tile": null, "defUid": 273, "realEditorValues": [{
 							"id": "V_String",
 							"params": ["f8ba3e90-e4f0-11f1-b3ff-4dc58c30a8af"]
+						}] },
+						{ "__identifier": "Name", "__type": "String", "__value": "PowerCellDock 1 Script", "__tile": null, "defUid": 350, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["PowerCellDock 1 Script"]
 						}] }
 					],
 					"__worldX": 1584,
-					"__worldY": -112
-				},
-				{
-					"__identifier": "Dialogue",
-					"__grid": [25,32],
-					"__pivot": [0,0],
-					"__tags": ["Control"],
-					"__tile": null,
-					"__smartColor": "#D77643",
-					"iid": "df400800-e4f0-11f1-8243-79d4af447579",
-					"width": 16,
-					"height": 16,
-					"defUid": 244,
-					"px": [400,512],
-					"fieldInstances": [
-						{ "__identifier": "DialogueFile", "__type": "String", "__value": "FirstRepair", "__tile": null, "defUid": 246, "realEditorValues": [{
-							"id": "V_String",
-							"params": ["FirstRepair"]
-						}] },
-						{ "__identifier": "DialogueTitle", "__type": "String", "__value": "SetPowerCellDocked", "__tile": null, "defUid": 247, "realEditorValues": [{
-							"id": "V_String",
-							"params": ["SetPowerCellDocked"]
-						}] },
-						{ "__identifier": "Entities", "__type": "Array<EntityRef>", "__value": [], "__tile": null, "defUid": 295, "realEditorValues": [] }
-					],
-					"__worldX": 1584,
-					"__worldY": -48
+					"__worldY": -96
 				}
 			]
 		},

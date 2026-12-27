@@ -6,6 +6,5 @@ namespace BodyCheck.State;
 public sealed partial class FirstRepairBeat : RefCounted
 {
     public bool SystemConsoleAskedForPower { get; set; }
-    public bool PowerCellDocked { get; set; }
     public bool DoorRefusedToOpen { get; set; }
 }

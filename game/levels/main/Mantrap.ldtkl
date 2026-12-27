@@ -134,7 +134,8 @@
 						}, {
 							"id": "V_String",
 							"params": ["abce4fe0-e4f0-11f1-bb49-8538fa2947af"]
-						} ] }
+						} ] },
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 350, "realEditorValues": [] }
 					],
 					"__worldX": 544,
 					"__worldY": 144

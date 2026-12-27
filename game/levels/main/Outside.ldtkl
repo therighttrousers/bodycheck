@@ -391,7 +391,8 @@
 							"id": "V_String",
 							"params": ["RunRightOffLedge"]
 						}] },
-						{ "__identifier": "Entities", "__type": "Array<EntityRef>", "__value": [], "__tile": null, "defUid": 273, "realEditorValues": [] }
+						{ "__identifier": "Entities", "__type": "Array<EntityRef>", "__value": [], "__tile": null, "defUid": 273, "realEditorValues": [] },
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 350, "realEditorValues": [] }
 					],
 					"__worldX": -1328,
 					"__worldY": 64
