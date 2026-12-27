@@ -18,4 +18,5 @@ public enum BackgroundPropModel
     ScragglyTree1 = 4,
     ScragglyTree2 = 5,
     EvergreenTree1 = 6,
+    PowerCellDock = 7,
 }

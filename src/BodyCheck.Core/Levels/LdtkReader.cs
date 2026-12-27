@@ -314,6 +314,7 @@ public static class LdtkReader
             LdtkEntityName.ScragglyTree1 => Prop(BackgroundPropModel.ScragglyTree1),
             LdtkEntityName.ScragglyTree2 => Prop(BackgroundPropModel.ScragglyTree2),
             LdtkEntityName.EvergreenTree1 => Prop(BackgroundPropModel.EvergreenTree1),
+            LdtkEntityName.PowerCellDock => Prop(BackgroundPropModel.PowerCellDock),
             LdtkEntityName.SavePoint => new EntityConfig.SavePoint { Placement = placement },
             LdtkEntityName.HazardRespawn => new EntityConfig.HazardRespawn { Placement = placement },
             LdtkEntityName.Trigger => new EntityConfig.Trigger()

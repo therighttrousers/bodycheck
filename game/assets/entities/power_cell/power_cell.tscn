@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://qfidsv086aq0"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dvx0n"]
+shading_mode = 0
+albedo_color = Color(0.2509804, 1, 1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_edc10"]
+material = SubResource("StandardMaterial3D_dvx0n")
+radius = 0.125
+height = 0.25
+radial_segments = 8
+rings = 4
+
+[node name="PowerCell" type="Node3D" unique_id=1514570383]
+
+[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=1712475256]
+light_color = Color(0.2509804, 1, 1, 1)
+omni_range = 2.0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=959029308]
+mesh = SubResource("SphereMesh_edc10")

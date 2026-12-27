@@ -242,6 +242,7 @@ internal enum LdtkEntityName
     ScragglyTree1,
     ScragglyTree2,
     EvergreenTree1,
+    PowerCellDock,
     SavePoint,
     HazardRespawn,
     Trigger,

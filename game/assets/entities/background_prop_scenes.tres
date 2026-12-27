@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" uid="uid://dt3rtt2d5h3pl" path="res://assets/entities/chest/chest.tscn" id="6_scene"]
 [ext_resource type="PackedScene" uid="uid://bga414fnfdndm" path="res://assets/entities/trees/evergreen_tree_1.tscn" id="7_etic4"]
 [ext_resource type="PackedScene" uid="uid://dr4fsultxm7p8" path="res://assets/entities/trees/scraggly_tree_2.tscn" id="7_fgiw4"]
+[ext_resource type="PackedScene" uid="uid://d3u5nrx180r0i" path="res://assets/entities/power_cell_dock/power_cell_dock.tscn" id="9_ftgpf"]
 
 [sub_resource type="Resource" id="Resource_wide_lamp"]
 script = ExtResource("2_entry")
@@ -49,6 +50,11 @@ NodePath = ""
 ModelSize = Vector2i(1, 4)
 metadata/_custom_type_script = "uid://e15rfai0cchm"
 
+[sub_resource type="Resource" id="Resource_i804j"]
+script = ExtResource("2_entry")
+Scene = ExtResource("9_ftgpf")
+metadata/_custom_type_script = "uid://e15rfai0cchm"
+
 [resource]
 script = ExtResource("1_table")
 Scenes = Dictionary[int, ExtResource("2_entry")]({
@@ -58,5 +64,6 @@ Scenes = Dictionary[int, ExtResource("2_entry")]({
 3: SubResource("Resource_chest"),
 4: SubResource("Resource_sbrmj"),
 5: SubResource("Resource_koq8b"),
-6: SubResource("Resource_0kn71")
+6: SubResource("Resource_0kn71"),
+7: SubResource("Resource_i804j")
 })
