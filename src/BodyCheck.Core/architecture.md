@@ -32,6 +32,7 @@ Relevant decision records:
 - [064: Starting again at a respawn](../../docs/decision-records/064-starting-again-at-a-respawn.md)
 - [068: What the map draws, and how it looks](../../docs/decision-records/068-map-rendering.md)
 - [101: A second strip to play in](../../docs/decision-records/101-two-strips.md)
+- [105: Creating entities while the game runs](../../docs/decision-records/105-creating-entities.md)
 
 ## What it is
 
@@ -74,6 +75,7 @@ graph BT
     Scripts --> Controllers
     Scripts --> Entities
     Scripts --> Tasks
+    Scripts --> WorldData
     Simulation --> WorldData
     Simulation --> Entities
     Simulation --> Controllers
@@ -91,10 +93,11 @@ graph BT
 - `Scripts` to `Controllers`: scripts use controllers for the sake of the player's controller. In a cutscene, a script drives the player by giving input to the player's controller (`051 §2.4`, `§3.3`). A script reaches that controller through `IScriptWorld`, which is a script's view of the world and extends what controllers can see.
 - `Scripts` to `Entities`: scripts use entities to run actions on targets (`043 §3.2`). Scripts run those actions only through the target interface, so a runner can't go around it to reach a controller or a body.
 - `Scripts` to `Tasks`: scripts use tasks to run actions on targets (`043 §3.2`).
+- `Scripts` to `WorldData`: a script describes an entity that it creates with a `BodyConfig` (`105 §1.1`). Scripts use nothing else of the world's data.
 - `Simulation` to `WorldData`: simulation builds each entity from the world's data.
 - `Simulation` to `Entities`: simulation steps each entity each tick.
 - `Simulation` to `Controllers`: simulation gives each entity its controller, and gives controllers the world itself as an `IWorldView`.
-- `Simulation` to `Scripts`: simulation gives scripts the world as an `IScriptWorld`. It builds the routes (`047 §2.3`). It builds a runner from its configuration for each control entity that is a trigger or responds to actions, and `PlayerStart` gets none. It connects each step of a route to the target's runner or to the target body's controller. As a result, `Scripts` knows nothing about the world's data.
+- `Simulation` to `Scripts`: simulation gives scripts the world as an `IScriptWorld`. It builds the routes (`047 §2.3`). It builds a runner from its configuration for each control entity that is a trigger or responds to actions, and `PlayerStart` gets none. It connects each step of a route to the target's runner or to the target body's controller. As a result, runners know nothing about the world's data.
 - `Simulation` to `Tasks`: simulation runs the world's tasks on its own scheduler, at a point in the tick that simulation chooses.
 - `Simulation` to `Maths`: simulation uses the distance to a box to choose among interact triggers (`WorldNode`).
 

@@ -22,6 +22,7 @@ Relevant decision records:
 - [088: The interact prompt's button and text](../../../docs/decision-records/088-interact-prompt.md)
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 - [101: A second strip to play in](../../../docs/decision-records/101-two-strips.md)
+- [105: Creating entities while the game runs](../../../docs/decision-records/105-creating-entities.md)
 
 ## What it is
 
@@ -51,7 +52,7 @@ A `Room` has a name, an origin in world coordinates, a tile grid and a configura
 
 A world contains its rooms' entity configurations, in world coordinates (`013 §4.4`, `045 §2.1`, `§2.2`). It keeps them in two lists. `Bodies` lists the entities with bodies, in the order they are built and stepped. `Controls` lists the control entities. Each list follows the order of the rooms, then each room's own order, so that whatever goes through a list does so in a known order. `ConfigsById` finds a configuration of either kind by its id.
 
-An entity's configuration has its kind, as an `EntityKind`, its id and, if it has one, its name. It also has its box and whatever else a level says about the entity. The id and the box, with the colour that debug views show the box in, are an `EntityPlacement`, which every kind of configuration contains. The id is unique in the world. The name is untranslated. Each kind has its own type of configuration, a nested record of `EntityConfig`, and an entity of a kind is built from that kind's configuration. An entity's box may lie outside its room.
+An entity's configuration is an `EntityConfig`, which is either a `BodyConfig`, for an entity with a body, or a `ControlConfig`, for a control entity (`105 §3.1`). It has its kind, as a `BodyKind` or a `ControlKind`, its id and, if it has one, its name. It also has its box and whatever else a level says about the entity. The id and the box, with the colour that debug views show the box in, are an `EntityPlacement`, which every kind of configuration contains. The id is unique in the world. The name is untranslated. Each kind has its own type of configuration, a nested record of `BodyConfig` or `ControlConfig`, and an entity of a kind is built from that kind's configuration. An entity's box may lie outside its room.
 
 ## Tiles and camera boundaries
 
@@ -82,7 +83,7 @@ A beat that should happen once in a game is a trigger where the beat happens, th
 
 ## What each kind responds to
 
-`EntityKinds` is a table, written as switches over every kind. For each kind, it says whether the kind has a body and which actions it responds to. Every action names what it does, so that a route says what it asks for (`066`).
+`EntityConfig.Responses` gives the actions that an entity responds to. `BodyConfig` and `ControlConfig` each implement it as a switch over every one of their kinds. Every action names what it does, so that a route says what it asks for (`066`).
 
 `Script`, `Sequence`, `Fanout` and `Once` respond to `Run`. `SavePoint` and `HazardRespawn` respond to `Activate` (`080 §2.2`). `Once` also responds to the switches (`ToggleOnOff`, `TurnOn` and `TurnOff`). `Trigger` responds to the switches. `Dialogue` responds to `Show`. `VerticalDoor` responds to the switches, and to opening and closing (`099 §3.1`). `BackgroundProp` responds to the switches (`099 §5.1`). The other kinds respond to no action (`066`).
 

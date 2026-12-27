@@ -80,7 +80,7 @@ When the world removes an entity, every other entity drops its references to it,
 
 An entity that remembered the removed one as its support, as a body above it, or as the anchor of a motor is woken (`056 §3.5`). Waking lets its next step find what it touches now. The one exception is a walker that remembered the removed one only as its grip's anchor, which it drops without being woken.
 
-A controller can `Remove` an entity through `IWorldView`. `Entity.IsLive()` says whether an entity is still in its world. It returns false from the moment removal is requested, so check it before using a body the world may have removed (`056 §3.5`).
+A controller can remove an entity with `IWorldView.RemoveEntity`. `Entity.IsLive()` says whether an entity is still in its world. It returns false from the moment removal is requested, so check it before using a body the world may have removed (`056 §3.5`).
 
 ## Moving and querying
 

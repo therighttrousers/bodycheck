@@ -33,6 +33,7 @@ Relevant decision records:
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 - [101: A second strip to play in](../../../docs/decision-records/101-two-strips.md)
 - [102: Restoring the game state in `Ready`](../../../docs/decision-records/102-restoring-in-ready.md)
+- [105: Creating entities while the game runs](../../../docs/decision-records/105-creating-entities.md)
 
 ## What it is
 
@@ -68,7 +69,7 @@ The world adds a visual for each room, which the asset library makes. The visual
 
 The world builds an entity from each of its `Bodies`. Each entity gets its looks and its controller. The world keeps the entities and their configurations by id. `EntitiesOf` finds entities by their configurations, and `Entities` finds them by id.
 
-The world steps every entity each physics tick, in the order the entities were added: the player, then the world's bodies in the order of `Bodies`, then the player's block.
+The world steps every entity each physics tick, in this order: the player, the world's bodies in the order of `Bodies`, the entities that scripts created in the order they were created, then the player's block.
 
 The world skips an entity that can't process, so that its controller stops with whatever pauses or disables its body. What pauses or disables a body is the tree's pause, or the `ProcessMode` of the entity or of an ancestor (`013 §1.2`).
 
@@ -76,9 +77,17 @@ The world runs the actions that controllers defer at the points that [Core's doc
 
 A vertical door is frozen where it starts. It starts closed if it is against its close stop, and open otherwise. Its controller unfreezes it to move it (`049`).
 
+### Creating entities
+
+`EntityFactory` creates the player, the player's block, and the entity that a `BodyConfig` describes, each with its visual and its controller. One switch over the kinds gives both the class that a kind is built as and the method that builds it.
+
+`CreateEntity`, which is part of `IScriptWorld`, adds an entity while the world runs. It refuses an id that is in the world or in the world's data. It creates the entity's state in the game state, adds the entity to the tree, readies its controller, and records its `InitialTransform`, so that the entity is ready when the script receives it (`105 §1`). A created entity has no map marker, and no route can target it.
+
+The world creates states through `IGameStateStore`, which extends `IGameState` for the world alone. So controllers and scripts can't create states, and `Entities` needn't use `WorldData` (`105 §1.4`).
+
 ### Removing entities
 
-`Remove`, which is part of `IWorldView`, marks an entity as removed. A controller or a script can call it at any point in a tick. From then on the entity isn't `IsLive`, so it isn't stepped, and the scopes about it end.
+`RemoveEntity`, which is part of `IWorldView`, marks an entity as removed. A controller or a script can call it at any point in a tick. From then on the entity isn't `IsLive`, so it isn't stepped, and the scopes about it end.
 
 At the end of each tick, played or paused, the world removes what has been marked. First its scheduler ends the scopes that ended, so that what ran in them unwinds while the entity is still whole and in the tree. Then the world removes each entity from its list and from the tree at once, so that the entity's body leaves the engine before the next step. It then has every other entity unlink (?) the removed entity, and queues the removed entity to be freed. What unwinds may remove more entities, and those are removed in turn. `EntitiesOf` doesn't return removed entities, because the world keeps each entity's configuration beside it and drops it with that entity. The player and the player's block can't be removed, because the world always has them (`056 §3.5`).
 
@@ -156,7 +165,9 @@ In `Ready`, each controller makes its entity agree with the game's state, which 
 
 The world readies the controllers in order of their entities' height, the lowest first, so that an entity that drops lands on what is below it. It passes each entity's new transform to the physics engine at once, with `ForceUpdateTransform`, so that the next entity collides with it where it is now (`102 §2.1`). Entities at the same height are readied in the order they step.
 
-Once every controller is ready, the world records each entity's `InitialTransform`, so that a script can put an entity back where the world started it, as restored. It also poses each entity's model, so that no frame shows an unanimated one (`102 §1.2`).
+The world then restores what finished scripts did, by calling `ScriptRunner.Restore` for each `Script` in the order of the world's controls. It does this after the controllers are ready, so that a script sees every other entity where the game state puts it. It takes out what the scripts removed at once, so that the first frame doesn't show it. An entity from a level can't come to rest on one that a script restores, because the level's entities are already in place (`105 §2.3`). A script that fails is logged, and the rest are still restored.
+
+Once every controller is ready, and before it restores scripts, the world records each entity's `InitialTransform`, so that a script can put an entity back where the world started it, as restored. It also poses each entity's model, so that no frame shows an unanimated one (`102 §1.2`).
 
 ## Features
 

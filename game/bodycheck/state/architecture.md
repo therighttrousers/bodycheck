@@ -11,12 +11,13 @@ Relevant decision records:
 - [094: Saving the user's state](../../../docs/decision-records/094-saving-user-state.md)
 - [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
 - [100: Sleeping robots](../../../docs/decision-records/100-sleeping-robots.md)
+- [105: Creating entities while the game runs](../../../docs/decision-records/105-creating-entities.md)
 
 ## What it is
 
 This directory contains the game's state: all that the story, the dialogue and the rules read or change. `GameState` is that state. It also contains the user's state, which is the same in every game (see [User state](#user-state)). The game owns `GameState`, which implements Core's `IGameState`. It also contains things that Core never sees, such as the name of each entity (`063 §1.1`).
 
-`GameState` contains an `EntityState` for each entity, whether or not the entity has a body. An `EntityState` has the entity's ID, the name of its kind, and its name. A kind that has state of its own uses a subclass of `EntityState`, such as `DoorState`, `SwitchState` (whose state is whether a trigger, a once, a lampfly or a background prop is on), and `PlayerState`. The game and Core both find these states by ID, in the same way (`063 §1.9`, `065 §1.8`).
+`GameState` contains an `EntityState` for each entity, whether or not the entity has a body. An `EntityState` has the entity's ID, the name of its kind, and its name. A kind that has state of its own uses a subclass of `EntityState`, such as `DoorState`, `SwitchState` (whose state is whether a trigger, a once, a lampfly or a background prop is on), `ScriptState` (whose state is whether a script has finished), and `PlayerState`. The game and Core both find these states by ID, in the same way (`063 §1.9`, `065 §1.8`).
 
 `GameState` contains which world is being played, the current save point of each world, which rooms the player has visited, and the story as a `StoryState`. A room is identified by its name alone, because a level's name is unique in the levels file (`069 §1.3`). The story contains a state for each beat, such as `TheCallBeat`. The dialogue reads and sets these, as in `Story.TheCall.InnerDoorWontCloseReason`.
 
@@ -30,7 +31,7 @@ State that only presents something doesn't belong here, such as what a dialogue 
 
 `GameState` lasts longer than any one world. A new game creates a `GameState`, and each world that is built receives it. A world is built from its data together with this state (`065 §1.1`). So what has happened survives a restart, and switching to another world and back.
 
-`GameState` is populated lazily. Before a world is built, `Populate` adds the states that the world's entities don't have yet. A state that `Populate` adds starts from the saved data for the entity's ID, if there is data of the right kind. Otherwise it starts as the world's data says. `Populate` keeps the states that already exist. This one way of populating covers a new game, a world entered for the first time, a level that was edited and read again, and a loaded save (`065 §1.2`).
+`GameState` is populated lazily. Before a world is built, `Populate` adds the states that the world's entities don't have yet. A state that `Populate` adds starts from the saved data for the entity's ID, if there is data of the right kind. Otherwise it starts as the world's data says. `Populate` keeps the states that already exist. When a script creates an entity, the world populates the state of that entity alone, in the same way, through Core's `IGameStateStore` (`105 §1.4`). So a created entity gets its saved state back if it is created again with the same id. This one way of populating covers a new game, a world entered for the first time, a level that was edited and read again, and a loaded save (`065 §1.2`).
 
 ## Names
 
