@@ -91,7 +91,7 @@ public sealed class Room : IOffsetTileGrid
         {
             if (Problem(config) is string problem)
             {
-                throw new ArgumentException($"In room '{name}', a {config.Kind} {problem}.", nameof(entityConfigs));
+                throw new ArgumentException($"In room '{name}', a {config.KindName} {problem}.", nameof(entityConfigs));
             }
         }
     }
@@ -103,12 +103,12 @@ public sealed class Room : IOffsetTileGrid
     private static string? Problem(EntityConfig config) => config switch
     {
         { MapSize.X: <= 0 } or { MapSize.Y: <= 0 } => "has a box that isn't of a positive size",
-        EntityConfig.Platform { MapSize.Y: not 1 } => "isn't 1 tile high",
-        EntityConfig.Platform platform when platform.RangeA == platform.RangeB => "has its two ends in the same cell",
-        EntityConfig.VerticalDoor door => DoorProblem(door),
-        EntityConfig.Sequence { Steps.Count: 0 } or EntityConfig.Fanout { Steps.Count: 0 } => "has no steps",
+        BodyConfig.Platform { MapSize.Y: not 1 } => "isn't 1 tile high",
+        BodyConfig.Platform platform when platform.RangeA == platform.RangeB => "has its two ends in the same cell",
+        BodyConfig.VerticalDoor door => DoorProblem(door),
+        ControlConfig.Sequence { Steps.Count: 0 } or ControlConfig.Fanout { Steps.Count: 0 } => "has no steps",
         // The world fires the trigger only at its start, and only if it is on then, so it would never be fired.
-        EntityConfig.Trigger { FiredBy: TriggerFiredBy.WorldStart, StartsOn: false } =>
+        ControlConfig.Trigger { FiredBy: TriggerFiredBy.WorldStart, StartsOn: false } =>
             "set off at the world's start starts off",
         _ => null,
     };
@@ -118,7 +118,7 @@ public sealed class Room : IOffsetTileGrid
     /// with the open stop above the door and the close stop below it. The door must not touch both stops, since it
     /// could not move.
     /// </summary>
-    private static string? DoorProblem(EntityConfig.VerticalDoor door)
+    private static string? DoorProblem(BodyConfig.VerticalDoor door)
     {
         int left = door.MapOrigin.X;
         int right = door.MapOrigin.X + door.MapSize.X - 1;
@@ -184,12 +184,12 @@ public sealed class Room : IOffsetTileGrid
                 // The colours and sizes match those of the same entities in LDtk.
                 EntityConfig? config = rows[row][x] switch
                 {
-                    'P' => new EntityConfig.PlayerStart { Placement = Placement(1, 2, "#2C94F5") },
-                    'R' => new EntityConfig.Robot { Placement = Placement(1, 2, "#FEAE34") },
+                    'P' => new ControlConfig.PlayerStart { Placement = Placement(1, 2, "#2C94F5") },
+                    'R' => new BodyConfig.Robot { Placement = Placement(1, 2, "#FEAE34") },
                     'H' => PlatformBetweenWalls(rows[row], x, mapOrigin, id),
-                    'B' => new EntityConfig.Block { Placement = Placement(1, 1, "#BE4A2F") },
-                    'S' => new EntityConfig.SavePoint { Placement = Placement(1, 2, "#43CCD7") },
-                    'Z' => new EntityConfig.HazardRespawn { Placement = Placement(1, 2, "#A261FE") },
+                    'B' => new BodyConfig.Block { Placement = Placement(1, 1, "#BE4A2F") },
+                    'S' => new ControlConfig.SavePoint { Placement = Placement(1, 2, "#43CCD7") },
+                    'Z' => new ControlConfig.HazardRespawn { Placement = Placement(1, 2, "#A261FE") },
                     _ => null,
                 };
                 if (config is not null)
@@ -207,12 +207,12 @@ public sealed class Room : IOffsetTileGrid
     /// two tiles in from the nearest walls on either side of it in the row. With no wall on a side, the room's edge
     /// serves as the wall.
     /// </summary>
-    private static EntityConfig.Platform PlatformBetweenWalls(string row, int x, Vector2I middleTile, string id)
+    private static BodyConfig.Platform PlatformBetweenWalls(string row, int x, Vector2I middleTile, string id)
     {
         var mapSize = new Vector2I(3, 1);
         int leftWall = row.LastIndexOf('#', x);
         int rightWall = row.IndexOf('#', x) is int found and >= 0 ? found : row.Length;
-        return new EntityConfig.Platform()
+        return new BodyConfig.Platform()
         {
             Placement = new()
             {

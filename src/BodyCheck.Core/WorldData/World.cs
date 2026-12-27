@@ -90,8 +90,8 @@ public sealed class World
             }
         }
 
-        var bodies = new List<EntityConfig>();
-        var controls = new List<EntityConfig>();
+        var bodies = new List<BodyConfig>();
+        var controls = new List<ControlConfig>();
         var byId = new Dictionary<string, EntityConfig>();
         var roomNames = new Dictionary<string, string>();
         foreach (Room room in Rooms)
@@ -103,13 +103,21 @@ public sealed class World
                 if (!byId.TryAdd(moved.Id, moved))
                 {
                     throw new ArgumentException(
-                        $"In world '{name}', a {moved.Kind} in room '{room.Name}' has the id '{moved.Id}' of a "
-                        + $"{byId[moved.Id].Kind} in room '{roomNames[moved.Id]}'.", nameof(rooms));
+                        $"In world '{name}', a {moved.KindName} in room '{room.Name}' has the id '{moved.Id}' of a "
+                        + $"{byId[moved.Id].KindName} in room '{roomNames[moved.Id]}'.", nameof(rooms));
                 }
                 roomNames[moved.Id] = room.Name;
                 // Sorted by whether the kind has a body. Entities keep the order of their rooms, so Bodies and Controls
                 // do too.
-                (moved.Kind.HasBody ? bodies : controls).Add(moved);
+                switch (moved)
+                {
+                    case BodyConfig body:
+                        bodies.Add(body);
+                        break;
+                    case ControlConfig control:
+                        controls.Add(control);
+                        break;
+                }
             }
         }
         Bodies = bodies;
@@ -118,7 +126,7 @@ public sealed class World
 
         // A hazard respawn on spikes would send the player back onto the spikes, again and again. It is in the
         // foreground strip, so only the spikes there matter.
-        foreach (EntityConfig.HazardRespawn hazardRespawn in Controls.OfType<EntityConfig.HazardRespawn>())
+        foreach (ControlConfig.HazardRespawn hazardRespawn in Controls.OfType<ControlConfig.HazardRespawn>())
         {
             int below = hazardRespawn.MapOrigin.Y - 1;
             for (int x = hazardRespawn.MapOrigin.X; x < hazardRespawn.MapOrigin.X + hazardRespawn.MapSize.X; x++)
@@ -132,13 +140,13 @@ public sealed class World
             }
         }
 
-        int numPlayerStarts = Controls.Count(c => c.Kind == EntityKind.PlayerStart);
+        int numPlayerStarts = Controls.Count(c => c.Kind == ControlKind.PlayerStart);
         if (numPlayerStarts != 1)
         {
             throw new ArgumentException($"World '{name}' has {numPlayerStarts} player starts, not 1.", nameof(rooms));
         }
 
-        string Named(EntityConfig config) => $"a {config.Kind} in room '{roomNames[config.Id]}'";
+        string Named(EntityConfig config) => $"a {config.KindName} in room '{roomNames[config.Id]}'";
         // Routes are checked after every entity is in ConfigsById, so a route can target an entity in any room.
         foreach (EntityConfig config in Controls)
         {
@@ -150,7 +158,7 @@ public sealed class World
                         $"In world '{name}', {Named(config)} targets '{step.TargetId}', which isn't in the world.",
                         nameof(rooms));
                 }
-                if (!target.Kind.Responses.Contains(step.Action))
+                if (!target.Responses.Contains(step.Action))
                 {
                     throw new ArgumentException(
                         $"In world '{name}', {Named(config)} asks {Named(target)} to {step.Action}, which it doesn't "
@@ -168,7 +176,7 @@ public sealed class World
                     throw new ArgumentException(
                         $"In world '{name}', {Named(config)} is given '{id}', which isn't in the world.", nameof(rooms));
                 }
-                if (!entity.Kind.HasBody)
+                if (entity is not BodyConfig)
                 {
                     throw new ArgumentException(
                         $"In world '{name}', {Named(config)} is given {Named(entity)}, which has no body.",
@@ -177,7 +185,7 @@ public sealed class World
             }
         }
 
-        foreach (EntityConfig.Trigger trigger in Controls.OfType<EntityConfig.Trigger>())
+        foreach (ControlConfig.Trigger trigger in Controls.OfType<ControlConfig.Trigger>())
         {
             if (trigger.MovesWith is not string id)
             {
@@ -188,7 +196,7 @@ public sealed class World
                 throw new ArgumentException(
                     $"In world '{name}', {Named(trigger)} moves with '{id}', which isn't in the world.", nameof(rooms));
             }
-            if (!entity.Kind.HasBody)
+            if (entity is not BodyConfig)
             {
                 throw new ArgumentException(
                     $"In world '{name}', {Named(trigger)} moves with {Named(entity)}, which has no body.", nameof(rooms));
@@ -209,9 +217,9 @@ public sealed class World
     /// trigger to <paramref name="byId"/>, and records it in the entity's room in <paramref name="roomNames"/>.
     /// </summary>
     /// <exception cref="ArgumentException">Thrown if a trigger's id is already an entity's.</exception>
-    private static List<EntityConfig> WithActivationTriggers(
+    private static List<ControlConfig> WithActivationTriggers(
         string name,
-        List<EntityConfig> controls,
+        List<ControlConfig> controls,
         Dictionary<string, EntityConfig> byId,
         Dictionary<string, string> roomNames)
     {
@@ -221,13 +229,13 @@ public sealed class World
             .Where(step => step.Action == TriggerAction.Activate)
             .Select(step => step.TargetId)
             .ToHashSet();
-        var expanded = new List<EntityConfig>(controls.Count);
-        foreach (EntityConfig config in controls)
+        var expanded = new List<ControlConfig>(controls.Count);
+        foreach (ControlConfig config in controls)
         {
             expanded.Add(config);
-            if (config.Kind is EntityKind.SavePoint or EntityKind.HazardRespawn && !activatedByRoutes.Contains(config.Id))
+            if (config.Kind is ControlKind.SavePoint or ControlKind.HazardRespawn && !activatedByRoutes.Contains(config.Id))
             {
-                var trigger = new EntityConfig.Trigger
+                var trigger = new ControlConfig.Trigger
                 {
                     Placement = config.Placement with
                     {
@@ -243,7 +251,7 @@ public sealed class World
                 if (!byId.TryAdd(trigger.Id, trigger))
                 {
                     throw new ArgumentException(
-                        $"In world '{name}', a {byId[trigger.Id].Kind} in room '{roomNames[trigger.Id]}' has the id "
+                        $"In world '{name}', a {byId[trigger.Id].KindName} in room '{roomNames[trigger.Id]}' has the id "
                         + $"'{trigger.Id}' of the trigger that activates the {config.Kind} in room "
                         + $"'{roomNames[config.Id]}'.", "rooms");
                 }
@@ -257,8 +265,8 @@ public sealed class World
     /// <summary>The ids of the bodies that a script or dialogue is given, or none for other entities.</summary>
     private static IReadOnlyList<string> EntitiesGiven(EntityConfig config) => config switch
     {
-        EntityConfig.Script script => script.Entities,
-        EntityConfig.Dialogue dialogue => dialogue.Entities,
+        ControlConfig.Script script => script.Entities,
+        ControlConfig.Dialogue dialogue => dialogue.Entities,
         _ => [],
     };
 
@@ -268,10 +276,10 @@ public sealed class World
     /// </summary>
     private static IReadOnlyList<Step> StepsOf(EntityConfig config) => config switch
     {
-        EntityConfig.Trigger trigger => [trigger.Step],
-        EntityConfig.Sequence sequence => sequence.Steps,
-        EntityConfig.Fanout fanout => fanout.Steps,
-        EntityConfig.Once once => [once.Step],
+        ControlConfig.Trigger trigger => [trigger.Step],
+        ControlConfig.Sequence sequence => sequence.Steps,
+        ControlConfig.Fanout fanout => fanout.Steps,
+        ControlConfig.Once once => [once.Step],
         _ => [],
     };
 
@@ -398,17 +406,17 @@ public sealed class World
     /// The entities that have a body, such as robots and platforms, in world coordinates. They are in the order of the
     /// rooms, then of each room's entities, which is the order they are built and stepped in.
     /// </summary>
-    public IReadOnlyList<EntityConfig> Bodies { get; }
+    public IReadOnlyList<BodyConfig> Bodies { get; }
 
     /// <summary>
     /// The entities that have no body, such as triggers and the player's start, in world coordinates. They are in the
     /// same order as <see cref="Bodies"/>, so whatever goes through them each tick does so in a known order. They include
     /// the triggers that the world adds, each just after the entity it activates.
     /// </summary>
-    public IReadOnlyList<EntityConfig> Controls { get; }
+    public IReadOnlyList<ControlConfig> Controls { get; }
 
     /// <summary>The player's start. The constructor requires exactly one.</summary>
-    public EntityConfig.PlayerStart PlayerStart => Controls.OfType<EntityConfig.PlayerStart>().Single();
+    public ControlConfig.PlayerStart PlayerStart => Controls.OfType<ControlConfig.PlayerStart>().Single();
 
     /// <summary>Every entity in the world, by id, in world coordinates.</summary>
     public IReadOnlyDictionary<string, EntityConfig> ConfigsById { get; }

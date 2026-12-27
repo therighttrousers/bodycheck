@@ -31,7 +31,7 @@ public class RidingTest
     private PlayerInput _input;
 
     private Entity Player => _world.Player;
-    private Entity Robot => _world.EntitiesOf(EntityKind.Robot).Single();
+    private Entity Robot => _world.EntitiesOf(BodyKind.Robot).Single();
 
     private static SceneTree Tree => (SceneTree)Engine.GetMainLoop();
 

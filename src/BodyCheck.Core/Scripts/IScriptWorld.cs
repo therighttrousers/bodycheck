@@ -39,5 +39,5 @@ public interface IScriptWorld : IWorldView
     /// </summary>
     IReadOnlyDictionary<string, Entity> Entities { get; }
 
-    Entity CreateEntity(EntityConfig config);
+    Entity CreateEntity(BodyConfig config);
 }

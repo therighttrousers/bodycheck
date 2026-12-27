@@ -63,7 +63,7 @@ public partial class InteractPrompt : CanvasLayer
     public override void _Process(double delta)
     {
         Camera3D? camera = GetViewport().GetCamera3D();
-        if (camera is null || World?.InteractTrigger is not EntityConfig.Trigger trigger
+        if (camera is null || World?.InteractTrigger is not ControlConfig.Trigger trigger
             || World.InteractTriggerTop is not Vector3 top)
         {
             _prompt.Visible = false;

@@ -62,7 +62,7 @@ public class Test_NBodySimulation(IReadOnlyList<Entity> entities) : IScript
         }
 
         // Add another block to test entity creation.
-        var createdEntity = world.CreateEntity(new EntityConfig.Block()
+        var createdEntity = world.CreateEntity(new BodyConfig.Block()
         {
             Placement = new()
             {

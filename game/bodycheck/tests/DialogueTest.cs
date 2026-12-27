@@ -134,7 +134,7 @@ public class DialogueTest
         ];
         Room room = RoomRun.RoomOf(rows);
         // The door's stops: it closes at the floor and opens near the ceiling.
-        var doorConfig = new EntityConfig.VerticalDoor
+        var doorConfig = new BodyConfig.VerticalDoor
         {
             Placement = new() { Id = "door", MapOrigin = new Vector2I(6, 1), MapSize = new Vector2I(1, 3) },
             Name = name,
@@ -184,7 +184,7 @@ public class DialogueTest
         _run = new RoomRun(RoomWithDoor());
         _box = new DialogueBox { World = _run.Node, GameState = _run.State };
         Tree.Root.AddChild(_box);
-        Entity door = _run.Node.EntitiesOf(EntityKind.VerticalDoor).Single();
+        Entity door = _run.Node.EntitiesOf(BodyKind.VerticalDoor).Single();
         // The door's bottom when closed, to measure how far it rises by each line.
         float closed = door.Bottom();
 
@@ -323,11 +323,11 @@ public class DialogueTest
     [TestCase("missing", "start", false)]
     public void A_world_builds_only_if_each_dialogue_names_a_title_its_file_holds(string file, string title, bool builds)
     {
-        var player = new EntityConfig.PlayerStart
+        var player = new ControlConfig.PlayerStart
         {
             Placement = new() { Id = "player-start", MapOrigin = Vector2I.Zero, MapSize = new Vector2I(1, 2) },
         };
-        var dialogue = new EntityConfig.Dialogue
+        var dialogue = new ControlConfig.Dialogue
         {
             Placement = new() { Id = "dialogue", MapOrigin = new Vector2I(1, 0), MapSize = Vector2I.One },
             File = file,

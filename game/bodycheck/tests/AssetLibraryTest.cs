@@ -25,7 +25,7 @@ public class AssetLibraryTest
     [AfterTest]
     public void TearDown() => Finalizers.RunPending();
 
-    private static EntityConfig.VerticalDoor Door(Vector2I size) => new()
+    private static BodyConfig.VerticalDoor Door(Vector2I size) => new()
     {
         Placement = new() { Id = "door", MapOrigin = Vector2I.Zero, MapSize = size },
         OpenStop = new Vector2I(0, size.Y),
@@ -33,7 +33,7 @@ public class AssetLibraryTest
         ProximityTurnsOn = true,
     };
 
-    private static EntityConfig.BackgroundProp WideLamp(Vector2I size) => new()
+    private static BodyConfig.BackgroundProp WideLamp(Vector2I size) => new()
     {
         Placement = new() { Id = "lamp", MapOrigin = Vector2I.Zero, MapSize = size },
         Model = BackgroundPropModel.WideLamp,
@@ -74,7 +74,7 @@ public class AssetLibraryTest
             scale: width / 2f);
 
     private static void AssertFills(
-        EntityConfig config, string model, Vector2 size, (float Bottom, float Top) capHeights, float scale)
+        BodyConfig config, string model, Vector2 size, (float Bottom, float Top) capHeights, float scale)
     {
         Node3D visual = new AssetLibrary().GetEntityVisual(config)!;
         ((SceneTree)Engine.GetMainLoop()).Root.AddChild(visual);

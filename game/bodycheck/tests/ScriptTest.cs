@@ -22,7 +22,7 @@ using static GdUnit4.Assertions;
 
 namespace BodyCheck.Tests;
 
-/// <summary>Tests the scripts that the world runs from a <see cref="EntityConfig.Script"/> entity.</summary>
+/// <summary>Tests the scripts that the world runs from a <see cref="ControlConfig.Script"/> entity.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class ScriptTest
@@ -112,15 +112,15 @@ public class ScriptTest
             "##############################",
         ];
         Room room = RoomRun.RoomOf(rows);
-        EntityConfig player = room.EntityConfigs.Single(config => config.Kind == EntityKind.PlayerStart);
-        var script = new EntityConfig.Script
+        EntityConfig player = room.EntityConfigs.OfType<ControlConfig.PlayerStart>().Single();
+        var script = new ControlConfig.Script
         {
             Placement = new() { Id = "Script", MapOrigin = new Vector2I(1, 1), MapSize = Vector2I.One },
             ClassName = className,
             Entities = entities ?? [],
         };
         // The trigger covers the player's start, so a touch trigger goes off on the first tick.
-        var trigger = new EntityConfig.Trigger
+        var trigger = new ControlConfig.Trigger
         {
             Placement = new() { Id = "Trigger", MapOrigin = player.MapOrigin, MapSize = player.MapSize },
             Step = new Step(script.Id, TriggerAction.Run),
@@ -182,7 +182,7 @@ public class ScriptTest
             "#P..B#",
             "######"));
         WorldNode world = _run.Node;
-        Entity block = world.EntitiesOf(EntityKind.Block).Single();
+        Entity block = world.EntitiesOf(BodyKind.Block).Single();
         bool wasInTree = false;
         // This tick is scoped to the block being live, so waits made on it are cancelled once the block is removed.
         ITick tick = world.Tick.Scoped(block.IsLive);
@@ -229,7 +229,7 @@ public class ScriptTest
         await _run.Tick(RoomRun.Idle);
         AssertThat(wasInTree).IsTrue();
         AssertThat(cancelled).IsTrue();
-        AssertThat(world.EntitiesOf(EntityKind.Block)).IsEmpty();
+        AssertThat(world.EntitiesOf(BodyKind.Block)).IsEmpty();
         // Removal takes the block out of the tree at once but frees it only by the end of the frame, so either state
         // passes.
         AssertThat(!GodotObject.IsInstanceValid(block) || !block.IsInsideTree()).IsTrue();

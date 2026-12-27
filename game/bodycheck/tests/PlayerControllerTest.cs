@@ -920,7 +920,7 @@ public class PlayerControllerTest
         // stands on the platform.
         int startHeight = platformRises ? 2 : 12;
         rows[rows.Length - 2 - startHeight] = "#.....P.....#";
-        var platform = new EntityConfig.Platform
+        var platform = new BodyConfig.Platform
         {
             Placement = new()
             {
@@ -936,7 +936,7 @@ public class PlayerControllerTest
         await Start(
             new() { PlayerJumpStopOnRelease = true, PlayerJumpMinHeight = 0 },
             room: new Room("Test", default, TileGrid.FromText(rows), [.. text.EntityConfigs, platform]));
-        Entity platformEntity = _world!.EntitiesOf(EntityKind.Platform).Single();
+        Entity platformEntity = _world!.EntitiesOf(BodyKind.Platform).Single();
         AssertThat(Player.Support).IsSame(platformEntity);
         AssertThat(MathF.Abs(platformEntity.LinearVelocity.Y)).IsGreater(1f);
         float dragPerTick = Player.Tuning.Drag * Dt / Player.Mass;
@@ -969,7 +969,7 @@ public class PlayerControllerTest
             "#...#",
             "#..P#",
             "#####"));
-        Entity block = _world!.EntitiesOf(EntityKind.Block).Single();
+        Entity block = _world!.EntitiesOf(BodyKind.Block).Single();
         block.GravityScale = 0;
         block.LinearVelocity = Vector3.Zero;
         await Tick(Idle, 30);

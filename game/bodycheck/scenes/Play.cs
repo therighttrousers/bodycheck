@@ -543,7 +543,7 @@ public partial class Play : Node
     /// <param name="step">The number of save points to move. It may be negative.</param>
     private void CycleSavePoint(int step)
     {
-        EntityConfig.SavePoint[] savePoints = [.. _world.World.Controls.OfType<EntityConfig.SavePoint>()];
+        ControlConfig.SavePoint[] savePoints = [.. _world.World.Controls.OfType<ControlConfig.SavePoint>()];
         if (savePoints.Length == 0)
         {
             return;
@@ -643,13 +643,13 @@ public partial class Play : Node
     /// </returns>
     private string SavePointTitle()
     {
-        EntityConfig.SavePoint[] savePoints = [.. _world.World.Controls.OfType<EntityConfig.SavePoint>()];
+        ControlConfig.SavePoint[] savePoints = [.. _world.World.Controls.OfType<ControlConfig.SavePoint>()];
         int current = CurrentIndex(savePoints);
         return current < 0 ? "" : $" at save point {current + 1} of {savePoints.Length}";
     }
 
     /// <summary>Returns the index of the current save point, or -1 if none is current.</summary>
-    private int CurrentIndex(EntityConfig.SavePoint[] savePoints) =>
+    private int CurrentIndex(ControlConfig.SavePoint[] savePoints) =>
         Array.FindIndex(savePoints, savePoint => savePoint.Id == _world.CurrentSavePoint?.Id);
 
     /// <summary>Adds the animation stepper, and the look switches, which change how the view looks.</summary>

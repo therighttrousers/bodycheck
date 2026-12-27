@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 using BodyCheck.Core.Controllers;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.WorldData;
@@ -8,43 +6,52 @@ using Godot;
 
 namespace BodyCheck.Core.Simulation;
 
+/// <summary>
+/// Creates the entities of a world: the player, the player's block, and an entity for each <see cref="BodyConfig"/>.
+/// </summary>
+/// <param name="assets">Supplies the entities' visuals.</param>
 public sealed class EntityFactory(IAssetLibrary assets)
 {
-    public Entity Create(EntityConfig config)
-    {
-        var entity = config.Kind switch
-        {
-            EntityKind.Robot => CreateRobot((EntityConfig.Robot)config),
-            EntityKind.Platform => CreatePlatform((EntityConfig.Platform)config),
-            EntityKind.Block => CreateBlock((EntityConfig.Block)config),
-            EntityKind.VerticalDoor => CreateVerticalDoor((EntityConfig.VerticalDoor)config),
-            EntityKind.Lampfly => CreateLampfly((EntityConfig.Lampfly)config),
-            EntityKind.BackgroundProp => CreateBackgroundProp((EntityConfig.BackgroundProp)config),
+    /// <summary>
+    /// Creates the entity that <paramref name="config"/> describes, with its visual and its controller. The caller
+    /// places it, adds it to the scene tree and readies its controller.
+    /// </summary>
+    public Entity Create(BodyConfig config) => BuilderOf(config.Kind).Build(this, config);
 
-            EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
-                or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue
-                or EntityKind.Script =>
-                    throw new ArgumentException($"A {config.Kind} has no body."),
+    /// <summary>Returns the <see cref="Entity"/> class that a body of <paramref name="kind"/> is built as.</summary>
+    public static Type EntityClassOf(BodyKind kind) => BuilderOf(kind).EntityClass;
+
+    /// <summary>
+    /// Returns the class that a body of <paramref name="kind"/> is built as, and the function that builds it. The class
+    /// comes from the function's return type, so the two can't disagree.
+    /// </summary>
+    private static (Type EntityClass, Func<EntityFactory, BodyConfig, Entity> Build) BuilderOf(BodyKind kind)
+    {
+        return kind switch
+        {
+            BodyKind.Robot => Builder((EntityFactory factory, BodyConfig.Robot config) => factory.CreateRobot(config)),
+            BodyKind.Platform =>
+                Builder((EntityFactory factory, BodyConfig.Platform config) => factory.CreatePlatform(config)),
+            BodyKind.Block => Builder((EntityFactory factory, BodyConfig.Block config) => factory.CreateBlock(config)),
+            BodyKind.VerticalDoor =>
+                Builder((EntityFactory factory, BodyConfig.VerticalDoor config) => factory.CreateVerticalDoor(config)),
+            BodyKind.Lampfly =>
+                Builder((EntityFactory factory, BodyConfig.Lampfly config) => factory.CreateLampfly(config)),
+            BodyKind.BackgroundProp => Builder(
+                (EntityFactory factory, BodyConfig.BackgroundProp config) => factory.CreateBackgroundProp(config)),
         };
-        Debug.Assert(entity.GetType() == EntityClassOf(config.Kind), "EntityClassOf agrees with what is built.");
-        return entity;
+
+        static (Type, Func<EntityFactory, BodyConfig, Entity>) Builder<TConfig, TEntity>(
+            Func<EntityFactory, TConfig, TEntity> build)
+            where TConfig : BodyConfig
+            where TEntity : Entity =>
+            (typeof(TEntity), (factory, config) => build(factory, (TConfig)config));
     }
 
     /// <summary>
-    /// Returns the <see cref="Entity"/> class that a body of <paramref name="kind"/> is built as. Keep it in step with
-    /// the Create methods, such as <see cref="CreateRobot"/>, since the constructor asserts that they agree.
+    /// Creates the block that the player spawns. It starts hidden and disabled, until the player's controller spawns
+    /// it.
     /// </summary>
-    public static Type EntityClassOf(EntityKind kind) => kind switch
-    {
-        EntityKind.Robot => typeof(RobotEntity),
-        EntityKind.Platform => typeof(StrainingEntity),
-        EntityKind.VerticalDoor => typeof(StrainingEntity),
-        EntityKind.Block => typeof(Entity),
-        EntityKind.Lampfly => typeof(SwitchEntity),
-        EntityKind.BackgroundProp => typeof(SwitchEntity),
-        _ => throw new ArgumentException($"A {kind} has no body.", nameof(kind)),
-    };
-
     public Entity CreatePlayerBlock()
     {
         // The block starts disabled, until the player spawns it, because a disabled body is out of the engine's space
@@ -59,6 +66,12 @@ public sealed class EntityFactory(IAssetLibrary assets)
         };
     }
 
+    /// <summary>
+    /// Creates the player, with its controller and the light that follows it.
+    /// </summary>
+    /// <param name="playerBody">The player's body tuning, or null for <see cref="BodyTuning.Player"/>.</param>
+    /// <param name="playerLightZ">The Z of the light, relative to the player.</param>
+    /// <param name="gameState">The game's state, which the controller reads the player's abilities from.</param>
     public (PlayerEntity Player, OmniLight3D PlayerLight, PlayerController Controller) CreatePlayer(
         BodyTuning? playerBody, float playerLightZ, IGameState gameState)
     {
@@ -71,7 +84,7 @@ public sealed class EntityFactory(IAssetLibrary assets)
     }
 
     /// <summary>Creates a robot with a <see cref="RobotController"/>.</summary>
-    private RobotEntity CreateRobot(EntityConfig.Robot config)
+    private RobotEntity CreateRobot(BodyConfig.Robot config)
     {
         var visual = assets.GetEntityVisual(config);
         var robot = new RobotEntity(config.Id, BodyTuning.Robot, visual);
@@ -80,7 +93,7 @@ public sealed class EntityFactory(IAssetLibrary assets)
     }
 
     /// <summary>Creates a platform that moves between the two ends of its range.</summary>
-    private StrainingEntity CreatePlatform(EntityConfig.Platform config)
+    private StrainingEntity CreatePlatform(BodyConfig.Platform config)
     {
         var visual = assets.GetEntityVisual(config);
         var platform = new StrainingEntity(config.Id, BodyTuning.Platform(config.MapSize), visual);
@@ -91,14 +104,14 @@ public sealed class EntityFactory(IAssetLibrary assets)
     }
 
     /// <summary>Creates a block, which is a body with no controller.</summary>
-    private Entity CreateBlock(EntityConfig.Block config)
+    private Entity CreateBlock(BodyConfig.Block config)
     {
         var visual = assets.GetEntityVisual(config);
         return new Entity(config.Id, BodyTuning.Block, visual);
     }
 
     /// <summary>Creates a vertical door, which its controller moves between its stops.</summary>
-    private StrainingEntity CreateVerticalDoor(EntityConfig.VerticalDoor config)
+    private StrainingEntity CreateVerticalDoor(BodyConfig.VerticalDoor config)
     {
         var visual = assets.GetEntityVisual(config);
         // Frozen, so that physics leaves the door to its controller. The door can travel the distance between its
@@ -113,7 +126,7 @@ public sealed class EntityFactory(IAssetLibrary assets)
     }
 
     /// <summary>Creates a lampfly, which its controller flies once it is on.</summary>
-    private SwitchEntity CreateLampfly(EntityConfig.Lampfly config)
+    private SwitchEntity CreateLampfly(BodyConfig.Lampfly config)
     {
         var visual = assets.GetEntityVisual(config);
         var lampfly = new SwitchEntity(config.Id, BodyTuning.Lampfly, visual);
@@ -122,7 +135,7 @@ public sealed class EntityFactory(IAssetLibrary assets)
     }
 
     /// <summary>Creates a background prop, which stays where it is. Its controller turns it on and off.</summary>
-    private SwitchEntity CreateBackgroundProp(EntityConfig.BackgroundProp config)
+    private SwitchEntity CreateBackgroundProp(BodyConfig.BackgroundProp config)
     {
         var visual = assets.GetEntityVisual(config);
         var prop = new SwitchEntity(config.Id, BodyTuning.BackgroundProp(config.MapSize), visual) { Freeze = true };

@@ -44,7 +44,7 @@ public class PatrolTest
                 "#..........." + floorRow,
                 "#..........." + bottomRow),
             state: state);
-        Entity robot = _run.Node.EntitiesOf(EntityKind.Robot).Single();
+        Entity robot = _run.Node.EntitiesOf(BodyKind.Robot).Single();
         await _run.Tick(Idle, 30);
         float floor = robot.Bottom();
 

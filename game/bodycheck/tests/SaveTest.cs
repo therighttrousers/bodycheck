@@ -70,14 +70,14 @@ public class SaveTest
         Room room = RoomRun.RoomOf(rows);
         EntityConfig[] configs =
         [
-            new EntityConfig.VerticalDoor
+            new BodyConfig.VerticalDoor
             {
                 Placement = new() { Id = "door", MapOrigin = new Vector2I(6, 1), MapSize = new Vector2I(1, 2) },
                 OpenStop = new Vector2I(6, 4),
                 CloseStop = new Vector2I(6, 0),
                 ProximityTurnsOn = true,
             },
-            new EntityConfig.Trigger
+            new ControlConfig.Trigger
             {
                 Placement = new() { Id = "trigger", MapOrigin = new Vector2I(2, 1), MapSize = Vector2I.One },
                 Step = new Step("door", TriggerAction.Open),

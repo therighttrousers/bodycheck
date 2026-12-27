@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 using BodyCheck.Core;
@@ -150,30 +151,60 @@ public sealed partial class GameState : RefCounted, IGameState
     /// <exception cref="ArgumentException">Thrown if an entity's given name is the player's name.</exception>
     public void Populate(World world)
     {
-        foreach (EntityConfig config in world.Bodies.Concat(world.Controls))
+        foreach (EntityConfig config in world.Bodies.Concat<EntityConfig>(world.Controls))
         {
-            if (!_entities.TryGetValue(config.Id, out EntityState? entity))
-            {
-                var kindName = KindName(config.Kind);
-                // Saved data is used only once, when the entity is created, so remove it from the pending data.
-                _saved.Remove(config.Id, out EntityData? saved);
-                SwitchState Switch(bool startsOn) =>
-                    new(config.Id, kindName, saved as SwitchData ?? new() { IsOn = startsOn });
-                // Every kind is listed, so that the compiler finds a new kind that is missing here.
-                entity = config.Kind switch
-                {
-                    EntityKind.VerticalDoor => new DoorState(config.Id, kindName, saved as DoorData ?? new()),
-                    EntityKind.Lampfly or EntityKind.BackgroundProp => Switch(startsOn: false),
-                    EntityKind.Trigger => Switch(((EntityConfig.Trigger)config).StartsOn),
-                    EntityKind.Once => Switch(startsOn: true),
-                    EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.PlayerStart
-                        or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Sequence or EntityKind.Fanout
-                        or EntityKind.Dialogue or EntityKind.Script => new EntityState(config.Id, kindName),
-                };
-                _entities[config.Id] = entity;
-            }
-            Rename(entity, config.Name);
+            Populate(config);
         }
+    }
+
+    /// <summary>
+    /// Creates the state of one entity as <see cref="Populate(World)"/> does, if this game doesn't have it yet, and
+    /// sets the entity's given name.
+    /// </summary>
+    /// <exception cref="ArgumentException">Thrown if the entity's given name is the player's name.</exception>
+    public void Populate(EntityConfig config)
+    {
+        if (!_entities.TryGetValue(config.Id, out EntityState? entity))
+        {
+            // Saved data is used only once, when the entity is created, so remove it from the pending data.
+            _saved.Remove(config.Id, out EntityData? saved);
+            entity = config switch
+            {
+                BodyConfig body => CreateState(body, saved),
+                ControlConfig control => CreateState(control, saved),
+                _ => throw new UnreachableException($"A {config.KindName} is neither a body nor a control entity."),
+            };
+            _entities[config.Id] = entity;
+        }
+        Rename(entity, config.Name);
+    }
+
+    // Each switch over a kind lists every kind, so that the compiler finds a new kind that is missing.
+
+    private static EntityState CreateState(BodyConfig config, EntityData? saved)
+    {
+        string id = config.Id, kindName = KindName(config.Kind);
+        return config.Kind switch
+        {
+            BodyKind.VerticalDoor => new DoorState(id, kindName, saved as DoorData ?? new()),
+            BodyKind.Lampfly or BodyKind.BackgroundProp =>
+                new SwitchState(id, kindName, saved as SwitchData ?? new() { IsOn = false }),
+            BodyKind.Robot or BodyKind.Platform or BodyKind.Block => new EntityState(id, kindName),
+        };
+    }
+
+    private static EntityState CreateState(ControlConfig config, EntityData? saved)
+    {
+        // Control entities' kinds aren't marked for translation.
+        string id = config.Id, kindName = config.KindName;
+        return config.Kind switch
+        {
+            ControlKind.Trigger => new SwitchState(
+                id, kindName, saved as SwitchData ?? new() { IsOn = ((ControlConfig.Trigger)config).StartsOn }),
+            ControlKind.Once => new SwitchState(id, kindName, saved as SwitchData ?? new() { IsOn = true }),
+            ControlKind.PlayerStart or ControlKind.SavePoint or ControlKind.HazardRespawn or ControlKind.Sequence
+                or ControlKind.Fanout or ControlKind.Dialogue or ControlKind.Script => new EntityState(id, kindName),
+        };
     }
 
     /// <summary>
@@ -241,17 +272,15 @@ public sealed partial class GameState : RefCounted, IGameState
     /// when the entity's data gives it none. Only some kinds are marked for translation; the others return their enum
     /// name, unmarked.
     /// </summary>
-    private static string KindName(EntityKind kind) => kind switch
+    private static string KindName(BodyKind kind) => kind switch
     {
-        EntityKind.Robot => Translatable.Mark("Robot", KindContext),
-        EntityKind.Platform => Translatable.Mark("Platform", KindContext),
-        EntityKind.Block => Translatable.Mark("Block", KindContext),
-        EntityKind.VerticalDoor => Translatable.Mark("Door", KindContext),
-        EntityKind.Lampfly => Translatable.Mark("Lampfly", KindContext),
+        BodyKind.Robot => Translatable.Mark("Robot", KindContext),
+        BodyKind.Platform => Translatable.Mark("Platform", KindContext),
+        BodyKind.Block => Translatable.Mark("Block", KindContext),
+        BodyKind.VerticalDoor => Translatable.Mark("Door", KindContext),
+        BodyKind.Lampfly => Translatable.Mark("Lampfly", KindContext),
         // TODO: Mark BackgroundProp?
-        EntityKind.BackgroundProp or EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn
-            or EntityKind.Trigger or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue
-            or EntityKind.Script => kind.ToString(),
+        BodyKind.BackgroundProp => kind.ToString(),
     };
 
     /// <summary>The translation context for kind names. It keeps them apart from entity names.</summary>

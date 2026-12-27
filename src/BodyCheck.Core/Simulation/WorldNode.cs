@@ -49,7 +49,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     private readonly OrderedDictionary<string, Entity> _entities = [];
 
     /// <summary>The configs of the world's bodies, by id, except the player and its block.</summary>
-    private readonly OrderedDictionary<string, EntityConfig> _configs = [];
+    private readonly OrderedDictionary<string, BodyConfig> _configs = [];
 
     /// <summary>
     /// The entities that <see cref="RemoveEntity"/> has marked. <see cref="FlushRemovals"/> takes them out of the world.
@@ -158,10 +158,10 @@ public partial class WorldNode : Node3D, IScriptWorld
         World = world;
         GameState = gameState;
         CurrentSavePoint =
-            savePointId is null ? null : world.ConfigsById.GetValueOrDefault(savePointId) as EntityConfig.SavePoint;
+            savePointId is null ? null : world.ConfigsById.GetValueOrDefault(savePointId) as ControlConfig.SavePoint;
         // Where the player starts is where a hazard moves it back to, until it activates a hazard respawn. So a hazard
         // respawn missing from a level, or out of the player's way, can't send the player farther back than this.
-        CurrentHazardRespawn = (EntityConfig?)CurrentSavePoint ?? world.PlayerStart;
+        CurrentHazardRespawn = (ControlConfig?)CurrentSavePoint ?? world.PlayerStart;
         ProcessPhysicsPriority = PhysicsPriority;
 
         _tiles = new StaticBody3D
@@ -198,13 +198,13 @@ public partial class WorldNode : Node3D, IScriptWorld
         _entities[Player.Id] = Player;
 
         var bodies = new Dictionary<string, Entity>();
-        foreach (EntityConfig config in world.Bodies)
+        foreach (BodyConfig config in world.Bodies)
         {
             Entity entity = CreateEntity(config);
             bodies[config.Id] = entity;
         }
 
-        foreach (EntityConfig config in world.Bodies.Concat(world.Controls))
+        foreach (EntityConfig config in world.Bodies.Concat<EntityConfig>(world.Controls))
         {
             Node3D marker = assets.GetMapMarkerVisual(config.MapSize, config.MapColor);
             marker.Position = config.MapCenter.ToVector3(Constants.ForegroundZ);
@@ -219,7 +219,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         // runs the actions routed to it.
         Triggers = BuildRoutes(bodies, dialogue, scripts);
 
-        foreach (EntityConfig.Trigger trigger in world.Controls.OfType<EntityConfig.Trigger>())
+        foreach (ControlConfig.Trigger trigger in world.Controls.OfType<ControlConfig.Trigger>())
         {
             // Areas detect only the character layer, because for now only the player fires a trigger.
             var area = new Area3D
@@ -260,7 +260,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         // built, such as a trigger that its own route turns off.
         Call CallOf(Step step) => new(() => targets[step.TargetId], step.Action);
         Call[] CallsOf(IReadOnlyList<Step> steps) => [.. steps.Select(CallOf)];
-        Func<IGameState.ISwitchState> SwitchStateOf(EntityConfig config) =>
+        Func<IGameState.ISwitchState> SwitchStateOf(ControlConfig config) =>
             () => GameState.GetEntity<IGameState.ISwitchState>(config.Id);
 
         foreach ((string id, Entity body) in bodies)
@@ -271,46 +271,46 @@ public partial class WorldNode : Node3D, IScriptWorld
             }
         }
 
-        foreach (EntityConfig config in World.Controls)
+        foreach (ControlConfig config in World.Controls)
         {
             switch (config)
             {
-                case EntityConfig.Trigger trigger:
+                case ControlConfig.Trigger trigger:
                     targets[config.Id] = triggers[config.Id] =
                         new TriggerRunner(CallOf(trigger.Step), SwitchStateOf(trigger));
                     break;
-                case EntityConfig.Sequence sequence:
+                case ControlConfig.Sequence sequence:
                     targets[config.Id] = new SequenceRunner(CallsOf(sequence.Steps));
                     break;
-                case EntityConfig.Fanout fanout:
+                case ControlConfig.Fanout fanout:
                     targets[config.Id] = new FanoutRunner(CallsOf(fanout.Steps));
                     break;
-                case EntityConfig.Once once:
+                case ControlConfig.Once once:
                     targets[config.Id] = new OnceRunner(CallOf(once.Step), SwitchStateOf(once));
                     break;
-                case EntityConfig.Dialogue lines:
+                case ControlConfig.Dialogue lines:
                     targets[config.Id] = new DialogueRunner(
                         dialogue!, this, lines.File, lines.Title, [.. lines.Entities.Select(id => bodies[id])]);
                     break;
-                case EntityConfig.Script script:
+                case ControlConfig.Script script:
                     targets[config.Id] = new ScriptRunner(
                         scripts!, script.ClassName, [.. script.Entities.Select(id => bodies[id])], this, _runningScripts);
                     break;
-                case EntityConfig.SavePoint savePoint:
+                case ControlConfig.SavePoint savePoint:
                     targets[config.Id] = new Activation(() =>
                     {
                         CurrentSavePoint = savePoint;
                         SavePointActivated?.Invoke(savePoint);
                     });
                     break;
-                case EntityConfig.HazardRespawn hazardRespawn:
+                case ControlConfig.HazardRespawn hazardRespawn:
                     targets[config.Id] = new Activation(() => CurrentHazardRespawn = hazardRespawn);
                     break;
-                case EntityConfig.PlayerStart:
+                case ControlConfig.PlayerStart:
                     // It responds to no action.
                     break;
                 default:
-                    throw new UnreachableException($"A {config.Kind} isn't a control entity.");
+                    throw new UnreachableException($"A {config.KindName} has no target.");
             }
         }
         return triggers;
@@ -322,7 +322,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </summary>
     private static void ValidateDialogues(World world, IDialoguePresenter? dialogue)
     {
-        foreach (EntityConfig.Dialogue config in world.Controls.OfType<EntityConfig.Dialogue>())
+        foreach (ControlConfig.Dialogue config in world.Controls.OfType<ControlConfig.Dialogue>())
         {
             if (dialogue is null)
             {
@@ -346,7 +346,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </summary>
     private static void ValidateScripts(World world, IScriptLibrary? scripts)
     {
-        foreach (EntityConfig.Script config in world.Controls.OfType<EntityConfig.Script>())
+        foreach (ControlConfig.Script config in world.Controls.OfType<ControlConfig.Script>())
         {
             if (scripts is null)
             {
@@ -354,7 +354,7 @@ public partial class WorldNode : Node3D, IScriptWorld
                     $"The world {world.Name} has a script, {config.Id}, and no script library to run it from.",
                     nameof(scripts));
             }
-            Type[] entityTypes = [.. config.Entities.Select(id => EntityFactory.EntityClassOf(world.ConfigsById[id].Kind))];
+            Type[] entityTypes = [.. config.Entities.Select(id => EntityFactory.EntityClassOf(((BodyConfig)world.ConfigsById[id]).Kind))];
             if (!scripts.Contains(config.ClassName, entityTypes))
             {
                 throw new ArgumentException(
@@ -377,7 +377,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// Returns the cells of the open and close stops of each vertical door in <paramref name="world"/>.
     /// </summary>
     private static IEnumerable<Vector2I> DoorStopCells(World world) =>
-        world.Bodies.OfType<EntityConfig.VerticalDoor>().SelectMany(door => new[] { door.OpenStop, door.CloseStop });
+        world.Bodies.OfType<BodyConfig.VerticalDoor>().SelectMany(door => new[] { door.OpenStop, door.CloseStop });
 
     /// <summary>
     /// Returns the triangles of a mesh made of the exposed faces of the solid tiles of <paramref name="world"/>. A face
@@ -525,11 +525,11 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// <summary>
     /// Returns the entities built from configs of <paramref name="kind"/>. The player and its block aren't included.
     /// </summary>
-    public IEnumerable<Entity> EntitiesOf(EntityKind kind) =>
-        _entities.Values.Where(entity => _configs.TryGetValue(entity.Id, out EntityConfig? config) && config.Kind == kind);
+    public IEnumerable<Entity> EntitiesOf(BodyKind kind) =>
+        _entities.Values.Where(entity => _configs.TryGetValue(entity.Id, out BodyConfig? config) && config.Kind == kind);
 
     /// <inheritdoc/>
-    public Entity CreateEntity(EntityConfig config)
+    public Entity CreateEntity(BodyConfig config)
     {
         Entity entity = _entityFactory.Create(config);
         entity.Position = StartPosition(entity, config);
@@ -589,14 +589,14 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// The save point that was last activated, or the one the player started at. It is null until the player starts at
     /// a save point or activates one.
     /// </summary>
-    public EntityConfig.SavePoint? CurrentSavePoint { get; private set; }
+    public ControlConfig.SavePoint? CurrentSavePoint { get; private set; }
 
     /// <summary>
     /// Raised with the save point each time a save point is activated, even if it is already the current one, so that
     /// the game can save each time. Building the world sets <see cref="CurrentSavePoint"/> without raising this. A
     /// player that starts within a save point's reach activates it in the world's first tick of triggers, though.
     /// </summary>
-    public event Action<EntityConfig.SavePoint>? SavePointActivated;
+    public event Action<ControlConfig.SavePoint>? SavePointActivated;
 
     /// <summary>
     /// Raised once when the player's health reaches 0. The world continues to run, with the player frozen in place at 0
@@ -624,7 +624,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// started, which is a save point or the world's player start. The world contains it and nothing saves it, because
     /// a load, a death and a restart all build the world again.
     /// </summary>
-    public EntityConfig CurrentHazardRespawn { get; private set; }
+    public ControlConfig CurrentHazardRespawn { get; private set; }
 
     /// <summary>
     /// The runners of the world's triggers, by id. Use a runner to check whether its trigger is on, or to fire it.
@@ -635,7 +635,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// Raised with the trigger's config when the world fires the trigger, by touch, by interact, or at the world's
     /// start.
     /// </summary>
-    public event Action<EntityConfig.Trigger>? TriggerFired;
+    public event Action<ControlConfig.Trigger>? TriggerFired;
 
     /// <summary>
     /// The trigger that the player can interact with now, or null. It is chosen only while controllers are enabled, and
@@ -648,7 +648,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// wins. Otherwise, the first in the order of the world's controls wins. Only this trigger is fired by
     /// interacting.
     /// </remarks>
-    public EntityConfig.Trigger? InteractTrigger => _interactTrigger?.Config;
+    public ControlConfig.Trigger? InteractTrigger => _interactTrigger?.Config;
 
     /// <summary>The interact trigger from the last trigger check, or null.</summary>
     private TriggerArea? _interactTrigger;
@@ -1011,10 +1011,10 @@ public partial class WorldNode : Node3D, IScriptWorld
         Boxes.Distance(Player.Position.ToVector2(), entity.Position.ToVector2(), Player.HalfSize + entity.HalfSize);
 
     /// <summary>A trigger's config, area, and runner, and the player contact that the world tracks for it.</summary>
-    private sealed class TriggerArea(EntityConfig.Trigger config, Area3D area, TriggerRunner runner, Entity? movesWith)
+    private sealed class TriggerArea(ControlConfig.Trigger config, Area3D area, TriggerRunner runner, Entity? movesWith)
     {
         /// <summary>The trigger's config.</summary>
-        public EntityConfig.Trigger Config { get; } = config;
+        public ControlConfig.Trigger Config { get; } = config;
 
         /// <summary>The area that detects the player.</summary>
         public Area3D Area { get; } = area;

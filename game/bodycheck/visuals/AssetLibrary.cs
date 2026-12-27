@@ -37,7 +37,7 @@ public class AssetLibrary : IAssetLibrary
     private const string RobotPath = "res://assets/entities/robot/robot.tscn";
 
     /// <summary>
-    /// The scene for a block. Entities of <see cref="EntityKind.Block"/> use it, and so does the player's block.
+    /// The scene for a block. Entities of <see cref="BodyKind.Block"/> use it, and so does the player's block.
     /// </summary>
     private const string BlockPath = "res://assets/entities/block/block.tscn";
 
@@ -84,17 +84,14 @@ public class AssetLibrary : IAssetLibrary
     /// Creates the visual for an entity from its config. Returns null for an entity kind with no visual. The caller
     /// owns the returned node.
     /// </summary>
-    public Node3D? GetEntityVisual(EntityConfig config) => config.Kind switch
+    public Node3D? GetEntityVisual(BodyConfig config) => config.Kind switch
     {
-        EntityKind.Robot => InstantiateScene(RobotPath),
-        EntityKind.Platform => InstantiatePlatform(2 * BodyTuning.Platform(config.MapSize).HalfSize.X),
-        EntityKind.Block => InstantiateScene(BlockPath),
-        EntityKind.VerticalDoor => InstantiateDoor(config.MapSize),
-        EntityKind.Lampfly => InstantiateScene(LampflyPath),
-        EntityKind.BackgroundProp => InstantiateBackgroundProp((EntityConfig.BackgroundProp)config),
-        EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
-            or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script
-            => null,
+        BodyKind.Robot => InstantiateScene(RobotPath),
+        BodyKind.Platform => InstantiatePlatform(2 * BodyTuning.Platform(config.MapSize).HalfSize.X),
+        BodyKind.Block => InstantiateScene(BlockPath),
+        BodyKind.VerticalDoor => InstantiateDoor(config.MapSize),
+        BodyKind.Lampfly => InstantiateScene(LampflyPath),
+        BodyKind.BackgroundProp => InstantiateBackgroundProp((BodyConfig.BackgroundProp)config),
     };
 
     /// <summary>Creates the player's visual. The caller owns the returned node.</summary>
@@ -336,7 +333,7 @@ public class AssetLibrary : IAssetLibrary
     /// Creates the visual for a background prop: its model's scene, stretched to the size of the prop's box if its
     /// entry in the table says to. A model that isn't in the table gets a plain box, of the prop's size and map colour.
     /// </summary>
-    private Node3D InstantiateBackgroundProp(EntityConfig.BackgroundProp config)
+    private Node3D InstantiateBackgroundProp(BodyConfig.BackgroundProp config)
     {
         if (!BackgroundPropTable.Scenes.TryGetValue(config.Model, out BackgroundPropEntry? entry))
         {

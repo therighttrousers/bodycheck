@@ -60,7 +60,7 @@ public class CrossTest
         await _run.Tick(RoomRun.Idle, 20);
     }
 
-    private static EntityConfig.BackgroundProp Lamp(Vector2I origin, Vector2I size) => new()
+    private static BodyConfig.BackgroundProp Lamp(Vector2I origin, Vector2I size) => new()
     {
         Placement = new() { Id = "lamp", MapOrigin = origin, MapSize = size },
         Model = BackgroundPropModel.WideLamp,
@@ -170,7 +170,7 @@ public class CrossTest
     [TestCase]
     public async Task A_door_blocks_both_strips()
     {
-        Entity player = await Start(Flat, null, new EntityConfig.VerticalDoor
+        Entity player = await Start(Flat, null, new BodyConfig.VerticalDoor
         {
             Placement = new() { Id = "door", MapOrigin = new(6, 3), MapSize = new(1, 3) },
             OpenStop = new(6, 7),

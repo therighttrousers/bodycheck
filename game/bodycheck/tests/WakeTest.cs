@@ -26,7 +26,7 @@ public class WakeTest
 {
     private RoomRun? _run;
 
-    private RobotEntity Robot => (RobotEntity)_run!.Node.EntitiesOf(EntityKind.Robot).Single();
+    private RobotEntity Robot => (RobotEntity)_run!.Node.EntitiesOf(BodyKind.Robot).Single();
 
     private RoomRun Start(RobotDisposition disposition)
     {
@@ -114,7 +114,7 @@ public class WakeTest
     [TestCase(false)]
     public void A_sleeping_lampfly_starts_on_top_of_the_sleeping_robot_below_it(bool lampflyFirst)
     {
-        var lampflyConfig = new EntityConfig.Lampfly
+        var lampflyConfig = new BodyConfig.Lampfly
         {
             Placement = new() { Id = "lampfly", MapOrigin = new Vector2I(9, 5), MapSize = new Vector2I(1, 1) },
         };
@@ -137,7 +137,7 @@ public class WakeTest
                 TileGrid.FromText(rows),
                 lampflyFirst ? [lampflyConfig, .. text.EntityConfigs] : [.. text.EntityConfigs, lampflyConfig]),
             state: state);
-        var lampfly = (SwitchEntity)_run.Node.EntitiesOf(EntityKind.Lampfly).Single();
+        var lampfly = (SwitchEntity)_run.Node.EntitiesOf(BodyKind.Lampfly).Single();
 
         AssertThat(Robot.Position.Z).IsEqual(Constants.BackgroundZ);
         AssertThat(lampfly.Bottom()).IsEqualApprox(Robot.Top(), 0.02f);
@@ -149,7 +149,7 @@ public class WakeTest
     [TestCase]
     public async Task A_lampfly_wakes_on_the_ground_for_half_a_second_and_then_rises()
     {
-        var lampflyConfig = new EntityConfig.Lampfly
+        var lampflyConfig = new BodyConfig.Lampfly
         {
             Placement = new() { Id = "lampfly", MapOrigin = new Vector2I(4, 4), MapSize = new Vector2I(1, 1) },
         };
@@ -165,7 +165,7 @@ public class WakeTest
         Room text = RoomOf(rows);
         _run = new RoomRun(new Room(
             text.Name, text.Origin, TileGrid.FromText(rows), [.. text.EntityConfigs, lampflyConfig]));
-        var lampfly = (SwitchEntity)_run.Node.EntitiesOf(EntityKind.Lampfly).Single();
+        var lampfly = (SwitchEntity)_run.Node.EntitiesOf(BodyKind.Lampfly).Single();
 
         // The lampfly turns on in the first tick, because the player starts near it.
         await _run.Tick(Idle, 2);
