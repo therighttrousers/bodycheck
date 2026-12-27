@@ -70,14 +70,14 @@ public class SaveTest
         Room room = RoomRun.RoomOf(rows);
         EntityConfig[] configs =
         [
-            new EntityConfig.VerticalDoor
+            new BodyConfig.VerticalDoor
             {
                 Placement = new() { Id = "door", MapOrigin = new Vector2I(6, 1), MapSize = new Vector2I(1, 2) },
                 OpenStop = new Vector2I(6, 4),
                 CloseStop = new Vector2I(6, 0),
                 ProximityTurnsOn = true,
             },
-            new EntityConfig.Trigger
+            new ControlConfig.Trigger
             {
                 Placement = new() { Id = "trigger", MapOrigin = new Vector2I(2, 1), MapSize = Vector2I.One },
                 Step = new Step("door", TriggerAction.Open),
@@ -120,7 +120,7 @@ public class SaveTest
         _store.Save(SaveStore.FirstSlot, saved);
         string file = File.ReadAllText(Path.Combine(_directory, "game-00.json"));
         AssertThat(JsonNode.Parse(file)!["Story"]!.ToJsonString())
-            .IsEqual("""{"TheCall":{"InnerDoorWontCloseReason":2,"PleasHeard":0},"FirstRepair":{}}""");
+            .IsEqual("""{"TheCall":{"InnerDoorWontCloseReason":2,"PleasHeard":0},"FirstRepair":{"SystemConsoleAskedForPower":false,"DoorRefusedToOpen":false}}""");
 
         var loaded = new GameState(_store.Load(SaveStore.FirstSlot)!);
         loaded.Populate(world);

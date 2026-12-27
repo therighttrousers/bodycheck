@@ -17,6 +17,7 @@ Relevant decision records:
 - [066: Actions that name what they do](../../../docs/decision-records/066-actions-that-name-what-they-do.md)
 - [091: Building the music director](../../../docs/decision-records/091-music-director.md)
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
+- [105: Creating entities while the game runs](../../../docs/decision-records/105-creating-entities.md)
 
 ## What it is
 
@@ -70,7 +71,7 @@ The presenter plays no cutscene of its own. Whatever shows a dialogue requests a
 
 A script is a class that implements `IScript` (`043 §5.1`). Its one method, `Run`, is usually `async`. It receives an `IScriptWorld`, and the task it returns finishes when the script does. A new instance of the script is made for each run, and the instance is dropped when its run finishes, so a script keeps nothing between runs.
 
-`ScriptRunner` makes a new script on each `Run`, and it finishes when that script finishes (`043 §1.7`).
+`ScriptRunner` makes a new script on each `Run`, and it finishes when that script finishes (`043 §1.7`). It also makes a new script to [restore](#restoring-what-a-script-did) what a finished one did.
 
 ### Where scripts come from
 
@@ -86,7 +87,7 @@ Any other constructor parameter receives a service that the game supplies for it
 
 ### What a script sees
 
-The simulation implements `IScriptWorld`. It extends `IWorldView`, which is what controllers see. `IScriptWorld` adds the player's controller, the ability to request a cutscene, the world's `Tick`, and every entity by id (`046 §1.3`, `063 §3.2`).
+The simulation implements `IScriptWorld`. It extends `IWorldView`, which is what controllers see. `IScriptWorld` adds the player's controller, the ability to request a cutscene, the world's `Tick`, every entity by id, the target of every entity's actions, and creating entities (`046 §1.3`, `063 §3.2`, `105`).
 
 The script waits on the `Tick` to pass time. An action gets the tick as an argument instead (`046 §1.3`). Entities by id are for code that knows an entity only by its id, such as a dialogue's actions (`063 §3.2`).
 
@@ -94,7 +95,25 @@ Controllers don't see the player's controller, so only scripts can drive the pla
 
 Every script sees the same `IScriptWorld`, whatever it is about, because a narrower view would only get widened, one request at a time (`056 §2.5`).
 
-A script sees none of the world's data. `IScriptWorld` holds no rooms and no level data, so that what a script does depends on the live entities and colliders in the world, like everything else does (`056 §2.6`).
+A script sees none of the level's data. `IScriptWorld` has no rooms and no configurations, so that what a script does depends on the live entities and colliders in the world, like everything else does (`056 §2.6`).
+
+### Creating entities
+
+A script creates an entity with `IScriptWorld.CreateEntity`, from a `BodyConfig`. It can't create a control entity, because a script can already sequence, branch and wait, and the world checks routes only when it is built (`105 §1.1`).
+
+The id of a created entity must be new, or `CreateEntity` throws. A script creates only one entity, ever, or derives each id from the id of an existing entity, such as one that it receives (`105 §1.2`).
+
+`CreateEntity` is in `IScriptWorld`, not in `IWorldView` beside `RemoveEntity`, because controllers run while the world steps its entities, when none can be added. The world puts off a removal until the end of the tick, so a controller can request one.
+
+### Restoring what a script did
+
+A world that is built again is built from its levels' data and the game state, so it lacks what scripts created and has what they removed. A script puts that back in `IScript.Restore`, which does nothing by default (`105 §2.1`). `Restore` puts back the result of a run, and doesn't replay the run.
+
+`ScriptRunner` records in the game state, as the `HasFinished` of an `IScriptState`, that a run of its script has finished. When a world is built, it calls `Restore` once for each script that has finished in this game. A script that was cut short isn't restored, and neither is one that never finishes, such as one that a `WorldStart` trigger runs for as long as the world lasts (`105 §2.2`).
+
+A script that needs to know more in `Restore` keeps it in the game state itself, in a field for that script. Examples are how many times it has run, and whether something has undone what it did (`105 §2.2`).
+
+`Run` must work in a world that `Restore` has changed. A `Once` turns off only when its whole step finishes, so a save made while a later step of a `Sequence` runs replays a script that has already finished (`105 §2.4`). The simplest way is for `Run` and `Restore` to call one method that returns the entity if it exists and creates it otherwise.
 
 ### Scripts about entities
 

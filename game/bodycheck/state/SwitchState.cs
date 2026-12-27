@@ -9,7 +9,7 @@ public sealed record SwitchData : EntityData
 {
     /// <summary>
     /// Whether the switch is on. It has no default, because a new switch starts as its configuration says: a trigger
-    /// starts as <see cref="BodyCheck.Core.WorldData.EntityConfig.Trigger.StartsOn"/> says, a once starts on, and a
+    /// starts as <see cref="BodyCheck.Core.WorldData.ControlConfig.Trigger.StartsOn"/> says, a once starts on, and a
     /// lampfly starts off.
     /// </summary>
     public required bool IsOn { get; set; }

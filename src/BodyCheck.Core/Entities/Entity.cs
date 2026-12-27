@@ -245,7 +245,7 @@ public partial class Entity : RigidBody3D
 
     /// <summary>
     /// Whether the body is live: not removed, and not being freed. It turns false as soon as
-    /// <see cref="IWorldView.Remove"/> is called on it. Check this before using a body the world may have removed,
+    /// <see cref="IWorldView.RemoveEntity"/> is called on it. Check this before using a body the world may have removed,
     /// since a script or action about the body is scoped to it and ends when the body goes.
     /// </summary>
     public bool IsLive() => !IsRemoved && IsInstanceValid(this) && !IsQueuedForDeletion();

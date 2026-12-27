@@ -290,23 +290,23 @@ public static class LdtkReader
 
         EntityConfig config = entity.Identifier switch
         {
-            LdtkEntityName.PlayerStart => new EntityConfig.PlayerStart { Placement = placement },
-            LdtkEntityName.RobotBasic => new EntityConfig.Robot { Placement = placement },
-            LdtkEntityName.Platform => new EntityConfig.Platform()
+            LdtkEntityName.PlayerStart => new ControlConfig.PlayerStart { Placement = placement },
+            LdtkEntityName.RobotBasic => new BodyConfig.Robot { Placement = placement },
+            LdtkEntityName.Platform => new BodyConfig.Platform()
             {
                 Placement = placement,
                 RangeA = fields.Point("RangeA", height),
                 RangeB = fields.Point("RangeB", height),
             },
-            LdtkEntityName.Block => new EntityConfig.Block { Placement = placement },
-            LdtkEntityName.VerticalDoor => new EntityConfig.VerticalDoor()
+            LdtkEntityName.Block => new BodyConfig.Block { Placement = placement },
+            LdtkEntityName.VerticalDoor => new BodyConfig.VerticalDoor()
             {
                 Placement = placement,
                 OpenStop = fields.Point("OpenStop", height),
                 CloseStop = fields.Point("CloseStop", height),
                 ProximityTurnsOn = fields.Read("ProximityTurnsOn", LdtkJsonContext.Default.Boolean),
             },
-            LdtkEntityName.Lampfly => new EntityConfig.Lampfly { Placement = placement },
+            LdtkEntityName.Lampfly => new BodyConfig.Lampfly { Placement = placement },
             LdtkEntityName.WideLamp => Prop(BackgroundPropModel.WideLamp),
             LdtkEntityName.SystemConsole => Prop(BackgroundPropModel.SystemConsole),
             LdtkEntityName.ComputerConsole => Prop(BackgroundPropModel.ComputerConsole),
@@ -314,9 +314,10 @@ public static class LdtkReader
             LdtkEntityName.ScragglyTree1 => Prop(BackgroundPropModel.ScragglyTree1),
             LdtkEntityName.ScragglyTree2 => Prop(BackgroundPropModel.ScragglyTree2),
             LdtkEntityName.EvergreenTree1 => Prop(BackgroundPropModel.EvergreenTree1),
-            LdtkEntityName.SavePoint => new EntityConfig.SavePoint { Placement = placement },
-            LdtkEntityName.HazardRespawn => new EntityConfig.HazardRespawn { Placement = placement },
-            LdtkEntityName.Trigger => new EntityConfig.Trigger()
+            LdtkEntityName.PowerCellDock => Prop(BackgroundPropModel.PowerCellDock),
+            LdtkEntityName.SavePoint => new ControlConfig.SavePoint { Placement = placement },
+            LdtkEntityName.HazardRespawn => new ControlConfig.HazardRespawn { Placement = placement },
+            LdtkEntityName.Trigger => new ControlConfig.Trigger()
             {
                 Placement = placement,
                 Step = new Step(
@@ -328,31 +329,31 @@ public static class LdtkReader
                 Prompt = fields.Read("Prompt", LdtkJsonContext.Default.String).Replace('_', ' '),
                 MovesWith = fields.ReadOrNull("MovesWith", LdtkJsonContext.Default.LdtkEntityRef)?.EntityIid,
             },
-            LdtkEntityName.Sequence => new EntityConfig.Sequence()
+            LdtkEntityName.Sequence => new ControlConfig.Sequence()
             {
                 Placement = placement,
                 Steps = fields.Steps(),
             },
-            LdtkEntityName.Fanout => new EntityConfig.Fanout()
+            LdtkEntityName.Fanout => new ControlConfig.Fanout()
             {
                 Placement = placement,
                 Steps = fields.Steps(),
             },
-            LdtkEntityName.Once => new EntityConfig.Once()
+            LdtkEntityName.Once => new ControlConfig.Once()
             {
                 Placement = placement,
                 Step = new Step(
                     fields.Read("Target", LdtkJsonContext.Default.LdtkEntityRef).EntityIid,
                     fields.Read("Action", LdtkJsonContext.Default.TriggerAction)),
             },
-            LdtkEntityName.Dialogue => new EntityConfig.Dialogue()
+            LdtkEntityName.Dialogue => new ControlConfig.Dialogue()
             {
                 Placement = placement,
                 File = fields.Read("DialogueFile", LdtkJsonContext.Default.String),
                 Title = fields.Read("DialogueTitle", LdtkJsonContext.Default.String),
                 Entities = fields.References("Entities"),
             },
-            LdtkEntityName.Script => new EntityConfig.Script()
+            LdtkEntityName.Script => new ControlConfig.Script()
             {
                 Placement = placement,
                 ClassName = fields.Read("ClassName", LdtkJsonContext.Default.String),
@@ -362,7 +363,7 @@ public static class LdtkReader
         // Any kind may have a name, so it's set here rather than in each kind.
         return config with { Name = name };
 
-        EntityConfig.BackgroundProp Prop(BackgroundPropModel model) => new()
+        BodyConfig.BackgroundProp Prop(BackgroundPropModel model) => new()
         {
             Placement = placement,
             Model = model,
@@ -377,12 +378,12 @@ public static class LdtkReader
         var named = new Dictionary<string, (string World, EntityConfig Config)>();
         foreach (World world in worlds)
         {
-            foreach (EntityConfig config in world.Bodies.Concat(world.Controls))
+            foreach (EntityConfig config in world.Bodies.Concat<EntityConfig>(world.Controls))
             {
                 if (config.Name is string name && !named.TryAdd(name, (world.Name, config)))
                 {
                     (string firstWorld, EntityConfig first) = named[name];
-                    throw Invalid(projectPath, $"A {first.Kind} in world '{firstWorld}' and a {config.Kind} in world "
+                    throw Invalid(projectPath, $"A {first.KindName} in world '{firstWorld}' and a {config.KindName} in world "
                         + $"'{world.Name}' are both named '{name}'.");
                 }
             }

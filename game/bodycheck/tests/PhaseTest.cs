@@ -62,7 +62,7 @@ public class PhaseTest
         _run = new RoomRun(RoomRun.RoomOf(rows), controllersEnabled: false);
         await _run.Tick(RoomRun.Idle, 30);
         _run.Node.ControllersEnabled = true;
-        return (_run.Player, _run.Node.EntitiesOf(EntityKind.Robot).Single());
+        return (_run.Player, _run.Node.EntitiesOf(BodyKind.Robot).Single());
     }
 
     /// <summary>
@@ -184,8 +184,8 @@ public class PhaseTest
             "#..........#",
             "#.P....R...#",
             "############"));
-        Entity top = _run.Node.EntitiesOf(EntityKind.Robot).MaxBy(robot => robot.Position.Y)!;
-        Entity bottom = _run.Node.EntitiesOf(EntityKind.Robot).MinBy(robot => robot.Position.Y)!;
+        Entity top = _run.Node.EntitiesOf(BodyKind.Robot).MaxBy(robot => robot.Position.Y)!;
+        Entity bottom = _run.Node.EntitiesOf(BodyKind.Robot).MinBy(robot => robot.Position.Y)!;
         top.Position += new Vector3(-0.1f, 0, 0);
         PlayerController controller = _run.Node.PlayerController;
         await _run.Tick(RoomRun.Idle, 30);
@@ -212,7 +212,7 @@ public class PhaseTest
             "#..PB......#",
             "############"));
         Entity player = _run.Player;
-        Entity block = _run.Node.EntitiesOf(EntityKind.Block).Single();
+        Entity block = _run.Node.EntitiesOf(BodyKind.Block).Single();
         await _run.Tick(RoomRun.Idle, 30);
 
         await _run.Tick(AimRight);
@@ -253,7 +253,7 @@ public class PhaseTest
             "#..........#",
             "############"));
         Entity player = _run.Player;
-        Entity platform = _run.Node.EntitiesOf(EntityKind.Platform).Single();
+        Entity platform = _run.Node.EntitiesOf(BodyKind.Platform).Single();
 
         await _run.Tick(AimNowhere);
         float height = player.Position.Y - platform.Position.Y;
@@ -518,7 +518,7 @@ public class PhaseTest
         _manager = new GameModeManager { World = _run.Node };
         Tree.Root.AddChild(_manager);
         Entity player = _run.Player;
-        Entity platform = _run.Node.EntitiesOf(EntityKind.Platform).Single();
+        Entity platform = _run.Node.EntitiesOf(BodyKind.Platform).Single();
         await _run.Tick(RoomRun.Idle, 30);
         await _run.Tick(RoomRun.Jump, 7);
 

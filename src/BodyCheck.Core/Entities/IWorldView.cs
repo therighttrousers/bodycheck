@@ -27,5 +27,5 @@ public interface IWorldView
     /// false at once. At the end of the tick, the world unwinds what ran in those scopes while the entity is still
     /// whole, then removes the entity and frees it.
     /// </summary>
-    void Remove(Entity entity);
+    void RemoveEntity(Entity entity);
 }

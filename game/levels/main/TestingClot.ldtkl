@@ -143,7 +143,8 @@
 						}, {
 							"id": "V_String",
 							"params": ["936a1d40-bde0-11f1-a5f5-cf35d7156fbb"]
-						} ] }
+						} ] },
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 350, "realEditorValues": [] }
 					],
 					"__worldX": 224,
 					"__worldY": -112
@@ -161,6 +162,7 @@
 					"defUid": 237,
 					"px": [96,32],
 					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 349, "realEditorValues": [] },
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "f66a9aa0-bde0-11f1-a5f5-5fc7618a2b78",
 							"layerIid": "139de542-bde0-11f1-b436-71df7b29e9e5",

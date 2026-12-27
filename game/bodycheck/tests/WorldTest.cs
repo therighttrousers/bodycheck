@@ -84,7 +84,7 @@ public class WorldTest
         AssertThat(world.GetTileIndex(Strip.Foreground, 0, 2)).IsEqual(TileIndex.Empty); // Above the left room
 
         AssertArray(world.Bodies.Select(config => (config.Kind, config.MapOrigin))).ContainsExactly(
-            (EntityKind.Block, new Vector2I(4, 1)));
+            (BodyKind.Block, new Vector2I(4, 1)));
         AssertThat(world.PlayerStart.MapOrigin).IsEqual(new Vector2I(1, 0));
     }
 
@@ -99,12 +99,12 @@ public class WorldTest
         Room platformRoom = Room.FromText("Platform", "#...H...#", new Vector2I(3, 1));
         var world = new World("Test", [Room.FromText("Player", "P.."), platformRoom]);
 
-        var platform = world.Bodies.OfType<EntityConfig.Platform>().Single();
+        var platform = world.Bodies.OfType<BodyConfig.Platform>().Single();
         AssertThat((platform.RangeA, platform.RangeB)).IsEqual((new Vector2I(5, 1), new Vector2I(9, 1)));
     }
 
     /// <summary>A player start at the origin, one tile wide and two high.</summary>
-    private static EntityConfig.PlayerStart Player => new()
+    private static ControlConfig.PlayerStart Player => new()
     {
         Placement = new() { Id = "player-start", MapOrigin = Vector2I.Zero, MapSize = new Vector2I(1, 2) },
     };
@@ -113,7 +113,7 @@ public class WorldTest
     /// A vertical door in column 2, with an open stop above it and a close stop below it, as <see cref="Room"/>
     /// requires.
     /// </summary>
-    private static EntityConfig.VerticalDoor Door => new()
+    private static BodyConfig.VerticalDoor Door => new()
     {
         Placement = new() { Id = "door", MapOrigin = new Vector2I(2, 1), MapSize = new Vector2I(1, 3) },
         OpenStop = new Vector2I(2, 4),
@@ -122,7 +122,7 @@ public class WorldTest
     };
 
     /// <summary>A dialogue in column 1, which presents the file File under the title Title.</summary>
-    private static EntityConfig.Dialogue Dialogue => new()
+    private static ControlConfig.Dialogue Dialogue => new()
     {
         Placement = new() { Id = "dialogue", MapOrigin = new Vector2I(1, 0), MapSize = Vector2I.One },
         File = "File",
@@ -130,7 +130,7 @@ public class WorldTest
     };
 
     /// <summary>A trigger that starts on and is fired by touch, with a step to the target.</summary>
-    private static EntityConfig.Trigger Trigger(string target, TriggerAction action = TriggerAction.Show) => new()
+    private static ControlConfig.Trigger Trigger(string target, TriggerAction action = TriggerAction.Show) => new()
     {
         Placement = new() { Id = "trigger", MapOrigin = new Vector2I(1, 0), MapSize = Vector2I.One },
         Step = new Step(target, action),
@@ -140,14 +140,14 @@ public class WorldTest
     };
 
     /// <summary>A once with a step to the target.</summary>
-    private static EntityConfig.Once Once(string target, TriggerAction action = TriggerAction.Show) => new()
+    private static ControlConfig.Once Once(string target, TriggerAction action = TriggerAction.Show) => new()
     {
         Placement = new() { Id = "once", MapOrigin = new Vector2I(1, 0), MapSize = Vector2I.One },
         Step = new Step(target, action),
     };
 
     /// <summary>A sequence of the given steps.</summary>
-    private static EntityConfig.Sequence Sequence(params Step[] steps) => new()
+    private static ControlConfig.Sequence Sequence(params Step[] steps) => new()
     {
         Placement = new() { Id = "sequence", MapOrigin = new Vector2I(1, 0), MapSize = Vector2I.One },
         Steps = steps,
@@ -167,10 +167,10 @@ public class WorldTest
             Door,
             Dialogue);
 
-        AssertArray(world.Bodies.Select(config => config.Kind)).ContainsExactly(EntityKind.VerticalDoor);
+        AssertArray(world.Bodies.Select(config => config.Kind)).ContainsExactly(BodyKind.VerticalDoor);
         AssertArray(world.Controls.Select(config => config.Kind)).ContainsExactly(
-            EntityKind.Trigger, EntityKind.PlayerStart, EntityKind.Sequence, EntityKind.Dialogue);
-        AssertThat(world.ConfigsById["door"].Kind).IsEqual(EntityKind.VerticalDoor);
+            ControlKind.Trigger, ControlKind.PlayerStart, ControlKind.Sequence, ControlKind.Dialogue);
+        AssertThat(world.ConfigsById["door"]).IsInstanceOf<BodyConfig.VerticalDoor>();
     }
 
     /// <summary>
@@ -200,7 +200,7 @@ public class WorldTest
             Sequence(new Step("once", TriggerAction.TurnOff), new Step("trigger", TriggerAction.TurnOff)));
 
     /// <summary>A save point in column 1, one tile wide and two high.</summary>
-    private static EntityConfig.SavePoint SavePoint => new()
+    private static ControlConfig.SavePoint SavePoint => new()
     {
         Placement = new()
         {
@@ -212,7 +212,7 @@ public class WorldTest
     };
 
     /// <summary>A hazard respawn in column 2, one tile wide and two high.</summary>
-    private static EntityConfig.HazardRespawn HazardRespawn => new()
+    private static ControlConfig.HazardRespawn HazardRespawn => new()
     {
         Placement = new()
         {
@@ -235,7 +235,7 @@ public class WorldTest
 
         AssertArray(world.Controls.Select(config => config.Id))
             .ContainsExactly("player-start", "save", "save_trigger", "hazard", "trigger");
-        var added = (EntityConfig.Trigger)world.ConfigsById["save_trigger"];
+        var added = (ControlConfig.Trigger)world.ConfigsById["save_trigger"];
         int reach = World.ActivationReach;
         AssertThat((added.MapOrigin, added.MapSize, added.MapColor))
             .IsEqual((new Vector2I(1 - reach, 0), new Vector2I(1 + 2 * reach, 2 + reach), Colors.Cyan));

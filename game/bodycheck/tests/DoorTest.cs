@@ -59,7 +59,7 @@ public class DoorTest
     private static Room RoomWithDoor(string[] rows, Vector2I origin, Vector2I size, int openStopY, int closeStopY)
     {
         Room room = RoomRun.RoomOf(rows);
-        var door = new EntityConfig.VerticalDoor
+        var door = new BodyConfig.VerticalDoor
         {
             Placement = new() { Id = "door", MapOrigin = origin, MapSize = size },
             OpenStop = new Vector2I(origin.X, openStopY),
@@ -70,7 +70,7 @@ public class DoorTest
     }
 
     /// <summary>The room's only door.</summary>
-    private Entity Door => _run!.Node.EntitiesOf(EntityKind.VerticalDoor).Single();
+    private Entity Door => _run!.Node.EntitiesOf(BodyKind.VerticalDoor).Single();
 
     /// <summary>The door's controller, which runs its moves.</summary>
     private IActionTarget DoorController => Door.Controller!;

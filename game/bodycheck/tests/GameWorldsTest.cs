@@ -48,7 +48,7 @@ public class GameWorldsTest
                 {
                     // Each trigger in the world is built, and keyed by its Id.
                     AssertArray(node.Triggers.Keys).ContainsExactlyInAnyOrder(
-                        world.Controls.OfType<EntityConfig.Trigger>().Select(trigger => trigger.Id));
+                        world.Controls.OfType<ControlConfig.Trigger>().Select(trigger => trigger.Id));
 
                     tree.Root.AddChild(node);
                     // Wait a physics frame, so the world is running before its triggers are fired.

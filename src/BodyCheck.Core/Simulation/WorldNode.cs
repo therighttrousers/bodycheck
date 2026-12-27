@@ -43,14 +43,19 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// <summary>The Z of the middle of the door-stop and trigger colliders.</summary>
     private const float MiddleZ = (FrontZ + BackZ) / 2;
 
+    /// <summary>The game's state, which gets a state for each entity that <see cref="CreateEntity"/> creates.</summary>
+    private readonly IGameStateStore _gameState;
+
+    private readonly EntityFactory _entityFactory;
+
     /// <summary>The entities in the world, by id. Ordered, so that entities step in the same order each time.</summary>
     private readonly OrderedDictionary<string, Entity> _entities = [];
 
     /// <summary>The configs of the world's bodies, by id, except the player and its block.</summary>
-    private readonly OrderedDictionary<string, EntityConfig> _configs = [];
+    private readonly OrderedDictionary<string, BodyConfig> _configs = [];
 
     /// <summary>
-    /// The entities that <see cref="Remove"/> has marked. <see cref="FlushRemovals"/> takes them out of the world.
+    /// The entities that <see cref="RemoveEntity"/> has marked. <see cref="FlushRemovals"/> takes them out of the world.
     /// </summary>
     private readonly List<Entity> _removed = [];
 
@@ -94,6 +99,12 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </summary>
     private readonly List<TriggerArea> _triggerAreas = [];
 
+    /// <summary>The action targets of the world's controls, by id. A control that responds to no action has none.</summary>
+    private readonly Dictionary<string, IActionTarget> _controlTargets = [];
+
+    /// <summary>The runners of the world's scripts, in the order of the world's controls.</summary>
+    private readonly List<ScriptRunner> _scriptRunners = [];
+
     /// <summary>The scripts that the world's script runners have started.</summary>
     private readonly RunningScripts _runningScripts = new();
 
@@ -128,7 +139,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </exception>
     public static WorldNode Build(
         World world,
-        IGameState gameState,
+        IGameStateStore gameState,
         IAssetLibrary assets,
         BodyTuning? playerBody = null,
         string? savePointId = null,
@@ -146,7 +157,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </summary>
     private WorldNode(
         World world,
-        IGameState gameState,
+        IGameStateStore gameState,
         IAssetLibrary assets,
         BodyTuning? playerBody,
         string? savePointId,
@@ -154,12 +165,12 @@ public partial class WorldNode : Node3D, IScriptWorld
         IScriptLibrary? scripts)
     {
         World = world;
-        GameState = gameState;
+        _gameState = gameState;
         CurrentSavePoint =
-            savePointId is null ? null : world.ConfigsById.GetValueOrDefault(savePointId) as EntityConfig.SavePoint;
+            savePointId is null ? null : world.ConfigsById.GetValueOrDefault(savePointId) as ControlConfig.SavePoint;
         // Where the player starts is where a hazard moves it back to, until it activates a hazard respawn. So a hazard
         // respawn missing from a level, or out of the player's way, can't send the player farther back than this.
-        CurrentHazardRespawn = (EntityConfig?)CurrentSavePoint ?? world.PlayerStart;
+        CurrentHazardRespawn = (ControlConfig?)CurrentSavePoint ?? world.PlayerStart;
         ProcessPhysicsPriority = PhysicsPriority;
 
         _tiles = new StaticBody3D
@@ -185,50 +196,25 @@ public partial class WorldNode : Node3D, IScriptWorld
             AddChild(assets.GetRoomVisual(room));
         }
 
-        // The block starts disabled, until the player spawns it, because a disabled body is out of the engine's space
-        // and isn't stepped.
-        PlayerBlock = new Entity(
-            Constants.PlayerBlockId,
-            BodyTuning.PlayerBlock,
-            assets.GetPlayerBlockVisual(BodyTuning.PlayerBlock.HalfSize))
-        {
-            ProcessMode = ProcessModeEnum.Disabled,
-            Visible = false,
-        };
+        _entityFactory = new EntityFactory(assets);
 
-        Player = new PlayerEntity(Constants.PlayerId, playerBody ?? BodyTuning.Player, assets.GetPlayerVisual());
-        PlayerLight = new OmniLight3D { OmniRange = 15, ShadowEnabled = true, Position = new Vector3(0, 0, PlayerLightZ) };
-        Player.AddChild(PlayerLight);
+        PlayerBlock = _entityFactory.CreatePlayerBlock();
+
+        (Player, PlayerLight, PlayerController) = _entityFactory.CreatePlayer(playerBody, PlayerLightZ, gameState);
         Player.Position = StartPosition(Player, CurrentHazardRespawn);
         AddChild(Player);
         // Entities step in the order they were added, so the player steps first and the player block last.
         _entities[Player.Id] = Player;
 
         var bodies = new Dictionary<string, Entity>();
-        foreach (EntityConfig config in world.Bodies)
+        foreach (BodyConfig config in world.Bodies)
         {
-            Entity entity = config.Kind switch
-            {
-                EntityKind.Robot => CreateRobot((EntityConfig.Robot)config, assets.GetEntityVisual(config)),
-                EntityKind.Platform => CreatePlatform((EntityConfig.Platform)config, assets.GetEntityVisual(config)),
-                EntityKind.Block => CreateBlock((EntityConfig.Block)config, assets.GetEntityVisual(config)),
-                EntityKind.VerticalDoor => CreateVerticalDoor((EntityConfig.VerticalDoor)config, assets.GetEntityVisual(config)),
-                EntityKind.Lampfly => CreateLampfly((EntityConfig.Lampfly)config, assets.GetEntityVisual(config)),
-                EntityKind.BackgroundProp => CreateBackgroundProp((EntityConfig.BackgroundProp)config, assets.GetEntityVisual(config)),
-
-                EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Trigger
-                    or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue or EntityKind.Script => throw new UnreachableException($"A {config.Kind} has no body."),
-            };
-
-            Debug.Assert(entity.GetType() == EntityClassOf(config.Kind), "EntityClassOf agrees with what is built.");
-            entity.Position = StartPosition(entity, config);
-            AddChild(entity);
+            Entity entity = BuildEntity(config, transform: null);
             _entities[config.Id] = entity;
-            _configs[config.Id] = config;
             bodies[config.Id] = entity;
         }
 
-        foreach (EntityConfig config in world.Bodies.Concat(world.Controls))
+        foreach (EntityConfig config in world.Bodies.Concat<EntityConfig>(world.Controls))
         {
             Node3D marker = assets.GetMapMarkerVisual(config.MapSize, config.MapColor);
             marker.Position = config.MapCenter.ToVector3(Constants.ForegroundZ);
@@ -239,15 +225,11 @@ public partial class WorldNode : Node3D, IScriptWorld
         AddChild(PlayerBlock);
         _entities[PlayerBlock.Id] = PlayerBlock;
 
-        // Set here, not in CreatePlayer, because only the constructor can set this get-only property.
-        PlayerController = new PlayerController(Player, gameState);
-        Player.Controller = PlayerController;
-
         // Routes are built after the bodies and their controllers exist, because a body's controller is the target that
         // runs the actions routed to it.
         Triggers = BuildRoutes(bodies, dialogue, scripts);
 
-        foreach (EntityConfig.Trigger trigger in world.Controls.OfType<EntityConfig.Trigger>())
+        foreach (ControlConfig.Trigger trigger in world.Controls.OfType<ControlConfig.Trigger>())
         {
             // Areas detect only the character layer, because for now only the player fires a trigger.
             var area = new Area3D
@@ -281,64 +263,63 @@ public partial class WorldNode : Node3D, IScriptWorld
     private Dictionary<string, TriggerRunner> BuildRoutes(
         Dictionary<string, Entity> bodies, IDialoguePresenter? dialogue, IScriptLibrary? scripts)
     {
-        var targets = new Dictionary<string, IActionTarget>();
         var triggers = new Dictionary<string, TriggerRunner>();
 
         // Each step finds its target when it runs, because a route may lead back to an entity that is still being
         // built, such as a trigger that its own route turns off.
-        Call CallOf(Step step) => new(() => targets[step.TargetId], step.Action);
+        Call CallOf(Step step) => new(
+            () => _controlTargets.GetValueOrDefault(step.TargetId) ?? bodies[step.TargetId].Controller!, step.Action);
         Call[] CallsOf(IReadOnlyList<Step> steps) => [.. steps.Select(CallOf)];
-        Func<IGameState.ISwitchState> SwitchStateOf(EntityConfig config) =>
+        Func<IGameState.ISwitchState> SwitchStateOf(ControlConfig config) =>
             () => GameState.GetEntity<IGameState.ISwitchState>(config.Id);
 
-        foreach ((string id, Entity body) in bodies)
-        {
-            if (body.Controller is IActionTarget controller)
-            {
-                targets[id] = controller;
-            }
-        }
-
-        foreach (EntityConfig config in World.Controls)
+        foreach (ControlConfig config in World.Controls)
         {
             switch (config)
             {
-                case EntityConfig.Trigger trigger:
-                    targets[config.Id] = triggers[config.Id] =
+                case ControlConfig.Trigger trigger:
+                    _controlTargets[config.Id] = triggers[config.Id] =
                         new TriggerRunner(CallOf(trigger.Step), SwitchStateOf(trigger));
                     break;
-                case EntityConfig.Sequence sequence:
-                    targets[config.Id] = new SequenceRunner(CallsOf(sequence.Steps));
+                case ControlConfig.Sequence sequence:
+                    _controlTargets[config.Id] = new SequenceRunner(CallsOf(sequence.Steps));
                     break;
-                case EntityConfig.Fanout fanout:
-                    targets[config.Id] = new FanoutRunner(CallsOf(fanout.Steps));
+                case ControlConfig.Fanout fanout:
+                    _controlTargets[config.Id] = new FanoutRunner(CallsOf(fanout.Steps));
                     break;
-                case EntityConfig.Once once:
-                    targets[config.Id] = new OnceRunner(CallOf(once.Step), SwitchStateOf(once));
+                case ControlConfig.Once once:
+                    _controlTargets[config.Id] = new OnceRunner(CallOf(once.Step), SwitchStateOf(once));
                     break;
-                case EntityConfig.Dialogue lines:
-                    targets[config.Id] = new DialogueRunner(
+                case ControlConfig.Dialogue lines:
+                    _controlTargets[config.Id] = new DialogueRunner(
                         dialogue!, this, lines.File, lines.Title, [.. lines.Entities.Select(id => bodies[id])]);
                     break;
-                case EntityConfig.Script script:
-                    targets[config.Id] = new ScriptRunner(
-                        scripts!, script.ClassName, [.. script.Entities.Select(id => bodies[id])], this, _runningScripts);
+                case ControlConfig.Script script:
+                    var runner = new ScriptRunner(
+                        scripts!,
+                        script.ClassName,
+                        [.. script.Entities.Select(id => bodies[id])],
+                        this,
+                        _runningScripts,
+                        () => GameState.GetEntity<IGameState.IScriptState>(script.Id));
+                    _controlTargets[config.Id] = runner;
+                    _scriptRunners.Add(runner);
                     break;
-                case EntityConfig.SavePoint savePoint:
-                    targets[config.Id] = new Activation(() =>
+                case ControlConfig.SavePoint savePoint:
+                    _controlTargets[config.Id] = new Activation(() =>
                     {
                         CurrentSavePoint = savePoint;
                         SavePointActivated?.Invoke(savePoint);
                     });
                     break;
-                case EntityConfig.HazardRespawn hazardRespawn:
-                    targets[config.Id] = new Activation(() => CurrentHazardRespawn = hazardRespawn);
+                case ControlConfig.HazardRespawn hazardRespawn:
+                    _controlTargets[config.Id] = new Activation(() => CurrentHazardRespawn = hazardRespawn);
                     break;
-                case EntityConfig.PlayerStart:
+                case ControlConfig.PlayerStart:
                     // It responds to no action.
                     break;
                 default:
-                    throw new UnreachableException($"A {config.Kind} isn't a control entity.");
+                    throw new UnreachableException($"A {config.KindName} has no target.");
             }
         }
         return triggers;
@@ -350,7 +331,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </summary>
     private static void ValidateDialogues(World world, IDialoguePresenter? dialogue)
     {
-        foreach (EntityConfig.Dialogue config in world.Controls.OfType<EntityConfig.Dialogue>())
+        foreach (ControlConfig.Dialogue config in world.Controls.OfType<ControlConfig.Dialogue>())
         {
             if (dialogue is null)
             {
@@ -374,7 +355,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </summary>
     private static void ValidateScripts(World world, IScriptLibrary? scripts)
     {
-        foreach (EntityConfig.Script config in world.Controls.OfType<EntityConfig.Script>())
+        foreach (ControlConfig.Script config in world.Controls.OfType<ControlConfig.Script>())
         {
             if (scripts is null)
             {
@@ -382,7 +363,7 @@ public partial class WorldNode : Node3D, IScriptWorld
                     $"The world {world.Name} has a script, {config.Id}, and no script library to run it from.",
                     nameof(scripts));
             }
-            Type[] entityTypes = [.. config.Entities.Select(id => EntityClassOf(world.ConfigsById[id].Kind))];
+            Type[] entityTypes = [.. config.Entities.Select(id => EntityFactory.EntityClassOf(((BodyConfig)world.ConfigsById[id]).Kind))];
             if (!scripts.Contains(config.ClassName, entityTypes))
             {
                 throw new ArgumentException(
@@ -394,21 +375,6 @@ public partial class WorldNode : Node3D, IScriptWorld
     }
 
     /// <summary>
-    /// Returns the <see cref="Entity"/> class that a body of <paramref name="kind"/> is built as. Keep it in step with
-    /// the Create methods, such as <see cref="CreateRobot"/>, since the constructor asserts that they agree.
-    /// </summary>
-    private static Type EntityClassOf(EntityKind kind) => kind switch
-    {
-        EntityKind.Robot => typeof(RobotEntity),
-        EntityKind.Platform => typeof(StrainingEntity),
-        EntityKind.VerticalDoor => typeof(StrainingEntity),
-        EntityKind.Block => typeof(Entity),
-        EntityKind.Lampfly => typeof(SwitchEntity),
-        EntityKind.BackgroundProp => typeof(SwitchEntity),
-        _ => throw new ArgumentException($"A {kind} has no body.", nameof(kind)),
-    };
-
-    /// <summary>
     /// Returns the position that places <paramref name="entity"/> in <paramref name="box"/>. The entity's anchor sets
     /// where it sits in the box's spare space, and its tuning sets its Z.
     /// </summary>
@@ -416,65 +382,11 @@ public partial class WorldNode : Node3D, IScriptWorld
         (box.MapCenter + ((Vector2)box.MapSize - 2 * entity.HalfSize) * entity.Tuning.Anchor)
         .ToVector3(entity.Tuning.StartZ);
 
-    /// <summary>Creates a robot with a <see cref="RobotController"/>.</summary>
-    private static RobotEntity CreateRobot(EntityConfig.Robot config, Node3D? visual)
-    {
-        var robot = new RobotEntity(config.Id, BodyTuning.Robot, visual);
-        robot.Controller = new RobotController(robot);
-        return robot;
-    }
-
-    /// <summary>Creates a platform that moves between the two ends of its range.</summary>
-    private static StrainingEntity CreatePlatform(EntityConfig.Platform config, Node3D? visual)
-    {
-        var platform = new StrainingEntity(config.Id, BodyTuning.Platform(config.MapSize), visual);
-        // The range ends are cells, so the platform moves between the centres of those cells.
-        var cellMiddle = new Vector2(0.5f, 0.5f);
-        platform.Controller = new PlatformController(platform, config.RangeA + cellMiddle, config.RangeB + cellMiddle);
-        return platform;
-    }
-
-    /// <summary>Creates a block, which is a body with no controller.</summary>
-    private static Entity CreateBlock(EntityConfig.Block config, Node3D? visual)
-    {
-        return new Entity(config.Id, BodyTuning.Block, visual);
-    }
-
-    /// <summary>Creates a vertical door, which its controller moves between its stops.</summary>
-    private static StrainingEntity CreateVerticalDoor(EntityConfig.VerticalDoor config, Node3D? visual)
-    {
-        // Frozen, so that physics leaves the door to its controller. The door can travel the distance between its
-        // stops, less its own height.
-        var door = new StrainingEntity(config.Id, BodyTuning.VerticalDoor(config.MapSize), visual) { Freeze = true };
-        door.Controller = new VerticalDoorController(
-            door,
-            startsClosed: config.StartsClosed(),
-            travel: Math.Abs(config.OpenStop.Y - config.CloseStop.Y) - config.MapSize.Y,
-            proximityTurnsOn: config.ProximityTurnsOn);
-        return door;
-    }
-
-    /// <summary>Creates a lampfly, which its controller flies once it is on.</summary>
-    private static SwitchEntity CreateLampfly(EntityConfig.Lampfly config, Node3D? visual)
-    {
-        var lampfly = new SwitchEntity(config.Id, BodyTuning.Lampfly, visual);
-        lampfly.Controller = new LampflyController(lampfly);
-        return lampfly;
-    }
-
-    /// <summary>Creates a background prop, which stays where it is. Its controller turns it on and off.</summary>
-    private static SwitchEntity CreateBackgroundProp(EntityConfig.BackgroundProp config, Node3D? visual)
-    {
-        var prop = new SwitchEntity(config.Id, BodyTuning.BackgroundProp(config.MapSize), visual) { Freeze = true };
-        prop.Controller = new ProximitySwitchController(prop, config.ProximityTurnsOn);
-        return prop;
-    }
-
     /// <summary>
     /// Returns the cells of the open and close stops of each vertical door in <paramref name="world"/>.
     /// </summary>
     private static IEnumerable<Vector2I> DoorStopCells(World world) =>
-        world.Bodies.OfType<EntityConfig.VerticalDoor>().SelectMany(door => new[] { door.OpenStop, door.CloseStop });
+        world.Bodies.OfType<BodyConfig.VerticalDoor>().SelectMany(door => new[] { door.OpenStop, door.CloseStop });
 
     /// <summary>
     /// Returns the triangles of a mesh made of the exposed faces of the solid tiles of <paramref name="world"/>. A face
@@ -583,7 +495,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// The game's state. The world's switches and doors read and write it, and the player's controller reads the
     /// player's abilities from it.
     /// </summary>
-    public IGameState GameState { get; }
+    public IGameState GameState => _gameState;
 
     /// <summary>
     /// The markers that show each body's and control's box on the map. Hidden by default. Set
@@ -605,16 +517,16 @@ public partial class WorldNode : Node3D, IScriptWorld
     private const float PlayerLightZ = 2;
 
     /// <summary>
-    /// The entity for the player's block. It starts hidden and disabled. <see cref="Remove"/> throws for it.
+    /// The entity for the player's block. It starts hidden and disabled. <see cref="RemoveEntity"/> throws for it.
     /// </summary>
     public Entity PlayerBlock { get; }
 
     /// <summary>The player's controller. Set its UserInputSource property to supply the player's input.</summary>
-    public PlayerController PlayerController { get; } = null!;
+    public PlayerController PlayerController { get; }
 
     /// <summary>
     /// The entities in the world by id, in the order they step: the player, then the world's bodies in the order they
-    /// are built, then the player's block. A removed entity stays until the end of the tick, but is no longer
+    /// are built, then the entities that scripts created, then the player's block. A removed entity stays until the end of the tick, but is no longer
     /// <see cref="Entity.IsLive()"/>.
     /// </summary>
     public IReadOnlyDictionary<string, Entity> Entities => _entities;
@@ -622,11 +534,69 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// <summary>
     /// Returns the entities built from configs of <paramref name="kind"/>. The player and its block aren't included.
     /// </summary>
-    public IEnumerable<Entity> EntitiesOf(EntityKind kind) =>
-        _entities.Values.Where(entity => _configs.TryGetValue(entity.Id, out EntityConfig? config) && config.Kind == kind);
+    public IEnumerable<Entity> EntitiesOf(BodyKind kind) =>
+        _entities.Values.Where(entity => _configs.TryGetValue(entity.Id, out BodyConfig? config) && config.Kind == kind);
 
     /// <inheritdoc/>
-    public void Remove(Entity entity)
+    public Entity CreateEntity(BodyConfig config, Transform3D? transform = null)
+    {
+        // The data's ids are checked too, because routes and saved state still refer to an entity that was removed.
+        if (_entities.ContainsKey(config.Id) || World.ConfigsById.ContainsKey(config.Id))
+        {
+            throw new ArgumentException($"The world {World.Name} already has an entity {config.Id}.", nameof(config));
+        }
+        if (Room.Problem(config) is string problem)
+        {
+            throw new ArgumentException($"The {config.KindName} {config.Id} {problem}.", nameof(config));
+        }
+        // The controller reads the entity's state when it is readied.
+        _gameState.Populate(config);
+        Entity entity = BuildEntity(config, transform);
+        // The player's block steps last.
+        _entities.Insert(_entities.Count - 1, config.Id, entity);
+        ReadyController(entity);
+        RecordStart(entity);
+        return entity;
+    }
+
+    /// <summary>
+    /// Builds an entity and adds it to the tree, at <paramref name="transform"/> or else where its box places it. The
+    /// caller adds it to <see cref="_entities"/>, at its place in the order.
+    /// </summary>
+    private Entity BuildEntity(BodyConfig config, Transform3D? transform)
+    {
+        Entity entity = _entityFactory.Create(config);
+        entity.Transform = transform ?? new Transform3D(Basis.Identity, StartPosition(entity, config));
+        AddChild(entity);
+        _configs[config.Id] = config;
+        return entity;
+    }
+
+    /// <summary>Readies the entity's controller, which puts the entity where the game state says.</summary>
+    private void ReadyController(Entity entity)
+    {
+        entity.Controller?.Ready(this);
+        // Godot would otherwise pass the new transform to the physics engine only later in the frame, and an entity
+        // readied next would collide with this one where it was.
+        entity.ForceUpdateTransform();
+    }
+
+    /// <summary>
+    /// Records where the entity starts, and shows it there. Call this once every controller that could move the entity
+    /// is ready.
+    /// </summary>
+    private static void RecordStart(Entity entity)
+    {
+        // The entity starts where it is, so its visual mustn't glide there.
+        entity.ResetPhysicsInterpolation();
+        entity.InitialTransform = entity.GlobalTransform;
+        // A frame can come before the animation trees next advance, and pausing the game then would leave it on the
+        // screen.
+        entity.PoseVisual();
+    }
+
+    /// <inheritdoc/>
+    public void RemoveEntity(Entity entity)
     {
         if (entity == Player || entity == PlayerBlock)
         {
@@ -643,7 +613,8 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
     }
 
-    /// <summary>Takes the removed entities out of the world and frees them. Runs at the end of each step.</summary>
+    /// <summary>Takes the removed entities out of the world and frees them. Runs at the end of each step, and once scripts are
+    /// restored.</summary>
     private void FlushRemovals()
     {
         // Ending scopes can remove more entities, so repeat until none are left.
@@ -675,14 +646,14 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// The save point that was last activated, or the one the player started at. It is null until the player starts at
     /// a save point or activates one.
     /// </summary>
-    public EntityConfig.SavePoint? CurrentSavePoint { get; private set; }
+    public ControlConfig.SavePoint? CurrentSavePoint { get; private set; }
 
     /// <summary>
     /// Raised with the save point each time a save point is activated, even if it is already the current one, so that
     /// the game can save each time. Building the world sets <see cref="CurrentSavePoint"/> without raising this. A
     /// player that starts within a save point's reach activates it in the world's first tick of triggers, though.
     /// </summary>
-    public event Action<EntityConfig.SavePoint>? SavePointActivated;
+    public event Action<ControlConfig.SavePoint>? SavePointActivated;
 
     /// <summary>
     /// Raised once when the player's health reaches 0. The world continues to run, with the player frozen in place at 0
@@ -710,18 +681,22 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// started, which is a save point or the world's player start. The world contains it and nothing saves it, because
     /// a load, a death and a restart all build the world again.
     /// </summary>
-    public EntityConfig CurrentHazardRespawn { get; private set; }
+    public ControlConfig CurrentHazardRespawn { get; private set; }
 
     /// <summary>
     /// The runners of the world's triggers, by id. Use a runner to check whether its trigger is on, or to fire it.
     /// </summary>
     public IReadOnlyDictionary<string, TriggerRunner> Triggers { get; }
 
+    /// <inheritdoc/>
+    public IActionTarget? GetActionTarget(string id) =>
+        _controlTargets.GetValueOrDefault(id) ?? _entities.GetValueOrDefault(id)?.Controller;
+
     /// <summary>
     /// Raised with the trigger's config when the world fires the trigger, by touch, by interact, or at the world's
     /// start.
     /// </summary>
-    public event Action<EntityConfig.Trigger>? TriggerFired;
+    public event Action<ControlConfig.Trigger>? TriggerFired;
 
     /// <summary>
     /// The trigger that the player can interact with now, or null. It is chosen only while controllers are enabled, and
@@ -734,7 +709,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// wins. Otherwise, the first in the order of the world's controls wins. Only this trigger is fired by
     /// interacting.
     /// </remarks>
-    public EntityConfig.Trigger? InteractTrigger => _interactTrigger?.Config;
+    public ControlConfig.Trigger? InteractTrigger => _interactTrigger?.Config;
 
     /// <summary>The interact trigger from the last trigger check, or null.</summary>
     private TriggerArea? _interactTrigger;
@@ -972,7 +947,7 @@ public partial class WorldNode : Node3D, IScriptWorld
 
     /// <summary>
     /// Readies the controllers, which restore their entities from the game state, then records each entity's
-    /// <see cref="Entity.InitialTransform"/>. An entity added later must be readied as soon as it is in the tree.
+    /// <see cref="Entity.InitialTransform"/>. Then restores what finished scripts did.
     /// </summary>
     /// <remarks>
     /// Controllers are readied here, not in the constructor, because an entity can't collide until it is in the
@@ -985,21 +960,35 @@ public partial class WorldNode : Node3D, IScriptWorld
         // sort is stable, so that entities at the same height are readied in the same order each time.
         foreach (Entity entity in _entities.Values.OrderBy(entity => entity.Position.Y))
         {
-            entity.Controller?.Ready(this);
-            // Godot would otherwise pass the new transform to the physics engine only later in the frame, and the
-            // entities readied next would collide with this one where it was.
-            entity.ForceUpdateTransform();
+            ReadyController(entity);
         }
         // Done after every controller is ready, since readying one entity can move another.
         foreach (Entity entity in _entities.Values)
         {
-            // The entity starts where it is, so its visual mustn't glide there.
-            entity.ResetPhysicsInterpolation();
-            entity.InitialTransform = entity.GlobalTransform;
-            // A frame can come before the animation trees next advance, and pausing the game then would leave it on the
-            // screen.
-            entity.PoseVisual();
+            RecordStart(entity);
         }
+        RestoreScripts();
+    }
+
+    /// <summary>
+    /// Restores what finished scripts did, in the order of the world's controls. A script that fails is logged as an
+    /// error, as a failed run is, and the others are still restored.
+    /// </summary>
+    private void RestoreScripts()
+    {
+        foreach (ScriptRunner runner in _scriptRunners)
+        {
+            try
+            {
+                runner.Restore();
+            }
+            catch (Exception e)
+            {
+                GD.PushError(e.ToString());
+            }
+        }
+        // What a script removed mustn't be in the first frame.
+        FlushRemovals();
     }
 
     /// <summary>Unsubscribes from feature changes. Godot takes a node out of the tree before freeing it.</summary>
@@ -1097,10 +1086,10 @@ public partial class WorldNode : Node3D, IScriptWorld
         Boxes.Distance(Player.Position.ToVector2(), entity.Position.ToVector2(), Player.HalfSize + entity.HalfSize);
 
     /// <summary>A trigger's config, area, and runner, and the player contact that the world tracks for it.</summary>
-    private sealed class TriggerArea(EntityConfig.Trigger config, Area3D area, TriggerRunner runner, Entity? movesWith)
+    private sealed class TriggerArea(ControlConfig.Trigger config, Area3D area, TriggerRunner runner, Entity? movesWith)
     {
         /// <summary>The trigger's config.</summary>
-        public EntityConfig.Trigger Config { get; } = config;
+        public ControlConfig.Trigger Config { get; } = config;
 
         /// <summary>The area that detects the player.</summary>
         public Area3D Area { get; } = area;

@@ -5,6 +5,7 @@ using System.Linq;
 using BodyCheck.Core.Entities;
 using BodyCheck.Core.Scripts;
 using BodyCheck.Core.Tasks;
+using BodyCheck.Core.WorldData;
 
 using Godot;
 
@@ -60,6 +61,21 @@ public class Test_NBodySimulation(IReadOnlyList<Entity> entities) : IScript
             e.LinearVelocity -= drift;
         }
 
+        // Add another block to test entity creation.
+        var createdEntity = world.CreateEntity(new BodyConfig.Block()
+        {
+            Placement = new()
+            {
+                Id = "test-nbody-simulation-created-block",
+                MapOrigin = Vector2I.Zero,
+                MapSize = new Vector2I(1, 1),
+            },
+        }, new Transform3D(Basis.Identity, centerOfMass));
+        createdEntity.GravityScale = 0;
+        createdEntity.PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0 };
+
+        entities = [.. entities, createdEntity];
+
         await world.Tick.While(
             () => entities.Any(e => e.IsLive()),
             () =>
@@ -67,7 +83,7 @@ public class Test_NBodySimulation(IReadOnlyList<Entity> entities) : IScript
                 // Remove escaped bodies before applying forces, so that a removed body no longer pulls on the others.
                 foreach (var e in entities.Where(e => e.IsLive() && e.Position.DistanceTo(centerOfMass) > Escape))
                 {
-                    world.Remove(e);
+                    world.RemoveEntity(e);
                 }
                 // ForceOn reads this list, so reassigning it changes which bodies pull.
                 entities = [.. entities.Where(e => e.IsLive())];

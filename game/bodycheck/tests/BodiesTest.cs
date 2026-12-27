@@ -94,7 +94,7 @@ public class BodiesTest
                 "################################"),
             controllersEnabled: false);
         Entity moving = run.Player;
-        Entity resting = run.Node.EntitiesOf(EntityKind.Robot).Single();
+        Entity resting = run.Node.EntitiesOf(BodyKind.Robot).Single();
         // Let both bodies settle on the floor before the push.
         await run.Tick(Idle, 10);
         // The impulse is scaled by mass, so the player's speed is 8 whatever its mass.
@@ -137,8 +137,8 @@ public class BodiesTest
             "#..........#",
             "#..P..R..B.#",
             "############"));
-        Entity robot = run.Node.EntitiesOf(EntityKind.Robot).Single();
-        Entity block = run.Node.EntitiesOf(EntityKind.Block).Single();
+        Entity robot = run.Node.EntitiesOf(BodyKind.Robot).Single();
+        Entity block = run.Node.EntitiesOf(BodyKind.Block).Single();
 
         Features.Set(Features.Current with { PlayerMass = 3, RobotMass = 4, BlockMass = 5 });
         // The tree's physics frame runs before the world's tick, so the world first steps, and applies the new masses,
@@ -158,7 +158,7 @@ public class BodiesTest
             "#..........#",
             "#....P..B..#",
             "############"));
-        Entity block = run.Node.EntitiesOf(EntityKind.Block).Single();
+        Entity block = run.Node.EntitiesOf(BodyKind.Block).Single();
         // The wall tile starts at x = 11, so the block's right edge must stop at that line.
         const float wallFace = 11;
 
@@ -195,7 +195,7 @@ public class BodiesTest
             "#" + new string('.', 98) + "#",
             "#..P....R" + new string('.', 90) + "#",
             new string('#', 100)));
-        Entity robot = run.Node.EntitiesOf(EntityKind.Robot).Single();
+        Entity robot = run.Node.EntitiesOf(BodyKind.Robot).Single();
         float robotTopSpeed = Features.Current.RobotTopSpeed;
 
         var overlap = new Overlap();
@@ -219,7 +219,7 @@ public class BodiesTest
             "#..............................#",
             "#....R.....P...................#",
             "################################"));
-        Entity robot = run.Node.EntitiesOf(EntityKind.Robot).Single();
+        Entity robot = run.Node.EntitiesOf(BodyKind.Robot).Single();
         float playerStart = run.Player.Position.X;
 
         var overlap = new Overlap();
@@ -254,7 +254,7 @@ public class BodiesTest
             "#.....R........................#",
             "#.....B........................#",
             "################################"));
-        Entity robot = run.Node.EntitiesOf(EntityKind.Robot).Single();
+        Entity robot = run.Node.EntitiesOf(BodyKind.Robot).Single();
         // The robot stands on the block. A robot on a block doesn't patrol, so it stays still, and the player lands on
         // it.
         await run.Tick(Idle, 60);
@@ -286,8 +286,8 @@ public class BodiesTest
             "#" + new string('.', 38) + "#",
             "#" + new string('.', 38) + "#",
             new string('#', 40)));
-        Entity platform = run.Node.EntitiesOf(EntityKind.Platform).Single();
-        Entity block = run.Node.EntitiesOf(EntityKind.Block).Single();
+        Entity platform = run.Node.EntitiesOf(BodyKind.Platform).Single();
+        Entity block = run.Node.EntitiesOf(BodyKind.Block).Single();
 
         float platformStart = platform.Position.X;
         float farthestFromStart = 0;
@@ -321,7 +321,7 @@ public class BodiesTest
         static float ModelY(Entity entity) => entity.GetChildren().OfType<Node3D>()
             .Single(child => child is not (CollisionShape3D or Joint3D or Light3D)).Position.Y;
 
-        Entity platform = run.Node.EntitiesOf(EntityKind.Platform).Single();
+        Entity platform = run.Node.EntitiesOf(BodyKind.Platform).Single();
         // A body's origin is the centre of its box. The model is offset by Entity.AnchorOffset, so that its origin lies
         // at the body's anchor (BodyTuning.Anchor). The default anchor is the bottom of the box, and a platform's is
         // its centre. That is why the expected Y values are -HalfSize.Y and 0.
@@ -345,7 +345,7 @@ public class BodiesTest
             new string('#', 14),
         ];
         // A platform three tiles wide, sliding between heights of 2 and 9 tiles.
-        var platform = new EntityConfig.Platform
+        var platform = new BodyConfig.Platform
         {
             Placement = new()
             {
@@ -359,7 +359,7 @@ public class BodiesTest
         };
         Room text = RoomOf(rows);
         RoomRun run = Start(new Room("Test", default, TileGrid.FromText(rows), [.. text.EntityConfigs, platform]));
-        var entity = (StrainingEntity)run.Node.EntitiesOf(EntityKind.Platform).Single();
+        var entity = (StrainingEntity)run.Node.EntitiesOf(BodyKind.Platform).Single();
 
         // One second to settle before measuring.
         await run.Tick(Idle, 60);
@@ -409,7 +409,7 @@ public class BodiesTest
             "#....................#",
             "#.P..................#",
             new string('#', 22)));
-        var platform = (StrainingEntity)run.Node.EntitiesOf(EntityKind.Platform).Single();
+        var platform = (StrainingEntity)run.Node.EntitiesOf(BodyKind.Platform).Single();
 
         // Ninety ticks is 1.5 seconds, many times PlatformStrainTime, so the smoothed strain has settled.
         await run.Tick(Idle, 90);
@@ -431,7 +431,7 @@ public class BodiesTest
             "#..........#",
             "#P..H......#",
             new string('#', 12)));
-        Entity platform = run.Node.EntitiesOf(EntityKind.Platform).Single();
+        Entity platform = run.Node.EntitiesOf(BodyKind.Platform).Single();
 
         var xs = new List<float>();
         // Eight seconds: long enough to stall, turn round and travel back.
@@ -449,7 +449,7 @@ public class BodiesTest
             .. Enumerable.Repeat("#" + new string('.', 78) + "#", 7),
             "#B.P" + new string('.', 75) + "#",
             new string('#', 80)]));
-        Entity block = run.Node.EntitiesOf(EntityKind.Block).Single();
+        Entity block = run.Node.EntitiesOf(BodyKind.Block).Single();
         // Let the player settle on the floor first.
         await run.Tick(Idle, 60);
 
@@ -494,7 +494,7 @@ public class BodiesTest
             "#..............................#",
             "#....P.B.......................#",
             "################################"));
-        Entity block = run.Node.EntitiesOf(EntityKind.Block).Single();
+        Entity block = run.Node.EntitiesOf(BodyKind.Block).Single();
         float blockStart = block.Position.X;
 
         var overlap = new Overlap();
@@ -522,7 +522,7 @@ public class BodiesTest
             "#....P.........................#",
             "#....B.........................#",
             "################################"));
-        Entity block = run.Node.EntitiesOf(EntityKind.Block).Single();
+        Entity block = run.Node.EntitiesOf(BodyKind.Block).Single();
         // Let the player settle on the block first.
         await run.Tick(Idle, 30);
         float blockStart = block.Position.X;

@@ -51,7 +51,7 @@ public class TouchTest
     /// A Script entity that runs <see cref="Nothing"/>, which the test triggers' steps name. Its class name makes the
     /// <see cref="Nothing"/> library create the script for it, though the library doesn't contain this entity.
     /// </summary>
-    private static readonly EntityConfig.Script NothingScript = new()
+    private static readonly ControlConfig.Script NothingScript = new()
     {
         Placement = new() { Id = "Nothing", MapOrigin = Vector2I.Zero, MapSize = Vector2I.One },
         ClassName = nameof(Nothing),
@@ -71,7 +71,7 @@ public class TouchTest
         string[] rows, Vector2I origin, Vector2I size, TriggerFiredBy setOffBy = TriggerFiredBy.Touch)
     {
         Room room = RoomRun.RoomOf(rows);
-        var trigger = new EntityConfig.Trigger
+        var trigger = new ControlConfig.Trigger
         {
             Placement = new() { Id = "Trigger", MapOrigin = origin, MapSize = size },
             Step = new Step(NothingScript.Id, TriggerAction.Run),
@@ -163,8 +163,8 @@ public class TouchTest
             "##########",
         ];
         Room room = RoomWithTrigger(rows, new Vector2I(3, 1), new Vector2I(3, 3), TriggerFiredBy.Interact);
-        EntityConfig.Trigger trigger = room.EntityConfigs.OfType<EntityConfig.Trigger>().Single();
-        var fanout = new EntityConfig.Fanout
+        ControlConfig.Trigger trigger = room.EntityConfigs.OfType<ControlConfig.Trigger>().Single();
+        var fanout = new ControlConfig.Fanout
         {
             Placement = new() { Id = "Fanout", MapOrigin = Vector2I.Zero, MapSize = Vector2I.One },
             Steps = [trigger.Step, new Step(trigger.Id, TriggerAction.TurnOff)],
@@ -251,8 +251,8 @@ public class TouchTest
             "##########",
         ];
         Room room = RoomRun.RoomOf(rows);
-        EntityConfig block = room.EntityConfigs.Single(config => config.Kind == EntityKind.Block);
-        static EntityConfig.Trigger Trigger(string id, Vector2I origin, string? movesWith) => new()
+        EntityConfig block = room.EntityConfigs.OfType<BodyConfig.Block>().Single();
+        static ControlConfig.Trigger Trigger(string id, Vector2I origin, string? movesWith) => new()
         {
             Placement = new() { Id = id, MapOrigin = origin, MapSize = new Vector2I(3, 3) },
             Step = new Step(NothingScript.Id, TriggerAction.Run),
@@ -269,7 +269,7 @@ public class TouchTest
                 .Append(NothingScript)));
         var setOffs = new List<string>();
         _run.Node.TriggerFired += trigger => setOffs.Add(trigger.Id);
-        Entity blockEntity = _run.Node.EntitiesOf(EntityKind.Block).Single();
+        Entity blockEntity = _run.Node.EntitiesOf(BodyKind.Block).Single();
 
         await _run.Tick(RoomRun.Idle, 10);
         AssertThat(_run.Node.InteractTrigger?.Id).IsEqual("Moves");
@@ -279,7 +279,7 @@ public class TouchTest
         await _run.Tick(new PlayerInput(0, 1, false), 1);
         AssertArray(setOffs).ContainsExactly("Moves");
 
-        _run.Node.Remove(blockEntity);
+        _run.Node.RemoveEntity(blockEntity);
         await _run.Tick(RoomRun.Idle, 2);
         AssertThat(_run.Node.InteractTrigger?.Id).IsEqual("Stays");
         await _run.Tick(new PlayerInput(0, 1, false), 1);

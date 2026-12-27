@@ -151,12 +151,12 @@ public class LdtkReaderTest
         AssertThat(upper.IsCameraBoundary(1, 14)).IsTrue(); // Its top row's second tile
         AssertThat(upper.IsCameraBoundary(0, 14)).IsFalse();
         AssertThat(world.IsCameraBoundary(1, 29)).IsTrue(); // The same, in the world
-        EntityConfig robotConfig = upper.EntityConfigs.Single();
-        AssertThat((robotConfig.Kind, robotConfig.MapOrigin)).IsEqual((EntityKind.Robot, new Vector2I(0, 0)));
+        var robotConfig = (BodyConfig)upper.EntityConfigs.Single();
+        AssertThat((robotConfig.Kind, robotConfig.MapOrigin)).IsEqual((BodyKind.Robot, new Vector2I(0, 0)));
 
         AssertThat(lower.Origin).IsEqual(new Vector2I(20, 0));
-        EntityConfig playerConfig = lower.EntityConfigs.Single();
-        AssertThat((playerConfig.Kind, playerConfig.MapOrigin)).IsEqual((EntityKind.PlayerStart, new Vector2I(1, 14)));
+        var playerConfig = (ControlConfig)lower.EntityConfigs.Single();
+        AssertThat((playerConfig.Kind, playerConfig.MapOrigin)).IsEqual((ControlKind.PlayerStart, new Vector2I(1, 14)));
     }
 
     /// <summary>
@@ -225,9 +225,9 @@ public class LdtkReaderTest
     /// A save point and a hazard respawn are each read with their iid as their Id, and their box as a tile position and
     /// size. Their pivot is at the bottom middle.
     /// </summary>
-    [TestCase("SavePoint", EntityKind.SavePoint)]
-    [TestCase("HazardRespawn", EntityKind.HazardRespawn)]
-    public void Reads_a_save_point_or_hazard_respawn_identified_by_its_iid(string identifier, EntityKind kind)
+    [TestCase("SavePoint", ControlKind.SavePoint)]
+    [TestCase("HazardRespawn", ControlKind.HazardRespawn)]
+    public void Reads_a_save_point_or_hazard_respawn_identified_by_its_iid(string identifier, ControlKind kind)
     {
         string entity = $$"""
             { "__identifier": "{{identifier}}", "__pivot": [0.5, 1], "px": [40, 240], "width": 16, "height": 32,
@@ -235,7 +235,7 @@ public class LdtkReaderTest
             """;
         World world = ReadOne(Project(Level(0, 0, PlayerStart, control: entity)));
 
-        var read = world.ConfigsById["a1b2"];
+        var read = (ControlConfig)world.ConfigsById["a1b2"];
         AssertThat((read.Kind, read.MapOrigin, read.MapSize))
             .IsEqual((kind, new Vector2I(2, 0), new Vector2I(1, 2)));
     }
@@ -267,7 +267,7 @@ public class LdtkReaderTest
     {
         World world = ReadOne(Project(Level(0, 0, PlayerStart + ", " + Platform(RangeA + ", " + RangeB))));
 
-        var platform = world.Rooms.Single().EntityConfigs.OfType<EntityConfig.Platform>().Single();
+        var platform = world.Rooms.Single().EntityConfigs.OfType<BodyConfig.Platform>().Single();
         AssertThat((platform.RangeA, platform.RangeB)).IsEqual((new Vector2I(2, 14), new Vector2I(2, 4)));
     }
 
@@ -356,14 +356,14 @@ public class LdtkReaderTest
         string sequence = Sequence($"{Ref("dialogue")}, {Ref("door")}", "\"Show\", \"Close\"");
         World world = ReadOne(Project(Level(0, 0, PlayerStart + ", " + Door, control: $"{trigger}, {once}, {sequence}, {Dialogue}")));
 
-        var readTrigger = (EntityConfig.Trigger)world.ConfigsById["trigger"];
+        var readTrigger = (ControlConfig.Trigger)world.ConfigsById["trigger"];
         AssertThat(readTrigger.Step).IsEqual(new Step("once", TriggerAction.Run));
         AssertThat((readTrigger.StartsOn, readTrigger.FiredBy, readTrigger.Prompt, readTrigger.MovesWith))
             .IsEqual((false, TriggerFiredBy.Interact, "Insert battery", "door"));
-        AssertThat(((EntityConfig.Once)world.ConfigsById["once"]).Step).IsEqual(new Step("sequence", TriggerAction.Run));
-        AssertArray(((EntityConfig.Sequence)world.ConfigsById["sequence"]).Steps).ContainsExactly(
+        AssertThat(((ControlConfig.Once)world.ConfigsById["once"]).Step).IsEqual(new Step("sequence", TriggerAction.Run));
+        AssertArray(((ControlConfig.Sequence)world.ConfigsById["sequence"]).Steps).ContainsExactly(
             new Step("dialogue", TriggerAction.Show), new Step("door", TriggerAction.Close));
-        var readDialogue = (EntityConfig.Dialogue)world.ConfigsById["dialogue"];
+        var readDialogue = (ControlConfig.Dialogue)world.ConfigsById["dialogue"];
         AssertThat((readDialogue.File, readDialogue.Title)).IsEqual(("File", "Title"));
         AssertArray(readDialogue.Entities).ContainsExactly("door");
     }
@@ -376,7 +376,7 @@ public class LdtkReaderTest
             """);
         World world = ReadOne(Project(Level(0, 0, PlayerStart + ", " + Door, control: script)));
 
-        var config = (EntityConfig.Script)world.ConfigsById["script"];
+        var config = (ControlConfig.Script)world.ConfigsById["script"];
         AssertThat(config.ClassName).IsEqual("RunRight");
         AssertThat(config.Entities).ContainsExactly("door");
     }

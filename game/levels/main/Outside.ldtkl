@@ -76,6 +76,7 @@
 					"defUid": 237,
 					"px": [448,0],
 					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 349, "realEditorValues": [] },
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "4ccf7f30-bde0-11f1-addb-713f97a19731",
 							"layerIid": "6aa1dfc1-bde0-11f1-a170-2f753f312d69",
@@ -136,6 +137,7 @@
 					"defUid": 237,
 					"px": [608,0],
 					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 349, "realEditorValues": [] },
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "611fff50-bde0-11f1-addb-c9cd1872fb67",
 							"layerIid": "6aa1dfc1-bde0-11f1-a170-2f753f312d69",
@@ -196,6 +198,7 @@
 					"defUid": 237,
 					"px": [912,0],
 					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 349, "realEditorValues": [] },
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "69da3070-bde0-11f1-addb-b934cc01db77",
 							"layerIid": "6aa1dfc1-bde0-11f1-a170-2f753f312d69",
@@ -346,6 +349,7 @@
 					"defUid": 237,
 					"px": [16,144],
 					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 349, "realEditorValues": [] },
 						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
 							"entityIid": "44f2e130-bde0-11f1-a244-f59350ea27ca",
 							"layerIid": "6aa1dfc1-bde0-11f1-a170-2f753f312d69",
@@ -387,7 +391,8 @@
 							"id": "V_String",
 							"params": ["RunRightOffLedge"]
 						}] },
-						{ "__identifier": "Entities", "__type": "Array<EntityRef>", "__value": [], "__tile": null, "defUid": 273, "realEditorValues": [] }
+						{ "__identifier": "Entities", "__type": "Array<EntityRef>", "__value": [], "__tile": null, "defUid": 273, "realEditorValues": [] },
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 350, "realEditorValues": [] }
 					],
 					"__worldX": -1328,
 					"__worldY": 64

@@ -87,7 +87,7 @@ public static class Probe
             case "ride-robot" or "ride-platform":
                 world = Load(name == "ride-robot" ? TestRoomLibrary.RobotRiding : TestRoomLibrary.PlatformRiding);
                 GD.Print($"Riding probe, {world.World.Name}:");
-                EntityKind carrier = name == "ride-robot" ? EntityKind.Robot : EntityKind.Platform;
+                BodyKind carrier = name == "ride-robot" ? BodyKind.Robot : BodyKind.Platform;
                 probe = new RidingProbe(world.Player, world.EntitiesOf(carrier).Single());
                 break;
             case "landing":
@@ -103,18 +103,18 @@ public static class Probe
             case "push":
                 world = Load(TestRoomLibrary.RobotPush);
                 GD.Print("Push probe:");
-                probe = new PushProbe(world.Player, world.EntitiesOf(EntityKind.Robot).Single());
+                probe = new PushProbe(world.Player, world.EntitiesOf(BodyKind.Robot).Single());
                 break;
             case "run-off":
                 world = Load(TestRoomLibrary.RobotRiding);
                 GD.Print("Run-off probe:");
-                probe = new RunOffProbe(world.Player, world.EntitiesOf(EntityKind.Robot).Single());
+                probe = new RunOffProbe(world.Player, world.EntitiesOf(BodyKind.Robot).Single());
                 break;
             case "carry":
                 world = Load(TestRoomLibrary.Carrying);
                 GD.Print("Carry probe:");
                 {
-                    var blocks = world.EntitiesOf(EntityKind.Block).ToList();
+                    var blocks = world.EntitiesOf(BodyKind.Block).ToList();
                     Entity carried = blocks.MaxBy(block => block.Position.Y)!;
                     Entity resting = blocks.MinBy(block => block.Position.Y)!;
                     Entity stacked = blocks.Single(block => block != carried && block != resting);
@@ -130,25 +130,25 @@ public static class Probe
                     "offset-landing" => WobbleProbe.Case.OffsetLanding,
                     _ => WobbleProbe.Case.Tilted,
                 };
-                probe = new WobbleProbe(world.Player, world.EntitiesOf(EntityKind.Block).MaxBy(block => block.Position.Y)!, @case);
+                probe = new WobbleProbe(world.Player, world.EntitiesOf(BodyKind.Block).MaxBy(block => block.Position.Y)!, @case);
                 break;
             case "carry-checks":
                 world = Load(TestRoomLibrary.Carrying);
                 GD.Print("Carry checks probe:");
                 {
-                    var blocks = world.EntitiesOf(EntityKind.Block).OrderBy(block => block.Position.Y).ToList();
+                    var blocks = world.EntitiesOf(BodyKind.Block).OrderBy(block => block.Position.Y).ToList();
                     probe = new CarryChecksProbe(world.Player, carried: blocks[^1], stacked: blocks[1]);
                 }
                 break;
             case "joint-placement":
                 world = Load(TestRoomLibrary.FloatingBlock);
                 GD.Print("Joint placement probe:");
-                probe = new JointPlacementProbe(world.EntitiesOf(EntityKind.Block).Single(), world.Player);
+                probe = new JointPlacementProbe(world.EntitiesOf(BodyKind.Block).Single(), world.Player);
                 break;
             case "phase":
                 world = Load(TestRoomLibrary.Phase);
                 GD.Print("Phase probe:");
-                probe = new PhaseProbe(world.Player, world.PlayerController, world.EntitiesOf(EntityKind.Robot).First());
+                probe = new PhaseProbe(world.Player, world.PlayerController, world.EntitiesOf(BodyKind.Robot).First());
                 break;
             default:
                 throw new ArgumentException($"There is no probe named '{name}'.");

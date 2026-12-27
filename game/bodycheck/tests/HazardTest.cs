@@ -271,7 +271,7 @@ public class HazardTest
         await StandAt(4 + BodyTuning.Player.HalfSize.X - overlap, rows);
 
         AssertInt(Controller.Health.Value).IsEqual(MaxHealth);
-        AssertObject(_run!.Player.Support).IsEqual(_run.Node.EntitiesOf(EntityKind.Block).Single());
+        AssertObject(_run!.Player.Support).IsEqual(_run.Node.EntitiesOf(BodyKind.Block).Single());
     }
 
     /// <summary>
@@ -291,7 +291,7 @@ public class HazardTest
             "########^^^^######",
         ];
         _run = new RoomRun(RoomRun.RoomOf(rows));
-        Entity block = _run.Node.EntitiesOf(EntityKind.Block).Single();
+        Entity block = _run.Node.EntitiesOf(BodyKind.Block).Single();
         await _run.Tick(RoomRun.Idle, 30);
         _run.Player.Position = new Vector3(10.7f, 2.2f, 0);
         for (int i = 0; i < 60 && Controller.Health.Value == MaxHealth; i++)
@@ -318,7 +318,7 @@ public class HazardTest
             "#..........#",
             "#P.......R.#",
             "############"));
-        var robot = (RobotEntity)_run.Node.EntitiesOf(EntityKind.Robot).Single();
+        var robot = (RobotEntity)_run.Node.EntitiesOf(BodyKind.Robot).Single();
         int hits = 0;
         _run.Node.PlayerDamaged += () => hits++;
 
@@ -402,7 +402,7 @@ public class HazardTest
             "#.....#",
             "#######",
         ];
-        var platform = new EntityConfig.Platform
+        var platform = new BodyConfig.Platform
         {
             Placement = new()
             {
@@ -444,7 +444,7 @@ public class HazardTest
             "#............#",
             "##############",
         ];
-        var platform = new EntityConfig.Platform
+        var platform = new BodyConfig.Platform
         {
             Placement = new()
             {
@@ -458,7 +458,7 @@ public class HazardTest
         };
         Room text = RoomRun.RoomOf(rows);
         _run = new RoomRun(new Room("Test", default, TileGrid.FromText(rows), [.. text.EntityConfigs, platform]));
-        Entity entity = _run.Node.EntitiesOf(EntityKind.Platform).Single();
+        Entity entity = _run.Node.EntitiesOf(BodyKind.Platform).Single();
         // A second for the player to land on the platform.
         await _run.Tick(RoomRun.Idle, 60);
         Controller.Health.Damage(1);
