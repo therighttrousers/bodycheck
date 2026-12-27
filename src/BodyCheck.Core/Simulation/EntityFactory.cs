@@ -39,6 +39,8 @@ public sealed class EntityFactory(IAssetLibrary assets)
                 Builder((EntityFactory factory, BodyConfig.Lampfly config) => factory.CreateLampfly(config)),
             BodyKind.BackgroundProp => Builder(
                 (EntityFactory factory, BodyConfig.BackgroundProp config) => factory.CreateBackgroundProp(config)),
+            BodyKind.PowerCell =>
+                Builder((EntityFactory factory, BodyConfig.PowerCell config) => factory.CreatePowerCell(config)),
         };
 
         static (Type, Func<EntityFactory, BodyConfig, Entity>) Builder<TConfig, TEntity>(
@@ -141,5 +143,12 @@ public sealed class EntityFactory(IAssetLibrary assets)
         var prop = new SwitchEntity(config.Id, BodyTuning.BackgroundProp(config.MapSize), visual) { Freeze = true };
         prop.Controller = new ProximitySwitchController(prop, config.ProximityTurnsOn);
         return prop;
+    }
+
+    /// <summary>Creates a power cell, which stays where it is and has no controller.</summary>
+    private Entity CreatePowerCell(BodyConfig.PowerCell config)
+    {
+        var visual = assets.GetEntityVisual(config);
+        return new Entity(config.Id, BodyTuning.PowerCell, visual) { Freeze = true };
     }
 }

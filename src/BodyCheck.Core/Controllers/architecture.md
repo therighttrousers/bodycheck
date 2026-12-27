@@ -32,7 +32,7 @@ The player's controller receives the user's input directly, not through the `IWo
 
 ## Controllers
 
-There are controllers for the player, for robots, for platforms, for doors, for lampflies and for background props. Each controller is constructed with its entity.
+There are controllers for the player, for robots, for platforms, for doors, for lampflies and for background props. Each controller is constructed with its entity. Blocks and power cells have none.
 
 A door is turned on and off by actions. If its `ProximityTurnsOn` is true, it also turns on whenever the player is within `DoorAutoTurnOnDistance` of it, measured between their boxes, so turning it off has no lasting effect while the player is near (`099 §3.1`). For now, being on changes only whether the door shows its face. It doesn't affect opening and closing: a door that is off can move, and a door that is moving turns on or off at once (`099 §3.2`). A platform is always on.
 

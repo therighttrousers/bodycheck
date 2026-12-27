@@ -11,6 +11,7 @@ public enum BodyKind
     VerticalDoor,
     Lampfly,
     BackgroundProp,
+    PowerCell,
 }
 
 /// <summary>The configuration of one entity that has a body. Each kind is a nested record of this type.</summary>
@@ -27,7 +28,7 @@ public abstract record BodyConfig : EntityConfig
     /// <inheritdoc/>
     public sealed override IReadOnlyList<TriggerAction> Responses => Kind switch
     {
-        BodyKind.Robot or BodyKind.Platform or BodyKind.Block or BodyKind.Lampfly => [],
+        BodyKind.Robot or BodyKind.Platform or BodyKind.Block or BodyKind.Lampfly or BodyKind.PowerCell => [],
         BodyKind.VerticalDoor =>
             [.. OnOff, TriggerAction.ToggleOpenClose, TriggerAction.Open, TriggerAction.Close],
         BodyKind.BackgroundProp => OnOff,
@@ -119,5 +120,14 @@ public abstract record BodyConfig : EntityConfig
         /// Whether the prop turns on when the player comes near. Otherwise, only a route or a dialogue turns it on.
         /// </summary>
         public required bool ProximityTurnsOn { get; init; }
+    }
+
+    /// <summary>
+    /// A power cell, which powers a machine once it is in the machine's dock. It stays where it is put, and nothing
+    /// collides with it. A level can't contain one, so scripts create it.
+    /// </summary>
+    public sealed record PowerCell : BodyConfig
+    {
+        public override BodyKind Kind => BodyKind.PowerCell;
     }
 }

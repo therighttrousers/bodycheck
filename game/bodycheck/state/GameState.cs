@@ -190,7 +190,8 @@ public sealed partial class GameState : RefCounted, IGameStateStore
             BodyKind.VerticalDoor => new DoorState(id, kindName, saved as DoorData ?? new()),
             BodyKind.Lampfly or BodyKind.BackgroundProp =>
                 new SwitchState(id, kindName, saved as SwitchData ?? new() { IsOn = false }),
-            BodyKind.Robot or BodyKind.Platform or BodyKind.Block => new EntityState(id, kindName),
+            BodyKind.Robot or BodyKind.Platform or BodyKind.Block or BodyKind.PowerCell =>
+                new EntityState(id, kindName),
         };
     }
 
@@ -282,7 +283,7 @@ public sealed partial class GameState : RefCounted, IGameStateStore
         BodyKind.VerticalDoor => Translatable.Mark("Door", KindContext),
         BodyKind.Lampfly => Translatable.Mark("Lampfly", KindContext),
         // TODO: Mark BackgroundProp?
-        BodyKind.BackgroundProp => kind.ToString(),
+        BodyKind.BackgroundProp or BodyKind.PowerCell => kind.ToString(),
     };
 
     /// <summary>The translation context for kind names. It keeps them apart from entity names.</summary>

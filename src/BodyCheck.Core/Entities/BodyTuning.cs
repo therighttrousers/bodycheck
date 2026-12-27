@@ -217,4 +217,21 @@ public sealed record BodyTuning
         CanBeCarried = false,
         CanBePhased = false,
     };
+
+    /// <summary>
+    /// A power cell, whose box fits its model. It collides with nothing, so that it can be inside its dock. Freeze it,
+    /// so that it stays where it is.
+    /// </summary>
+    public static BodyTuning PowerCell { get; } = new()
+    {
+        HalfSize = new(0.125f, 0.125f),
+        HalfDepth = 0.125f,
+        Anchor = Vector2.Zero,
+        Mass = () => 1,
+        StartZ = Constants.BackgroundZ,
+        CollisionLayer = PhysicsLayer.None,
+        CollisionMask = PhysicsLayer.None,
+        CanBeCarried = false,
+        CanBePhased = false,
+    };
 }

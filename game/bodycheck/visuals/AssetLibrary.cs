@@ -50,6 +50,9 @@ public class AssetLibrary : IAssetLibrary
     /// <summary>The scene for a lampfly.</summary>
     private const string LampflyPath = "res://assets/entities/lampfly/lampfly.tscn";
 
+    /// <summary>The scene for a power cell.</summary>
+    private const string PowerCellPath = "res://assets/entities/power_cell/power_cell.tscn";
+
     /// <summary>The opacity of the player's block, which makes it look ghostly.</summary>
     private const float PlayerBlockAlpha = 0.4f;
 
@@ -92,6 +95,7 @@ public class AssetLibrary : IAssetLibrary
         BodyKind.VerticalDoor => InstantiateDoor(config.MapSize),
         BodyKind.Lampfly => InstantiateScene(LampflyPath),
         BodyKind.BackgroundProp => InstantiateBackgroundProp((BodyConfig.BackgroundProp)config),
+        BodyKind.PowerCell => InstantiateScene(PowerCellPath),
     };
 
     /// <summary>Creates the player's visual. The caller owns the returned node.</summary>
