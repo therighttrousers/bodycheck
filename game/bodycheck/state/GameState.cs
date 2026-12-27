@@ -157,15 +157,18 @@ public sealed partial class GameState : RefCounted, IGameState
                 var kindName = KindName(config.Kind);
                 // Saved data is used only once, when the entity is created, so remove it from the pending data.
                 _saved.Remove(config.Id, out EntityData? saved);
-                entity = config switch
+                SwitchState Switch(bool startsOn) =>
+                    new(config.Id, kindName, saved as SwitchData ?? new() { IsOn = startsOn });
+                // Every kind is listed, so that the compiler finds a new kind that is missing here.
+                entity = config.Kind switch
                 {
-                    EntityConfig.VerticalDoor => new DoorState(config.Id, kindName, saved as DoorData ?? new()),
-                    EntityConfig.Lampfly or EntityConfig.BackgroundProp =>
-                        new SwitchState(config.Id, kindName, saved as SwitchData ?? new() { IsOn = false }),
-                    EntityConfig.Trigger trigger =>
-                        new SwitchState(config.Id, kindName, saved as SwitchData ?? new() { IsOn = trigger.StartsOn }),
-                    EntityConfig.Once => new SwitchState(config.Id, kindName, saved as SwitchData ?? new() { IsOn = true }),
-                    _ => new EntityState(config.Id, kindName),
+                    EntityKind.VerticalDoor => new DoorState(config.Id, kindName, saved as DoorData ?? new()),
+                    EntityKind.Lampfly or EntityKind.BackgroundProp => Switch(startsOn: false),
+                    EntityKind.Trigger => Switch(((EntityConfig.Trigger)config).StartsOn),
+                    EntityKind.Once => Switch(startsOn: true),
+                    EntityKind.Robot or EntityKind.Platform or EntityKind.Block or EntityKind.PlayerStart
+                        or EntityKind.SavePoint or EntityKind.HazardRespawn or EntityKind.Sequence or EntityKind.Fanout
+                        or EntityKind.Dialogue or EntityKind.Script => new EntityState(config.Id, kindName),
                 };
                 _entities[config.Id] = entity;
             }
@@ -245,8 +248,10 @@ public sealed partial class GameState : RefCounted, IGameState
         EntityKind.Block => Translatable.Mark("Block", KindContext),
         EntityKind.VerticalDoor => Translatable.Mark("Door", KindContext),
         EntityKind.Lampfly => Translatable.Mark("Lampfly", KindContext),
-        // TODO: Case for BackgroundProp?
-        _ => kind.ToString(),
+        // TODO: Mark BackgroundProp?
+        EntityKind.BackgroundProp or EntityKind.PlayerStart or EntityKind.SavePoint or EntityKind.HazardRespawn
+            or EntityKind.Trigger or EntityKind.Sequence or EntityKind.Fanout or EntityKind.Once or EntityKind.Dialogue
+            or EntityKind.Script => kind.ToString(),
     };
 
     /// <summary>The translation context for kind names. It keeps them apart from entity names.</summary>

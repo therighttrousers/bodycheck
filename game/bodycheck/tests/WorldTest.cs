@@ -106,10 +106,7 @@ public class WorldTest
     /// <summary>A player start at the origin, one tile wide and two high.</summary>
     private static EntityConfig.PlayerStart Player => new()
     {
-        Id = "player-start",
-        MapOrigin = Vector2I.Zero,
-        MapSize = new Vector2I(1, 2),
-        MapColor = Colors.White,
+        Placement = new() { Id = "player-start", MapOrigin = Vector2I.Zero, MapSize = new Vector2I(1, 2) },
     };
 
     /// <summary>
@@ -118,10 +115,7 @@ public class WorldTest
     /// </summary>
     private static EntityConfig.VerticalDoor Door => new()
     {
-        Id = "door",
-        MapOrigin = new Vector2I(2, 1),
-        MapSize = new Vector2I(1, 3),
-        MapColor = Colors.White,
+        Placement = new() { Id = "door", MapOrigin = new Vector2I(2, 1), MapSize = new Vector2I(1, 3) },
         OpenStop = new Vector2I(2, 4),
         CloseStop = new Vector2I(2, -1),
         ProximityTurnsOn = true,
@@ -130,10 +124,7 @@ public class WorldTest
     /// <summary>A dialogue in column 1, which presents the file File under the title Title.</summary>
     private static EntityConfig.Dialogue Dialogue => new()
     {
-        Id = "dialogue",
-        MapOrigin = new Vector2I(1, 0),
-        MapSize = Vector2I.One,
-        MapColor = Colors.White,
+        Placement = new() { Id = "dialogue", MapOrigin = new Vector2I(1, 0), MapSize = Vector2I.One },
         File = "File",
         Title = "Title",
     };
@@ -141,10 +132,7 @@ public class WorldTest
     /// <summary>A trigger that starts on and is fired by touch, with a step to the target.</summary>
     private static EntityConfig.Trigger Trigger(string target, TriggerAction action = TriggerAction.Show) => new()
     {
-        Id = "trigger",
-        MapOrigin = new Vector2I(1, 0),
-        MapSize = Vector2I.One,
-        MapColor = Colors.White,
+        Placement = new() { Id = "trigger", MapOrigin = new Vector2I(1, 0), MapSize = Vector2I.One },
         Step = new Step(target, action),
         StartsOn = true,
         FiredBy = TriggerFiredBy.Touch,
@@ -154,20 +142,14 @@ public class WorldTest
     /// <summary>A once with a step to the target.</summary>
     private static EntityConfig.Once Once(string target, TriggerAction action = TriggerAction.Show) => new()
     {
-        Id = "once",
-        MapOrigin = new Vector2I(1, 0),
-        MapSize = Vector2I.One,
-        MapColor = Colors.White,
+        Placement = new() { Id = "once", MapOrigin = new Vector2I(1, 0), MapSize = Vector2I.One },
         Step = new Step(target, action),
     };
 
     /// <summary>A sequence of the given steps.</summary>
     private static EntityConfig.Sequence Sequence(params Step[] steps) => new()
     {
-        Id = "sequence",
-        MapOrigin = new Vector2I(1, 0),
-        MapSize = Vector2I.One,
-        MapColor = Colors.White,
+        Placement = new() { Id = "sequence", MapOrigin = new Vector2I(1, 0), MapSize = Vector2I.One },
         Steps = steps,
     };
 
@@ -220,19 +202,25 @@ public class WorldTest
     /// <summary>A save point in column 1, one tile wide and two high.</summary>
     private static EntityConfig.SavePoint SavePoint => new()
     {
-        Id = "save",
-        MapOrigin = new Vector2I(1, 0),
-        MapSize = new Vector2I(1, 2),
-        MapColor = Colors.Cyan,
+        Placement = new()
+        {
+            Id = "save",
+            MapOrigin = new Vector2I(1, 0),
+            MapSize = new Vector2I(1, 2),
+            MapColor = Colors.Cyan,
+        },
     };
 
     /// <summary>A hazard respawn in column 2, one tile wide and two high.</summary>
     private static EntityConfig.HazardRespawn HazardRespawn => new()
     {
-        Id = "hazard",
-        MapOrigin = new Vector2I(2, 0),
-        MapSize = new Vector2I(1, 2),
-        MapColor = Colors.Purple,
+        Placement = new()
+        {
+            Id = "hazard",
+            MapOrigin = new Vector2I(2, 0),
+            MapSize = new Vector2I(1, 2),
+            MapColor = Colors.Purple,
+        },
     };
 
     /// <summary>
@@ -264,7 +252,10 @@ public class WorldTest
 
     [TestCase]
     public void Refuses_an_entity_with_the_id_of_an_added_trigger() =>
-        AssertThrown(() => WorldOf(Player, SavePoint, Dialogue with { Id = "save_trigger" }))
+        AssertThrown(() => WorldOf(
+                Player,
+                SavePoint,
+                Dialogue with { Placement = Dialogue.Placement with { Id = "save_trigger" } }))
             .IsInstanceOf<ArgumentException>();
 
     [TestCase]
@@ -274,5 +265,7 @@ public class WorldTest
 
     [TestCase]
     public void Refuses_an_entity_with_an_empty_box() =>
-        AssertThrown(() => WorldOf(Player with { MapSize = new Vector2I(1, 0) })).IsInstanceOf<ArgumentException>();
+        AssertThrown(() => WorldOf(
+                Player with { Placement = Player.Placement with { MapSize = new Vector2I(1, 0) } }))
+            .IsInstanceOf<ArgumentException>();
 }

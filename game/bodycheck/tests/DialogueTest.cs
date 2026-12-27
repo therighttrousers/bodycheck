@@ -136,11 +136,8 @@ public class DialogueTest
         // The door's stops: it closes at the floor and opens near the ceiling.
         var doorConfig = new EntityConfig.VerticalDoor
         {
-            Id = "door",
+            Placement = new() { Id = "door", MapOrigin = new Vector2I(6, 1), MapSize = new Vector2I(1, 3) },
             Name = name,
-            MapOrigin = new Vector2I(6, 1),
-            MapSize = new Vector2I(1, 3),
-            MapColor = Colors.White,
             OpenStop = new Vector2I(6, 7),
             CloseStop = new Vector2I(6, 0),
             ProximityTurnsOn = true,
@@ -328,17 +325,11 @@ public class DialogueTest
     {
         var player = new EntityConfig.PlayerStart
         {
-            Id = "player-start",
-            MapOrigin = Vector2I.Zero,
-            MapSize = new Vector2I(1, 2),
-            MapColor = Colors.White,
+            Placement = new() { Id = "player-start", MapOrigin = Vector2I.Zero, MapSize = new Vector2I(1, 2) },
         };
         var dialogue = new EntityConfig.Dialogue
         {
-            Id = "dialogue",
-            MapOrigin = new Vector2I(1, 0),
-            MapSize = Vector2I.One,
-            MapColor = Colors.White,
+            Placement = new() { Id = "dialogue", MapOrigin = new Vector2I(1, 0), MapSize = Vector2I.One },
             File = file,
             Title = title,
         };

@@ -229,10 +229,12 @@ public sealed class World
             {
                 var trigger = new EntityConfig.Trigger
                 {
-                    Id = $"{config.Id}_trigger",
-                    MapOrigin = config.MapOrigin - new Vector2I(ActivationReach, 0),
-                    MapSize = config.MapSize + new Vector2I(2 * ActivationReach, ActivationReach),
-                    MapColor = config.MapColor,
+                    Placement = config.Placement with
+                    {
+                        Id = $"{config.Id}_trigger",
+                        MapOrigin = config.MapOrigin - new Vector2I(ActivationReach, 0),
+                        MapSize = config.MapSize + new Vector2I(2 * ActivationReach, ActivationReach),
+                    },
                     Step = new Step(config.Id, TriggerAction.Activate),
                     StartsOn = true,
                     FiredBy = TriggerFiredBy.Touch,

@@ -143,7 +143,7 @@ internal sealed record LdtkEntityInstance
     public required int Height { get; init; }
 
     /// <summary>
-    /// The entity's colour in LDtk, as a hex string. The reader uses it as the <see cref="EntityConfig.MapColor"/>.
+    /// The entity's colour in LDtk, as a hex string. The reader uses it as the <see cref="EntityPlacement.MapColor"/>.
     /// </summary>
     [JsonPropertyName("__smartColor")]
     public required string SmartColor { get; init; }
