@@ -100,7 +100,7 @@ public sealed class Room : IOffsetTileGrid
     /// Returns the problem with an entity, as a phrase that follows its kind in an error message, or null if the entity
     /// is valid.
     /// </summary>
-    private static string? Problem(EntityConfig config) => config switch
+    internal static string? Problem(EntityConfig config) => config switch
     {
         { MapSize.X: <= 0 } or { MapSize.Y: <= 0 } => "has a box that isn't of a positive size",
         BodyConfig.Platform { MapSize.Y: not 1 } => "isn't 1 tile high",

@@ -43,6 +43,9 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// <summary>The Z of the middle of the door-stop and trigger colliders.</summary>
     private const float MiddleZ = (FrontZ + BackZ) / 2;
 
+    /// <summary>The game's state, which gets a state for each entity that <see cref="CreateEntity"/> creates.</summary>
+    private readonly IGameStateStore _gameState;
+
     private readonly EntityFactory _entityFactory;
 
     /// <summary>The entities in the world, by id. Ordered, so that entities step in the same order each time.</summary>
@@ -96,6 +99,9 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </summary>
     private readonly List<TriggerArea> _triggerAreas = [];
 
+    /// <summary>The runners of the world's scripts, in the order of the world's controls.</summary>
+    private readonly List<ScriptRunner> _scriptRunners = [];
+
     /// <summary>The scripts that the world's script runners have started.</summary>
     private readonly RunningScripts _runningScripts = new();
 
@@ -130,7 +136,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </exception>
     public static WorldNode Build(
         World world,
-        IGameState gameState,
+        IGameStateStore gameState,
         IAssetLibrary assets,
         BodyTuning? playerBody = null,
         string? savePointId = null,
@@ -148,7 +154,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </summary>
     private WorldNode(
         World world,
-        IGameState gameState,
+        IGameStateStore gameState,
         IAssetLibrary assets,
         BodyTuning? playerBody,
         string? savePointId,
@@ -156,7 +162,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         IScriptLibrary? scripts)
     {
         World = world;
-        GameState = gameState;
+        _gameState = gameState;
         CurrentSavePoint =
             savePointId is null ? null : world.ConfigsById.GetValueOrDefault(savePointId) as ControlConfig.SavePoint;
         // Where the player starts is where a hazard moves it back to, until it activates a hazard respawn. So a hazard
@@ -200,7 +206,8 @@ public partial class WorldNode : Node3D, IScriptWorld
         var bodies = new Dictionary<string, Entity>();
         foreach (BodyConfig config in world.Bodies)
         {
-            Entity entity = CreateEntity(config);
+            Entity entity = BuildEntity(config, transform: null);
+            _entities[config.Id] = entity;
             bodies[config.Id] = entity;
         }
 
@@ -293,8 +300,15 @@ public partial class WorldNode : Node3D, IScriptWorld
                         dialogue!, this, lines.File, lines.Title, [.. lines.Entities.Select(id => bodies[id])]);
                     break;
                 case ControlConfig.Script script:
-                    targets[config.Id] = new ScriptRunner(
-                        scripts!, script.ClassName, [.. script.Entities.Select(id => bodies[id])], this, _runningScripts);
+                    var runner = new ScriptRunner(
+                        scripts!,
+                        script.ClassName,
+                        [.. script.Entities.Select(id => bodies[id])],
+                        this,
+                        _runningScripts,
+                        () => GameState.GetEntity<IGameState.IScriptState>(script.Id));
+                    targets[config.Id] = runner;
+                    _scriptRunners.Add(runner);
                     break;
                 case ControlConfig.SavePoint savePoint:
                     targets[config.Id] = new Activation(() =>
@@ -486,7 +500,7 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// The game's state. The world's switches and doors read and write it, and the player's controller reads the
     /// player's abilities from it.
     /// </summary>
-    public IGameState GameState { get; }
+    public IGameState GameState => _gameState;
 
     /// <summary>
     /// The markers that show each body's and control's box on the map. Hidden by default. Set
@@ -513,11 +527,11 @@ public partial class WorldNode : Node3D, IScriptWorld
     public Entity PlayerBlock { get; }
 
     /// <summary>The player's controller. Set its UserInputSource property to supply the player's input.</summary>
-    public PlayerController PlayerController { get; } = null!;
+    public PlayerController PlayerController { get; }
 
     /// <summary>
     /// The entities in the world by id, in the order they step: the player, then the world's bodies in the order they
-    /// are built, then the player's block. A removed entity stays until the end of the tick, but is no longer
+    /// are built, then the entities that scripts created, then the player's block. A removed entity stays until the end of the tick, but is no longer
     /// <see cref="Entity.IsLive()"/>.
     /// </summary>
     public IReadOnlyDictionary<string, Entity> Entities => _entities;
@@ -529,14 +543,61 @@ public partial class WorldNode : Node3D, IScriptWorld
         _entities.Values.Where(entity => _configs.TryGetValue(entity.Id, out BodyConfig? config) && config.Kind == kind);
 
     /// <inheritdoc/>
-    public Entity CreateEntity(BodyConfig config)
+    public Entity CreateEntity(BodyConfig config, Transform3D? transform = null)
+    {
+        // The data's ids are checked too, because routes and saved state still refer to an entity that was removed.
+        if (_entities.ContainsKey(config.Id) || World.ConfigsById.ContainsKey(config.Id))
+        {
+            throw new ArgumentException($"The world {World.Name} already has an entity {config.Id}.", nameof(config));
+        }
+        if (Room.Problem(config) is string problem)
+        {
+            throw new ArgumentException($"The {config.KindName} {config.Id} {problem}.", nameof(config));
+        }
+        // The controller reads the entity's state when it is readied.
+        _gameState.Populate(config);
+        Entity entity = BuildEntity(config, transform);
+        // The player's block steps last.
+        _entities.Insert(_entities.Count - 1, config.Id, entity);
+        ReadyController(entity);
+        RecordStart(entity);
+        return entity;
+    }
+
+    /// <summary>
+    /// Builds an entity and adds it to the tree, at <paramref name="transform"/> or else where its box places it. The
+    /// caller adds it to <see cref="_entities"/>, at its place in the order.
+    /// </summary>
+    private Entity BuildEntity(BodyConfig config, Transform3D? transform)
     {
         Entity entity = _entityFactory.Create(config);
-        entity.Position = StartPosition(entity, config);
+        entity.Transform = transform ?? new Transform3D(Basis.Identity, StartPosition(entity, config));
         AddChild(entity);
-        _entities[config.Id] = entity;
         _configs[config.Id] = config;
         return entity;
+    }
+
+    /// <summary>Readies the entity's controller, which puts the entity where the game state says.</summary>
+    private void ReadyController(Entity entity)
+    {
+        entity.Controller?.Ready(this);
+        // Godot would otherwise pass the new transform to the physics engine only later in the frame, and an entity
+        // readied next would collide with this one where it was.
+        entity.ForceUpdateTransform();
+    }
+
+    /// <summary>
+    /// Records where the entity starts, and shows it there. Call this once every controller that could move the entity
+    /// is ready.
+    /// </summary>
+    private static void RecordStart(Entity entity)
+    {
+        // The entity starts where it is, so its visual mustn't glide there.
+        entity.ResetPhysicsInterpolation();
+        entity.InitialTransform = entity.GlobalTransform;
+        // A frame can come before the animation trees next advance, and pausing the game then would leave it on the
+        // screen.
+        entity.PoseVisual();
     }
 
     /// <inheritdoc/>
@@ -557,7 +618,8 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
     }
 
-    /// <summary>Takes the removed entities out of the world and frees them. Runs at the end of each step.</summary>
+    /// <summary>Takes the removed entities out of the world and frees them. Runs at the end of each step, and once scripts are
+    /// restored.</summary>
     private void FlushRemovals()
     {
         // Ending scopes can remove more entities, so repeat until none are left.
@@ -886,7 +948,7 @@ public partial class WorldNode : Node3D, IScriptWorld
 
     /// <summary>
     /// Readies the controllers, which restore their entities from the game state, then records each entity's
-    /// <see cref="Entity.InitialTransform"/>. An entity added later must be readied as soon as it is in the tree.
+    /// <see cref="Entity.InitialTransform"/>. Then restores what finished scripts did.
     /// </summary>
     /// <remarks>
     /// Controllers are readied here, not in the constructor, because an entity can't collide until it is in the
@@ -899,21 +961,35 @@ public partial class WorldNode : Node3D, IScriptWorld
         // sort is stable, so that entities at the same height are readied in the same order each time.
         foreach (Entity entity in _entities.Values.OrderBy(entity => entity.Position.Y))
         {
-            entity.Controller?.Ready(this);
-            // Godot would otherwise pass the new transform to the physics engine only later in the frame, and the
-            // entities readied next would collide with this one where it was.
-            entity.ForceUpdateTransform();
+            ReadyController(entity);
         }
         // Done after every controller is ready, since readying one entity can move another.
         foreach (Entity entity in _entities.Values)
         {
-            // The entity starts where it is, so its visual mustn't glide there.
-            entity.ResetPhysicsInterpolation();
-            entity.InitialTransform = entity.GlobalTransform;
-            // A frame can come before the animation trees next advance, and pausing the game then would leave it on the
-            // screen.
-            entity.PoseVisual();
+            RecordStart(entity);
         }
+        RestoreScripts();
+    }
+
+    /// <summary>
+    /// Restores what finished scripts did, in the order of the world's controls. A script that fails is logged as an
+    /// error, as a failed run is, and the others are still restored.
+    /// </summary>
+    private void RestoreScripts()
+    {
+        foreach (ScriptRunner runner in _scriptRunners)
+        {
+            try
+            {
+                runner.Restore();
+            }
+            catch (Exception e)
+            {
+                GD.PushError(e.ToString());
+            }
+        }
+        // What a script removed mustn't be in the first frame.
+        FlushRemovals();
     }
 
     /// <summary>Unsubscribes from feature changes. Godot takes a node out of the tree before freeing it.</summary>

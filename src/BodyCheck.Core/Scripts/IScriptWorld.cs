@@ -3,11 +3,14 @@ using BodyCheck.Core.Entities;
 using BodyCheck.Core.Tasks;
 using BodyCheck.Core.WorldData;
 
+using Godot;
+
 namespace BodyCheck.Core.Scripts;
 
 /// <summary>
 /// The world that a script runs in. It adds to <see cref="IWorldView"/> the player's controller, which controllers
-/// don't get, so only scripts can drive the player; requesting a cutscene; the world's tick; and every entity by id.
+/// don't get, so only scripts can drive the player; requesting a cutscene; the world's tick; every entity by id; and
+/// creating entities.
 /// The simulation implements it. As with <see cref="IWorldView"/>, read its members each time they are needed, so that
 /// what a script sees is current.
 /// </summary>
@@ -39,5 +42,29 @@ public interface IScriptWorld : IWorldView
     /// </summary>
     IReadOnlyDictionary<string, Entity> Entities { get; }
 
-    Entity CreateEntity(BodyConfig config);
+    /// <summary>
+    /// Creates an entity and adds it to the world, ready to use: its controller is ready, and it has a state in the
+    /// game state, restored from the save if the entity was saved before.
+    /// </summary>
+    /// <remarks>
+    /// The entity isn't created again when the world is built again, such as when a saved game is loaded. If it should
+    /// last, create it again in <see cref="IScript.Restore"/>, with the same id, so that it gets its saved state back.
+    /// <para>
+    /// Controllers can't create entities, because they run while the world steps its entities. Removing one is safe
+    /// then, because the world does it at the end of the tick.
+    /// </para>
+    /// </remarks>
+    /// <param name="config">
+    /// The entity's configuration, in the world's coordinates. Its id must not be the id of any entity of the world's
+    /// data, or of any other entity in the world, including one removed in this tick. So that a script that runs for
+    /// several entities creates a different id for each, derive the id from the id of an entity that the script
+    /// receives.
+    /// </param>
+    /// <param name="transform">
+    /// Where the entity starts, in the world's coordinates. If null, it starts where its box places it, as an entity
+    /// from a level does. Supply it here rather than moving the entity afterwards, because its controller sees where it
+    /// starts, and its <see cref="Entity.InitialTransform"/> is recorded then.
+    /// </param>
+    /// <exception cref="ArgumentException">The id is in use, or the configuration is invalid.</exception>
+    Entity CreateEntity(BodyConfig config, Transform3D? transform = null);
 }

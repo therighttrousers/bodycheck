@@ -70,8 +70,7 @@ public class Test_NBodySimulation(IReadOnlyList<Entity> entities) : IScript
                 MapOrigin = Vector2I.Zero,
                 MapSize = new Vector2I(1, 1),
             },
-        });
-        createdEntity.Position = centerOfMass;
+        }, new Transform3D(Basis.Identity, centerOfMass));
         createdEntity.GravityScale = 0;
         createdEntity.PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0 };
 

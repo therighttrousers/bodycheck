@@ -5,6 +5,7 @@ using System.Linq;
 
 using BodyCheck.Core;
 using BodyCheck.Core.Entities;
+using BodyCheck.Core.Simulation;
 using BodyCheck.Core.WorldData;
 
 using Godot;
@@ -20,7 +21,7 @@ namespace BodyCheck.State;
 /// as a door's last action. For those pieces, the game's own view is read-only, and the game changes them only by
 /// asking for an action.
 /// </summary>
-public sealed partial class GameState : RefCounted, IGameState
+public sealed partial class GameState : RefCounted, IGameStateStore
 {
     /// <summary>Every entity that has been created, by ID. Contains the player.</summary>
     private readonly Dictionary<string, EntityState> _entities = [];
@@ -202,8 +203,9 @@ public sealed partial class GameState : RefCounted, IGameState
             ControlKind.Trigger => new SwitchState(
                 id, kindName, saved as SwitchData ?? new() { IsOn = ((ControlConfig.Trigger)config).StartsOn }),
             ControlKind.Once => new SwitchState(id, kindName, saved as SwitchData ?? new() { IsOn = true }),
+            ControlKind.Script => new ScriptState(id, kindName, saved as ScriptData ?? new()),
             ControlKind.PlayerStart or ControlKind.SavePoint or ControlKind.HazardRespawn or ControlKind.Sequence
-                or ControlKind.Fanout or ControlKind.Dialogue or ControlKind.Script => new EntityState(id, kindName),
+                or ControlKind.Fanout or ControlKind.Dialogue => new EntityState(id, kindName),
         };
     }
 

@@ -76,6 +76,16 @@ public interface IGameState
         bool IsOn { get; set; }
     }
 
+    /// <summary>The state of a script entity. The entity's runner is its only writer.</summary>
+    interface IScriptState : IEntityState
+    {
+        /// <summary>
+        /// Whether a run of the entity's script has finished since the game started. A run that failed or was cut
+        /// short doesn't count. Once true, it stays true.
+        /// </summary>
+        bool HasFinished { get; set; }
+    }
+
     /// <summary>
     /// The state of a door, which can be opened and closed. The door's controller is its only writer.
     /// </summary>

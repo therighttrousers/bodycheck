@@ -14,4 +14,5 @@ namespace BodyCheck.State;
 [JsonDerivedType(typeof(PlayerData), "Player")]
 [JsonDerivedType(typeof(DoorData), "Door")]
 [JsonDerivedType(typeof(SwitchData), "Switch")]
+[JsonDerivedType(typeof(ScriptData), "Script")]
 public abstract record EntityData;

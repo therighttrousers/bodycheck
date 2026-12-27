@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 using BodyCheck.Core;
@@ -69,9 +70,45 @@ public class ScriptTest
         public TickTask Run(IScriptWorld world) => TickTask.Finished;
     }
 
+    /// <summary>Replaces a block with a lamp that is on, and restores that.</summary>
+    private sealed class ReplacesABlock(Entity block) : IScript
+    {
+        public async TickTask Run(IScriptWorld world)
+        {
+            await world.Tick.NextTick();
+            Entity lamp = Replace(world);
+            await lamp.Controller!.TurnOn(world.Tick);
+        }
+
+        public void Restore(IScriptWorld world) => Replace(world);
+
+        private Entity Replace(IScriptWorld world)
+        {
+            string id = LampId(block.Id);
+            if (world.Entities.TryGetValue(id, out Entity? existing))
+            {
+                return existing;
+            }
+            Entity lamp = world.CreateEntity(Lamp(id), new Transform3D(Basis.Identity, block.Position + Vector3.Up));
+            world.RemoveEntity(block);
+            return lamp;
+        }
+    }
+
+    /// <summary>The id of the lamp that replaces the block with id <paramref name="blockId"/>.</summary>
+    private static string LampId(string blockId) => $"{blockId}_lamp";
+
+    private static BodyConfig.BackgroundProp Lamp(string id) => new()
+    {
+        Placement = new() { Id = id, MapOrigin = new Vector2I(5, 1), MapSize = Vector2I.One },
+        Model = BackgroundPropModel.WideLamp,
+        ProximityTurnsOn = false,
+    };
+
     /// <summary>
     /// A script library that contains <see cref="RunRight"/>, which receives no entities, and
-    /// <see cref="TakesABlock"/>, which receives one plain entity. It records each script it makes.
+    /// <see cref="TakesABlock"/> and <see cref="ReplacesABlock"/>, which receive one plain entity.
+    /// It records each script it makes.
     /// </summary>
     private sealed class Library : IScriptLibrary
     {
@@ -80,13 +117,19 @@ public class ScriptTest
         public bool Contains(string className, IReadOnlyList<Type> entityTypes) => className switch
         {
             nameof(RunRight) => entityTypes.Count == 0,
-            nameof(TakesABlock) => entityTypes is [Type type] && type == typeof(Entity),
+            nameof(TakesABlock) or nameof(ReplacesABlock) => entityTypes is [Type type] && type == typeof(Entity),
             _ => false,
         };
 
         public IScript Create(string className, IReadOnlyList<Entity> entities)
         {
-            IScript script = className == nameof(RunRight) ? new RunRight() : new TakesABlock(entities[0]);
+            IScript script = className switch
+            {
+                nameof(RunRight) => new RunRight(),
+                nameof(TakesABlock) => new TakesABlock(entities[0]),
+                nameof(ReplacesABlock) => new ReplacesABlock(entities[0]),
+                _ => throw new ArgumentException($"There is no script {className}.", nameof(className)),
+            };
             Made.Add(script);
             return script;
         }
@@ -236,6 +279,81 @@ public class ScriptTest
         // The player and its block can't be removed.
         AssertThrown(() => world.RemoveEntity(world.Player)).IsInstanceOf<ArgumentException>();
         AssertThrown(() => world.RemoveEntity(world.PlayerBlock)).IsInstanceOf<ArgumentException>();
+    }
+
+    /// <summary>
+    /// What a finished script created and removed is restored in a world built from a saved game, before its first
+    /// tick, with the created entity's saved state. The script can then run again.
+    /// </summary>
+    [TestCase]
+    public async Task A_finished_script_restores_what_it_did_when_a_save_is_loaded()
+    {
+        const string BlockId = "Test 28,3";
+        Room room = RoomWithScript(nameof(ReplacesABlock), entities: [BlockId]);
+        _run = new RoomRun(room, scripts: new Library());
+        await _run.Tick(RoomRun.Idle, 5);
+        Entity lamp = _run.Node.Entities[LampId(BlockId)];
+        Transform3D placed = lamp.GlobalTransform;
+        AssertThat(((SwitchEntity)lamp).IsOn).IsTrue();
+        AssertThat(_run.Node.Entities.ContainsKey(BlockId)).IsFalse();
+
+        // Written and read as JSON, as a save file is.
+        string json = JsonSerializer.Serialize(_run.State.ToSave(DateTimeOffset.Now, areaName: null), SaveJson.Info);
+        _run.Free();
+        _run = new RoomRun(
+            room, scripts: new Library(), state: new GameState(JsonSerializer.Deserialize(json, SaveJson.Info)!));
+
+        AssertThat(_run.Node.Entities.ContainsKey(BlockId)).IsFalse();
+        var restored = (SwitchEntity)_run.Node.Entities[LampId(BlockId)];
+        AssertThat(restored.IsOn).IsTrue();
+        // The block rested on the floor before the script ran, and starts there in the new world.
+        AssertThat(restored.GlobalPosition.DistanceTo(placed.Origin)).IsLess(0.05f);
+        // The trigger fires again, since the player starts inside it.
+        await _run.Tick(RoomRun.Idle, 5);
+        AssertThat(_run.Node.EntitiesOf(BodyKind.BackgroundProp)).ContainsExactly(restored);
+    }
+
+    /// <summary>A script counts as finished only once its run ends, so one that is cut short isn't restored.</summary>
+    [TestCase]
+    public async Task A_script_has_finished_only_once_its_run_ends()
+    {
+        Room room = RoomWithScript(nameof(RunRight));
+        _run = new RoomRun(room, scripts: new Library());
+        await _run.Tick(RoomRun.Idle, 5);
+        AssertThat(_run.State.GetEntity<ScriptState>("Script").HasFinished).IsFalse();
+        await _run.Tick(RoomRun.Idle, RunTicks);
+        AssertThat(_run.State.GetEntity<ScriptState>("Script").HasFinished).IsTrue();
+    }
+
+    /// <summary>
+    /// A created entity is ready at once, starts where it is told to, and steps before the player's block. Its id must
+    /// be new, even if the entity that has it was just removed.
+    /// </summary>
+    [TestCase]
+    public async Task A_created_entity_is_ready_and_has_an_id_of_its_own()
+    {
+        _run = new RoomRun(RoomRun.RoomOf(
+            "##########",
+            "#........#",
+            "#P......B#",
+            "##########"));
+        WorldNode world = _run.Node;
+        await _run.Tick(RoomRun.Idle, 2);
+        var start = new Transform3D(Basis.Identity, new Vector3(4.5f, 1.5f, Constants.BackgroundZ));
+
+        var lamp = (SwitchEntity)world.CreateEntity(Lamp("lamp"), start);
+
+        AssertThat(lamp.InitialTransform).IsEqual(start);
+        AssertThat(world.Entities.Keys.Last()).IsEqual(Constants.PlayerBlockId);
+        await lamp.Controller!.TurnOn(world.Tick);
+        await _run.Tick(RoomRun.Idle, 2);
+        AssertThat(lamp.IsOn).IsTrue();
+
+        AssertThrown(() => world.CreateEntity(Lamp("lamp"))).IsInstanceOf<ArgumentException>();
+        world.RemoveEntity(lamp);
+        AssertThrown(() => world.CreateEntity(Lamp("lamp"))).IsInstanceOf<ArgumentException>();
+        AssertThrown(() => world.CreateEntity(Lamp(Constants.PlayerId))).IsInstanceOf<ArgumentException>();
+        AssertThrown(() => world.CreateEntity(Lamp("Test 8,2"))).IsInstanceOf<ArgumentException>();
     }
 
     /// <summary>A world-start trigger that starts off would never fire, so the room refuses it.</summary>
