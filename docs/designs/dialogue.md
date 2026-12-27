@@ -34,7 +34,7 @@ While the `Dialogue` is presented, the dialogue file can see the following throu
 - **`Entities`**: the entities, in order. (`063 §1.5`, `§3.2`)
 - **`Speaker`**: the first of them. (`063 §1.5`, `§3.2`)
 - **`GetEntityNamed(name)`**: any entity's state, by the name its level gives it, untranslated, in any world entered so far. A control entity counts too, so `GetEntityNamed("Bridge trigger").IsOn` says whether that trigger is on. (`065 §1.8`)
-- **`Act(entity, action)`**: asks an entity to perform an action. (`063 §3.3`)
+- **`Act(entity, action)`**: asks an entity to perform an action. A control entity counts too, so `Act(GetEntityNamed("Bridge trigger"), "TurnOn")` turns that trigger on. (`063 §3.3`)
 - **The game's state**, which includes **`Player`**, whose `Name` is `B-CON`, and **`Voice`**. Examples: `{{Player.Name}}: I'm here to help.` and `{{Voice.Name}}: Please.` (`063 §3.2`, `§3.6`)
 
 Each entity in `Entities` and `Speaker` is that entity's state, as the game's state contains it. That state has a `Name`, such as `Gate`. If the level gives the entity no name, `Name` is the kind's name, such as `Door`. It has a `KindName`, such as `Door`, and the kind's own state. For example, a door's `LastAction` is `"Open"` or `"Close"`, or `"None"` if nothing has asked the door to open or close since the game started, and its `IsOn` states whether it is on. (`063 §1.5`, `§3.2`)
@@ -43,9 +43,9 @@ A line can be spoken by an entity by name, such as `{{Speaker.Name}}: Hello.` A 
 
 A door that is off doesn't speak, but the game doesn't enforce that. A door's dialogue is set off by a trigger, and the trigger may be on and in reach while the door is off. There are two ways to prevent that. If a route turns the door on, the same route also turns on the dialogue's trigger, which starts off. If the door turns on when the player comes within `DoorAutoTurnOnDistance` of it, and the trigger extends beyond that distance, the dialogue guards itself with `if Speaker.IsOn`. (`081 §3.1`, `099 §3.1`)
 
-The dialogue names the action to `Act` by the name of a `TriggerAction`. For example: `$> Act(Speaker, "Open")`. `$>` waits until the action has finished, so in the example the next line comes once the door is open. `$>>` does not wait. (`063 §3.3`)
+The dialogue names the action to `Act` by the name of a `TriggerAction`. For example: `$> Act(Speaker, "Open")`. `$>` waits until the action has finished, so in the example the next line comes once the door is open. `$>>` does not wait. (`063 §3.3`) Use `$>>` for an action that shows another dialogue, because that dialogue waits for this one to end.
 
-Dialogue Manager runs mutations off the world's tick, so an action starts on the tick after it is asked for, because every action runs on the tick. The dialogue fails if the action name isn't an action, or if the entity is no longer in the world or has no controller. If the action itself fails, the failure is reported and the dialogue continues. (`063 §3.3`)
+Dialogue Manager runs mutations off the world's tick, so an action starts on the tick after it is asked for, because every action runs on the tick. The dialogue fails if the action name isn't an action, or if the entity isn't in the world or responds to no actions. If the action itself fails, the failure is reported and the dialogue continues. (`063 §3.3`)
 
 ## Talking to things
 

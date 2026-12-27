@@ -87,7 +87,7 @@ Any other constructor parameter receives a service that the game supplies for it
 
 ### What a script sees
 
-The simulation implements `IScriptWorld`. It extends `IWorldView`, which is what controllers see. `IScriptWorld` adds the player's controller, the ability to request a cutscene, the world's `Tick`, every entity by id, and creating entities (`046 §1.3`, `063 §3.2`, `105`).
+The simulation implements `IScriptWorld`. It extends `IWorldView`, which is what controllers see. `IScriptWorld` adds the player's controller, the ability to request a cutscene, the world's `Tick`, every entity by id, the target of every entity's actions, and creating entities (`046 §1.3`, `063 §3.2`, `105`).
 
 The script waits on the `Tick` to pass time. An action gets the tick as an argument instead (`046 §1.3`). Entities by id are for code that knows an entity only by its id, such as a dialogue's actions (`063 §3.2`).
 

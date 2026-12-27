@@ -9,8 +9,8 @@ namespace BodyCheck.Core.Scripts;
 
 /// <summary>
 /// The world that a script runs in. It adds to <see cref="IWorldView"/> the player's controller, which controllers
-/// don't get, so only scripts can drive the player; requesting a cutscene; the world's tick; every entity by id; and
-/// creating entities.
+/// don't get, so only scripts can drive the player; requesting a cutscene; the world's tick; every entity by id; the
+/// target of every entity's actions; and creating entities.
 /// The simulation implements it. As with <see cref="IWorldView"/>, read its members each time they are needed, so that
 /// what a script sees is current.
 /// </summary>
@@ -37,10 +37,16 @@ public interface IScriptWorld : IWorldView
     ITick Tick { get; }
 
     /// <summary>
-    /// Every entity in the world, by id. An entity that has been removed stays until the end of the tick in which it
+    /// Every entity in the world that has a body, by id. An entity that has been removed stays until the end of the tick in which it
     /// was removed. Code that knows an entity only by its id, such as dialogue, uses this to find it.
     /// </summary>
     IReadOnlyDictionary<string, Entity> Entities { get; }
+
+    /// <summary>
+    /// Returns the target that runs the actions of the entity with id <paramref name="id"/>: a body's controller, or a
+    /// control entity's runner. Returns null if the entity isn't in the world, or responds to no actions.
+    /// </summary>
+    IActionTarget? GetActionTarget(string id);
 
     /// <summary>
     /// Creates an entity and adds it to the world, ready to use: its controller is ready, and it has a state in the

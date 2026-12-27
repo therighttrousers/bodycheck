@@ -345,9 +345,9 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     }
 
     /// <summary>
-    /// Runs a requested action, a <see cref="TriggerAction"/> named by its string, on the controller of the entity in
-    /// the world that has the state's id. A name that isn't an action, an entity that isn't in the world or has no
-    /// controller, or an action that the controller doesn't respond to fails the dialogue. A later failure of the
+    /// Runs a requested action, a <see cref="TriggerAction"/> named by its string, on the action target of the entity
+    /// in the world that has the state's id. A name that isn't an action, an entity that isn't in the world or responds
+    /// to no actions, or an action that the target doesn't respond to fails the dialogue. A later failure of the
     /// action itself goes to the world's unhandled sink, since nothing awaits it, and the dialogue goes on.
     /// </summary>
     private static async TickTask RunRequestedAction(ITick tick, RequestedAction asked, IScriptWorld world)
@@ -358,15 +358,10 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             {
                 throw new ArgumentException($"A dialogue asked {asked.Entity.Name} for {asked.Action}, which isn't an action.");
             }
-            if (!world.Entities.TryGetValue(asked.Entity.Id, out Entity? entity))
-            {
-                throw new ArgumentException($"A dialogue asked {asked.Entity.Name} for {asked.Action}, but an entity couldn't be found.");
-            }
-            if (entity.Controller is null)
-            {
-                throw new ArgumentException($"A dialogue asked {asked.Entity.Name} for {asked.Action}, but the entity has no controller.");
-            }
-            await new Call(entity.Controller, action).Run(tick);
+            IActionTarget target = world.GetActionTarget(asked.Entity.Id)
+                ?? throw new ArgumentException(
+                    $"A dialogue asked {asked.Entity.Name} for {asked.Action}, but it isn't in the world or responds to no actions.");
+            await new Call(target, action).Run(tick);
         }
         // Runs even when the action throws, so the dialogue never waits on an action that has already failed.
         finally

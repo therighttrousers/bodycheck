@@ -116,9 +116,10 @@ public class DialogueTest
     /// <summary>
     /// A room with a door at column 6, inside a room that runs from column 1 to column 8, named <paramref name="name"/>
     /// if one is given. The door's id is `door`, and it is 3 tiles high. Closed, it rests on the floor, and it opens
-    /// upward to its stop, 3 tiles above where it starts. Callers rely on these facts.
+    /// upward to its stop, 3 tiles above where it starts. Callers rely on these facts. The room also contains
+    /// <paramref name="others"/>.
     /// </summary>
-    private static Room RoomWithDoor(string? name = null)
+    private static Room RoomWithDoor(string? name = null, params EntityConfig[] others)
     {
         string[] rows =
         [
@@ -142,7 +143,7 @@ public class DialogueTest
             CloseStop = new Vector2I(6, 0),
             ProximityTurnsOn = true,
         };
-        return new Room(room.Name, room.Origin, TileGrid.FromText(rows), room.EntityConfigs.Append(doorConfig));
+        return new Room(room.Name, room.Origin, TileGrid.FromText(rows), [.. room.EntityConfigs, doorConfig, .. others]);
     }
 
     /// <summary>
@@ -215,6 +216,32 @@ public class DialogueTest
         AssertFloat(lines[0].Bottom).IsEqualApprox(closed, 0.05f);
         AssertFloat(lines[1].Bottom).IsEqualApprox(closed + 3, 0.05f);
         AssertThat(_run.State.GetEntity<DoorState>("door").LastAction).IsEqual("Open");
+    }
+
+    /// <summary>A trigger has no body, so the dialogue can't find it among the world's bodies.</summary>
+    [TestCase]
+    public async Task A_dialogue_can_turn_on_a_trigger_by_its_name()
+    {
+        var trigger = new ControlConfig.Trigger
+        {
+            Placement = new() { Id = "trigger", MapOrigin = new Vector2I(3, 1), MapSize = Vector2I.One },
+            Name = "Door Trigger",
+            Step = new Step("door", TriggerAction.Open),
+            StartsOn = false,
+            FiredBy = TriggerFiredBy.Interact,
+            Prompt = "Interact",
+        };
+        _run = new RoomRun(RoomWithDoor(name: null, trigger));
+        _box = new DialogueBox { World = _run.Node, GameState = _run.State };
+        Tree.Root.AddChild(_box);
+        _ = _box.Show(_run.Node.Tick, "debug", "start", []);
+        await _run.Tick(RoomRun.Idle, 5);
+        AssertThat(_run.State.GetEntity<SwitchState>("trigger").IsOn).IsFalse();
+
+        Task done = _box.RequestAction(_run.State.GetEntityNamed("Door Trigger"), "TurnOn");
+        await _run.Tick(RoomRun.Idle, 5);
+        AssertThat(done.IsCompletedSuccessfully).IsTrue();
+        AssertThat(_run.State.GetEntity<SwitchState>("trigger").IsOn).IsTrue();
     }
 
     /// <summary>A scene without a world, such as a cutscene of its own, can present a dialogue on real time.</summary>

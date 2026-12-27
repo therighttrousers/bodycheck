@@ -99,6 +99,9 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// </summary>
     private readonly List<TriggerArea> _triggerAreas = [];
 
+    /// <summary>The action targets of the world's controls, by id. A control that responds to no action has none.</summary>
+    private readonly Dictionary<string, IActionTarget> _controlTargets = [];
+
     /// <summary>The runners of the world's scripts, in the order of the world's controls.</summary>
     private readonly List<ScriptRunner> _scriptRunners = [];
 
@@ -260,43 +263,35 @@ public partial class WorldNode : Node3D, IScriptWorld
     private Dictionary<string, TriggerRunner> BuildRoutes(
         Dictionary<string, Entity> bodies, IDialoguePresenter? dialogue, IScriptLibrary? scripts)
     {
-        var targets = new Dictionary<string, IActionTarget>();
         var triggers = new Dictionary<string, TriggerRunner>();
 
         // Each step finds its target when it runs, because a route may lead back to an entity that is still being
         // built, such as a trigger that its own route turns off.
-        Call CallOf(Step step) => new(() => targets[step.TargetId], step.Action);
+        Call CallOf(Step step) => new(
+            () => _controlTargets.GetValueOrDefault(step.TargetId) ?? bodies[step.TargetId].Controller!, step.Action);
         Call[] CallsOf(IReadOnlyList<Step> steps) => [.. steps.Select(CallOf)];
         Func<IGameState.ISwitchState> SwitchStateOf(ControlConfig config) =>
             () => GameState.GetEntity<IGameState.ISwitchState>(config.Id);
-
-        foreach ((string id, Entity body) in bodies)
-        {
-            if (body.Controller is IActionTarget controller)
-            {
-                targets[id] = controller;
-            }
-        }
 
         foreach (ControlConfig config in World.Controls)
         {
             switch (config)
             {
                 case ControlConfig.Trigger trigger:
-                    targets[config.Id] = triggers[config.Id] =
+                    _controlTargets[config.Id] = triggers[config.Id] =
                         new TriggerRunner(CallOf(trigger.Step), SwitchStateOf(trigger));
                     break;
                 case ControlConfig.Sequence sequence:
-                    targets[config.Id] = new SequenceRunner(CallsOf(sequence.Steps));
+                    _controlTargets[config.Id] = new SequenceRunner(CallsOf(sequence.Steps));
                     break;
                 case ControlConfig.Fanout fanout:
-                    targets[config.Id] = new FanoutRunner(CallsOf(fanout.Steps));
+                    _controlTargets[config.Id] = new FanoutRunner(CallsOf(fanout.Steps));
                     break;
                 case ControlConfig.Once once:
-                    targets[config.Id] = new OnceRunner(CallOf(once.Step), SwitchStateOf(once));
+                    _controlTargets[config.Id] = new OnceRunner(CallOf(once.Step), SwitchStateOf(once));
                     break;
                 case ControlConfig.Dialogue lines:
-                    targets[config.Id] = new DialogueRunner(
+                    _controlTargets[config.Id] = new DialogueRunner(
                         dialogue!, this, lines.File, lines.Title, [.. lines.Entities.Select(id => bodies[id])]);
                     break;
                 case ControlConfig.Script script:
@@ -307,18 +302,18 @@ public partial class WorldNode : Node3D, IScriptWorld
                         this,
                         _runningScripts,
                         () => GameState.GetEntity<IGameState.IScriptState>(script.Id));
-                    targets[config.Id] = runner;
+                    _controlTargets[config.Id] = runner;
                     _scriptRunners.Add(runner);
                     break;
                 case ControlConfig.SavePoint savePoint:
-                    targets[config.Id] = new Activation(() =>
+                    _controlTargets[config.Id] = new Activation(() =>
                     {
                         CurrentSavePoint = savePoint;
                         SavePointActivated?.Invoke(savePoint);
                     });
                     break;
                 case ControlConfig.HazardRespawn hazardRespawn:
-                    targets[config.Id] = new Activation(() => CurrentHazardRespawn = hazardRespawn);
+                    _controlTargets[config.Id] = new Activation(() => CurrentHazardRespawn = hazardRespawn);
                     break;
                 case ControlConfig.PlayerStart:
                     // It responds to no action.
@@ -692,6 +687,10 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// The runners of the world's triggers, by id. Use a runner to check whether its trigger is on, or to fire it.
     /// </summary>
     public IReadOnlyDictionary<string, TriggerRunner> Triggers { get; }
+
+    /// <inheritdoc/>
+    public IActionTarget? GetActionTarget(string id) =>
+        _controlTargets.GetValueOrDefault(id) ?? _entities.GetValueOrDefault(id)?.Controller;
 
     /// <summary>
     /// Raised with the trigger's config when the world fires the trigger, by touch, by interact, or at the world's

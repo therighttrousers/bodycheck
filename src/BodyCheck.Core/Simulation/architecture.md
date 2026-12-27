@@ -143,7 +143,7 @@ Only one interact trigger is fired at a time: the world's `InteractTrigger`, as 
 
 Routes are built once every entity has its controller. The world builds a runner for each control entity that runs others or responds to actions. Each runner is built from its control entity's configuration, because a control entity has no body and so no controller to respond to actions (`043 §2.1`). Each step of a runner leads to what runs it: a control entity's runner, or a body's controller.
 
-Each step finds its target when it runs, so runners are built in any order, and a route may lead back to where it started by an action other than `Run`. For example, a trigger's route can turn the trigger off, so that its prompt no longer shows (`099 §4.1`). `Triggers` contains the triggers' runners by id. The other runners are reached through their routes (`045 §3.3`, `047 §2.3`).
+Each step finds its target when it runs, so runners are built in any order, and a route may lead back to where it started by an action other than `Run`. For example, a trigger's route can turn the trigger off, so that its prompt no longer shows (`099 §4.1`). `Triggers` contains the triggers' runners by id. The other runners are reached through their routes, or by id with `GetActionTarget`, as dialogue does (`045 §3.3`, `047 §2.3`).
 
 A `Dialogue`'s runner presents the dialogue through the `IDialoguePresenter` that the world receives. A world needs an `IDialoguePresenter` only if it has dialogues. A `Script`'s runner makes its script with the `IScriptLibrary` that the world receives, and a world needs an `IScriptLibrary` only if it has scripts. A script runs among the world's `RunningScripts`, and it receives the world as its `IScriptWorld`.
 
