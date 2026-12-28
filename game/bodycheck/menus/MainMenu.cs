@@ -1,5 +1,7 @@
 using System;
 
+using BodyCheck.Input;
+
 using Godot;
 
 namespace BodyCheck.Menus;
@@ -7,8 +9,8 @@ namespace BodyCheck.Menus;
 /// <summary>
 /// The main menu, which is the root of <c>assets/menus/main_menu.tscn</c>. Its main page shows the game's title, and
 /// offers Start, Options and Quit. Start opens a <see cref="FileSelectMenu"/>, and Options an <see cref="OptionsMenu"/>,
-/// in place of the main page. Add the scene to a viewport of the game's resolution. The menu starts on its main page
-/// with Start focused.
+/// in place of the main page. Set <see cref="Input"/>, and add the scene to a viewport of the game's resolution. The menu
+/// starts on its main page with Start focused.
 /// </summary>
 /// <remarks>
 /// The scene must contain controls with the unique names <c>Main</c>, <c>Start</c>, <c>Options</c> and <c>Quit</c>, a
@@ -22,6 +24,12 @@ public partial class MainMenu : CanvasLayer
     private Button _options = null!;
     private FileSelectMenu _fileSelectMenu = null!;
     private OptionsMenu _optionsMenu = null!;
+
+    /// <summary>
+    /// The game's input, whose bindings the options change. Set it before adding the menu to the tree. It must last as
+    /// long as the menu.
+    /// </summary>
+    public GameInput Input { get; set; } = null!;
 
     /// <summary>
     /// Raised with the save slot when the player chooses one in the file select menu. The menu doesn't start the game
@@ -56,6 +64,7 @@ public partial class MainMenu : CanvasLayer
 
         _options.Pressed += OpenOptions;
         _optionsMenu = GetNode<OptionsMenu>("%OptionsMenu");
+        _optionsMenu.UseInput(Input);
         _optionsMenu.Closed += CloseOptions;
         _optionsMenu.Visible = false;
 

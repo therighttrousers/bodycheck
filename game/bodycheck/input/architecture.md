@@ -75,7 +75,15 @@ When a scene starts to leave, `GameInput.StopReading` makes every action read as
 
 Godot names a gamepad's buttons by their position, but players expect the interface to follow their labels: on a Nintendo controller, A is at the right and accepts, and B is at the bottom and cancels. So the menu's `ui_accept` and `ui_cancel` and the dialogue's `advance` are bound to a `UiJoyButton`, not to one of G.U.I.D.E's joy buttons (`093 §1.1`, `§1.4`). Bind any new action that accepts or cancels in the interface in the same way. The player's actions, such as jump, are bound by position.
 
-`UiJoyButton` chooses the button for each connected gamepad. It uses G.U.I.D.E's own detection of the gamepad's type, so that it never disagrees with the icons that G.U.I.D.E would show (`093 §1.2`). It is a GDScript class, because C# can't extend G.U.I.D.E's classes. The contexts bind it directly, so the only C# code that uses it is `ActionIcons`, to show its icon. Remapping must not offer these bindings to the player (`093 §1.4`).
+`UiJoyButton` chooses the button for each connected gamepad. It uses G.U.I.D.E's own detection of the gamepad's type, so that it never disagrees with the icons that G.U.I.D.E would show (`093 §1.2`). It is a GDScript class, because C# can't extend G.U.I.D.E's classes. The contexts bind it directly, so the only C# code that uses it is `ActionIcons`, to show its icon. The player can't remap these bindings (`093 §1.4`).
+
+### Remapping
+
+The root's `Remapping` changes the bindings of the play context's actions and of the map, in the contexts' loaded resources (`110 §4.15`). Whatever reads a context's bindings, such as the icons and the dead zones, therefore follows a remapping (`110 §2.3`).
+
+`GameInput.ListenForInput` waits for the player to press the input to bind. Meanwhile, every action reads as released. When the wait ends, every button reads as released until it is released, so the input that was chosen does nothing else. `ListenForInput` ignores an input that the player can't choose (`110 §4.5`, `§4.8`).
+
+The modes context is always enabled, and the player can bind the map to an input that the menu or the dialogue uses. So `GameInput` ignores a press of the map's input if it also presses an action of the menu or the dialogue on the same tick. G.U.I.D.E blocks a shared input itself, but it doesn't recognise that a `UiJoyButton` is the same button as one of its own (`110 §4.9`).
 
 ### Icons
 
@@ -83,7 +91,7 @@ The table of icons is the resource `game/assets/prompts/input_icons.tres`, an `I
 
 The table has no icons for the mouse, or for a stick's axis as a whole.
 
-`ActionIcons` is the only code that reads bindings in order to show them, so that remapping can change it and not the prompts (`110 §2.3`). It returns the icon of the action's first binding that is on the device used last and has an icon. The order of an action's bindings in its context is therefore their order of preference. It finds no icon for an axis, such as `move_x`.
+`ActionIcons` is the only code that reads bindings in order to show them, so a prompt doesn't depend on remapping (`110 §2.3`). It returns the icon of the action's first binding that is on the device used last and has an icon. The order of an action's bindings in its context is therefore their order of preference. It finds no icon for a stick, whether for an axis, such as `move_x`, or for one direction. It also returns the icon of a given input on either device, for the menu that remaps the controls.
 
 `ActionPrompt` is the script of every prompt's scene. Each scene in `game/assets/prompts/` has the font that suits where it shows: `interact_prompt.tscn` over the world, and `dialogue_prompt.tscn` below the dialogue box. Whatever shows a prompt sets its word, already translated.
 

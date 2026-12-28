@@ -32,6 +32,20 @@ Each trigger names its prompt with its field `Prompt`, a value of the LDtk enum 
 
 The icon is that of the input bound to interact, for the keyboard or the gamepad, whichever the player used last. By default, it is Space or the gamepad's top face button. (`110 §3.1`) A gamepad that the game doesn't recognise has an Xbox controller's icons. (`110 §2.4`)
 
+## Remapping the controls
+
+The player can remap the controls in the Controls tab of the options screen. (`110 §4`) Each action has one key and one gamepad button or trigger, and the tab shows the icon of each. The player presses one, and then presses the new input. Escape or a gamepad's Start cancels.
+
+- **The actions** are the four directions, jump, phase, spawn, cross, interact and the map. The inputs that open the menu can't be remapped, so the player can always reach the options. (`110 §4.7`)
+- **On a gamepad,** the player moves with the left or the right stick, as they choose. (`110 §4.1`) The four directions also have a button each, which is the D-pad's by default. A left-handed player can therefore put the abilities on the D-pad, and still move with the stick. (`110 §4.11`)
+- **The list's order** is roughly how likely a player is to change each action: the abilities in the order in which the player gets them, then interact, the directions, the stick and the map. (`110 §4.14`)
+- **Each device has its own button that restores its defaults,** under its column. The gamepad's also restores the stick. (`110 §4.13`)
+- **Bindings are unique.** If the player chooses an input that another action has, the two actions swap inputs. (`110 §4.4`)
+- **Only an input that has an icon can be chosen,** so every prompt has one to show. The keys for debugging can't be chosen either. (`110 §4.5`, `§4.8`)
+- **The menus and the dialogue have bindings of their own,** which remapping doesn't change. (`110 §4.2`)
+
+The bindings are saved with the other settings, in the [user's state](../../game/bodycheck/state/architecture.md#user-state).
+
 ## Icons of keys and buttons
 
 The icons of keys and buttons are in one table, `game/assets/prompts/input_icons.tres`, which an artist edits in Godot's inspector. The table maps each key, and each button and stick direction of an Xbox, Switch or PlayStation controller or a Steam Deck, to a texture, so a different icon, or an artist's own, needs no code. (`096 §1.1`) The table's type is described in [`game/bodycheck/input/`](../../game/bodycheck/input/architecture.md#icons).
@@ -123,6 +137,6 @@ To add a language:
 - Which icon a prompt for moving shows on a controller, such as "Move" in a tutorial, is undecided. It needs a stick as a whole, or its left and right directions together, and the table has only one icon for each direction. (`110 §2.5`)
 - A port to a console would need to start with its controller's icons, not the keyboard's, and to set the controller's family without relying on its name. (`110 §2.7`)
 - Whether the game's icons are the coloured ones or the 1-bit ones is undecided. (`088 §4.3`)
-- What to show for an input that has no icon is undecided. (`096 §1.2`)
-- A native speaker should check the Simplified Chinese prompts, 互动 for "Interact", 交谈 for "Talk", 继续 for "Next" and 选择 for "Choose". (`088 §2.5`)
+- If a release disables the keys for debugging, the player could be allowed to bind them. (`110 §4.8`)
+- A native speaker should check the Simplified Chinese prompts, 互动 for "Interact", 交谈 for "Talk", 继续 for "Next" and 选择 for "Choose", and the text of the controls tab. (`088 §2.5`)
 - Which version of the font Traditional Chinese, Japanese and Korean get is undecided. Each has a version of Fusion Pixel, but no translation yet. (`074 §3.2`)

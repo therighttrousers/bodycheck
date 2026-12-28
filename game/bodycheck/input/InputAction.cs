@@ -59,7 +59,7 @@ public sealed class InputAction
             {
                 GodotObject input = mapping.Get("input").AsGodotObject();
                 // A direction has a threshold of its own. An axis has a dead zone only if a modifier gives it one.
-                switch (GuideClassOf(input))
+                switch (GuideAddon.ClassOf(input))
                 {
                     case "GUIDEInputJoyDirection":
                         yield return (input.Get("axis").As<JoyAxis>(), input.Get("actuation_threshold").AsSingle());
@@ -68,7 +68,7 @@ public sealed class InputAction
                         yield return (
                             input.Get("axis").As<JoyAxis>(),
                             mapping.Get("modifiers").AsGodotArray<GodotObject>()
-                                .Where(modifier => GuideClassOf(modifier) == "GUIDEModifierDeadzone")
+                                .Where(modifier => GuideAddon.ClassOf(modifier) == "GUIDEModifierDeadzone")
                                 .Select(modifier => modifier.Get("lower_threshold").AsSingle())
                                 .FirstOrDefault());
                         break;
@@ -76,10 +76,6 @@ public sealed class InputAction
             }
         }
     }
-
-    /// <summary>Returns the class name of one of G.U.I.D.E's objects, or of a <c>UiJoyButton</c>.</summary>
-    internal static string GuideClassOf(GodotObject guideObject) =>
-        guideObject.GetScript().As<Script>().GetGlobalName();
 
     /// <summary>Whether the button is pressed. For an axis, whether its value is not zero.</summary>
     public bool Held { get; private set; }

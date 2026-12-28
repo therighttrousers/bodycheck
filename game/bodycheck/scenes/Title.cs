@@ -44,6 +44,7 @@ public partial class Title : Node
         // colour pass recolours it. The menu is on the interface's layer, above the colour pass.
         _view.Viewport.AddChild(GD.Load<PackedScene>(TitleArtPath).Instantiate());
         var menu = GD.Load<PackedScene>(MainMenuPath).Instantiate<MainMenu>();
+        menu.Input = _input;
         menu.GameStarted += Start;
         menu.QuitPressed += _exit.Quit;
         menu.SubmenuOpening += () => _view.MonitorSignal.Play(MenuStyle.SubmenuOpeningFault);

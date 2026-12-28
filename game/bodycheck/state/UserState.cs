@@ -79,6 +79,14 @@ public partial class UserState : Node
             Volume("Master"),
             Volume("Music"),
             Volume("Sfx"),
+            Bindings("KeyboardBindings", InputDevice.Keyboard),
+            Bindings("GamepadBindings", InputDevice.Gamepad),
+            new Setting<Stick>(
+                "MoveStick", UserStateJson.Files.Stick, () => Remapping.MoveStick, stick => Remapping.MoveStick = stick)
+            {
+                // As with the other bindings, so that the default can change.
+                IsSaved = () => Remapping.MoveStick != Stick.Left,
+            },
         ];
     }
 
@@ -91,6 +99,16 @@ public partial class UserState : Node
         volume => EngineSettings.SetBusVolume(AudioServer.GetBusIndex(bus), volume))
     {
         IsValid = volume => volume >= 0,
+    };
+
+    /// <summary>Only the bindings that the player changed are saved, so the others follow the game's defaults.</summary>
+    private static Setting<Dictionary<RemappableAction, string>> Bindings(string key, InputDevice device) => new(
+        key,
+        UserStateJson.Files.DictionaryRemappableActionString,
+        () => Remapping.GetChanges(device),
+        changes => Remapping.SetChanges(device, changes))
+    {
+        IsValid = changes => Remapping.AreValid(device, changes),
     };
 
     private void ChooseLanguage(string locale)
@@ -254,6 +272,8 @@ public partial class UserState : Node
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(float))]
 [JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(Stick))]
+[JsonSerializable(typeof(Dictionary<RemappableAction, string>))]
 internal sealed partial class UserStateJson : JsonSerializerContext
 {
     /// <summary>The metadata with the options of <see cref="JsonFiles"/>, which every file the game reads uses.</summary>

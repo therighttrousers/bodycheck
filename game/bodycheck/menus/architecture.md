@@ -13,6 +13,7 @@ Relevant decision records:
 - [092: Deleting saves, and confirming it](../../../docs/decision-records/092-deleting-saves.md)
 - [093: Controller buttons for the interface](../../../docs/decision-records/093-controller-buttons-for-the-interface.md)
 - [095: Drop-down lists in low resolution](../../../docs/decision-records/095-low-resolution-drop-downs.md)
+- [110: Showing and remapping the controls](../../../docs/decision-records/110-showing-and-remapping-controls.md)
 
 ## What it is
 
@@ -22,7 +23,7 @@ This directory contains the scripts of the game's menus: the main menu, the file
 
 Deciding when a menu is shown doesn't belong here. The top-level scenes show the main menu on the title screen and the pause menu by the game's mode, and act on what the player chose in them, such as starting, resuming or quitting. Playing the effects of a menu's transitions doesn't belong here either: a menu raises an event, and its owner plays the effect.
 
-Reading keys and buttons doesn't belong here either. The menus react to Godot's `ui_*` actions, which the game's input sends while the menu is open.
+Reading keys and buttons doesn't belong here either. The menus react to Godot's `ui_*` actions, which the game's input sends while the menu is open. To remap an action, a menu asks the game's input for the next input that the player presses.
 
 ## The scenes
 
@@ -31,6 +32,7 @@ Reading keys and buttons doesn't belong here either. The menus react to Godot's 
 - `file_button.tscn` is the button of a slot that contains a save, whose script is `FileButton`. Its root is a container, which contains the button that starts the game. The button that deletes the save is inside the start button, so that the start button's focus border is as wide as an empty slot's (`092 §1.4`). It shows an icon, the save's location, when it was last played and its play time (`087 §3.1`). The location is the translated name of the save's area, and is empty for a save in no area, or from before areas were saved (`090 §3.7`). The play time is in hours, minutes and seconds, such as `1:02:03` (`089 §1.1`). Its labels show data, so they aren't translated.
 - `file_new_button.tscn` is the button of an empty slot, which starts a new game in it. It looks different from a `FileButton`. Its script is `FileNewButton`, which adds nothing yet to `FileButtonBase`, the class that it shares with `FileButton`.
 - `confirmation_overlay.tscn` asks the player to confirm or cancel something, and covers the menu that contains it. Its script is `ConfirmationOverlay`. The menu sets the overlay's text each time it shows the overlay, so that the text follows the locale, and hides it when it raises `OkPressed` or `CancelPressed`. The cancel button is focused when the overlay opens, so that pressing accept twice confirms nothing (`092 §1.3`). Its canvas layer has the role `CanvasRole.Modal`, because a menu can draw over an overlay on its own layer (`092 §3.1`). It is used instead of Godot's `ConfirmationDialog` because it is easier to style (`095 §2.2`).
+- `binding_overlay.tscn` covers the options screen while the game waits for the player to press an input to bind, and shows which input cancels. Its script is `BindingOverlay`. It has no buttons, because every key and button is an answer.
 - `pause_menu.tscn` is the pause menu, a canvas layer whose script is `PauseMenu`. Its main page offers Resume, Options, Developer and Return to Title. Options replaces the main page with the options screen, and Developer with the developer menu. Each time the menu is shown, it starts on its main page with Resume focused. `PauseMenu` raises `ResumePressed` and `ReturnToTitlePressed`, and acts on neither itself.
 - `options_menu.tscn` is the options screen, whose script is `OptionsMenu`. It has a tab for each group of settings, and a Back button that raises `Closed`. It is a scene of its own so that the main menu and the pause menu share it.
 - `developer_menu.tscn` is the developer menu, whose script is `DeveloperMenu`. It is a scrollable list of controls that change the game being played, and a Back button that raises `Closed`. Its only control so far sets the disposition of the facility's robots. The menu reads and changes the `GameState` that its `GameStateSource` supplies. `Play` supplies that function to `PauseMenu`, because `Play` replaces its `GameState`, such as after a death. What the menu changes is part of the game's state, so the next save contains it.
@@ -54,12 +56,11 @@ The options screen's tabs are Appearance, Sound and Controls:
 
 - **Appearance** has a `LanguageOptionButton` and a `FullscreenToggle`. The option button sets the game's locale. Its first entry follows the operating system's language, and names it, such as "System (English)" (`087 §2.7`). Then it lists English and the locale of each translation, each by its own name. The toggle switches the game's window between fullscreen and windowed, and follows the window's mode when Alt+Enter changes it (`076 §1.2`). It is disabled while the game runs in the editor's Game tab, because Godot ignores changes to the mode of a window embedded there, and its label states that, because the interface has no tooltips.
 - **Sound** has a `BusVolumeSlider` for each of the `Master`, `Music` and `Sfx` buses. A slider sets its bus's volume on a linear scale, and mutes the bus at zero. The interface's sounds have no slider of their own, so `Master` sets their volume (`077 §2.1`).
-- **Controls** is a placeholder for remapping: a disabled button for each action's keyboard and gamepad binding.
+- **Controls** remaps the controls, by the rules in [interface.md](../../../docs/designs/interface.md#remapping-the-controls). Its script is `ControlsMenu`. It has a `BindingButton` for each action's key, and one for its gamepad button, a drop-down for the stick that moves the player, and a button for each device that restores its defaults. A `BindingButton` names its action and its device in the inspector, so an artist can arrange the buttons freely. Pressing one opens the `BindingOverlay`, waits for an input with `GameInput.ListenForInput`, and binds it with the root's `Remapping`. The top-level scene supplies the `GameInput` to the menu.
 
-`BusVolumeSlider`, `FullscreenToggle` and `LanguageOptionButton` are global classes, as `CancelButton` and `DropDown` are, so they can be added in the editor like Godot's own controls. Each of the three sets the engine's own state, and reads it back each time it is shown, so it stores no copy of the setting. After each change, it requests a save of the user's state, which contains the settings ([`state/`](../state/architecture.md#user-state)).
+`BusVolumeSlider`, `FullscreenToggle` and `LanguageOptionButton` are global classes, as `CancelButton`, `DropDown`, `BindingButton` and `ControlsMenu` are, so they can be added in the editor like Godot's own controls. Each of the first three sets the engine's own state, and reads it back each time it is shown, so it stores no copy of the setting. After each change, it requests a save of the user's state, which contains the settings ([`state/`](../state/architecture.md#user-state)).
 
 ## Open questions
 
 - How the game tells development from a release is to be decided for the first demo build (`087 §1.4`). The same criterion is to decide whether the file select menu shows more than 4 slots, and whether the pause menu shows its Developer button. For now, every build always shows an empty slot and the Developer button.
 - It is undecided whether Escape in the pause menu's options closes only the options, and what Tab does there. Settling it might need a change to `GameModeManager` (`093 §2.3`). A confirmation in the pause menu has the same question (`092 §2.2`).
-- Remapping is to use G.U.I.D.E's `GUIDERemapper`, with a dialog of the game's own (`073 §1.1`). It isn't built yet.

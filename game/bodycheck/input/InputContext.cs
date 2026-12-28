@@ -12,22 +12,18 @@ namespace BodyCheck.Input;
 /// </summary>
 public sealed class InputContext
 {
-    /// <summary>The G.U.I.D.E autoload, which enables and disables contexts.</summary>
-    private readonly Node _guide;
     /// <summary>The <c>GUIDEMappingContext</c> resource.</summary>
     private readonly Resource _context;
     private readonly Dictionary<string, InputAction> _actions;
     private bool _enabled;
 
-    /// <param name="guide">The G.U.I.D.E autoload.</param>
     /// <param name="path">The context's resource path.</param>
     /// <param name="emitsGodotActions">
     /// Whether each action's presses and releases are also sent to Godot as the Godot action of the same name, as the
     /// menu's are, so that Godot's controls react to them.
     /// </param>
-    internal InputContext(Node guide, string path, bool emitsGodotActions = false)
+    internal InputContext(string path, bool emitsGodotActions = false)
     {
-        _guide = guide;
         _context = GD.Load<Resource>(path);
         EmitsGodotActions = emitsGodotActions;
         _actions = _context.Get("mappings").AsGodotArray<GodotObject>()
@@ -58,7 +54,7 @@ public sealed class InputContext
             _enabled = value;
             if (value)
             {
-                _guide.Call("enable_mapping_context", _context);
+                GuideAddon.Autoload.Call("enable_mapping_context", _context);
                 foreach (InputAction action in _actions.Values)
                 {
                     action.AwaitRelease();
@@ -66,7 +62,7 @@ public sealed class InputContext
             }
             else
             {
-                _guide.Call("disable_mapping_context", _context);
+                GuideAddon.Autoload.Call("disable_mapping_context", _context);
             }
         }
     }

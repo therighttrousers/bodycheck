@@ -190,6 +190,7 @@ public partial class Play : Node
 
         _pauseMenu.Visible = false;
         _pauseMenu.GameStateSource = () => _gameState;
+        _pauseMenu.Input = _input;
         _pauseMenu.ResumePressed += _gameModeManager.CloseMenu; // Not juiced: don't want to disorient
         _pauseMenu.ReturnToTitlePressed += ReturnToTitle;
         _pauseMenu.SubmenuOpening += () => _view.MonitorSignal.Play(MenuStyle.SubmenuOpeningFault);
