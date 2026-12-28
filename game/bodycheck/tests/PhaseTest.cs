@@ -636,9 +636,9 @@ public class PhaseTest
         await _run.Tick(RoomRun.Idle, 5, Check);
         AssertThat(_manager.GameMode).IsEqual(GameMode.Playing);
 
-        _manager.RequestMap();
+        _manager.OpenMap();
         await _run.Tick(RoomRun.Idle, 3, Check);
-        _manager.RequestMap();
+        _manager.CloseMap();
         await _run.Tick(RoomRun.Idle, 1, Check);
         AssertThat(_manager.GameMode).IsEqual(GameMode.EndingMap);
         var endMap = new Timer
