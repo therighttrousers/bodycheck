@@ -69,8 +69,11 @@ finally {
 }
 
 Invoke-Native { dotnet restore }
-Invoke-Native { dotnet tool restore }
-Invoke-Native { dotnet husky install }
+# CI makes no commits, so it needs no Git hooks. Husky, which installs them, is the only tool to restore.
+if ($env:CI -ne "true") {
+    Invoke-Native { dotnet tool restore }
+    Invoke-Native { dotnet husky install }
+}
 
 # Imports the game's assets and scans its scripts' classes. gdUnit4Net imports a project it finds unimported by
 # running the editor for 100 frames, which is too short with Dialogue Manager's editor plugin.

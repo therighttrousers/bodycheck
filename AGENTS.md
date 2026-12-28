@@ -85,8 +85,12 @@ All of the game's code is in `game/bodycheck/`, split into parts in the same way
 
 ## CI
 
-CI runs on every PR branch, on Windows:
+CI runs on every PR branch, on Windows, in three parallel jobs:
 
 - **Build and test:** runs `scripts\dev-setup.ps1`, then `dotnet build` and `dotnet test`, in Debug.
-- **No changes:** fails if the build or the tests change any file in the repository. Commit what Godot generates, such as the `.uid` file for a new script, and keep the order in which the Godot editor writes `project.godot`.
-- **Formatting:** `dotnet format --verify-no-changes` over every file, not only those the pre-commit hook saw.
+- **Export release:** runs `scripts\dev-setup.ps1`, then `scripts\build-release.ps1`.
+- **Check formatting:** runs `dotnet format --verify-no-changes` over every file, not only those the pre-commit hook saw.
+
+The first two jobs also fail if they change any file in the repository. Commit what Godot generates, such as the `.uid` file for a new script, and keep the order in which the Godot editor writes `project.godot`.
+
+CI uses the .NET SDK that is already on GitHub's runner, because downloading one is slow. `global.json` states which SDKs are accepted. An update of the runner can therefore change what the analyzers and `dotnet format` report.
