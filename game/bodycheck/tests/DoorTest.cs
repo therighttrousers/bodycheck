@@ -391,9 +391,9 @@ public class DoorTest
 
         TickTask open = DoorController.Open(_run.Node.Tick);
         await _run.Tick(RoomRun.Idle, ticksBeforeMap);
-        _manager.RequestMap();
+        _manager.OpenMap();
         await _run.Tick(RoomRun.Idle, 10);
-        _manager.RequestMap();
+        _manager.CloseMap();
         await _run.Tick(RoomRun.Idle);
         AssertThat(_manager.GameMode).IsEqual(GameMode.EndingMap);
 

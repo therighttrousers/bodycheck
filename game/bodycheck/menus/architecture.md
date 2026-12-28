@@ -42,7 +42,7 @@ Each script finds the nodes it needs by their unique names, which its doc commen
 
 The button that leaves a screen, such as Back, the confirmation's cancel button or the pause menu's Resume, is a `CancelButton`, which `ui_cancel` also presses while the button is visible. So Escape, or the gamepad's button that cancels, does the same as that button (`093 §2.1`). So a player can press the gamepad's button repeatedly to return to the game from anywhere in the pause menu. The main menu's main page has no such button, so it doesn't react. It handles `ui_cancel` in `_UnhandledInput`, because a button's shortcut doesn't react to the actions that the game's input sends (`092 §2.1`). Godot passes that input to the last node in the tree first, so an overlay must come after the Back button of the screen that it covers.
 
-In the pause menu, Escape closes the whole menu from any screen, because it is also the modes context's `menu` action. The menu is hidden before `ui_cancel` arrives, so no `CancelButton` reacts to it. Otherwise Resume would request the menu again, and open it.
+In the pause menu, Escape closes the whole menu from any screen, because it is also the modes context's `menu` action. The menu is hidden before `ui_cancel` arrives, so no `CancelButton` reacts to it.
 
 ## Transitions
 
