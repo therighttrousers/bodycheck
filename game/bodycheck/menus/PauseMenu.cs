@@ -1,5 +1,6 @@
 using System;
 
+using BodyCheck.Input;
 using BodyCheck.State;
 
 using Godot;
@@ -9,8 +10,8 @@ namespace BodyCheck.Menus;
 /// <summary>
 /// The pause menu, which is the root of <c>assets/menus/pause_menu.tscn</c>. Its main page offers Resume, Options,
 /// Developer and Return to Title. Options opens an <see cref="OptionsMenu"/> in place of the main page, and Developer a
-/// <see cref="DeveloperMenu"/>. Set <see cref="GameStateSource"/>, add the scene to the game's viewport, and show the
-/// menu only in the menu mode. Each time the menu is shown, it starts on its main page with Resume focused.
+/// <see cref="DeveloperMenu"/>. Set <see cref="GameStateSource"/> and <see cref="Input"/>, add the scene to the game's
+/// viewport, and show the menu only in the menu mode. Each time the menu is shown, it starts on its main page with Resume focused.
 /// </summary>
 /// <remarks>
 /// The scene must contain controls with the unique names <c>Main</c>, <c>Options</c>, <c>Developer</c> and
@@ -31,6 +32,12 @@ public partial class PauseMenu : CanvasLayer
     /// Supplies the state of the game being played, for the developer menu. Set it before adding the menu to the tree.
     /// </summary>
     public Func<GameState> GameStateSource { get; set; } = null!;
+
+    /// <summary>
+    /// The game's input, whose bindings the options change. Set it before adding the menu to the tree. It must last as
+    /// long as the menu.
+    /// </summary>
+    public GameInput Input { get; set; } = null!;
 
     /// <summary>Raised when the player presses Resume. The menu doesn't close itself.</summary>
     public event Action? ResumePressed;
@@ -61,6 +68,7 @@ public partial class PauseMenu : CanvasLayer
         _options.Pressed += OpenOptions;
         _developer.Pressed += OpenDeveloper;
         GetNode<Button>("%ReturnToTitle").Pressed += () => ReturnToTitlePressed?.Invoke();
+        _optionsMenu.UseInput(Input);
         _optionsMenu.Closed += CloseOptions;
         _developerMenu.GameStateSource = GameStateSource;
         _developerMenu.Closed += CloseDeveloper;

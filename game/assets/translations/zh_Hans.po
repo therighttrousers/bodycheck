@@ -80,10 +80,6 @@ msgid "Controls"
 msgstr "操作"
 
 #: assets/menus/options_menu.tscn
-msgid "Remapping isn't built yet."
-msgstr "按键设置尚未完成。"
-
-#: assets/menus/options_menu.tscn
 msgid "Keyboard"
 msgstr "键盘"
 
@@ -112,6 +108,60 @@ msgstr "生成方块"
 #: assets/menus/options_menu.tscn
 msgid "Map"
 msgstr "地图"
+
+#. TRANSLATORS: Moves the player left.
+#: assets/menus/options_menu.tscn
+msgid "Left"
+msgstr "左"
+
+#. TRANSLATORS: Moves the player right.
+#: assets/menus/options_menu.tscn
+msgid "Right"
+msgstr "右"
+
+#: assets/menus/options_menu.tscn
+msgid "Up"
+msgstr "上"
+
+#: assets/menus/options_menu.tscn
+msgid "Down"
+msgstr "下"
+
+#. TRANSLATORS: The gamepad's stick that moves the player.
+#: assets/menus/options_menu.tscn
+msgid "Left stick"
+msgstr "左摇杆"
+
+#. TRANSLATORS: The gamepad's stick that moves the player.
+#: assets/menus/options_menu.tscn
+msgid "Right stick"
+msgstr "右摇杆"
+
+#. TRANSLATORS: The action of talking to someone or using something.
+#: assets/menus/options_menu.tscn
+msgid "Interact"
+msgstr "互动"
+
+#. TRANSLATORS: Under the list of keys, and the list of gamepad buttons. Restores the default of each one in the list.
+#: assets/menus/options_menu.tscn
+msgid "Reset"
+msgstr "重置"
+
+#. TRANSLATORS: Shown while the player chooses a new key for an action.
+#: assets/menus/binding_overlay.tscn
+msgid "Press a key"
+msgstr "请按键"
+
+#. TRANSLATORS: Shown while the player chooses a new gamepad button for an action.
+#: assets/menus/binding_overlay.tscn
+msgid "Press a button"
+msgstr "请按手柄按钮"
+
+#. TRANSLATORS: Shown beside a key's or a button's icon while the player chooses a new input for an action.
+#: bodycheck/menus/BindingOverlay.cs
+msgctxt "binding prompt"
+msgid "Cancel"
+msgstr "取消"
 
 #: assets/menus/options_menu.tscn assets/menus/file_select_menu.tscn
 msgid "Back"

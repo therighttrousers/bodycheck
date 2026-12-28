@@ -6,6 +6,10 @@
 [ext_resource type="Script" uid="uid://c8hcugntvjqtj" path="res://bodycheck/menus/LanguageOptionButton.cs" id="3_6wlt3"]
 [ext_resource type="Script" uid="uid://cqw6th07vjj2d" path="res://bodycheck/menus/FullscreenToggle.cs" id="3_fullscreen"]
 [ext_resource type="Script" uid="uid://2e6wy0blge7m" path="res://bodycheck/menus/CancelButton.cs" id="9_cancel"]
+[ext_resource type="Script" uid="uid://cq7wp61x73dsr" path="res://bodycheck/menus/ControlsMenu.cs" id="10_controls"]
+[ext_resource type="Script" uid="uid://dd8bspjjnp12w" path="res://bodycheck/menus/BindingButton.cs" id="11_binding"]
+[ext_resource type="Script" uid="uid://bsxrbxgyydl8s" path="res://bodycheck/menus/DropDown.cs" id="12_dropdown"]
+[ext_resource type="PackedScene" uid="uid://b1nd0v3rlayqx" path="res://assets/menus/binding_overlay.tscn" id="13_overlay"]
 
 [node name="OptionsMenu" type="Control" unique_id=75004230]
 layout_mode = 3
@@ -33,10 +37,11 @@ layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 150)
 layout_mode = 2
-current_tab = 0
+current_tab = 2
 use_hidden_tabs_for_min_size = true
 
 [node name="Appearance" type="MarginContainer" parent="Center/Items/Tabs" unique_id=303472247]
+visible = false
 layout_mode = 2
 metadata/_tab_index = 0
 
@@ -106,8 +111,9 @@ script = ExtResource("2_slider")
 Bus = "Sfx"
 
 [node name="Controls" type="MarginContainer" parent="Center/Items/Tabs" unique_id=1904936759]
-visible = false
+unique_name_in_owner = true
 layout_mode = 2
+script = ExtResource("10_controls")
 metadata/_tab_index = 2
 
 [node name="ControlsScroll" type="ScrollContainer" parent="Center/Items/Tabs/Controls" unique_id=1912416234]
@@ -118,11 +124,6 @@ horizontal_scroll_mode = 0
 [node name="ControlsVBox" type="VBoxContainer" parent="Center/Items/Tabs/Controls/ControlsScroll" unique_id=393344188]
 layout_mode = 2
 size_flags_horizontal = 3
-
-[node name="Note" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox" unique_id=652517757]
-layout_mode = 2
-text = "Remapping isn't built yet."
-horizontal_alignment = 1
 
 [node name="Bindings" type="GridContainer" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox" unique_id=854484125]
 layout_mode = 2
@@ -144,75 +145,208 @@ size_flags_horizontal = 3
 text = "Gamepad"
 horizontal_alignment = 1
 
-[node name="Move" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1629065316]
-layout_mode = 2
-text = "Move"
-
-[node name="MoveKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1926045491]
-layout_mode = 2
-disabled = true
-text = "-"
-
-[node name="MoveGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=253980411]
-layout_mode = 2
-disabled = true
-text = "-"
-
-[node name="Jump" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=46750427]
+[node name="Jump" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700126704]
 layout_mode = 2
 text = "Jump"
 
-[node name="JumpKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1005480815]
+[node name="JumpKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700134623]
 layout_mode = 2
-disabled = true
-text = "-"
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 4
 
-[node name="JumpGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1492231580]
+[node name="JumpGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700142542]
 layout_mode = 2
-disabled = true
-text = "-"
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 4
+Device = 1
 
-[node name="Phase" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1859054705]
+[node name="Phase" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700150461]
 layout_mode = 2
 text = "Phase"
 
-[node name="PhaseKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=383976694]
+[node name="PhaseKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700158380]
 layout_mode = 2
-disabled = true
-text = "-"
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 5
 
-[node name="PhaseGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=412755831]
+[node name="PhaseGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700166299]
 layout_mode = 2
-disabled = true
-text = "-"
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 5
+Device = 1
 
-[node name="Spawn" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=906667272]
+[node name="Cross" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700197975]
+layout_mode = 2
+text = "Cross"
+
+[node name="CrossKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700205894]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 7
+
+[node name="CrossGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700213813]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 7
+Device = 1
+
+[node name="Spawn" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700174218]
 layout_mode = 2
 text = "Spawn"
 
-[node name="SpawnKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=760505464]
+[node name="SpawnKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700182137]
 layout_mode = 2
-disabled = true
-text = "-"
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 6
 
-[node name="SpawnGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1468228126]
+[node name="SpawnGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700190056]
 layout_mode = 2
-disabled = true
-text = "-"
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 6
+Device = 1
 
-[node name="Map" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=82988273]
+[node name="Interact" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700221732]
+layout_mode = 2
+text = "Interact"
+
+[node name="InteractKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700229651]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 8
+
+[node name="InteractGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700237570]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 8
+Device = 1
+
+[node name="MoveLeft" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700031676]
+layout_mode = 2
+text = "Left"
+
+[node name="MoveLeftKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700039595]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+
+[node name="MoveLeftGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700047514]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+Device = 1
+
+[node name="MoveRight" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700055433]
+layout_mode = 2
+text = "Right"
+
+[node name="MoveRightKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700063352]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 1
+
+[node name="MoveRightGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700071271]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 1
+Device = 1
+
+[node name="MoveUp" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700079190]
+layout_mode = 2
+text = "Up"
+
+[node name="MoveUpKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700087109]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 2
+
+[node name="MoveUpGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700095028]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 2
+Device = 1
+
+[node name="MoveDown" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700102947]
+layout_mode = 2
+text = "Down"
+
+[node name="MoveDownKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700110866]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 3
+
+[node name="MoveDownGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700118785]
+layout_mode = 2
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 3
+Device = 1
+
+[node name="Move" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700007919]
+layout_mode = 2
+text = "Move"
+
+[node name="MoveKeyboard" type="Control" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700015838]
+layout_mode = 2
+
+[node name="MoveStick" type="OptionButton" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700023757]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 2
+popup/item_0/text = "Left stick"
+popup/item_0/id = 0
+popup/item_1/text = "Right stick"
+popup/item_1/id = 1
+script = ExtResource("12_dropdown")
+
+[node name="Map" type="Label" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700245489]
 layout_mode = 2
 text = "Map"
 
-[node name="MapKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1047421079]
+[node name="MapKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700253408]
 layout_mode = 2
-disabled = true
-text = "-"
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 9
 
-[node name="MapGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1747442275]
+[node name="MapGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700261327]
 layout_mode = 2
-disabled = true
-text = "-"
+icon_alignment = 1
+script = ExtResource("11_binding")
+Action = 9
+Device = 1
+
+[node name="ResetCorner" type="Control" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700285084]
+layout_mode = 2
+
+[node name="ResetKeyboard" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700293003]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Reset"
+
+[node name="ResetGamepad" type="Button" parent="Center/Items/Tabs/Controls/ControlsScroll/ControlsVBox/Bindings" unique_id=1700300922]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Reset"
+
+[node name="BindingOverlay" parent="Center/Items/Tabs/Controls" unique_id=1700277165 instance=ExtResource("13_overlay")]
+unique_name_in_owner = true
+visible = false
 
 [node name="Back" type="Button" parent="Center/Items" unique_id=1148899978]
 unique_name_in_owner = true
