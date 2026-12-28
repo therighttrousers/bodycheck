@@ -77,13 +77,11 @@ We primarily use the editor for
 
 Game controls:
 - Move/look:
-  - W/A/S/D (left hand)
-  - Arrow keys (right hand)
+  - Arrow keys
   - Gamepad left stick
   - Gamepad D-pad
 - Jump/phase/spawn/cross:
-  - J/K/L (right hand)
-  - C/X/Z/V (left hand)
+  - C/X/Z/V
   - Gamepad A/X/RT/LT (these are Xbox names; uses buttons in the same positions on other controllers)
 - Map: Tab, or gamepad Back. Pauses the game and zooms out to show the whole world; press again to zoom back in.
 - Pause: Escape, or gamepad Start. The menu is a placeholder that only says the game is paused.

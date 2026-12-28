@@ -7,6 +7,7 @@ Relevant decision records:
 - [093: Controller buttons for the interface](../../../docs/decision-records/093-controller-buttons-for-the-interface.md)
 - [096: Icons for keys and buttons](../../../docs/decision-records/096-input-icons.md)
 - [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
+- [110: Showing and remapping the controls](../../../docs/decision-records/110-showing-and-remapping-controls.md)
 
 ## What it is
 
@@ -49,6 +50,8 @@ Each context is a resource in `game/assets/input/`:
 - **play:** the player's movement, jump, phase and spawn. It is enabled while playing, slowing for a phase and phasing.
 - **dialogue:** advancing a dialogue and choosing a response. It is enabled in cutscenes.
 - **menu:** Godot's `ui_accept`, `ui_cancel` and the four `ui_*` directions. It is enabled in the menu.
+
+The keyboard has one set of bindings: the arrow keys for directions, and keys under the left hand for the other actions of the player and the dialogue. Don't add a second key for one of those actions, so that there is one key to show and to remap (`110 §1.1`).
 
 The top-level scene enables the contexts that it reads, and changes them as the mode changes. The modes and debug contexts start enabled.
 
