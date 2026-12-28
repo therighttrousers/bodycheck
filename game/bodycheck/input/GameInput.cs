@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 using BodyCheck.Core;
 using BodyCheck.Core.Simulation;
@@ -51,6 +52,8 @@ public partial class GameInput : Node
     private readonly Callable _bindingsChanged;
     /// <summary>Whether <see cref="StopReading"/> hasn't been called.</summary>
     private bool _reading = true;
+    /// <summary>What <see cref="ListenForInput"/> was given, or null while it isn't listening.</summary>
+    private (InputDevice Device, Action<ControlInput?> Heard)? _listener;
 
     /// <summary>Loads the contexts, all disabled. G.U.I.D.E's autoload must be in the tree.</summary>
     public GameInput()
@@ -107,6 +110,18 @@ public partial class GameInput : Node
     /// </summary>
     public void StopReading() => _reading = false;
 
+    /// <summary>
+    /// Waits for the player to press an input of <paramref name="device"/> to bind to an action, and passes it to
+    /// <paramref name="heard"/> once. It passes null if the player presses an input that opens the menu, on either
+    /// device, which cancels. Every action reads as released meanwhile, and the input that ends the wait does nothing
+    /// else.
+    /// </summary>
+    /// <remarks>
+    /// It ignores an input that the player can't choose: one that has no icon, so that every prompt can show it, and one
+    /// that the <see cref="Debug"/> context uses.
+    /// </remarks>
+    public void ListenForInput(InputDevice device, Action<ControlInput?> heard) => _listener = (device, heard);
+
     public override void _EnterTree()
     {
         ProcessMode = ProcessModeEnum.Always;
@@ -136,6 +151,7 @@ public partial class GameInput : Node
     public override void _Input(InputEvent @event)
     {
         Icons.Observe(@event);
+        Hear(@event);
         // The window has already toggled fullscreen, but it passes the key on, and G.U.I.D.E would read it as Enter.
         bool toggledFullscreen = @event.IsActionPressed("ui_toggle_fullscreen", exactMatch: true);
         if (toggledFullscreen)
@@ -155,9 +171,43 @@ public partial class GameInput : Node
         _guide.Call("_process", delta);
         foreach (InputContext context in Contexts)
         {
-            context.Update(_reading);
+            context.Update(_reading && _listener is null);
+        }
+        // The map's action is read in every mode, and the player can bind it to an input that the menu or the dialogue
+        // uses. There, the input does only what their bindings say.
+        InputAction map = Modes.Action("map");
+        if (map.JustPressed && Menu.Actions.Concat(Dialogue.Actions).Any(action => action.JustPressed))
+        {
+            map.IgnorePress();
         }
     }
+
+    /// <summary>Ends <see cref="ListenForInput"/>'s wait if <paramref name="event"/> presses what it waits for.</summary>
+    private void Hear(InputEvent @event)
+    {
+        if (_listener is not var (device, heard) || ControlInput.From(@event) is not ControlInput input)
+        {
+            return;
+        }
+        bool cancels = IsBound(input, Modes.Action("menu"));
+        if (!cancels && (input.Device != device || !CanBeChosen(input)))
+        {
+            return;
+        }
+        _listener = null;
+        // G.U.I.D.E receives the event after this, and the input is still pressed on the next tick.
+        foreach (InputAction action in Contexts.SelectMany(context => context.Actions))
+        {
+            action.AwaitRelease();
+        }
+        heard(cancels ? null : input);
+    }
+
+    private bool CanBeChosen(ControlInput input) =>
+        Icons.Of(input) is not null && !Debug.Actions.Any(action => IsBound(input, action));
+
+    private static bool IsBound(ControlInput input, InputAction action) =>
+        action.Inputs.Any(guideInput => ControlInput.From(guideInput) == input);
 
     private InputContext[] Contexts => [Modes, Debug, Play, Dialogue, Menu];
 

@@ -14,10 +14,15 @@ namespace BodyCheck.Input;
 public sealed class ActionIcons
 {
     /// <summary>
+    /// The device that the player used last. It is static, as <see cref="_gamepadFamily"/> is, so that the icons don't go
+    /// back to the keyboard's when a new scene brings a new <see cref="GameInput"/>.
+    /// </summary>
+    private static InputDevice _device = InputDevice.Keyboard;
+
+    /// <summary>
     /// The family of the gamepad that the player used last, one of G.U.I.D.E's <c>ControllerType</c>s, or null if the
-    /// player used the keyboard last. It is the family and not the gamepad's device ID, so that the icons stay the same
-    /// if the gamepad disconnects. It is static so that the icons don't go back to the keyboard's when a new scene brings
-    /// a new <see cref="GameInput"/>.
+    /// player hasn't used one. It is the family and not the gamepad's device ID, so that the icons stay the same if the
+    /// gamepad disconnects.
     /// </summary>
     private static int? _gamepadFamily;
 
@@ -43,7 +48,14 @@ public sealed class ActionIcons
     /// Returns the icon of the first input bound to <paramref name="action"/> that is on the device used last and has an
     /// icon, or null if there is none.
     /// </summary>
-    public Texture2D? Of(InputAction action) => action.Inputs.Select(IconOf).FirstOrDefault(icon => icon is not null);
+    public Texture2D? Of(InputAction action) =>
+        action.Inputs.Select(input => IconOf(input, _device)).FirstOrDefault(icon => icon is not null);
+
+    /// <summary>
+    /// Returns the icon of <paramref name="input"/>, whichever device the player used last, or null if it has none. A
+    /// gamepad's icon is for the gamepad used last, or for the first one connected if the player hasn't used one.
+    /// </summary>
+    public Texture2D? Of(ControlInput input) => IconOf(input.ToGuideInput(), input.Device);
 
     /// <summary>
     /// Notes which device <paramref name="event"/> came from, if it shows that the player used one. A stick or a trigger
@@ -54,11 +66,11 @@ public sealed class ActionIcons
         switch (@event)
         {
             case InputEventKey { Pressed: true }:
-                Use(null);
+                Use(InputDevice.Keyboard, _gamepadFamily);
                 break;
             case InputEventJoypadButton { Pressed: true }:
             case InputEventJoypadMotion motion when IsOutsideDeadZone(motion):
-                Use(FamilyOf(@event.Device));
+                Use(InputDevice.Gamepad, FamilyOf(@event.Device));
                 break;
         }
     }
@@ -85,26 +97,28 @@ public sealed class ActionIcons
         // G.U.I.D.E finds a gamepad by its index among those connected, not by its device ID.
         _uiJoyButton.Call("controller_type", Godot.Input.GetConnectedJoypads().IndexOf(device)).AsInt32();
 
-    private void Use(int? gamepadFamily)
+    private void Use(InputDevice device, int? gamepadFamily)
     {
-        if (gamepadFamily != _gamepadFamily)
+        if (device != _device || gamepadFamily != _gamepadFamily)
         {
+            _device = device;
             _gamepadFamily = gamepadFamily;
             Changed?.Invoke();
         }
     }
 
     /// <summary>
-    /// Returns the icon of a <c>GUIDEInput</c>, or null if it isn't on the device used last or has no icon.
+    /// Returns the icon of a <c>GUIDEInput</c>, or null if it isn't on <paramref name="device"/> or has no icon.
     /// </summary>
-    private Texture2D? IconOf(GodotObject input)
+    private Texture2D? IconOf(GodotObject input, InputDevice device)
     {
-        string type = InputAction.GuideClassOf(input);
-        if (_gamepadFamily is not int family)
+        string type = GuideAddon.ClassOf(input);
+        if (device == InputDevice.Keyboard)
         {
             return type == "GUIDEInputKey" ? _table.Keys.GetValueOrDefault(input.Get("key").As<Key>()) : null;
         }
 
+        int family = _gamepadFamily ?? FamilyOf(Godot.Input.GetConnectedJoypads().FirstOrDefault());
         GamepadIcons icons = family switch
         {
             2 => _table.Nintendo,

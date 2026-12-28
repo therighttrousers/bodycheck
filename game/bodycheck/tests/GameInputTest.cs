@@ -19,7 +19,11 @@ namespace BodyCheck.Tests;
 public class GameInputTest
 {
     /// <summary>The keys that the tests press, which teardown releases.</summary>
-    private static readonly Key[] Keys = [Key.C, Key.Left, Key.Right, Key.Ctrl, Key.F5, Key.Space, Key.Enter, Key.Up];
+    private static readonly Key[] Keys =
+    [
+        Key.C, Key.Left, Key.Right, Key.Ctrl, Key.F5, Key.Space, Key.Enter, Key.Up, Key.X, Key.K, Key.Tab, Key.F13,
+        Key.Escape,
+    ];
 
     private GameInput _input = null!;
     private Button? _button;
@@ -34,7 +38,7 @@ public class GameInputTest
         await Ticks(2);
     }
 
-    /// <summary>Releases every key, and frees the input and the button, so that one test doesn't affect the next.</summary>
+    /// <summary>Releases every key, restores the bindings, and frees the input and the button, so that one test doesn't affect the next.</summary>
     [AfterTest]
     public async Task TearDown()
     {
@@ -43,6 +47,8 @@ public class GameInputTest
             Release(key);
         }
         await Ticks(2);
+        Remapping.RestoreDefaults(InputDevice.Keyboard);
+        Remapping.RestoreDefaults(InputDevice.Gamepad);
         _button?.Free();
         _button = null;
         _input.Free();
@@ -344,6 +350,210 @@ public class GameInputTest
         {
             state.Call("disconnect_virtual_stick", device);
         }
+    }
+
+    [TestCase]
+    public async Task Binding_another_actions_key_swaps_the_two()
+    {
+        _input.Play.Enabled = true;
+        Remapping.Bind(RemappableAction.Jump, new ControlInput.KeyInput(Key.X));
+        AssertThat(Remapping.InputOf(RemappableAction.Phase, InputDevice.Keyboard))
+            .IsEqual(new ControlInput.KeyInput(Key.C));
+
+        Press(Key.X);
+        await Ticks(3);
+        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(JumpHeld: true));
+        AssertObject(_input.Icons.Of(_input.Play.Action("jump")))
+            .IsSame(GD.Load<InputIcons>(InputIcons.Path).Keys[Key.X]);
+        Release(Key.X);
+        Press(Key.C);
+        await Ticks(3);
+        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(PhaseHeld: true));
+    }
+
+    [TestCase]
+    public async Task A_remapped_direction_moves_the_same_way()
+    {
+        _input.Play.Enabled = true;
+        Remapping.Bind(RemappableAction.MoveLeft, new ControlInput.KeyInput(Key.K));
+        Press(Key.K);
+        await Ticks(3);
+        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(XAxis: -1));
+    }
+
+    [TestCase]
+    public async Task The_chosen_stick_moves_the_player_and_the_other_does_not()
+    {
+        Node guide = Tree.Root.GetNode("GUIDE");
+        GodotObject state = guide.Get("_input_state").AsGodotObject();
+        int device = state.Call("connect_virtual_stick", 0).AsInt32();
+        void Move(JoyAxis axis, float value) =>
+            guide.Call("inject_input", new InputEventJoypadMotion { Device = device, Axis = axis, AxisValue = value });
+        try
+        {
+            _input.Play.Enabled = true;
+            Remapping.MoveStick = Stick.Right;
+            Move(JoyAxis.LeftX, 1);
+            await Ticks(3);
+            AssertThat(_input.PlayerInput).IsEqual(new PlayerInput());
+
+            Move(JoyAxis.RightX, -1);
+            await Ticks(3);
+            AssertThat(_input.PlayerInput.XAxis).IsEqual(-1f);
+            Move(JoyAxis.RightX, 0);
+            // Up is negative on a stick, and positive for the player.
+            Move(JoyAxis.RightY, -1);
+            await Ticks(3);
+            AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(YAxis: 1));
+        }
+        finally
+        {
+            state.Call("disconnect_virtual_stick", device);
+        }
+    }
+
+    /// <summary>Left-handed players can put their abilities on the D-pad, because the stick still moves them.</summary>
+    [TestCase]
+    public async Task Binding_an_ability_to_the_d_pad_swaps_it_with_a_direction()
+    {
+        Node guide = Tree.Root.GetNode("GUIDE");
+        GodotObject state = guide.Get("_input_state").AsGodotObject();
+        int device = state.Call("connect_virtual_stick", 0).AsInt32();
+        void Send(JoyButton button, bool pressed) => guide.Call(
+            "inject_input", new InputEventJoypadButton { Device = device, ButtonIndex = button, Pressed = pressed });
+        try
+        {
+            _input.Play.Enabled = true;
+            Remapping.Bind(RemappableAction.Jump, new ControlInput.ButtonInput(JoyButton.DpadDown));
+            // A button that is pressed as the context is enabled reads as released.
+            await Ticks(2);
+            Send(JoyButton.DpadDown, true);
+            await Ticks(3);
+            AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(JumpHeld: true));
+            Send(JoyButton.DpadDown, false);
+            Send(JoyButton.A, true);
+            await Ticks(3);
+            AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(YAxis: -1));
+        }
+        finally
+        {
+            state.Call("disconnect_virtual_stick", device);
+        }
+    }
+
+    [TestCase]
+    public void Restoring_one_devices_defaults_leaves_the_others_bindings()
+    {
+        var key = new ControlInput.KeyInput(Key.K);
+        var button = new ControlInput.ButtonInput(JoyButton.DpadUp);
+        Remapping.Bind(RemappableAction.Jump, key);
+        Remapping.Bind(RemappableAction.Jump, button);
+        Remapping.MoveStick = Stick.Right;
+
+        Remapping.RestoreDefaults(InputDevice.Keyboard);
+        AssertThat(Remapping.InputOf(RemappableAction.Jump, InputDevice.Keyboard))
+            .IsEqual(new ControlInput.KeyInput(Key.C));
+        AssertThat(Remapping.InputOf(RemappableAction.Jump, InputDevice.Gamepad)).IsEqual(button);
+        AssertThat(Remapping.MoveStick).IsEqual(Stick.Right);
+
+        Remapping.Bind(RemappableAction.Jump, key);
+        Remapping.RestoreDefaults(InputDevice.Gamepad);
+        AssertThat(Remapping.InputOf(RemappableAction.Jump, InputDevice.Keyboard)).IsEqual(key);
+        AssertThat(Remapping.GetChanges(InputDevice.Gamepad).Count).IsEqual(0);
+        AssertThat(Remapping.MoveStick).IsEqual(Stick.Left);
+    }
+
+    /// <summary>
+    /// The modes context is always enabled, and G.U.I.D.E doesn't apply a remapping to an enabled context by itself.
+    /// </summary>
+    [TestCase]
+    public async Task Remapping_the_map_applies_at_once_and_restoring_the_defaults_undoes_it()
+    {
+        InputAction map = _input.Modes.Action("map");
+        Remapping.Bind(RemappableAction.Map, new ControlInput.KeyInput(Key.K));
+        Press(Key.K);
+        AssertThat(await PressedWithin(map, 3)).IsTrue();
+        Press(Key.Tab);
+        AssertThat(await PressedWithin(map, 3)).IsFalse();
+        Release(Key.K);
+        Release(Key.Tab);
+        await Ticks(2);
+
+        Remapping.RestoreDefaults(InputDevice.Keyboard);
+        Press(Key.Tab);
+        AssertThat(await PressedWithin(map, 3)).IsTrue();
+    }
+
+    /// <summary>
+    /// The menu's button that accepts isn't one of G.U.I.D.E's own inputs, so G.U.I.D.E can't tell that they are shared.
+    /// </summary>
+    [TestCase]
+    public async Task An_input_that_the_menu_uses_does_not_open_the_map_from_the_menu()
+    {
+        Node guide = Tree.Root.GetNode("GUIDE");
+        GodotObject state = guide.Get("_input_state").AsGodotObject();
+        int device = state.Call("connect_virtual_stick", 0).AsInt32();
+        void Send(bool pressed) => guide.Call(
+            "inject_input", new InputEventJoypadButton { Device = device, ButtonIndex = JoyButton.A, Pressed = pressed });
+        InputAction map = _input.Modes.Action("map");
+        try
+        {
+            Remapping.Bind(RemappableAction.Map, new ControlInput.ButtonInput(JoyButton.A));
+            _input.Menu.Enabled = true;
+            await Ticks(2);
+            Send(true);
+            AssertThat(await PressedWithin(map, 3)).IsFalse();
+            Send(false);
+            _input.Menu.Enabled = false;
+            await Ticks(2);
+            Send(true);
+            AssertThat(await PressedWithin(map, 3)).IsTrue();
+        }
+        finally
+        {
+            state.Call("disconnect_virtual_stick", device);
+        }
+    }
+
+    /// <summary>F13 has no icon, F5 is a debugging key, and the gamepad's button isn't on the keyboard.</summary>
+    [TestCase]
+    public async Task Listening_hears_the_first_key_that_can_be_chosen_which_does_nothing_else()
+    {
+        _input.Menu.Enabled = true;
+        await Ticks(2);
+        ControlInput? heard = null;
+        int calls = 0;
+        _input.ListenForInput(InputDevice.Keyboard, input =>
+        {
+            heard = input;
+            calls++;
+        });
+        Press(Key.F13);
+        Press(Key.F5);
+        Godot.Input.ParseInputEvent(new InputEventJoypadButton { Device = 99, ButtonIndex = JoyButton.B, Pressed = true });
+        await Ticks(3);
+        AssertThat(calls).IsEqual(0);
+
+        Press(Key.Enter);
+        AssertThat(await PressedWithin(_input.Menu.Action("ui_accept"), 4)).IsFalse();
+        AssertThat(heard).IsEqual(new ControlInput.KeyInput(Key.Enter));
+        Release(Key.Enter);
+        await Ticks(3);
+
+        Press(Key.Enter);
+        AssertThat(await PressedWithin(_input.Menu.Action("ui_accept"), 4)).IsTrue();
+        AssertThat(calls).IsEqual(1);
+    }
+
+    [TestCase]
+    public async Task Escape_cancels_listening_and_does_not_close_the_menu()
+    {
+        ControlInput? heard = new ControlInput.KeyInput(Key.C);
+        _input.ListenForInput(InputDevice.Gamepad, input => heard = input);
+        await Ticks(2);
+        Press(Key.Escape);
+        AssertThat(await PressedWithin(_input.Modes.Action("menu"), 4)).IsFalse();
+        AssertThat(heard).IsNull();
     }
 
     [TestCase]
