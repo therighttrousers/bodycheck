@@ -49,21 +49,16 @@ public static class Garble
     /// </summary>
     public static float FractionOf(IEnumerable<string> tags)
     {
-        string[] values = [.. tags.Where(t => t == Tag || t.StartsWith(Tag + "=", StringComparison.Ordinal))];
-        if (values.Length == 0)
+        string? value = DialogueTags.ValueOf(tags, Tag);
+        if (value is null)
         {
             return 0;
         }
-        if (values.Length > 1)
-        {
-            throw new FormatException($"A line has more than one '{Tag}' tag.");
-        }
-        string value = values[0].Length > Tag.Length ? values[0][(Tag.Length + 1)..] : "";
         // NaN fails every < and > comparison, so the constant pattern is what rejects it.
         if (!float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float fraction)
             || fraction is < 0 or > 1 or float.NaN)
         {
-            throw new FormatException($"A line's '{Tag}' tag is '{values[0]}', not '{Tag}=' and a number from 0 to 1.");
+            throw new FormatException($"The value of a '{Tag}' tag is '{value}', not a number from 0 to 1.");
         }
         return fraction;
     }
