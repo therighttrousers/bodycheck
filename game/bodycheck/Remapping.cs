@@ -43,20 +43,33 @@ public enum Stick
 /// saved or restored. No two actions share an input of the same device, and every action always has one.
 /// </summary>
 /// <remarks>
-/// G.U.I.D.E stores the bindings, as changes to those in the input contexts' resources, so a change applies at once. Call
+/// The bindings are in the input contexts' loaded resources, so a change applies to whatever reads those. Call
 /// <c>UserState.RequestSave</c> after a change that the player makes.
 /// </remarks>
 public static class Remapping
 {
-    /// <summary>The contexts that contain the actions that the player can remap.</summary>
-    private static readonly string[] ContextPaths = ["res://assets/input/play.tres", "res://assets/input/modes.tres"];
+    /// <summary>
+    /// The contexts that contain the actions that the player can remap. They must stay referenced, because an unloaded
+    /// resource loses the player's bindings.
+    /// </summary>
+    private static readonly Resource[] Contexts =
+        [GD.Load<Resource>("res://assets/input/play.tres"), GD.Load<Resource>("res://assets/input/modes.tres")];
+
+    /// <summary>The binding of each action on each device.</summary>
+    private static readonly Dictionary<(RemappableAction Action, InputDevice Device), Binding> Bindings = (
+        from action in Enum.GetValues<RemappableAction>()
+        from device in Enum.GetValues<InputDevice>()
+        select (action, device)).ToDictionary(key => key, key => Find(key.action, key.device));
+
+    private static readonly Binding StickX = FindStick("move_x");
+    private static readonly Binding StickY = FindStick("move_y");
 
     /// <summary>
     /// Returns the input of <paramref name="device"/> that is bound to <paramref name="action"/>. For a direction on a
     /// gamepad, that is its button or trigger, not the <see cref="MoveStick"/>.
     /// </summary>
     public static ControlInput InputOf(RemappableAction action, InputDevice device) =>
-        ControlInput.From(InputAt(Find(action, device)))!;
+        ControlInput.From(Bindings[(action, device)].Input)!;
 
     /// <summary>
     /// Binds <paramref name="input"/> to <paramref name="action"/>, in place of the action's input of the same device.
@@ -70,22 +83,22 @@ public static class Remapping
         {
             if (other != action && InputOf(other, device) == input)
             {
-                Set(Find(other, device), previous);
+                Set(Bindings[(other, device)], previous);
             }
         }
-        Set(Find(action, device), input);
+        Set(Bindings[(action, device)], input);
         Apply();
     }
 
     /// <summary>The stick that moves the player, as well as the inputs that are bound to the directions.</summary>
     public static Stick MoveStick
     {
-        get => InputAt(FindStick("move_x")).Get("axis").As<JoyAxis>() == JoyAxis.RightX ? Stick.Right : Stick.Left;
+        get => StickX.Input.Get("axis").As<JoyAxis>() == JoyAxis.RightX ? Stick.Right : Stick.Left;
         set
         {
             bool right = value == Stick.Right;
-            SetAxis(FindStick("move_x"), right ? JoyAxis.RightX : JoyAxis.LeftX);
-            SetAxis(FindStick("move_y"), right ? JoyAxis.RightY : JoyAxis.LeftY);
+            SetAxis(StickX, right ? JoyAxis.RightX : JoyAxis.LeftX);
+            SetAxis(StickY, right ? JoyAxis.RightY : JoyAxis.LeftY);
             Apply();
         }
     }
@@ -112,7 +125,7 @@ public static class Remapping
         foreach (RemappableAction action in Enum.GetValues<RemappableAction>())
         {
             ControlInput input = InputOf(action, device);
-            if (input != ControlInput.From(Find(action, device).Default))
+            if (input != ControlInput.From(Bindings[(action, device)].Default))
             {
                 changes[action] = input.Name;
             }
@@ -136,8 +149,8 @@ public static class Remapping
     {
         foreach (RemappableAction action in Enum.GetValues<RemappableAction>())
         {
-            Binding binding = Find(action, device);
-            Set(binding, ControlInput.From(binding.Default)!);
+            Binding binding = Bindings[(action, device)];
+            binding.Input = binding.Default;
         }
         // Binding them in turn restores any set of changes exactly. A bind changes only its own action and the one that
         // it swaps with, and an action that is already bound isn't swapped, because the names are unique.
@@ -148,61 +161,29 @@ public static class Remapping
         Apply();
     }
 
-    /// <summary>
-    /// Returns the <c>GUIDEInput</c> that is bound at <paramref name="index"/> in an action's list in a context: the
-    /// player's, or <paramref name="defaultInput"/> if the player hasn't changed it.
-    /// </summary>
-    internal static GodotObject InputAt(Resource context, GodotObject action, int index, GodotObject defaultInput) =>
-        Changes.TryGetValue(context, out Variant actions)
-        && actions.AsGodotDictionary().TryGetValue(action, out Variant inputs)
-        && inputs.AsGodotDictionary().TryGetValue(index, out Variant input)
-            ? input.AsGodotObject()
-            : defaultInput;
-
-    /// <summary>
-    /// One place in the contexts' resources where an input is bound, which is how G.U.I.D.E identifies a binding.
-    /// </summary>
-    /// <param name="Context">The <c>GUIDEMappingContext</c>.</param>
-    /// <param name="Action">The <c>GUIDEAction</c>.</param>
-    /// <param name="Index">The input's index in the action's list.</param>
-    /// <param name="Default">The <c>GUIDEInput</c> in the resource.</param>
-    private readonly record struct Binding(Resource Context, GodotObject Action, int Index, GodotObject Default);
-
-    private static GodotObject InputAt(Binding binding) =>
-        InputAt(binding.Context, binding.Action, binding.Index, binding.Default);
-
-    /// <summary>
-    /// The inputs that aren't the resources': a dictionary from each context to one from each action to one from each
-    /// index to its <c>GUIDEInput</c>. Call <see cref="Apply"/> after changing them.
-    /// </summary>
-    private static Godot.Collections.Dictionary Changes
+    /// <summary>A place in a context where an input is bound.</summary>
+    /// <param name="Mapping">The <c>GUIDEInputMapping</c> in the context's resource.</param>
+    /// <param name="Default">The <c>GUIDEInput</c> that the resource binds.</param>
+    private sealed record Binding(GodotObject Mapping, GodotObject Default)
     {
-        get
+        /// <summary>
+        /// The <c>GUIDEInput</c> that is bound now. Set another to change it, and never change the object, because
+        /// G.U.I.D.E also uses it. Call <see cref="Apply"/> after changing it.
+        /// </summary>
+        public GodotObject Input
         {
-            // set_remapping_config fails until the autoload is ready, and the user's settings are restored before that.
-            // So this sets the variable that it sets, and Apply does the rest of its work.
-            Node guide = GuideAddon.Autoload;
-            if (guide.Get("_active_remapping_config").AsGodotObject() is not GodotObject config)
-            {
-                config = GuideAddon.New("remapping/guide_remapping_config.gd");
-                guide.Set("_active_remapping_config", config);
-            }
-            return config.Get("remapped_inputs").AsGodotDictionary();
+            get => Mapping.Get("input").AsGodotObject();
+            set => Mapping.Set("input", value);
         }
     }
 
     /// <summary>Makes G.U.I.D.E read the changed bindings, in the contexts that are enabled.</summary>
     private static void Apply()
     {
-        // G.U.I.D.E keeps an enabled context's bindings if they equal the resource's, even if a remapping changes them,
-        // so each context must be disabled. Enabling them in the same order preserves which one takes precedence.
+        // Enabling an enabled context makes G.U.I.D.E compare its bindings with the resource's. Doing so in the same
+        // order preserves which context takes precedence.
         Node guide = GuideAddon.Autoload;
-        Godot.Collections.Array contexts = guide.Call("get_enabled_mapping_contexts").AsGodotArray();
-        foreach (Variant context in contexts)
-        {
-            guide.Call("disable_mapping_context", context);
-        }
-        foreach (Variant context in contexts)
+        foreach (Variant context in guide.Call("get_enabled_mapping_contexts").AsGodotArray())
         {
             guide.Call("enable_mapping_context", context);
         }
@@ -216,27 +197,14 @@ public static class Remapping
             // Whether other modifiers may be pressed depends on the action, not on the key: Alt+Tab must not open the map.
             guideInput.Set("allow_additional_modifiers", binding.Default.Get("allow_additional_modifiers"));
         }
-        Set(binding, guideInput);
+        binding.Input = guideInput;
     }
 
     private static void SetAxis(Binding binding, JoyAxis axis)
     {
         GodotObject guideInput = GuideAddon.New("inputs/guide_input_joy_axis_1d.gd");
         guideInput.Set("axis", (long)axis);
-        Set(binding, guideInput);
-    }
-
-    private static void Set(Binding binding, GodotObject guideInput)
-    {
-        static Godot.Collections.Dictionary Child(Godot.Collections.Dictionary parent, GodotObject key)
-        {
-            if (!parent.ContainsKey(key))
-            {
-                parent[key] = new Godot.Collections.Dictionary();
-            }
-            return parent[key].AsGodotDictionary();
-        }
-        Child(Child(Changes, binding.Context), binding.Action)[binding.Index] = guideInput;
+        binding.Input = guideInput;
     }
 
     /// <summary>Returns where the action's input of a device is bound.</summary>
@@ -257,21 +225,18 @@ public static class Remapping
             RemappableAction.Map => ("map", 0),
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
         };
-        return Bindings(name).Where(binding => ControlInput.From(binding.Default)?.Device == device).ElementAt(index);
+        return FindAll(name).Where(binding => ControlInput.From(binding.Default)?.Device == device).ElementAt(index);
     }
 
     /// <summary>Returns where the stick is bound to an axis of movement.</summary>
     private static Binding FindStick(string action) =>
-        Bindings(action).Single(binding => GuideAddon.ClassOf(binding.Default) == "GUIDEInputJoyAxis1D");
+        FindAll(action).Single(binding => GuideAddon.ClassOf(binding.Default) == "GUIDEInputJoyAxis1D");
 
     /// <summary>Returns every binding of the action named <paramref name="action"/>, in its context's order.</summary>
-    private static IEnumerable<Binding> Bindings(string action) =>
-        from path in ContextPaths
-        let context = GD.Load<Resource>(path)
-        from mapping in context.Get("mappings").AsGodotArray<GodotObject>()
-        let guideAction = mapping.Get("action").AsGodotObject()
-        where guideAction.Get("name").AsString() == action
-        from binding in mapping.Get("input_mappings").AsGodotArray<GodotObject>()
-            .Select((input, index) => new Binding(context, guideAction, index, input.Get("input").AsGodotObject()))
-        select binding;
+    private static IEnumerable<Binding> FindAll(string action) =>
+        from context in Contexts
+        from actionMapping in context.Get("mappings").AsGodotArray<GodotObject>()
+        where actionMapping.Get("action").AsGodotObject().Get("name").AsString() == action
+        from mapping in actionMapping.Get("input_mappings").AsGodotArray<GodotObject>()
+        select new Binding(mapping, mapping.Get("input").AsGodotObject());
 }

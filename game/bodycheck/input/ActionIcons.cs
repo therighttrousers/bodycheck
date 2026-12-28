@@ -49,13 +49,22 @@ public sealed class ActionIcons
     /// icon, or null if there is none.
     /// </summary>
     public Texture2D? Of(InputAction action) =>
-        action.Inputs.Select(input => IconOf(input, _device)).FirstOrDefault(icon => icon is not null);
+        action.Inputs.Select(ToControlInput)
+            .Where(input => input?.Device == _device)
+            .Select(input => Of(input!))
+            .FirstOrDefault(icon => icon is not null);
 
     /// <summary>
     /// Returns the icon of <paramref name="input"/>, whichever device the player used last, or null if it has none. A
     /// gamepad's icon is for the gamepad used last, or for the first one connected if the player hasn't used one.
     /// </summary>
-    public Texture2D? Of(ControlInput input) => IconOf(input.ToGuideInput(), input.Device);
+    public Texture2D? Of(ControlInput input) => input switch
+    {
+        ControlInput.KeyInput key => _table.Keys.GetValueOrDefault(key.Key),
+        ControlInput.ButtonInput button => Gamepad.Buttons.GetValueOrDefault(button.Button),
+        ControlInput.TriggerInput trigger => Gamepad.PositiveAxes.GetValueOrDefault(trigger.Axis),
+        _ => null,
+    };
 
     /// <summary>
     /// Notes which device <paramref name="event"/> came from, if it shows that the player used one. A stick or a trigger
@@ -107,39 +116,23 @@ public sealed class ActionIcons
         }
     }
 
-    /// <summary>
-    /// Returns the icon of a <c>GUIDEInput</c>, or null if it isn't on <paramref name="device"/> or has no icon.
-    /// </summary>
-    private Texture2D? IconOf(GodotObject input, InputDevice device)
-    {
-        string type = GuideAddon.ClassOf(input);
-        if (device == InputDevice.Keyboard)
-        {
-            return type == "GUIDEInputKey" ? _table.Keys.GetValueOrDefault(input.Get("key").As<Key>()) : null;
-        }
+    /// <summary>The family of the gamepad whose icons to show.</summary>
+    private int GamepadFamily => _gamepadFamily ?? FamilyOf(Godot.Input.GetConnectedJoypads().FirstOrDefault());
 
-        int family = _gamepadFamily ?? FamilyOf(Godot.Input.GetConnectedJoypads().FirstOrDefault());
-        GamepadIcons icons = family switch
-        {
-            2 => _table.Nintendo,
-            3 => _table.Sony,
-            4 => _table.SteamDeck,
-            // Godot names an unrecognised gamepad's buttons by their positions on an Xbox controller.
-            _ => _table.Microsoft,
-        };
-        switch (type)
-        {
-            case "GUIDEInputJoyButton":
-                return icons.Buttons.GetValueOrDefault(input.Get("button").As<JoyButton>());
-            case "UiJoyButton":
-                return icons.Buttons.GetValueOrDefault(
-                    _uiJoyButton.Call("button_for", input.Get("role"), family).As<JoyButton>());
-            case "GUIDEInputJoyDirection":
-                // G.U.I.D.E's direction 0 is positive.
-                var directions = input.Get("direction").AsInt32() == 0 ? icons.PositiveAxes : icons.NegativeAxes;
-                return directions.GetValueOrDefault(input.Get("axis").As<JoyAxis>());
-            default:
-                return null;
-        }
-    }
+    private GamepadIcons Gamepad => GamepadFamily switch
+    {
+        2 => _table.Nintendo,
+        3 => _table.Sony,
+        4 => _table.SteamDeck,
+        // Godot names an unrecognised gamepad's buttons by their positions on an Xbox controller.
+        _ => _table.Microsoft,
+    };
+
+    /// <summary>
+    /// Returns the input that a <c>GUIDEInput</c> reads, on the gamepad whose icons are shown, or null if it is a stick.
+    /// </summary>
+    private ControlInput? ToControlInput(GodotObject guideInput) => GuideAddon.ClassOf(guideInput) == "UiJoyButton"
+        ? new ControlInput.ButtonInput(
+            _uiJoyButton.Call("button_for", guideInput.Get("role"), GamepadFamily).As<JoyButton>())
+        : ControlInput.From(guideInput);
 }

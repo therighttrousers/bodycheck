@@ -17,9 +17,7 @@ namespace BodyCheck.Input;
 /// </remarks>
 public sealed class InputAction
 {
-    /// <summary>The <c>GUIDEMappingContext</c> that contains the action.</summary>
-    private readonly Resource _context;
-    /// <summary>The <c>GUIDEActionMapping</c>, which binds the default inputs to the action.</summary>
+    /// <summary>The <c>GUIDEActionMapping</c>, which binds inputs to the action.</summary>
     private readonly GodotObject _mapping;
     /// <summary>The <c>GUIDEAction</c> that G.U.I.D.E evaluates.</summary>
     private readonly GodotObject _action;
@@ -29,9 +27,8 @@ public sealed class InputAction
     /// </summary>
     private bool _awaitingRelease;
 
-    internal InputAction(Resource context, GodotObject mapping)
+    internal InputAction(GodotObject mapping)
     {
-        _context = context;
         _mapping = mapping;
         _action = mapping.Get("action").AsGodotObject();
         Name = _action.Get("name").AsString();
@@ -46,15 +43,10 @@ public sealed class InputAction
     public bool IsButton { get; }
 
     /// <summary>
-    /// The <c>GUIDEInput</c>s that are bound to the action, in the order of its context's resource. An input that the
-    /// player has remapped takes the place of the default.
+    /// The <c>GUIDEInput</c>s that are bound to the action, in the order of its context's resource.
     /// </summary>
-    internal IEnumerable<GodotObject> Inputs => Bindings.Select(binding => binding.Input);
-
-    /// <summary>The <see cref="Inputs"/>, each with its <c>GUIDEInputMapping</c>.</summary>
-    private IEnumerable<(GodotObject Mapping, GodotObject Input)> Bindings =>
-        _mapping.Get("input_mappings").AsGodotArray<GodotObject>().Select((mapping, index) =>
-            (mapping, Remapping.InputAt(_context, _action, index, mapping.Get("input").AsGodotObject())));
+    internal IEnumerable<GodotObject> Inputs => _mapping.Get("input_mappings").AsGodotArray<GodotObject>()
+        .Select(mapping => mapping.Get("input").AsGodotObject());
 
     /// <summary>
     /// The size of the dead zone of each stick axis and trigger that is bound to the action, from 0 to 1.
@@ -63,8 +55,9 @@ public sealed class InputAction
     {
         get
         {
-            foreach ((GodotObject mapping, GodotObject input) in Bindings)
+            foreach (GodotObject mapping in _mapping.Get("input_mappings").AsGodotArray<GodotObject>())
             {
+                GodotObject input = mapping.Get("input").AsGodotObject();
                 // A direction has a threshold of its own. An axis has a dead zone only if a modifier gives it one.
                 switch (GuideAddon.ClassOf(input))
                 {
@@ -102,17 +95,6 @@ public sealed class InputAction
 
     /// <summary>Makes a pressed button read as released until it is released. Does nothing for an axis.</summary>
     internal void AwaitRelease() => _awaitingRelease = IsButton;
-
-    /// <summary>
-    /// Makes a button that was just pressed read as if it hadn't been, until it is released and pressed again.
-    /// </summary>
-    internal void IgnorePress()
-    {
-        AwaitRelease();
-        Held = false;
-        JustPressed = false;
-        Value = 0;
-    }
 
     /// <summary>Reads the action's value from G.U.I.D.E, which has just evaluated it.</summary>
     /// <param name="enabled">

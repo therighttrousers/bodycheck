@@ -58,7 +58,7 @@ public partial class GameInput : Node
     /// <summary>Loads the contexts, all disabled. G.U.I.D.E's autoload must be in the tree.</summary>
     public GameInput()
     {
-        _guide = ((SceneTree)Engine.GetMainLoop()).Root.GetNode("GUIDE");
+        _guide = GuideAddon.Autoload;
         Modes = Load("modes");
         Debug = Load("debug");
         Play = Load("play");
@@ -169,17 +169,18 @@ public partial class GameInput : Node
     public override void _PhysicsProcess(double delta)
     {
         _guide.Call("_process", delta);
-        foreach (InputContext context in Contexts)
+        bool reading = _reading && _listener is null;
+        foreach (InputContext context in Contexts.Where(context => context != Modes))
         {
-            context.Update(_reading && _listener is null);
+            context.Update(reading);
         }
         // The map's action is read in every mode, and the player can bind it to an input that the menu or the dialogue
         // uses. There, the input does only what their bindings say.
-        InputAction map = Modes.Action("map");
-        if (map.JustPressed && Menu.Actions.Concat(Dialogue.Actions).Any(action => action.JustPressed))
+        if (Menu.Actions.Concat(Dialogue.Actions).Any(action => action.JustPressed))
         {
-            map.IgnorePress();
+            Modes.Action("map").AwaitRelease();
         }
+        Modes.Update(reading);
     }
 
     /// <summary>Ends <see cref="ListenForInput"/>'s wait if <paramref name="event"/> presses what it waits for.</summary>
@@ -211,6 +212,6 @@ public partial class GameInput : Node
 
     private InputContext[] Contexts => [Modes, Debug, Play, Dialogue, Menu];
 
-    private InputContext Load(string name, bool emitsGodotActions = false) =>
-        new(_guide, $"{ContextsDirectory}/{name}.tres", emitsGodotActions);
+    private static InputContext Load(string name, bool emitsGodotActions = false) =>
+        new($"{ContextsDirectory}/{name}.tres", emitsGodotActions);
 }
