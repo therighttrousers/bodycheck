@@ -45,6 +45,10 @@ public partial class GameInput : Node
 
     /// <summary>The G.U.I.D.E autoload.</summary>
     private readonly Node _guide;
+    /// <summary>
+    /// Handles G.U.I.D.E's <c>input_mappings_changed</c>. Disconnecting needs the callable that was connected.
+    /// </summary>
+    private readonly Callable _bindingsChanged;
     /// <summary>Whether <see cref="StopReading"/> hasn't been called.</summary>
     private bool _reading = true;
 
@@ -52,6 +56,7 @@ public partial class GameInput : Node
     public GameInput()
     {
         _guide = ((SceneTree)Engine.GetMainLoop()).Root.GetNode("GUIDE");
+        _bindingsChanged = Callable.From(Icons.NotifyChanged);
         Modes = Load("modes");
         Debug = Load("debug");
         Play = Load("play");
@@ -59,14 +64,17 @@ public partial class GameInput : Node
         Menu = Load("menu", emitsGodotActions: true);
     }
 
+    /// <summary>The icons of the inputs bound to the actions, on the device that the player used last.</summary>
+    public ActionIcons Icons { get; } = new();
+
     /// <summary>The keys that open and close the menu and the map: <c>menu</c> and <c>map</c>.</summary>
     public InputContext Modes { get; }
 
     /// <summary>The debugging and playtesting keys, each of which matches only without other modifiers.</summary>
     public InputContext Debug { get; }
 
-    /// <summary>The player's input: <c>move_x</c>, <c>move_y</c>, <c>jump</c>, <c>phase</c>, <c>spawn</c> and
-    /// <c>cross</c>.</summary>
+    /// <summary>The player's input: <c>move_x</c>, <c>move_y</c>, <c>jump</c>, <c>phase</c>, <c>spawn</c>,
+    /// <c>cross</c> and <c>interact</c>.</summary>
     public InputContext Play { get; }
 
     /// <summary>The dialogue's input: <c>advance</c>, <c>choose_up</c> and <c>choose_down</c>.</summary>
@@ -89,7 +97,8 @@ public partial class GameInput : Node
         Play.Action("jump").Held,
         Play.Action("phase").Held,
         Play.Action("spawn").Held,
-        Play.Action("cross").Held);
+        Play.Action("cross").Held,
+        Play.Action("interact").Held);
 
     /// <summary>
     /// Makes every action read as released and zero from the next tick on, for good, whichever contexts are enabled.
@@ -103,6 +112,7 @@ public partial class GameInput : Node
         // Before the mode manager's tick, which reads the menu and map keys, and so before the world's.
         ProcessPhysicsPriority = WorldNode.PhysicsPriority - 2;
         _guide.SetProcess(false);
+        _guide.Connect("input_mappings_changed", _bindingsChanged);
         foreach (string action in UiActions)
         {
             InputMap.ActionEraseEvents(action);
@@ -113,6 +123,7 @@ public partial class GameInput : Node
 
     public override void _ExitTree()
     {
+        _guide.Disconnect("input_mappings_changed", _bindingsChanged);
         foreach (InputContext context in Contexts)
         {
             context.Enabled = false;
@@ -123,6 +134,7 @@ public partial class GameInput : Node
 
     public override void _Input(InputEvent @event)
     {
+        Icons.Observe(@event);
         // The window has already toggled fullscreen, but it passes the key on, and G.U.I.D.E would read it as Enter.
         bool toggledFullscreen = @event.IsActionPressed("ui_toggle_fullscreen", exactMatch: true);
         if (toggledFullscreen)

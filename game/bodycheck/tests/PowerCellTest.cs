@@ -101,7 +101,7 @@ public class PowerCellTest
 
     private async Task Interact()
     {
-        await _run!.Tick(new PlayerInput(0, 1, false), 2);
+        await _run!.Tick(new PlayerInput(InteractHeld: true), 2);
         await _run.Tick(RoomRun.Idle, 2);
     }
 

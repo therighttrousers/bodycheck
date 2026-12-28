@@ -43,13 +43,13 @@ func _refresh() -> void:
 	# The indices of the connected gamepads, and -1, which stands for any of them.
 	var indices: Array = _state._joy_index_to_device_id.keys() if joy_index == -1 else [joy_index]
 	for index: int in indices:
-		if index != -1 and _state.is_joy_button_pressed(index, button_for(role, _controller_type(index))):
+		if index != -1 and _state.is_joy_button_pressed(index, button_for(role, controller_type(index))):
 			_value.x = 1.0
 
 
-## Returns the type of the gamepad at [param index], which G.U.I.D.E detects, so that the buttons always agree with the
-## icons that it shows for them.
-static func _controller_type(index: int) -> FormattingUtils.ControllerType:
+## Returns the type of the gamepad at [param index], or unknown for a negative index. G.U.I.D.E detects the type, so that
+## the buttons always agree with the icons that it shows for them.
+static func controller_type(index: int) -> FormattingUtils.ControllerType:
 	# A virtual gamepad has a negative index and no type. G.U.I.D.E would return the first real gamepad's type.
 	if index < 0:
 		return FormattingUtils.ControllerType.UNKNOWN

@@ -19,7 +19,7 @@ namespace BodyCheck.Tests;
 public class GameInputTest
 {
     /// <summary>The keys that the tests press, which teardown releases.</summary>
-    private static readonly Key[] Keys = [Key.C, Key.Left, Key.Right, Key.Ctrl, Key.F5, Key.Space, Key.Enter];
+    private static readonly Key[] Keys = [Key.C, Key.Left, Key.Right, Key.Ctrl, Key.F5, Key.Space, Key.Enter, Key.Up];
 
     private GameInput _input = null!;
     private Button? _button;
@@ -109,6 +109,53 @@ public class GameInputTest
         {
             state.Call("disconnect_virtual_stick", device);
         }
+    }
+
+    [TestCase]
+    public async Task Interact_is_not_up()
+    {
+        _input.Play.Enabled = true;
+        Press(Key.Up);
+        await Ticks(3);
+        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(YAxis: 1));
+
+        Release(Key.Up);
+        Press(Key.Space);
+        await Ticks(3);
+        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(InteractHeld: true));
+    }
+
+    /// <summary>
+    /// The gamepad isn't connected, so its family is unknown and its icons are an Xbox controller's. The stick's drift
+    /// doesn't count as using it.
+    /// </summary>
+    [TestCase]
+    public async Task An_actions_icon_is_for_the_device_used_last()
+    {
+        const int device = 99;
+        InputIcons table = GD.Load<InputIcons>(InputIcons.Path);
+        InputAction interact = _input.Play.Action("interact");
+        Press(Key.C);
+        await Ticks(2);
+        int changes = 0;
+        _input.Icons.Changed += () => changes++;
+
+        Godot.Input.ParseInputEvent(new InputEventJoypadMotion { Device = device, Axis = JoyAxis.LeftX, AxisValue = 0.1f });
+        await Ticks(2);
+        AssertThat(changes).IsEqual(0);
+        AssertObject(_input.Icons.Of(interact)).IsSame(table.Keys[Key.Space]);
+
+        Godot.Input.ParseInputEvent(new InputEventJoypadButton { Device = device, ButtonIndex = JoyButton.B, Pressed = true });
+        Godot.Input.ParseInputEvent(new InputEventJoypadButton { Device = device, ButtonIndex = JoyButton.B, Pressed = false });
+        await Ticks(2);
+        AssertThat(changes).IsEqual(1);
+        AssertObject(_input.Icons.Of(interact)).IsSame(table.Microsoft.Buttons[JoyButton.Y]);
+        AssertObject(_input.Icons.Of(_input.Play.Action("spawn"))).IsSame(table.Microsoft.PositiveAxes[JoyAxis.TriggerRight]);
+        AssertObject(_input.Icons.Of(_input.Dialogue.Action("advance"))).IsSame(table.Microsoft.Buttons[JoyButton.A]);
+
+        Press(Key.C);
+        await Ticks(2);
+        AssertObject(_input.Icons.Of(interact)).IsSame(table.Keys[Key.Space]);
     }
 
     [TestCase]
