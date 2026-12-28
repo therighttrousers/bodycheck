@@ -59,7 +59,7 @@ The player has a laser, but the player never controls it, because the player is 
 
 ## Ability: phase
 
-Phasing instantly moves the player to the far side of an object, and the object moves as well, in the opposite direction. The phase input is K or X on a keyboard, and X on a gamepad. (`015 §1.1`)
+Phasing instantly moves the player to the far side of an object, and the object moves as well, in the opposite direction. The phase input is X on a keyboard, and X on a gamepad. (`015 §1.1`)
 
 Robots, blocks (including the spawned block) and platforms can be phased through. Vertical doors can't, because `CanBePhased` is false for them. (`015 §1.2`, `§1.3`)
 
@@ -99,7 +99,7 @@ Phasing ends a jump's thrust, coyote time and buffered jump press. Cancelling a 
 
 This ability replaces boost. (`023`) Its place in the progression is not yet decided.
 
-The player has a single block. It is a see-through ghost of a block, and it looks like a companion cube. Its mass equals the player's. The spawn input is Z or L on a keyboard, and the right trigger on a gamepad. Spawning takes no direction. (`023 §1.1`, `§1.3`, `§2.4`) Spawning again moves the block from wherever it was. The block is never removed for being far from the player. (`023 §1.1`, `§1.2`)
+The player has a single block. It is a see-through ghost of a block, and it looks like a companion cube. Its mass equals the player's. The spawn input is Z on a keyboard, and the right trigger on a gamepad. Spawning takes no direction. (`023 §1.1`, `§1.3`, `§2.4`) Spawning again moves the block from wherever it was. The block is never removed for being far from the player. (`023 §1.1`, `§1.2`)
 
 A spawn places the block under the player. The block starts at the player's height, as close to the player's center as the tiles beside allow. From there it goes straight down, passing through entities, until it is below the player or meets a tile. The player then moves upward, through entities, onto the block, by the distance the block fell short. On a floor, this raises the player by the height of the block. In open air, the player stays where they are. A block that fits only just, for instance in a shaft one tile wide, counts as fitting. (`023 §2.1`, `024 §2.2`, `§2.3`)
 

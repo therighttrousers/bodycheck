@@ -19,7 +19,7 @@ namespace BodyCheck.Tests;
 public class GameInputTest
 {
     /// <summary>The keys that the tests press, which teardown releases.</summary>
-    private static readonly Key[] Keys = [Key.J, Key.D, Key.A, Key.Left, Key.Ctrl, Key.F5, Key.Space, Key.Enter];
+    private static readonly Key[] Keys = [Key.C, Key.Left, Key.Right, Key.Ctrl, Key.F5, Key.Space, Key.Enter];
 
     private GameInput _input = null!;
     private Button? _button;
@@ -83,22 +83,39 @@ public class GameInputTest
     }
 
     [TestCase]
-    public async Task The_player_input_reads_the_held_keys_with_each_axis_clamped()
+    public async Task The_player_input_reads_the_held_inputs_with_each_axis_clamped()
     {
-        _input.Play.Enabled = true;
-        Press(Key.A);
-        Press(Key.Left);
-        Press(Key.J);
-        await Ticks(3);
+        Node guide = Tree.Root.GetNode("GUIDE");
+        GodotObject state = guide.Get("_input_state").AsGodotObject();
+        int device = state.Call("connect_virtual_stick", 0).AsInt32();
+        try
+        {
+            _input.Play.Enabled = true;
+            // The key and the D-pad add up to -2.
+            Press(Key.Left);
+            guide.Call("inject_input", new InputEventJoypadButton
+            {
+                Device = device,
+                ButtonIndex = JoyButton.DpadLeft,
+                Pressed = true,
+            });
+            Press(Key.C);
+            await Ticks(3);
 
-        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(XAxis: -1, JumpHeld: true));
+            AssertThat(_input.Play.Action("move_x").Value).IsEqual(-2f);
+            AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(XAxis: -1, JumpHeld: true));
+        }
+        finally
+        {
+            state.Call("disconnect_virtual_stick", device);
+        }
     }
 
     [TestCase]
     public async Task A_disabled_context_reads_as_no_input()
     {
-        Press(Key.D);
-        Press(Key.J);
+        Press(Key.Right);
+        Press(Key.C);
         await Ticks(3);
 
         AssertThat(_input.PlayerInput).IsEqual(new PlayerInput());
@@ -109,8 +126,8 @@ public class GameInputTest
     {
         _input.StopReading();
         _input.Play.Enabled = true;
-        Press(Key.D);
-        Press(Key.J);
+        Press(Key.Right);
+        Press(Key.C);
         await Ticks(3);
 
         AssertThat(_input.PlayerInput).IsEqual(new PlayerInput());
@@ -120,15 +137,15 @@ public class GameInputTest
     public async Task A_button_held_when_its_context_is_enabled_reads_as_released_until_it_is_released()
     {
         InputAction jump = _input.Play.Action("jump");
-        Press(Key.J);
+        Press(Key.C);
         await Ticks(3);
         _input.Play.Enabled = true;
         AssertThat(await PressedWithin(jump, 3)).IsFalse();
         AssertThat(jump.Held).IsFalse();
 
-        Release(Key.J);
+        Release(Key.C);
         await Ticks(3);
-        Press(Key.J);
+        Press(Key.C);
         AssertThat(await PressedWithin(jump, 3)).IsTrue();
         AssertThat(jump.Held).IsTrue();
     }
@@ -136,7 +153,7 @@ public class GameInputTest
     [TestCase]
     public async Task An_axis_held_when_its_context_is_enabled_counts_at_once()
     {
-        Press(Key.D);
+        Press(Key.Right);
         await Ticks(3);
         _input.Play.Enabled = true;
         await Ticks(3);
