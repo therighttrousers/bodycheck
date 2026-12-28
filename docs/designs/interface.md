@@ -12,6 +12,7 @@ Relevant decision records:
 - [094: Saving the user's state](../decision-records/094-saving-user-state.md)
 - [095: Drop-down lists in low resolution](../decision-records/095-low-resolution-drop-downs.md)
 - [096: Icons for keys and buttons](../decision-records/096-input-icons.md)
+- [110: Showing and remapping the controls](../decision-records/110-showing-and-remapping-controls.md)
 
 This doc covers the HUD, the interact prompt, the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
 
@@ -119,7 +120,8 @@ To add a language:
 - How the title images suggest 1980s propaganda in each language is undecided, and is the artist's to decide. In English, bold angles and shades of orange suggest Soviet posters. (`075 §2.1`)
 - A native speaker should check the Simplified Chinese translation, especially the names of the game's actions, such as Phase (相移) and Spawn (生成方块). (`074 §3.1`)
 - How the levels' text, the interact prompts and the names given in LDtk, reaches the translation template is undecided. (`088 §4.1`)
-- Whether the interact prompt shows the player's own binding, and a gamepad's button when a gamepad was used last, is undecided. (`088 §4.2`)
+- How the interface shows the input bound to an action, for the device used last, is partly decided and isn't built. It is being settled in `110`.
+- Which icon a prompt for moving shows on a controller, such as "Move" in a tutorial, is undecided. It needs a stick as a whole, or its left and right directions together, and the table has only one icon for each direction. (`110 §2.5`)
 - Whether the game's icons are the coloured ones or the 1-bit ones is undecided. (`088 §4.3`)
 - What to show for an input that has no icon is undecided. (`096 §1.2`)
 - A native speaker should check the Simplified Chinese prompts, 互动 for "Interact" and 交谈 for "Talk". (`088 §2.5`)
