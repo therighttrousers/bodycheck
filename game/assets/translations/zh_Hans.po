@@ -134,6 +134,18 @@ msgctxt "interact prompt"
 msgid "Talk"
 msgstr "交谈"
 
+#. TRANSLATORS: Shown beside a button in the corner of the screen during a dialogue. Pressing the button goes on to the next line. Keep it short.
+#: bodycheck/dialogue/DialogueBox.cs
+msgctxt "dialogue prompt"
+msgid "Next"
+msgstr "继续"
+
+#. TRANSLATORS: Shown beside a button in the corner of the screen during a dialogue. Pressing the button chooses the selected response. Keep it short.
+#: bodycheck/dialogue/DialogueBox.cs
+msgctxt "dialogue prompt"
+msgid "Choose"
+msgstr "选择"
+
 #. TRANSLATORS: The name of the area outdoors, from where the player starts to the facility's entrance.
 #: bodycheck/state/AreaNames.cs
 msgctxt "area"

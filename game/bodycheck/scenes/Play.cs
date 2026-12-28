@@ -197,7 +197,7 @@ public partial class Play : Node
         _view.Viewport.AddChild(_pauseMenu);
         _view.Viewport.AddChild(_letterbox);
         _view.Viewport.AddChild(_hud);
-        _dialogueBox.Input = _input.Dialogue;
+        _dialogueBox.Input = _input;
         _view.Viewport.AddChild(_dialogueBox);
         EnableInput(_gameModeManager.GameMode);
         // Each mode decides which input is read, and which overlays show. The letterbox shows bars only for a cutscene

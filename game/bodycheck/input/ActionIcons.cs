@@ -14,12 +14,6 @@ namespace BodyCheck.Input;
 public sealed class ActionIcons
 {
     /// <summary>
-    /// How far from its centre a stick or a trigger must be to count as used, from 0 to 1. It is large, so that a stick
-    /// that drifts, or a gamepad that is bumped, doesn't change the icons.
-    /// </summary>
-    private const float UsedThreshold = 0.5f;
-
-    /// <summary>
     /// The family of the gamepad that the player used last, one of G.U.I.D.E's <c>ControllerType</c>s, or null if the
     /// player used the keyboard last. It is the family and not the gamepad's device ID, so that the icons stay the same
     /// if the gamepad disconnects. It is static so that the icons don't go back to the keyboard's when a new scene brings
@@ -30,9 +24,17 @@ public sealed class ActionIcons
     private readonly InputIcons _table = GD.Load<InputIcons>(InputIcons.Path);
     private readonly GDScript _uiJoyButton = GD.Load<GDScript>("res://bodycheck/input/ui_joy_button.gd");
 
-    internal ActionIcons()
-    {
-    }
+    private readonly IReadOnlyList<InputContext> _contexts;
+    /// <summary>
+    /// How far from its centre each bound stick axis or trigger must be to do anything, or null if the bindings may have
+    /// changed since it was made. Sticks send many events, and reading the bindings for each would be slow.
+    /// </summary>
+    private Dictionary<JoyAxis, float>? _deadZones;
+
+    /// <param name="contexts">
+    /// The contexts whose bindings decide how far a stick or a trigger must move to count as used.
+    /// </param>
+    internal ActionIcons(IReadOnlyList<InputContext> contexts) => _contexts = contexts;
 
     /// <summary>Raised when the icon of any action may have changed.</summary>
     public event Action? Changed;
@@ -43,7 +45,10 @@ public sealed class ActionIcons
     /// </summary>
     public Texture2D? Of(InputAction action) => action.Inputs.Select(IconOf).FirstOrDefault(icon => icon is not null);
 
-    /// <summary>Notes which device <paramref name="event"/> came from, if it shows that the player used one.</summary>
+    /// <summary>
+    /// Notes which device <paramref name="event"/> came from, if it shows that the player used one. A stick or a trigger
+    /// counts as used once it is far enough from its centre to do something in one of the contexts, enabled or not.
+    /// </summary>
     internal void Observe(InputEvent @event)
     {
         switch (@event)
@@ -52,14 +57,28 @@ public sealed class ActionIcons
                 Use(null);
                 break;
             case InputEventJoypadButton { Pressed: true }:
-            case InputEventJoypadMotion motion when Math.Abs(motion.AxisValue) > UsedThreshold:
+            case InputEventJoypadMotion motion when IsOutsideDeadZone(motion):
                 Use(FamilyOf(@event.Device));
                 break;
         }
     }
 
-    /// <summary>Raises <see cref="Changed"/>. Call this when the bindings change.</summary>
-    internal void NotifyChanged() => Changed?.Invoke();
+    /// <summary>Reads the bindings again, and raises <see cref="Changed"/>. Call this when the bindings change.</summary>
+    internal void UpdateBindings()
+    {
+        _deadZones = null;
+        Changed?.Invoke();
+    }
+
+    private bool IsOutsideDeadZone(InputEventJoypadMotion motion)
+    {
+        _deadZones ??= _contexts
+            .SelectMany(context => context.Actions)
+            .SelectMany(action => action.DeadZones)
+            .GroupBy(zone => zone.Axis, zone => zone.Size)
+            .ToDictionary(sizes => sizes.Key, sizes => sizes.Min());
+        return _deadZones.TryGetValue(motion.Axis, out float size) && Math.Abs(motion.AxisValue) > size;
+    }
 
     /// <summary>Returns the family of the gamepad with the ID <paramref name="device"/>.</summary>
     private int FamilyOf(int device) =>
@@ -71,7 +90,7 @@ public sealed class ActionIcons
         if (gamepadFamily != _gamepadFamily)
         {
             _gamepadFamily = gamepadFamily;
-            NotifyChanged();
+            Changed?.Invoke();
         }
     }
 
@@ -80,7 +99,7 @@ public sealed class ActionIcons
     /// </summary>
     private Texture2D? IconOf(GodotObject input)
     {
-        string type = input.GetScript().As<Script>().GetGlobalName();
+        string type = InputAction.GuideClassOf(input);
         if (_gamepadFamily is not int family)
         {
             return type == "GUIDEInputKey" ? _table.Keys.GetValueOrDefault(input.Get("key").As<Key>()) : null;

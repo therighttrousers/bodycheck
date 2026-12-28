@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://chsc13jjw3aeh"]
+
+[ext_resource type="Script" uid="uid://0qq818bnyuum" path="res://bodycheck/input/ActionPrompt.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://cwj7164mdfeje" path="res://assets/prompts/kenney_input-prompts-pixel/tilemap_packed.png" id="2_tilemap"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c"]
+atlas = ExtResource("2_tilemap")
+region = Rect2(336, 64, 16, 16)
+
+[node name="DialoguePrompt" type="HBoxContainer" unique_id=1377420561]
+offset_right = 52.0
+offset_bottom = 16.0
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Icon" type="TextureRect" parent="." unique_id=1377420562]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("AtlasTexture_c")
+stretch_mode = 2
+
+[node name="Text" type="Label" parent="." unique_id=1377420563]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/outline_size = 4
+text = "Next"
