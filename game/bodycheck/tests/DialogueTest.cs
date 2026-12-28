@@ -249,6 +249,34 @@ public class DialogueTest
         AssertThat(_run.State.GetEntity<SwitchState>("trigger").IsOn).IsTrue();
     }
 
+    /// <summary>
+    /// The debug dialogue <c>responses</c> loops until its last response, which is untracked. Before it are a question,
+    /// and a response that isn't allowed.
+    /// </summary>
+    [TestCase]
+    public async Task A_player_who_only_advances_is_led_past_what_they_have_chosen_and_what_is_not_allowed()
+    {
+        _run = new RoomRun(RoomRun.RoomOf(
+            "#####",
+            "#.P.#",
+            "#####"));
+        _box = new DialogueBox { World = _run.Node, GameState = _run.State };
+        Tree.Root.AddChild(_box);
+
+        TickTask presented = _box.Show(_run.Node.Tick, "debug", "responses", []);
+        // Ten seconds at most, so a dialogue that never ends fails the test rather than hanging it.
+        for (int i = 0; i < 600 && _box.IsPresenting; i++)
+        {
+            _box.Advance();
+            await _run.Tick(RoomRun.Idle);
+        }
+
+        AssertThat(presented.IsFinished).IsTrue();
+        AssertThat(_run.State.IsResponseChosen("debug", "responses", "Question?")).IsTrue();
+        AssertThat(_run.State.IsResponseChosen("debug", "responses", "Not allowed.")).IsFalse();
+        AssertThat(_run.State.IsResponseChosen("debug", "responses", "Never mind.")).IsFalse();
+    }
+
     /// <summary>A scene without a world, such as a cutscene of its own, can present a dialogue on real time.</summary>
     [TestCase]
     public async Task A_dialogue_that_asks_for_no_action_needs_no_world()

@@ -829,7 +829,9 @@ func create_response(data: Dictionary, extra_game_states: Array) -> DialogueResp
 		text = resolved_data.text,
 		text_replacements = data.get(&"text_replacements", [] as Array[Dictionary]),
 		tags = data.get(&"tags", []),
-		static_id = data.get(&"static_id", data.text),
+		# Changed for Body Check: a response without a static ID is compiled with an empty one, not without one, so
+		# upstream's fallback to the text never applied.
+		static_id = data.text if data.get(&"static_id", "").is_empty() else data.static_id,
 	})
 
 

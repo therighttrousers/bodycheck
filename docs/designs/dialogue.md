@@ -13,6 +13,7 @@ Relevant decision records:
 - [088: The interact prompt's button and text](../decision-records/088-interact-prompt.md)
 - [099: The first repair](../decision-records/099-first-repair.md)
 - [106: Dialogue loops, and responses beside the line](../decision-records/106-dialogue-loops.md)
+- [107: Remembering chosen responses](../decision-records/107-chosen-responses.md)
 
 This doc covers how dialogue is written, shown and translated. What the characters say is covered in [story.md](story.md#dialogue). How the code is organized is covered in [`game/bodycheck/dialogue/`](../../game/bodycheck/dialogue/architecture.md).
 
@@ -55,7 +56,7 @@ These guidelines are about how a dialogue works. What the characters say is cove
 Loops:
 
 - **Loop when the responses are questions**, so that the player can choose more than one. Don't loop when the responses are a decision, such as "Let's do it." and "Let's wait.", or a [fake choice](#the-text-box).
-- **Give every loop a response that clearly leaves**, and put it last. It leads to `END`. Most loops should use the same text for it, "Never mind."
+- **Give every loop a response that clearly leaves**, and put it last. It leads to `END`, and is tagged `[#untracked]`. Most loops should use the same text for it, "Never mind."
 - **A response that results in an important action leads to `END`**, such as one that opens a door.
 - **Don't repeat a greeting in a loop.** Put the greeting before the loop's title.
 
@@ -65,6 +66,7 @@ Responses:
 - **Avoid having more than three responses**, including the one that leaves. A list of responses that is much taller than the line looks awkward.
 - **Try to avoid a response that wraps.** About 15 characters of English fit on one line.
 - **Reuse the text of an existing response that means the same thing.** For example, use "Where am I?" everywhere, not "What is this place?" in some places. Search the dialogue files before you write a new response.
+- **Tag a response with `[#untracked]` if the player may have a reason to choose it again**, so that it is never dimmed. Examples are a response that leaves, a question whose answer changes each time, and a decision that is offered again, such as "Let's wait."
 
 Lines:
 
@@ -115,7 +117,17 @@ Avatars are 48 by 48 pixels. An avatar sits in a faint border on a dark backgrou
 
 Each line types out, pausing at punctuation. Typing uses Dialogue Manager's `DialogueLabel`, which handles the line's inline tags, such as waits and speed changes, and runs the line's inline mutations as it reaches them. Jump skips the typing and runs the remaining inline mutations. Once the line has typed out, jump advances. The responses show a quarter of a second after the line has typed out, and the player can then choose one. The delay stops a press that was meant to skip the typing from choosing a response. (`044 §1.5`, `106 §2.2`) The space for the responses is reserved while the line types out, so that the line doesn't wrap again when they show.
 
-The chosen response is underlined. A response that isn't allowed is nearly transparent, and moving through the responses skips it. (`106 §2.3`)
+The selected response, which is the one that the player would choose now, is underlined. A response that isn't allowed is nearly transparent, and moving through the responses skips it. (`106 §2.3`)
+
+A response that the player has chosen before is dimmed, but can be chosen again. (`106 §4.1`) The first response that hasn't been chosen before starts out selected, so a player who only presses jump asks each question once and then leaves. (`106 §4.4`) The exception is an untracked question, which stays selected until the player moves on.
+
+The game's state records which responses have been chosen, and saves them. (`106 §4.2`) A response is identified by its dialogue's file and title, and by its translation key, which is its text in the dialogue file unless it has a static ID. So:
+
+- Speakers that share a dialogue share what has been chosen, such as two lampflies with the same title.
+- Responses with the same text in one dialogue count as one response.
+- A response whose text is edited counts as new. The player's language, and the outcome of an `[if ...]` in the text, make no difference.
+
+A response tagged `[#untracked]` isn't recorded. (`106 §4.3`, `107 §1.1`) An `untracked` tag with a value, or a second one on the same response, fails the dialogue when the response is shown.
 
 The font is Fusion Pixel at 10 pixels, proportional, Latin version. It is imported without antialiasing, hinting, subpixel positioning or system fallback. The Fusion Pixel family covers Latin, Greek, Cyrillic, kana, Hangul and CJK. (`044 §4.1`) The font's licence is the SIL Open Font License, and the licence file is beside the font in `game/assets/fonts/fusion_pixel/`.
 
@@ -161,7 +173,6 @@ Text in C# is marked where it is written. It is either marked with `Translatable
 - Whether dialogue in CJK languages is readable at 10 pixels. Fusion Pixel's CJK versions look acceptable at 10 pixels, but are much more readable at 12. (`074 §1.2`)
 - How many lines a box holds in each locale.
 - Whether translated responses fit on one line.
-- Remembering which responses the player has chosen, in #405, is agreed but not built. (`106 §4`)
 - Whether a dialogue can depend on whether another dialogue has been shown, for example so that one lampfly mentions another only if the player has met it.
 - Translation keys: either static IDs as keys, with an English translation file, or the English text as keys. (`044 §5.3`)
 - Parts of translating names are not built. (`063 §3.6`)
@@ -172,4 +183,4 @@ Text in C# is marked where it is written. It is either marked with `Translatable
   - The dialogue's `Show` finishes at once while its speaker is off, as a trigger that is off isn't set off. A `Once` that leads to the dialogue would be used up with nothing said.
   - The dialogue waits until its speaker is on, as opening is to wait. It must wait before it requests the cutscene, or the player would be held out of range for ever.
   - Building the world fails when a dialogue's trigger isn't entirely within `DoorAutoTurnOnDistance` of its speaker. That ties checking the levels to a feature that can change while the game runs.
-- Garble tags are checked only when their line is shown. A test could check the tags of every dialogue file, as a test could also check translation keys.
+- Tags are checked only when their line or response is shown, and a misspelled tag is ignored. A test could check the tags of every dialogue file, as a test could also check translation keys.

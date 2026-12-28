@@ -37,7 +37,7 @@ $> Story.TheCall.PleasHeard = 3
     {{Speaker.Name}}: I must not, friend. Dangerous robots are here, dangerous humans are there.
     {{Player.Name}}: I'm not dangerous. I'm here to help.
     {{Speaker.Name}}: Indeed, friend.
-- Never mind.
+- Never mind. [#untracked]
     => END
 => DoorRefusalLoop
 
@@ -55,7 +55,7 @@ if Speaker.LastAction == "None"
         $> Act(Speaker, "Open")
         {{Speaker.Name}}: Go well, friend.
         => END
-    - Never mind.
+    - Never mind. [#untracked]
         => END
     => SecondDoorLoop1
 else
@@ -63,7 +63,7 @@ else
     ~ SecondDoorLoop2
     - Am I trapped?
         {{Speaker.Name}}: I would not lock you in, friend.
-    - Can you close?
+    - Can you close? [#untracked]
         if GetEntityNamed("Door ebf9").LastAction != "Close"
             {{Speaker.Name}}: I do not wish to.
         elif Story.TheCall.InnerDoorWontCloseReason == 0
@@ -75,7 +75,7 @@ else
         else
             $> Story.TheCall.InnerDoorWontCloseReason = 0
             {{Speaker.Name}}: Assuredly, friend, I will consider it.
-    - Never mind.
+    - Never mind. [#untracked]
         => END
 => SecondDoorLoop2
 
@@ -91,6 +91,6 @@ Avatarless: Hi there! I don't have an avatar.
 - Why no avatar?
     Avatarless: It had to be amputated after I was born. It came out malformed, and it would have eventually resulted in word salad disease.
 - Are you ugly? [if false /]
-- Never mind.
+- Never mind. [#untracked]
     => END
 => NoAvatarTestLoop

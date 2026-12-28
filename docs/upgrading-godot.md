@@ -51,6 +51,6 @@ Make sure to test whatever the migration guide and the changelog suggest might n
 1. Run `dotnet build -p:CI=true` and `dotnet test`, and fix the warnings and the test failures.
 2. Do the tasks that the migration guide and the changelog turned up.
 3. Check whether the new version fixes anything that we work around, such as the [finalizer race](../game/bodycheck/tests/architecture.md).
-4. Check whether our addons have releases for the new version.
+4. Check whether our addons have releases for the new version. After upgrading Dialogue Manager, make [our change to it](../game/bodycheck/dialogue/architecture.md#typing-and-choosing) again.
 5. Write a decision record, and update the version in the docs. Search for the old version number to find where.
 6. Open a PR.

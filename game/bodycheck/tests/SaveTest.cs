@@ -107,6 +107,7 @@ public class SaveTest
         state.SetSavePointId(world.Name, "save-point");
         state.Player.CanPhase = false;
         state.Story.TheCall.InnerDoorWontCloseReason = 2;
+        state.ChooseResponse("TheCall", "SecondDoor", "Am I trapped?");
         state.PlayClock = new PlayClock(TimeSpan.FromHours(1));
         SaveData saved = state.ToSave(DateTimeOffset.Now, areaName: "Entrance");
         // A door from a world not entered yet, which the save must keep.
@@ -133,6 +134,8 @@ public class SaveTest
         AssertThat(loaded.GetSavePointId(world.Name)).IsEqual("save-point");
         AssertThat(loaded.Player.CanPhase).IsFalse();
         AssertThat(loaded.Story.TheCall.InnerDoorWontCloseReason).IsEqual(2);
+        AssertThat(loaded.IsResponseChosen("TheCall", "SecondDoor", "Am I trapped?")).IsTrue();
+        AssertThat(loaded.IsResponseChosen("TheCall", "DoorRefusal", "Am I trapped?")).IsFalse();
         AssertThat(loaded.GetEntity<DoorState>("door").LastAction).IsEqual("Open");
         AssertThat(loaded.GetEntity<SwitchState>("trigger").IsOn).IsFalse();
         AssertThat(loaded.ToSave(DateTimeOffset.Now, areaName: null).Entities["elsewhere"]).IsEqual(new DoorData { LastAction = OpenableAction.Close });

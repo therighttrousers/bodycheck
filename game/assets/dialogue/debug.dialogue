@@ -18,3 +18,14 @@ do Act(Speaker, "Open")
 {{Speaker.Name}}: Open.
 
 => END
+
+~ responses
+
+{{Voice.Name}}: Hello.
+~ responses_loop
+- Question?
+	{{Voice.Name}}: Answer.
+- Not allowed. [if false /]
+- Never mind. [#untracked]
+	=> END
+=> responses_loop

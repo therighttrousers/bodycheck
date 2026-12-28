@@ -50,6 +50,10 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// How long, in seconds, after a line is typed out its responses show, and the player can choose one.
     /// </summary>
     private const double ResponseAllowedWait = 0.25;
+    /// <summary>
+    /// The tag of a response that the game doesn't remember the player choosing, written as <c>[#untracked]</c>.
+    /// </summary>
+    private const string UntrackedTag = "untracked";
 
     /// <summary>
     /// Runs one dialogue at a time. With <see cref="Reentry.Queue"/>, a later request waits for the running one.
@@ -154,6 +158,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             Box = this,
             Entities = [.. entities.Select(entity => gameState.GetEntity(entity.Id))],
         };
+        Running running = new(file, title, gameState);
         // Dialogue Manager gives these to the dialogue's scripts as extra game states.
         Godot.Collections.Array<Variant> states = [dialogueState, gameState];
         _shown.Visible = true;
@@ -168,9 +173,9 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
                 {
                     return;
                 }
-                ShowLine(line, gameState, file, title);
+                ShowLine(running, line);
                 await TypeOut(tick);
-                await WaitForNextId(tick, line, id => key = id);
+                await WaitForNextId(tick, running, line, id => key = id);
             }
         }
         // Ends the dialogue however it stops. Completing the requested actions' tasks releases the mutations that
@@ -189,6 +194,46 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             }
             _asked.Clear();
             HideResponses(reserveSpace: false);
+        }
+    }
+
+    /// <summary>The dialogue that is running: its file, the title it started from, and the game's state.</summary>
+    private sealed record Running(string File, string Title, GameState GameState)
+    {
+        /// <summary>
+        /// Returns what <paramref name="read"/> reads from a tag. If the tag is invalid, the exception that it throws
+        /// names this dialogue.
+        /// </summary>
+        public T ReadTag<T>(Func<T> read)
+        {
+            // The message names the title that the dialogue started from, not the line with the bad tag.
+            try
+            {
+                return read();
+            }
+            catch (FormatException e)
+            {
+                throw new FormatException($"In the dialogue {File}, title {Title}: {e.Message}", e);
+            }
+        }
+
+        /// <summary>Whether the game remembers that the player chose <paramref name="response"/>.</summary>
+        private bool IsTracked(DialogueResponse response) =>
+            !ReadTag(() => DialogueTags.Has(response.Tags, UntrackedTag));
+
+        /// <summary>
+        /// Whether the player has chosen <paramref name="response"/> before. Always false for an untracked one.
+        /// </summary>
+        public bool IsChosen(DialogueResponse response) =>
+            IsTracked(response) && GameState.IsResponseChosen(File, Title, response.StaticId);
+
+        /// <summary>Records that the player has chosen <paramref name="response"/>, unless it is untracked.</summary>
+        public void Choose(DialogueResponse response)
+        {
+            if (IsTracked(response))
+            {
+                GameState.ChooseResponse(File, Title, response.StaticId);
+            }
         }
     }
 
@@ -270,10 +315,10 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// <summary>
     /// Waits for the player to go on from a line that has typed out, and passes the id of the line to show next to
     /// <paramref name="next"/>. For a line without responses, that happens on a press of advance. For a line with
-    /// responses, it shows them, and the player chooses one that is allowed. Fails if none is allowed, since the player
-    /// could then never go on.
+    /// responses, it shows them, and the player chooses one that is allowed, which is recorded in the game's state. Fails
+    /// if none is allowed, since the player could then never go on.
     /// </summary>
-    private async TickTask WaitForNextId(ITick tick, DialogueLine line, Action<string> next)
+    private async TickTask WaitForNextId(ITick tick, Running running, DialogueLine line, Action<string> next)
     {
         if (line.Responses.Count == 0)
         {
@@ -302,9 +347,13 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         // press, such as one made to skip typing, from choosing a response as soon as they show.
         double allowedAt = tick.Time + ResponseAllowedWait;
         await WaitWhile(tick, () => tick.Time < allowedAt);
-        int chosen = NextAllowed(-1, 1);
+        // MinBy returns the first of equals, and false is less than true, so this is the first allowed response that the
+        // player hasn't chosen before, or the first allowed one if there is none.
+        int selected = Enumerable.Range(0, line.Responses.Count)
+            .Where(i => line.Responses[i].IsAllowed)
+            .MinBy(i => running.IsChosen(line.Responses[i]));
         bool chose = false;
-        ShowResponses(line, chosen);
+        ShowResponses(running, line, selected);
         await WaitWhile(tick, () => !chose, press =>
         {
             if (press is Press.Advance)
@@ -313,11 +362,12 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             }
             else
             {
-                chosen = NextAllowed(chosen, press is Press.ChooseUp ? -1 : 1);
-                ShowResponses(line, chosen);
+                selected = NextAllowed(selected, press is Press.ChooseUp ? -1 : 1);
+                ShowResponses(running, line, selected);
             }
         });
-        next(line.Responses[chosen].NextId);
+        running.Choose(line.Responses[selected]);
+        next(line.Responses[selected].NextId);
     }
 
     /// <summary>
@@ -413,23 +463,15 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// <summary>
     /// Shows a line's speaker and avatar, and sets it as the label's line, garbled as its tags specify, with no
     /// responses. <see cref="TypeOut"/> then types its text out. An invalid garble tag throws a
-    /// <see cref="FormatException"/> that names <paramref name="file"/> and <paramref name="title"/>.
+    /// <see cref="FormatException"/> that names the dialogue.
     /// </summary>
-    private void ShowLine(DialogueLine line, GameState gameState, string file, string title)
+    private void ShowLine(Running running, DialogueLine line)
     {
-        // The rethrow names the file and the dialogue's starting title, not the line with the bad tag. The label
-        // garbles the text when its line is set, so the fraction is set first.
-        try
-        {
-            _text.GarbleFraction = Garble.FractionOf(line.Tags);
-        }
-        catch (FormatException e)
-        {
-            throw new FormatException($"In the dialogue {file}, title {title}: {e.Message}", e);
-        }
+        // The label garbles the text when its line is set, so the fraction is set first.
+        _text.GarbleFraction = running.ReadTag(() => Garble.FractionOf(line.Tags));
         _speaker.Text = line.Character;
         _speaker.Visible = line.Character != "";
-        _avatar.Texture = gameState.GetSpeaker(line.Character) is CharacterState speaker
+        _avatar.Texture = running.GameState.GetSpeaker(line.Character) is CharacterState speaker
             ? LoadAvatar(speaker.KindName)
             : null;
         _avatarFrame.Visible = _avatar.Texture is not null;
@@ -458,16 +500,21 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         }
     }
 
-    /// <summary>Shows the responses to a line, marking the one at index <paramref name="chosen"/>.</summary>
-    private void ShowResponses(DialogueLine line, int chosen)
+    /// <summary>
+    /// Shows the responses to a line, marking the one at index <paramref name="selected"/>, and those that the player
+    /// has chosen before.
+    /// </summary>
+    private void ShowResponses(Running running, DialogueLine line, int selected)
     {
         HideResponses(reserveSpace: true);
         _responsesInner.Visible = true;
         for (int i = 0; i < line.Responses.Count; i++)
         {
-            var response = _responseScene.Instantiate<ResponseLabel>();
-            response.SetResponse(line.Responses[i].Text, chosen: i == chosen, allowed: line.Responses[i].IsAllowed);
-            _responses.AddChild(response);
+            DialogueResponse response = line.Responses[i];
+            var label = _responseScene.Instantiate<ResponseLabel>();
+            label.SetResponse(
+                response.Text, selected: i == selected, chosen: running.IsChosen(response), allowed: response.IsAllowed);
+            _responses.AddChild(label);
         }
     }
 
@@ -505,7 +552,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// Advances the dialogue on the player's request, as a press of <c>advance</c> does. The dialogue takes the request
     /// on the world's next tick. While the line is typing, the request skips the typing, which also runs the line's
     /// remaining inline mutations. Once the line has typed out, the request moves on to the next line, or, once the
-    /// line's responses show, to the chosen response's line. Otherwise it does nothing. Does nothing when no dialogue is
+    /// line's responses show, to the selected response's line. Otherwise it does nothing. Does nothing when no dialogue is
     /// presented.
     /// </summary>
     public void Advance()
