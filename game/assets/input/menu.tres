@@ -15,14 +15,6 @@
 script = ExtResource("2_42bk3")
 name = &"ui_accept"
 
-[sub_resource type="Resource" id="Resource_1trcl"]
-script = ExtResource("4_pvca2")
-key = 67
-
-[sub_resource type="Resource" id="Resource_3atyy"]
-script = ExtResource("3_bp8ap")
-input = SubResource("Resource_1trcl")
-
 [sub_resource type="Resource" id="Resource_3sk4y"]
 script = ExtResource("4_pvca2")
 key = 4194309
@@ -57,7 +49,7 @@ input = SubResource("Resource_k5f85")
 [sub_resource type="Resource" id="Resource_ybnm5"]
 script = ExtResource("1_pn53s")
 action = SubResource("Resource_u0kb4")
-input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_3atyy"), SubResource("Resource_ldrvv"), SubResource("Resource_8lank"), SubResource("Resource_l5ivl"), SubResource("Resource_lhwjt")])
+input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_l5ivl"), SubResource("Resource_ldrvv"), SubResource("Resource_8lank"), SubResource("Resource_lhwjt")])
 
 [sub_resource type="Resource" id="Resource_hnxkf"]
 script = ExtResource("2_42bk3")
@@ -89,10 +81,20 @@ actuation_threshold = 0.2
 script = ExtResource("3_bp8ap")
 input = SubResource("Resource_kiql5")
 
+[sub_resource type="Resource" id="Resource_rsupi"]
+script = ExtResource("8_oys6i")
+axis = 3
+direction = 1
+actuation_threshold = 0.2
+
+[sub_resource type="Resource" id="Resource_rsupm"]
+script = ExtResource("3_bp8ap")
+input = SubResource("Resource_rsupi")
+
 [sub_resource type="Resource" id="Resource_fiv5h"]
 script = ExtResource("1_pn53s")
 action = SubResource("Resource_hnxkf")
-input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_6hxt1"), SubResource("Resource_dkotb"), SubResource("Resource_sbj1g")])
+input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_6hxt1"), SubResource("Resource_dkotb"), SubResource("Resource_sbj1g"), SubResource("Resource_rsupm")])
 
 [sub_resource type="Resource" id="Resource_qtm3a"]
 script = ExtResource("2_42bk3")
@@ -123,10 +125,19 @@ actuation_threshold = 0.2
 script = ExtResource("3_bp8ap")
 input = SubResource("Resource_hlms3")
 
+[sub_resource type="Resource" id="Resource_rsdni"]
+script = ExtResource("8_oys6i")
+axis = 3
+actuation_threshold = 0.2
+
+[sub_resource type="Resource" id="Resource_rsdnm"]
+script = ExtResource("3_bp8ap")
+input = SubResource("Resource_rsdni")
+
 [sub_resource type="Resource" id="Resource_tgpc7"]
 script = ExtResource("1_pn53s")
 action = SubResource("Resource_qtm3a")
-input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_q04dh"), SubResource("Resource_21uot"), SubResource("Resource_kdm0o")])
+input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_q04dh"), SubResource("Resource_21uot"), SubResource("Resource_kdm0o"), SubResource("Resource_rsdnm")])
 
 [sub_resource type="Resource" id="Resource_y0kbe"]
 script = ExtResource("2_42bk3")
@@ -157,10 +168,20 @@ actuation_threshold = 0.2
 script = ExtResource("3_bp8ap")
 input = SubResource("Resource_leug2")
 
+[sub_resource type="Resource" id="Resource_rslfi"]
+script = ExtResource("8_oys6i")
+axis = 2
+direction = 1
+actuation_threshold = 0.2
+
+[sub_resource type="Resource" id="Resource_rslfm"]
+script = ExtResource("3_bp8ap")
+input = SubResource("Resource_rslfi")
+
 [sub_resource type="Resource" id="Resource_n3ybu"]
 script = ExtResource("1_pn53s")
 action = SubResource("Resource_y0kbe")
-input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_e3a0m"), SubResource("Resource_bm2ch"), SubResource("Resource_plwhm")])
+input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_e3a0m"), SubResource("Resource_bm2ch"), SubResource("Resource_plwhm"), SubResource("Resource_rslfm")])
 
 [sub_resource type="Resource" id="Resource_hcf4j"]
 script = ExtResource("2_42bk3")
@@ -190,10 +211,19 @@ actuation_threshold = 0.2
 script = ExtResource("3_bp8ap")
 input = SubResource("Resource_ctr6c")
 
+[sub_resource type="Resource" id="Resource_rsrti"]
+script = ExtResource("8_oys6i")
+axis = 2
+actuation_threshold = 0.2
+
+[sub_resource type="Resource" id="Resource_rsrtm"]
+script = ExtResource("3_bp8ap")
+input = SubResource("Resource_rsrti")
+
 [sub_resource type="Resource" id="Resource_v5b0t"]
 script = ExtResource("1_pn53s")
 action = SubResource("Resource_hcf4j")
-input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_1dgp8"), SubResource("Resource_ygpyo"), SubResource("Resource_lwkyc")])
+input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_1dgp8"), SubResource("Resource_ygpyo"), SubResource("Resource_lwkyc"), SubResource("Resource_rsrtm")])
 
 [sub_resource type="Resource" id="Resource_canc1"]
 script = ExtResource("2_42bk3")

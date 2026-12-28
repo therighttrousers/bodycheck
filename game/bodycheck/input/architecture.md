@@ -66,7 +66,9 @@ Each context is a resource in `game/assets/input/`:
 - **dialogue:** advancing a dialogue and choosing a response. It is enabled in cutscenes.
 - **menu:** Godot's `ui_accept`, `ui_cancel` and the four `ui_*` directions. It is enabled in the menu.
 
-The keyboard has one set of bindings: the arrow keys for directions, and keys under the left hand for the other actions of the player and the dialogue. Don't add a second key for one of those actions, so that there is one key to show and to remap (`110 §1.1`).
+The keyboard has one set of bindings: the arrow keys for directions, and keys under the left hand for the player's other actions. Don't add a second key for one of the player's actions, so that there is one key to show and to remap (`110 §1.1`).
+
+The menu and the dialogue share a set of bindings of their own, which the player can't remap and which never follow the play context's (`110 §3.7`, `§4.2`). Space and Enter accept in the menu and advance the dialogue. Space is first, so it is the key that the dialogue's prompt shows. The arrow keys, the D-pad and both sticks move the selection, so a player can use whichever stick they move with (`110 §3.8`).
 
 The top-level scene enables the contexts that it reads, and changes them as the mode changes. The modes and debug contexts start enabled.
 
@@ -96,11 +98,11 @@ The table has no icons for the mouse, or for a stick's axis as a whole.
 
 `ActionPrompt` is the script of every prompt's scene. Each scene in `game/assets/prompts/` has the font that suits where it shows: `interact_prompt.tscn` over the world, and `dialogue_prompt.tscn` below the dialogue box. Whatever shows a prompt sets its word, already translated.
 
-The keyboard counts as the device used last until a gamepad is used. Moving the mouse doesn't change the device, and nor does a stick or a trigger that is within its dead zone. The dead zone is the one that its binding configures: the `actuation_threshold` of a direction, or the `GUIDEModifierDeadzone` of an axis. The smallest counts, if several bindings use the same axis. A stick that isn't bound to anything doesn't change the device (`110 §2.8`). `ActionIcons` remembers the gamepad's family, so the icons stay the same when the gamepad disconnects, and when the scene changes (`110 §2.2`, `§2.6`).
+The keyboard counts as the device used last until a gamepad is used. Moving the mouse doesn't change the device, and nor does a stick or a trigger that is within its dead zone. The dead zone is the one that its binding configures: the `actuation_threshold` of a direction, or the `GUIDEModifierDeadzone` of an axis. The smallest counts, if several bindings use the same axis. Every context's bindings count, enabled or not. The menu binds both sticks, so a stick that drifts out of its dead zone changes the icons even when it doesn't move the player (`110 §2.8`, `§3.9`). `ActionIcons` remembers the gamepad's family, so the icons stay the same when the gamepad disconnects, and when the scene changes (`110 §2.2`, `§2.6`).
 
 ### Buttons held across a change of mode
 
-When a context is enabled, each of its buttons reads as released until it is released. So a button pressed in one mode doesn't act in the next one, such as the jump that closes a dialogue, or a button held as the menu closes. The rule applies to every button, phase included. It doesn't apply to axes, so a direction held as the menu closes moves the player at once, since a held direction is a continuing intent.
+When a context is enabled, each of its buttons reads as released until it is released. So a button pressed in one mode doesn't act in the next one, such as the press of Space that closes a dialogue, or a button held as the menu closes. The rule applies to every button, phase included. It doesn't apply to axes, so a direction held as the menu closes moves the player at once, since a held direction is a continuing intent.
 
 ### Godot's controls
 

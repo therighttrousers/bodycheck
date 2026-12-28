@@ -1,6 +1,6 @@
 # 110: Showing and remapping the controls
 
-Status: open. 3.4 is still to be settled, in issue #414, and 3.7 in issue #419. 2.5 and 2.7 are left undecided, and are in the open questions of [interface.md](../designs/interface.md#open-questions).
+Status: open. 3.4 is still to be settled, in issue #414. 2.5 and 2.7 are left undecided, and are in the open questions of [interface.md](../designs/interface.md#open-questions).
 
 ## Context
 
@@ -134,9 +134,37 @@ Anti-goals:
 
   Claude built (c) first. It took two prompts, one in each panel, and made the panels taller for responses and for long lines.
 
-- [ ] 3.7 Which keys accept in the menus and the dialogue?
+- [x] 3.7 Which keys accept in the menus and the dialogue?
 
-  Both accept C, which is unexpected after the player binds jump to another key. Neil suggests Space and Enter, and not C. Issue #419 has the questions that are still to be settled.
+  Both accept C, which is unexpected after the player binds jump to another key.
+
+  Options:
+
+  - (a) Space and Enter.
+  - (b) Space, Enter and the key that is bound to jump in the play context. It would be an exception to 4.2, and the player can bind jump to a key that the menu already uses, such as an arrow key.
+  - (c) Space and Enter by default, and let the player remap the controls of the menus and the dialogue.
+
+  Decision (Neil): (a), and not (c) for now. Space is first, so the dialogue's prompt shows it. The keypad's Enter also accepts in both, as it did in the menus (Claude).
+
+  Rationale: interpreting jump as "accept" is a poor substitute for interpreting all of the play context's bindings, which is itself a poor substitute for remapping (Neil). A player expects jump to advance a dialogue mostly because C did both by default, and the prompt showed C (Claude).
+
+- [x] 3.8 Which inputs move the selection in the menus and the dialogue?
+
+  They were the arrow keys, the D-pad and the left stick. A player who chose the right stick to move had to use another control.
+
+  Decision (Neil): the right stick too. W, A, S and D, which Claude suggested for players who move with them, aren't added. Neil himself moves with E, S, D and F, so they would serve only one of the layouts that players choose.
+
+- [x] 3.9 Can a stick that drifts change the icons during play, when it does nothing there?
+
+  With 3.8, both sticks are bound in the menus, and a stick counts as used in any context, enabled or not (2.8).
+
+  Decision (Claude): accept it. It could already happen to a player who moves with the right stick and whose left stick drifts.
+
+- [x] 3.10 Does Space restart a conversation by accident?
+
+  Space interacts by default, and with 3.7 it also advances. The press that ends a conversation can't start it again (3.5), but one more press can, if the player presses Space quickly to get through the lines. Putting Enter first would change only the prompt, so a fix would have to prevent the restart itself (Claude).
+
+  Decision (Neil): leave it as it is. He tried it in the game, and had no problems with restarting conversations by accident.
 
 ## 4. Remapping
 

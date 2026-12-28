@@ -102,7 +102,7 @@ public class DialogueTest
         // A dialogue is a cutscene, not a pause.
         AssertThat(Tree.Paused).IsFalse();
 
-        // Each tick advances the box, as a jump press would. Dialogue Manager fetches each line a frame or more after
+        // Each tick advances the box, as a press of its input would. Dialogue Manager fetches each line a frame or more after
         // it is asked for, so the loop moves on whenever a line is shown. The cap of 300 ticks (5 seconds) makes a
         // stuck dialogue fail the test rather than hang it.
         for (int i = 0; i < 300 && _box.IsPresenting; i++)
