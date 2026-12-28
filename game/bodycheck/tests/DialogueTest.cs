@@ -54,17 +54,22 @@ public class DialogueTest
     }
 
     /// <summary>
-    /// Garbled letters are drawn as the tofu rune, a private-use code point. The dialogue theme must draw it from a
-    /// fallback font, and the base font must lack it, or the code point would never reach the fallback.
+    /// Garbled letters are drawn as tofu, at private-use code points. The dialogue theme must draw them from a fallback
+    /// font, and the base font must lack them, or the code points would never reach the fallback. Each must be as wide
+    /// as the letters it replaces, or garbling a line would change where it wraps.
     /// </summary>
     [TestCase]
-    public void The_dialogue_font_draws_the_tofu_only_from_its_fallback()
+    public void The_dialogue_font_draws_a_tofu_of_each_width_only_from_its_fallback()
     {
-        var font = (FontVariation)GD.Load<Theme>("res://assets/dialogue/dialogue_theme.tres").DefaultFont;
-        int tofu = Garble.Tofu.Value;
-
-        AssertThat(((FontFile)font.BaseFont).HasChar(tofu)).IsFalse();
-        AssertThat(font.Fallbacks.Any(fallback => fallback.HasChar(tofu))).IsTrue();
+        Theme theme = GD.Load<Theme>("res://assets/dialogue/dialogue_theme.tres");
+        var font = (FontVariation)theme.DefaultFont;
+        for (int width = 1; width <= Garble.MaxTofuWidth; width++)
+        {
+            int tofu = Garble.TofuOf(width).Value;
+            AssertThat(((FontFile)font.BaseFont).HasChar(tofu)).IsFalse();
+            AssertThat(font.Fallbacks.Any(fallback => fallback.HasChar(tofu))).IsTrue();
+            AssertThat(font.GetCharSize(tofu, theme.DefaultFontSize).X).IsEqual(width);
+        }
     }
 
     [TestCase]

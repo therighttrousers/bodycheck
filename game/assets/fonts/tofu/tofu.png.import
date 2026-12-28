@@ -12,9 +12,9 @@ dest_files=["res://.godot/imported/tofu.png-e94e3ad705ed7cd9e722ffde746c0c4a.fon
 
 [params]
 
-character_ranges=PackedStringArray("0xEB00")
+character_ranges=PackedStringArray("0xEB01-0xEB01 -11", "0xEB02-0xEB02 -10", "0xEB03-0xEB03 -9", "0xEB04-0xEB04 -8", "0xEB05-0xEB05 -7", "0xEB06-0xEB06 -6", "0xEB07-0xEB07 -5", "0xEB08-0xEB08 -4", "0xEB09-0xEB09 -3", "0xEB0A-0xEB0A -2", "0xEB0B-0xEB0B -1", "0xEB0C-0xEB0C 0")
 kerning_pairs=PackedStringArray()
-columns=1
+columns=12
 rows=1
 image_margin=Rect2i(0, 0, 0, 0)
 character_margin=Rect2i(0, 0, 0, 0)
