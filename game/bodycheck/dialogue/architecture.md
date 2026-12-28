@@ -10,12 +10,13 @@ Relevant decision records:
 - [074: The interface's text, and translating it](../../../docs/decision-records/074-interface-text-and-translation.md)
 - [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
 - [106: Dialogue loops, and responses beside the line](../../../docs/decision-records/106-dialogue-loops.md)
+- [107: Remembering chosen responses](../../../docs/decision-records/107-chosen-responses.md)
 
 ## What it is
 
 This directory contains `DialogueBox`, the game's dialogue presenter. `DialogueBox` implements Core's `IDialoguePresenter`, and it is also the text box that shows each line.
 
-`DialogueState` is what a dialogue file can see of the entities that the dialogue is about. `GarbledDialogueLabel` and `Garble` display a line in garbled form. `ResponseLabel` displays a response.
+`DialogueState` is what a dialogue file can see of the entities that the dialogue is about. `GarbledDialogueLabel` and `Garble` display a line in garbled form. `ResponseLabel` displays a response. `DialogueTags` reads the tags of a line or a response, such as `[#garble=0.5]`, and throws a `FormatException` for one that is written wrongly.
 
 For how dialogue is written, displayed and translated, read [dialogue.md](../../../docs/designs/dialogue.md).
 
@@ -63,7 +64,7 @@ The box is a `CanvasLayer` in the interface's canvas layer, so no post-process, 
 
 The box shows the speaker's name, which arrives already translated, so the box doesn't translate it again. The speaker is the one that the line names, found through `GameState`. The box shows the speaker's avatar beside the line if `assets/avatars/` has a PNG named for the speaker's untranslated kind name, `KindName`. Avatars are meant to be 48 by 48 pixels. The avatar has a border. A speaker without an avatar shows no avatar area.
 
-The box's look is content, so that an artist can change it in the Godot editor. Its layout is the scene `assets/dialogue/dialogue_box.tscn`, in which `DialogueBox` finds the controls that it fills by their unique names. Each response is an instance of `assets/dialogue/response.tscn`, whose root is a `ResponseLabel`. That label's exported properties set how a response looks when it is chosen, and when it isn't allowed. The scene of the box contains a sample speaker, line and responses, so that the layout can be judged in the editor. The box clears them when it is created, because it shows before its first line arrives.
+The box's look is content, so that an artist can change it in the Godot editor. Its layout is the scene `assets/dialogue/dialogue_box.tscn`, in which `DialogueBox` finds the controls that it fills by their unique names. Each response is an instance of `assets/dialogue/response.tscn`, whose root is a `ResponseLabel`. That label's exported properties set how a response looks when it is selected, when the player has chosen it before, and when it isn't allowed. The scene of the box contains a sample speaker, line and responses, so that the layout can be judged in the editor. The box clears them when it is created, because it shows before its first line arrives.
 
 The panels and margins of the box are placeholders. Its font, styles and colours come from the theme `assets/dialogue/dialogue_theme.tres`. The font sets each line's height. The box's height also depends on its avatar area, which is 50 pixels tall, and on how many lines and responses show. The panels in the scene are aligned to the bottom of their containers, so that their bottom edges stay in place while the box's height changes.
 
@@ -71,25 +72,27 @@ The responses are in nested containers. `ResponsesOuter` has a fixed width, and 
 
 A locale with a version of the font of its own remaps the font file, so the theme's fallback applies in every locale ([interface.md](../../../docs/designs/interface.md#fonts-for-each-language)).
 
-The box shows each line in a `GarbledDialogueLabel`. Dialogue Manager answers each line request through a .NET `Task`, on Godot's frames, at least a frame after the request. The box polls that `Task` on each tick, and then calls `ITick.UntilCompleted`, so a line appears in the first tick after it arrives. The box reads the player's request to go on from the dialogue input context's `advance` action, in its own physics tick, which runs before the world's (`044 §1.4`, `053 §3.2`). The `choose_up` and `choose_down` actions move through the responses. The box stores the last press, and the dialogue takes it in its wait on the world's tick, so each press does one thing. When a press ends a wait, such as by skipping the typing, the dialogue goes on in the same tick.
+The box shows each line in a `GarbledDialogueLabel`. Dialogue Manager answers each line request through a .NET `Task`, on Godot's frames, at least a frame after the request. The box polls that `Task` on each tick, and then calls `ITick.UntilCompleted`, so a line appears in the first tick after it arrives. The box reads the player's request to go on from the dialogue input context's `advance` action, in its own physics tick, which runs before the world's (`044 §1.4`, `053 §3.2`). The `choose_up` and `choose_down` actions move the selection through the responses. The box stores the last press, and the dialogue takes it in its wait on the world's tick, so each press does one thing. When a press ends a wait, such as by skipping the typing, the dialogue goes on in the same tick.
 
 ### The presenting method
 
-The presenting method reads as the dialogue runs, one line at a time: fetch the line, show it, type it out, and wait for the player to go on or choose a response. Each step that takes time is an async method of its own. A `TickTask` has no result, so a step that produces a value, such as the fetched line or the id of the next line, passes it to a callback. The state of a line, such as whether it has typed out and which response is chosen, is in the method's local variables. Only what arrives off the tick is in the box's fields: the requested actions and the player's last press. Every wait in a dialogue checks its condition on each tick, starts the requested actions, and passes the player's press, if any, to the code that handles it.
+The presenting method reads as the dialogue runs, one line at a time: fetch the line, show it, type it out, and wait for the player to go on or choose a response. Each step that takes time is an async method of its own. A `TickTask` has no result, so a step that produces a value, such as the fetched line or the id of the next line, passes it to a callback. The state of a line, such as whether it has typed out and which response is selected, is in the method's local variables. Only what arrives off the tick is in the box's fields: the requested actions and the player's last press. Every wait in a dialogue checks its condition on each tick, starts the requested actions, and passes the player's press, if any, to the code that handles it.
 
 ### Typing and choosing
 
 The box learns that typing has finished from the label's `FinishedTyping`, not from its `IsTyping`. `IsTyping` is false during an inline wait partway through the line, so using it would end the line too early.
 
-While the line types, a jump skips to the end of the typing, which runs the line's remaining inline mutations. Once the line has typed out, a jump advances the dialogue. A line without responses sets the next line. A line with responses sets the chosen response's line, but only once the responses show.
+While the line types, a jump skips to the end of the typing, which runs the line's remaining inline mutations. Once the line has typed out, a jump advances the dialogue. A line without responses sets the next line. A line with responses records the selected response as chosen, and sets that response's line, but only once the responses show.
 
-Responses show 0.25 seconds after the line has typed out, and presses before then are ignored. The first response that is allowed starts as the chosen one. Up and down move the choice, wrapping at either end and skipping each response that isn't allowed. If no response is allowed, the dialogue fails, since the player could never go on (`106 §2.3`).
+Responses show 0.25 seconds after the line has typed out, and presses before then are ignored. The first allowed response that the player hasn't chosen before starts out selected, or the first allowed one if there is none. Up and down move the selection, wrapping at either end and skipping each response that isn't allowed. If no response is allowed, the dialogue fails, since the player could never go on (`106 §2.3`).
+
+`GameState` contains which responses have been chosen. The box records each one unless its tag `untracked` says not to, and identifies it by the dialogue's file, its title and the response's `StaticId` (`107 §1.2`). The game's copy of Dialogue Manager is changed so that `StaticId` is the response's untranslated text when the file gives it no ID. Upstream's is empty. Make the change again after upgrading the addon: it is in `create_response` in `dialogue_manager.gd`, and `DialogueTest` fails without it.
 
 ## Garbled lines
 
 `Garble` replaces letters and digits in a line's text with tofu, which are glyphs from U+EB01 to U+EB0C in the Unicode private use area. There is one for each width from 1 to 12 pixels. `Garble.TofuOf` returns the tofu of a width, and each letter is replaced by the tofu of its own width, so that garbling a line doesn't change where it wraps (`106 §3.1`). `GarbledDialogueLabel` measures the letters in its font. Only the tofu font, which is the dialogue font's fallback, may have glyphs there, so the tofu look the same in every locale. A locale's font must have none there. A test checks that the dialogue theme's base font lacks them, and that the fallback has them with the right widths. Fusion Pixel, the dialogue theme's font, draws glyphs from U+E000 to U+E24F, below the tofu. Each tofu is one UTF-16 code unit, because Dialogue Manager counts text in code units and a two-unit glyph would put pauses in the wrong place.
 
-Garbling is for the Voice's broken lines. The fraction of garbled letters comes from the line's `garble` tag, written as `garble=0.5`. A line with no garble tag has a fraction of 0. A line with more than one garble tag, or a value that isn't a number from 0 to 1, throws a `FormatException`.
+Garbling is for the Voice's broken lines. The fraction of garbled letters comes from the line's `garble` tag, written as `garble=0.5`. A line with no garble tag has a fraction of 0. `DialogueTags` reads the tag. A line with more than one garble tag, or a value that isn't a number from 0 to 1, throws a `FormatException`.
 
 `Garble.Apply` chooses which letters to garble from a seed and a step. The seed is the line's static ID, or Dialogue Manager's ID when the line has none. A translation keeps the seed, though its text differs. The letters are ranked by a hash, and the first ones are garbled. So a larger fraction garbles the same letters as a smaller one, and more. A new step garbles a different set of letters. BBCode tags, spaces and punctuation are never garbled, so lines wrap and pause as written, and character positions stay the same at every step.
 
