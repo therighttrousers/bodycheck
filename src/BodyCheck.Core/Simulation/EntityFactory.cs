@@ -116,13 +116,13 @@ public sealed class EntityFactory(IAssetLibrary assets)
     private StrainingEntity CreateVerticalDoor(BodyConfig.VerticalDoor config)
     {
         var visual = assets.GetEntityVisual(config);
-        // Frozen, so that physics leaves the door to its controller. The door can travel the distance between its
-        // stops, less its own height.
+        // Frozen, so that physics leaves the door to its controller. The door can travel the height of the space between
+        // its stops' cells, less its own height.
         var door = new StrainingEntity(config.Id, BodyTuning.VerticalDoor(config.MapSize), visual) { Freeze = true };
         door.Controller = new VerticalDoorController(
             door,
             startsClosed: config.StartsClosed(),
-            travel: Math.Abs(config.OpenStop.Y - config.CloseStop.Y) - config.MapSize.Y,
+            travel: Math.Abs(config.OpenStop.Y - config.CloseStop.Y) - 1 - config.MapSize.Y,
             proximityTurnsOn: config.ProximityTurnsOn);
         return door;
     }

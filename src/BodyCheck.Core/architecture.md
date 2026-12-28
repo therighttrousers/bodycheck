@@ -137,7 +137,7 @@ A task failure that no awaiter handles goes to the world's sink (`055`). The sin
 
 Triggers are fired just before the tasks run, so that whatever a trigger starts continues in the same tick. A trigger is fired by touch (`048 §1.4`), by the player pressing up inside it (`052 §2.3`), or at the world's start, `TriggerFiredBy.WorldStart` (`056 §1.1`–`§1.3`, `064 §2.8`).
 
-A controller may respond to an action with an `async` method that returns a `TickTask` and receives the world's `ITick` to wait on (`046 §1.1`, `§1.2`). A door's `Close` is an example. It thrusts the door down until the door stops or `DoorMaxOpenOrCloseTime` runs out, and then it freezes the door. Such a method runs at the point where the world resumes tasks, after the entity steps and their deferred actions. So it changes bodies immediately and needs no `IDefer`.
+A controller may respond to an action with an `async` method that returns a `TickTask` and receives the world's `ITick` to wait on (`046 §1.1`, `§1.2`). A door's `Close` is an example. It drives the door down until the door stops or its time runs out, and then it freezes the door. Such a method runs at the point where the world resumes tasks, after the entity steps and their deferred actions. So it changes bodies immediately and needs no `IDefer`.
 
 A controller whose `Apply` drives its entity records the action and runs it from `Apply` (`046 §1.8`). Work that a controller does on every tick stays in `Apply`.
 
@@ -177,7 +177,7 @@ Code that reports doesn't know what reads, so telemetry places no limit on how t
 
 #### Features
 
-`Features` is a record containing the values that shape gameplay. It includes the tuning of the player's running, jumping, phasing, carrying and spawning, including the choices `PhaseThrow` and `SpawnMotion`. It also includes the tuning of the robots' controllers and the platforms' controllers, the friction of the walkers, and the mass of each kind of body. Further features include the player's corner correction, its health, healing and the freeze and invulnerability after a hazard, the spikes' damage, the doors' thrust and time limit, the tiles' friction, `GameplaySpeed` and the camera values.
+`Features` is a record containing the values that shape gameplay. It includes the tuning of the player's running, jumping, phasing, carrying and spawning, including the choices `PhaseThrow` and `SpawnMotion`. It also includes the tuning of the robots' controllers and the platforms' controllers, the friction of the walkers, and the mass of each kind of body. Further features include the player's corner correction, its health, healing and the freeze and invulnerability after a hazard, the spikes' damage, the doors' drive and top speed, the tiles' friction, `GameplaySpeed` and the camera values.
 
 The engine friction of the bodies that have one is a feature (`029 §1.1`). Doors and the player have none, and `PlayerGroundFriction` is the walker's ground friction.
 
@@ -187,7 +187,7 @@ The camera values whose names begin with `Camera`, such as `CameraLift`, are fea
 
 A feature is a simple value. `Features.Current` is the sole source of every feature. Code that uses a feature reads it from `Features.Current` at the time of use, and nothing derives from a feature or caches it, apart from an action in progress (`016 §3.1`). `Features.Set` replaces `Features.Current` and raises `Features.Changed`. `Features.Reset` restores the defaults, which are the initializers of the properties. A test that changes features resets them. `Features.Read` reads a configuration (`017 §2`).
 
-An action in progress may keep the values it started with (`016 §3.1`). A phase being aimed keeps its gap, throw and speed, and a jump keeps its thrust time. Some values are still read live during an action, such as `PlayerJumpThrustFrac` during a jump's thrust and `DoorThrustFrac` while a door moves. A change to a value that an action has kept takes effect at the next action. So changes are eventually consistent, and that is the bound on the delay.
+An action in progress may keep the values it started with (`016 §3.1`). A phase being aimed keeps its gap, throw and speed, and a jump keeps its thrust time. Some values are still read live during an action, such as `PlayerJumpThrustFrac` during a jump's thrust and `DoorDriveFrac` while a door moves. A change to a value that an action has kept takes effect at the next action. So changes are eventually consistent, and that is the bound on the delay.
 
 Some features are held by the engine, such as a body's mass or the friction of the tiles (`029 §2`). The owner of whatever holds such a feature puts the value there at the start of the tick after `Features.Changed`. So the change takes effect at the next tick.
 

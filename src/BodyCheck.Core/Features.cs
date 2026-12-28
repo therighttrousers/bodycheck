@@ -616,16 +616,17 @@ public sealed record Features
     public float DoorMassPerTile { get; init; } = 2;
 
     /// <summary>
-    /// The thrust that a door applies to open and close, as a multiple of its weight. It is applied at full strength,
-    /// not as a maximum. Should be more than 1 so doors can actually open.
+    /// The force that drives a door open or closed from rest, as a multiple of the door's weight. Opening works against
+    /// gravity, so should be more than 1, and enough to lift the door, the player and what the player carries, because
+    /// a player that stands against the door grips it.
     /// </summary>
-    public float DoorThrustFrac { get; init; } = 1.1f;
+    public float DoorDriveFrac { get; init; } = 2;
 
     /// <summary>
-    /// The most time, in game seconds, that a door's open or close can take. It is a cap, so the door's controller
-    /// can't loop forever if the door doesn't stop moving.
+    /// The speed at which a door's drive force falls to zero, in tiles per second. Gravity makes a door open more slowly
+    /// than this, at 1 - 1 / <see cref="DoorDriveFrac"/> of it, and can make a door close faster. Should be positive.
     /// </summary>
-    public float DoorMaxOpenOrCloseTime { get; init; } = 2;
+    public float DoorTopSpeed { get; init; } = 2;
     #endregion
 
     #region Lampflies

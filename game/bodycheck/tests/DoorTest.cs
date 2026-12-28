@@ -23,11 +23,10 @@ namespace BodyCheck.Tests;
 public class DoorTest
 {
     /// <summary>
-    /// The ticks given to a door's move. A move takes at most
-    /// <see cref="BodyCheck.Core.Features.DoorMaxOpenOrCloseTime"/> at 60 ticks a second, so 180 ticks is enough for
-    /// one to finish.
+    /// The ticks given to a door's move. 10 seconds is much longer than the doors here need, so that tuning the doors'
+    /// drive doesn't fail the tests.
     /// </summary>
-    private const int Ticks = 180;
+    private const int Ticks = 600;
 
     private RoomRun? _run;
     private GameModeManager? _manager;
@@ -36,7 +35,8 @@ public class DoorTest
     private static SceneTree Tree => (SceneTree)Engine.GetMainLoop();
 
     /// <summary>
-    /// Frees what each test adds to the scene tree, and unpauses it, so that one test doesn't affect the next.
+    /// Frees what each test adds to the scene tree, unpauses it, and resets the features, so that one test doesn't
+    /// affect the next.
     /// </summary>
     [AfterTest]
     public void TearDown()
@@ -48,6 +48,7 @@ public class DoorTest
         Tree.Paused = false;
         _run?.Free();
         _run = null;
+        Features.Reset();
     }
 
     /// <summary>
@@ -239,6 +240,94 @@ public class DoorTest
 
         AssertThat(toggle.IsFinished).IsTrue();
         AssertFloat(Door.Top()).IsEqualApprox(7, 0.05f);
+    }
+
+    /// <summary>
+    /// The door travels 8 tiles, and has time to open all the way whatever its drive. Gravity helps it to close, so it
+    /// closes faster than it opens.
+    /// </summary>
+    [TestCase(2, 2)]
+    [TestCase(2, 1)]
+    [TestCase(1.25f, 2)]
+    public async Task A_door_with_far_to_travel_opens_all_the_way_and_closes_faster(float driveFrac, float topSpeed)
+    {
+        Features.Set(new() { DoorDriveFrac = driveFrac, DoorTopSpeed = topSpeed });
+        string[] rows =
+        [
+            "##########",
+            .. Enumerable.Repeat("#........#", 10),
+            "#P.......#",
+            "##########",
+        ];
+        _run = new RoomRun(RoomWithDoor(rows, new Vector2I(6, 1), new Vector2I(1, 3), openStopY: 12, closeStopY: 0));
+
+        int openTicks = await TicksToFinish(DoorController.Open(_run.Node.Tick));
+        AssertFloat(Door.Top()).IsEqualApprox(12, 0.05f);
+        int closeTicks = await TicksToFinish(DoorController.Close(_run.Node.Tick));
+        AssertFloat(Door.Bottom()).IsEqualApprox(1, 0.05f);
+        AssertThat(closeTicks).IsLess(openTicks);
+
+        async Task<int> TicksToFinish(TickTask move)
+        {
+            int ticks = 0;
+            // The slowest door here needs about 20 seconds.
+            while (!move.IsFinished && ticks < 30 * 60)
+            {
+                await _run.Tick(RoomRun.Idle);
+                ticks++;
+            }
+            AssertThat(move.IsFinished).IsTrue();
+            return ticks;
+        }
+    }
+
+    /// <summary>
+    /// An idle player on the ground grips what it touches at its side, so a player that presses into the door and then
+    /// lets go holds the door down. The door must lift free of the grip, even when the player carries a block, and when
+    /// another block leaves the player no room to be pushed away. Whether the player grips the door depends on exactly
+    /// how it comes to rest, so each case tries several times.
+    /// </summary>
+    /// <param name="ticksPressing">How long the player goes on pressing into the door once it starts to open.</param>
+    /// <param name="pinned">Whether a block stands against the player's other side.</param>
+    [TestCase(0, false)]
+    [TestCase(0, true)]
+    [TestCase(10, false)]
+    public async Task A_door_opens_beside_a_player_that_grips_it(int ticksPressing, bool pinned)
+    {
+        string[] rows =
+        [
+            "##########",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#...B....#",
+            pinned ? "#B..P....#" : "#...P....#",
+            "##########",
+        ];
+        PlayerInput press = new(0.5f, 0, false);
+        foreach (int ticksToRest in new[] { 45, 50, 60 })
+        {
+            _run = new RoomRun(RoomWithDoor(rows, new Vector2I(6, 1), new Vector2I(1, 3), openStopY: 6, closeStopY: 0));
+            await _run.Tick(RoomRun.Idle, 20);
+            await _run.Tick(press, ticksToRest);
+            if (pinned)
+            {
+                Entity block = _run.Node.EntitiesOf(BodyKind.Block).MinBy(block => block.Position.X)!;
+                block.Position = block.Position with { X = _run.Player.Left() - block.HalfSize.X };
+                await _run.Tick(press, 3);
+            }
+            if (ticksPressing == 0)
+            {
+                await _run.Tick(RoomRun.Idle);
+            }
+
+            _ = DoorController.Open(_run.Node.Tick);
+            await _run.Tick(press, ticksPressing);
+            await _run.Tick(RoomRun.Idle, Ticks);
+            AssertFloat(Door.Top()).IsEqualApprox(6, 0.05f);
+            _run.Free();
+        }
     }
 
     /// <summary>
