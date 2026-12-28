@@ -14,6 +14,7 @@ Relevant decision records:
 - [099: The first repair](../decision-records/099-first-repair.md)
 - [106: Dialogue loops, and responses beside the line](../decision-records/106-dialogue-loops.md)
 - [107: Remembering chosen responses](../decision-records/107-chosen-responses.md)
+- [110: Showing and remapping the controls](../decision-records/110-showing-and-remapping-controls.md)
 - [108: Entities that take part in a cutscene](../decision-records/108-cutscene-participants.md)
 
 This doc covers how dialogue is written, shown and translated. What the characters say is covered in [story.md](story.md#dialogue). How the code is organized is covered in [`game/bodycheck/dialogue/`](../../game/bodycheck/dialogue/architecture.md).
@@ -120,6 +121,8 @@ The box is along the bottom of the game's viewport, which is 320x240, and is abo
 Avatars are 48 by 48 pixels. An avatar sits in a faint border on a dark background, beside the line and below the speaker's name, which is above the panel. Each avatar is a PNG in `game/assets/avatars/`, named for the speaker's kind, untranslated: for example `Voice.png`, `B-CON.png`, or `Door.png` for a door named `Gate`. Every background prop has the same kind, so `BackgroundProp.png`, which shows a console, is the avatar of them all (#382). The box finds the speaker's state by the speaker's name, as the line gives it. (`063 §3.4`, `§3.6`) A speaker without an avatar has none shown, and the line uses its space. The Voice's avatar is a big question mark, which is a placeholder. (`044 §2.3`)
 
 Each line types out, pausing at punctuation. Typing uses Dialogue Manager's `DialogueLabel`, which handles the line's inline tags, such as waits and speed changes, and runs the line's inline mutations as it reaches them. Jump skips the typing and runs the remaining inline mutations. Once the line has typed out, jump advances. The responses show a quarter of a second after the line has typed out, and the player can then choose one. The delay stops a press that was meant to skip the typing from choosing a response. (`044 §1.5`, `106 §2.2`) The space for the responses is reserved while the line types out, so that the line doesn't wrap again when they show.
+
+A prompt in the lower-right corner of the screen, below the box, shows the icon of the input that advances, for the device that the player used last. It shows only while that input goes on: "Next" beside the icon once a line has typed out, and "Choose" once the responses show. (`110 §3.2`, `§3.6`) The box is raised to leave space for it. No prompt says that the input also skips the typing.
 
 The selected response, which is the one that the player would choose now, is underlined. A response that isn't allowed is nearly transparent, and moving through the responses skips it. (`106 §2.3`)
 

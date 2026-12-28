@@ -11,6 +11,7 @@ Relevant decision records:
 - [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
 - [106: Dialogue loops, and responses beside the line](../../../docs/decision-records/106-dialogue-loops.md)
 - [107: Remembering chosen responses](../../../docs/decision-records/107-chosen-responses.md)
+- [110: Showing and remapping the controls](../../../docs/decision-records/110-showing-and-remapping-controls.md)
 
 ## What it is
 
@@ -69,6 +70,8 @@ The box's look is content, so that an artist can change it in the Godot editor. 
 The panels and margins of the box are placeholders. Its font, styles and colours come from the theme `assets/dialogue/dialogue_theme.tres`. The font sets each line's height. The box's height also depends on its avatar area, which is 50 pixels tall, and on how many lines and responses show. The panels in the scene are aligned to the bottom of their containers, so that their bottom edges stay in place while the box's height changes.
 
 The responses are in nested containers. `ResponsesOuter` has a fixed width, and is visible for the whole of a line that has responses, so that the line wraps the same way before and after they show. `ResponsesInner` is visible only once they show.
+
+An `ActionPrompt`, `NextPrompt`, shows which input advances (`110 §3.6`). It is visible only while the box waits for the player to go on or to choose a response, and the box sets its word to match. It is beside `OuterHBox`, which contains the panels, so showing and hiding it doesn't move them. The scene raises `OuterHBox` with an offset transform, to leave space for the prompt below.
 
 A locale with a version of the font of its own remaps the font file, so the theme's fallback applies in every locale ([interface.md](../../../docs/designs/interface.md#fonts-for-each-language)).
 

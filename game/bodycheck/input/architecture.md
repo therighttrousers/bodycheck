@@ -26,6 +26,7 @@ The bindings of the actions are content, not code. So are the icons.
 - `InputAction` is one action of a context, read as a button or an axis.
 - `UiJoyButton`, in `ui_joy_button.gd`, is a G.U.I.D.E input: the gamepad button that accepts or cancels in the interface.
 - `ActionIcons` finds the icon of the input bound to an action, on the device that the player used last.
+- `ActionPrompt` is the control that shows an action's icon beside a short word.
 - `InputIcons` is the table of the icons of keys, and of each family of gamepads.
 - `GamepadIcons` is the icons of one family of gamepads.
 
@@ -34,6 +35,8 @@ graph BT
     GameInput --> InputContext
     GameInput --> ActionIcons
     InputContext --> InputAction
+    ActionPrompt --> ActionIcons
+    ActionIcons --> InputContext
     ActionIcons --> InputAction
     ActionIcons --> InputIcons
     ActionIcons --> UiJoyButton
@@ -42,7 +45,9 @@ graph BT
 
 - `GameInput` uses `InputContext` to load each context, enable it and update it every tick.
 - `GameInput` uses `ActionIcons` to pass it each input event, and to tell it when the bindings change.
-- `ActionIcons` uses `InputAction` to read which inputs are bound to an action.
+- `ActionPrompt` uses `ActionIcons` to find its icon, and to find it again when it may have changed.
+- `ActionIcons` uses `InputContext` to find every action, whose dead zones decide when a stick counts as used.
+- `ActionIcons` uses `InputAction` to read which inputs are bound to an action, and their dead zones.
 - `ActionIcons` uses `InputIcons` for the icon of each input.
 - `ActionIcons` uses `UiJoyButton` to find a gamepad's family, and the button that accepts or cancels on it.
 - `InputContext` uses `InputAction` to update each of its actions, and to make each button read as released when the context is enabled.
@@ -80,7 +85,9 @@ The table has no icons for the mouse, or for a stick's axis as a whole.
 
 `ActionIcons` is the only code that reads bindings in order to show them, so that remapping can change it and not the prompts (`110 §2.3`). It returns the icon of the action's first binding that is on the device used last and has an icon. The order of an action's bindings in its context is therefore their order of preference. It finds no icon for an axis, such as `move_x`.
 
-The keyboard counts as the device used last until a gamepad is used. Moving the mouse doesn't change the device, and nor does a stick or a trigger that is less than halfway from its centre. `ActionIcons` remembers the gamepad's family, so the icons stay the same when the gamepad disconnects, and when the scene changes (`110 §2.2`, `§2.6`).
+`ActionPrompt` is the script of every prompt's scene. Each scene in `game/assets/prompts/` has the font that suits where it shows: `interact_prompt.tscn` over the world, and `dialogue_prompt.tscn` below the dialogue box. Whatever shows a prompt sets its word, already translated.
+
+The keyboard counts as the device used last until a gamepad is used. Moving the mouse doesn't change the device, and nor does a stick or a trigger that is within its dead zone. The dead zone is the one that its binding configures: the `actuation_threshold` of a direction, or the `GUIDEModifierDeadzone` of an axis. The smallest counts, if several bindings use the same axis. A stick that isn't bound to anything doesn't change the device (`110 §2.8`). `ActionIcons` remembers the gamepad's family, so the icons stay the same when the gamepad disconnects, and when the scene changes (`110 §2.2`, `§2.6`).
 
 ### Buttons held across a change of mode
 

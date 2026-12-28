@@ -106,7 +106,7 @@ No part uses `scenes/`.
 - `camera/` uses `modes/` to tell the mode that the tween back from the map has finished.
 - `modes/` uses `input/` to read the actions that open and close the menu and the map.
 - `input/` uses `state/` to request a save of the user's state when Alt+Enter changes the window's mode.
-- `dialogue/` uses `input/` to read the actions that advance a dialogue and choose a response.
+- `dialogue/` uses `input/` to read the actions that advance a dialogue and choose a response, and to show which input advances.
 - `dialogue/` uses `state/` because dialogue files branch on the state.
 - `dialogue/` uses `state/` because the state contains the states of the entities that a dialogue is about.
 - `debugging/` uses `camera/` in order to draw the camera's map.
@@ -114,7 +114,7 @@ No part uses `scenes/`.
 - `debugging/` uses `look/` to get the game's viewport, since the collisions are drawn for that viewport.
 - `environments/` uses `visuals/` to get the scene of each environment.
 - `look/` uses `input/` to read the keys that switch the look.
-- `overlays/` uses `input/` to get the icon that the interact prompt shows.
+- `overlays/` uses `input/` to show which input interacts.
 - `menus/` uses `look/` to name the faults of the monitor's signal that the menus' transitions play.
 - `menus/` uses `state/` to list the save slots in the file select menu, to delete saves, to focus the current slot, to request a save of the user's state when a setting changes, and to show and change the state of the game being played in the developer menu.
 - `shroud/` uses `state/` to read and record which rooms are visited.
