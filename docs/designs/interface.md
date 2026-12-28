@@ -42,7 +42,7 @@ The player can remap the controls in the Controls tab of the options screen. (`1
 - **Each device has its own button that restores its defaults,** under its column. The gamepad's also restores the stick. (`110 §4.13`)
 - **Bindings are unique.** If the player chooses an input that another action has, the two actions swap inputs. (`110 §4.4`)
 - **Only an input that has an icon can be chosen,** so every prompt has one to show. The keys for debugging can't be chosen either. (`110 §4.5`, `§4.8`)
-- **The menus and the dialogue have bindings of their own,** which remapping doesn't change. (`110 §4.2`)
+- **The menus and the dialogue have bindings of their own,** which remapping doesn't change. (`110 §4.2`) Space and Enter accept, and the arrow keys, the D-pad and both sticks move the selection. (`110 §3.7`, `§3.8`)
 
 The bindings are saved with the other settings, in the [user's state](../../game/bodycheck/state/architecture.md#user-state).
 

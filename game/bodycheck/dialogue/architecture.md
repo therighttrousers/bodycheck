@@ -85,7 +85,7 @@ The presenting method reads as the dialogue runs, one line at a time: fetch the 
 
 The box learns that typing has finished from the label's `FinishedTyping`, not from its `IsTyping`. `IsTyping` is false during an inline wait partway through the line, so using it would end the line too early.
 
-While the line types, a jump skips to the end of the typing, which runs the line's remaining inline mutations. Once the line has typed out, a jump advances the dialogue. A line without responses sets the next line. A line with responses records the selected response as chosen, and sets that response's line, but only once the responses show.
+While the line types, a press of `advance` skips to the end of the typing, which runs the line's remaining inline mutations. Once the line has typed out, a press advances the dialogue. A line without responses sets the next line. A line with responses records the selected response as chosen, and sets that response's line, but only once the responses show.
 
 Responses show 0.25 seconds after the line has typed out, and presses before then are ignored. The first allowed response that the player hasn't chosen before starts out selected, or the first allowed one if there is none. Up and down move the selection, wrapping at either end and skipping each response that isn't allowed. If no response is allowed, the dialogue fails, since the player could never go on (`106 §2.3`).
 

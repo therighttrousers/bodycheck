@@ -135,7 +135,7 @@ public class GameInputTest
 
     /// <summary>
     /// The gamepad isn't connected, so its family is unknown and its icons are an Xbox controller's. A stick within its
-    /// dead zone, which is 0.2, doesn't count as using the gamepad, and nor does a stick that isn't bound to anything.
+    /// dead zone, which is 0.2, doesn't count as using the gamepad.
     /// </summary>
     [TestCase]
     public async Task An_actions_icon_is_for_the_device_used_last()
@@ -151,7 +151,7 @@ public class GameInputTest
         static void Move(JoyAxis axis, float value) => Godot.Input.ParseInputEvent(
             new InputEventJoypadMotion { Device = device, Axis = axis, AxisValue = value });
         Move(JoyAxis.LeftX, 0.15f);
-        Move(JoyAxis.RightX, 1);
+        Move(JoyAxis.RightX, 0.15f);
         await Ticks(2);
         AssertThat(changes).IsEqual(0);
         AssertObject(_input.Icons.Of(interact)).IsSame(table.Keys[Key.Space]);
@@ -340,6 +340,51 @@ public class GameInputTest
         Send(JoyButton.A, true);
         await Ticks(2);
         AssertThat(_input.Dialogue.Action("advance").Held).IsTrue();
+    }
+
+    /// <summary>C is jump's key, which does nothing in the menu or the dialogue.</summary>
+    [TestCase(Key.Space, true)]
+    [TestCase(Key.Enter, true)]
+    [TestCase(Key.C, false)]
+    public async Task Space_and_enter_accept_and_jump_does_not(Key key, bool accepts)
+    {
+        // The two contexts share their keys, so the menu's action would block the dialogue's.
+        foreach ((InputContext context, string action) in new[] { (_input.Menu, "ui_accept"), (_input.Dialogue, "advance") })
+        {
+            context.Enabled = true;
+            await Ticks(2);
+            Press(key);
+            AssertThat(await PressedWithin(context.Action(action), 3)).IsEqual(accepts);
+            Release(key);
+            context.Enabled = false;
+            await Ticks(2);
+        }
+    }
+
+    [TestCase(JoyAxis.LeftX, JoyAxis.LeftY)]
+    [TestCase(JoyAxis.RightX, JoyAxis.RightY)]
+    public async Task Either_stick_moves_the_selection(JoyAxis x, JoyAxis y)
+    {
+        // Up is negative on a stick.
+        (InputContext Context, string Action, JoyAxis Axis, float Value)[] directions =
+        [
+            (_input.Menu, "ui_left", x, -1),
+            (_input.Menu, "ui_right", x, 1),
+            (_input.Menu, "ui_up", y, -1),
+            (_input.Menu, "ui_down", y, 1),
+            (_input.Dialogue, "choose_up", y, -1),
+            (_input.Dialogue, "choose_down", y, 1),
+        ];
+        foreach ((InputContext context, string action, JoyAxis axis, float value) in directions)
+        {
+            context.Enabled = true;
+            await Ticks(2);
+            Move(axis, value);
+            AssertThat(await PressedWithin(context.Action(action), 3)).OverrideFailureMessage(action).IsTrue();
+            Move(axis, 0);
+            context.Enabled = false;
+            await Ticks(2);
+        }
     }
 
     [TestCase]
