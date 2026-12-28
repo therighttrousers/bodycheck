@@ -26,11 +26,11 @@ The save indicator is a spinning cassette tape in the lower-right corner. It is 
 
 ## The interact prompt
 
-The interact prompt shows over a trigger that the player can fire by pressing up, the trigger that pressing up would fire ([dialogue.md](dialogue.md#talking-to-things)). It shows the icon of the Up key and the trigger's prompt, such as "Talk", in white with a black outline of one pixel. Its text is the interface's, Fusion Pixel at 12 pixels. (`088 §2.4`) An artist lays it out in its scene, `game/assets/prompts/interact_prompt.tscn`. Its code is described in [`game/bodycheck/overlays/`](../../game/bodycheck/overlays/architecture.md#interact-prompt).
+The interact prompt shows over a trigger that the player can fire by interacting, the trigger that pressing interact would fire ([dialogue.md](dialogue.md#talking-to-things)). It shows the icon of the input that interacts and the trigger's prompt, such as "Talk", in white with a black outline of one pixel. Its text is the interface's, Fusion Pixel at 12 pixels. (`088 §2.4`) An artist lays it out in its scene, `game/assets/prompts/interact_prompt.tscn`. Its code is described in [`game/bodycheck/overlays/`](../../game/bodycheck/overlays/architecture.md#interact-prompt).
 
 Each trigger names its prompt with its field `Prompt`, a value of the LDtk enum `Prompt`, such as `Interact` or `Talk`. The field's default is `Interact`, and only a trigger fired by interacting shows it. (`088 §2.2`, `§2.3`) To add a prompt, add a value to the enum in LDtk. A value is an identifier, so it has an underscore wherever the text has a space: `Insert_battery` shows as "Insert battery". The text is translated in the context `interact prompt`.
 
-The icon is the Up key's, from the game's table of icons.
+The icon is that of the input bound to interact, for the keyboard or the gamepad, whichever the player used last. By default, it is Space or the gamepad's top face button. (`110 §3.1`) A gamepad that the game doesn't recognise has an Xbox controller's icons. (`110 §2.4`)
 
 ## Icons of keys and buttons
 
@@ -120,8 +120,9 @@ To add a language:
 - How the title images suggest 1980s propaganda in each language is undecided, and is the artist's to decide. In English, bold angles and shades of orange suggest Soviet posters. (`075 §2.1`)
 - A native speaker should check the Simplified Chinese translation, especially the names of the game's actions, such as Phase (相移) and Spawn (生成方块). (`074 §3.1`)
 - How the levels' text, the interact prompts and the names given in LDtk, reaches the translation template is undecided. (`088 §4.1`)
-- How the interface shows the input bound to an action, for the device used last, is partly decided and isn't built. It is being settled in `110`.
+- The dialogue box doesn't yet show the input that advances the dialogue. (`110 §3.2`)
 - Which icon a prompt for moving shows on a controller, such as "Move" in a tutorial, is undecided. It needs a stick as a whole, or its left and right directions together, and the table has only one icon for each direction. (`110 §2.5`)
+- A port to a console would need to start with its controller's icons, not the keyboard's, and to set the controller's family without relying on its name. (`110 §2.7`)
 - Whether the game's icons are the coloured ones or the 1-bit ones is undecided. (`088 §4.3`)
 - What to show for an input that has no icon is undecided. (`096 §1.2`)
 - A native speaker should check the Simplified Chinese prompts, 互动 for "Interact" and 交谈 for "Talk". (`088 §2.5`)

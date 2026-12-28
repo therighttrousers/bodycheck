@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+
 using Godot;
 
 namespace BodyCheck.Input;
@@ -14,6 +17,8 @@ namespace BodyCheck.Input;
 /// </remarks>
 public sealed class InputAction
 {
+    /// <summary>The <c>GUIDEActionMapping</c>, which binds inputs to the action.</summary>
+    private readonly GodotObject _mapping;
     /// <summary>The <c>GUIDEAction</c> that G.U.I.D.E evaluates.</summary>
     private readonly GodotObject _action;
     /// <summary>
@@ -22,12 +27,13 @@ public sealed class InputAction
     /// </summary>
     private bool _awaitingRelease;
 
-    internal InputAction(GodotObject action)
+    internal InputAction(GodotObject mapping)
     {
-        _action = action;
-        Name = action.Get("name").AsString();
+        _mapping = mapping;
+        _action = mapping.Get("action").AsGodotObject();
+        Name = _action.Get("name").AsString();
         // G.U.I.D.E's value type 0 is a button, which it calls BOOL.
-        IsButton = action.Get("action_value_type").AsInt32() == 0;
+        IsButton = _action.Get("action_value_type").AsInt32() == 0;
     }
 
     /// <summary>The action's name in its context's resource.</summary>
@@ -35,6 +41,12 @@ public sealed class InputAction
 
     /// <summary>Whether the action is a button, which is pressed or not, rather than an axis.</summary>
     public bool IsButton { get; }
+
+    /// <summary>
+    /// The <c>GUIDEInput</c>s that are bound to the action, in the order of its context's resource.
+    /// </summary>
+    internal IEnumerable<GodotObject> Inputs => _mapping.Get("input_mappings").AsGodotArray<GodotObject>()
+        .Select(mapping => mapping.Get("input").AsGodotObject());
 
     /// <summary>Whether the button is pressed. For an axis, whether its value is not zero.</summary>
     public bool Held { get; private set; }

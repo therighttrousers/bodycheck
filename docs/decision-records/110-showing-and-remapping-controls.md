@@ -1,6 +1,6 @@
 # 110: Showing and remapping the controls
 
-Status: open. 4.4, 4.5 and 4.6 are still to be settled. 3.4 is left to issue #414. 2.5 is left undecided, and is in the open questions of [interface.md](../designs/interface.md#open-questions).
+Status: open. 4.4, 4.5 and 4.6 are still to be settled. 3.4 is left to issue #414. 2.5 and 2.7 are left undecided, and are in the open questions of [interface.md](../designs/interface.md#open-questions).
 
 ## Context
 
@@ -45,6 +45,10 @@ Anti-goals:
 
   Consequence (Claude): the button is bound by its position, as jump and phase are. Godot's name for it is `JoyButton.Y` on every controller.
 
+- [x] 1.4 Does interacting stop the camera from looking up or down?
+
+  Decision (Claude, during implementation): yes, as every other input except the one for looking does. Up no longer interacts, so the look's delay isn't needed to tell the two apart, but it is unchanged.
+
 ## 2. Showing an action's input
 
 - [x] 2.1 Which icon shows movement on a controller?
@@ -68,6 +72,14 @@ Anti-goals:
 - [ ] 2.5 What is shown for "Move" in a tutorial prompt?
 
   It needs an icon of a stick as a whole, or of its left and right directions together. The table has only one icon for each direction. Neil left this undecided.
+
+- [x] 2.6 Do the icons change when the gamepad disconnects, or when the scene changes?
+
+  Decision (Claude, agreed by Neil): no. The icons change only when the player uses another device. A gamepad that disconnects doesn't mean that the player has moved to the keyboard, and a console has no keyboard. So the game remembers the gamepad's family, not which gamepad it was. A player who starts the game from the title screen with a gamepad sees a gamepad's icons at once.
+
+- [ ] 2.7 What would a port to a console need?
+
+  The icons are the keyboard's until the player first uses a gamepad, so a console's build would have to start with its own controller's. The game also finds a gamepad's family by its name (`093 §1.2`), which chooses both the icons and the buttons that accept and cancel. A console might report another name, so its build would have to set the family itself.
 
 ## 3. Where inputs are shown
 

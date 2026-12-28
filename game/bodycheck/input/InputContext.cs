@@ -31,7 +31,7 @@ public sealed class InputContext
         _context = GD.Load<Resource>(path);
         EmitsGodotActions = emitsGodotActions;
         _actions = _context.Get("mappings").AsGodotArray<GodotObject>()
-            .Select(mapping => new InputAction(mapping.Get("action").AsGodotObject()))
+            .Select(mapping => new InputAction(mapping))
             .ToDictionary(action => action.Name);
     }
 

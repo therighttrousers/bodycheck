@@ -89,7 +89,7 @@ At least one response to a line must be allowed. Otherwise the dialogue fails, b
 
 ## Talking to things
 
-The player talks to something by pressing up in a trigger that is fired by interacting. The player must be standing on the ground, while playing (`GameMode.Playing`). The trigger runs a `Dialogue`. Looking up requires holding up for a while, so a single press is free to use for this. (`052 §2.3`, `§2.4`) While the player could fire such a trigger, the interact prompt shows over the top of the trigger's box: the Up key's icon and the trigger's `Prompt`, such as "Talk". (`052 §3.1`, `088 §2.2`) [interface.md](interface.md#the-interact-prompt) describes the prompt.
+The player talks to something by pressing interact in a trigger that is fired by interacting. The player must be standing on the ground, while playing (`GameMode.Playing`). The trigger runs a `Dialogue`. (`052 §2.4`) Interact has an input of its own, Space or the top face button of a gamepad, so that an attempt to move can't start a dialogue. (`110 §1.2`, `§1.3`) While the player could fire such a trigger, the interact prompt shows over the top of the trigger's box: the icon of the input that interacts, and the trigger's `Prompt`, such as "Talk". (`052 §3.1`, `088 §2.2`) [interface.md](interface.md#the-interact-prompt) describes the prompt.
 
 A trigger can move with an entity, through the trigger's `MovesWith`. The trigger's box in LDtk is where the trigger is while the entity is at its starting place, so the box's size, and its position relative to the entity, are drawn in the editor. An entity can have several such triggers, such as one for talking to it and one for coming near it. (`063 §2.1`)
 
@@ -182,7 +182,6 @@ Text in C# is marked where it is written. It is either marked with `Translatable
 - Parts of translating names are not built. (`063 §3.6`)
   - A translation parser plugin that finds marked strings in C# files.
   - Getting LDtk's names into the POT isn't built, though LDtk now has some.
-  - The Interact prompt as the up arrow's glyph plus a translated label, replacing the single image it is now.
 - Whether the game, rather than each dialogue, keeps a door that is off from speaking. It is to be decided when being off means more than hiding the face. The options:
   - The dialogue's `Show` finishes at once while its speaker is off, as a trigger that is off isn't set off. A `Once` that leads to the dialogue would be used up with nothing said.
   - The dialogue waits until its speaker is on, as opening is to wait. It must wait before it requests the cutscene, or the player would be held out of range for ever.

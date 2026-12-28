@@ -34,19 +34,26 @@ public partial class InteractPrompt : CanvasLayer
     private const float Gap = 1;
 
     private readonly Control _prompt = GD.Load<PackedScene>(ScenePath).Instantiate<Control>();
+    private readonly GameInput _input;
+    private readonly TextureRect _icon;
     private readonly Label _text;
 
-    public InteractPrompt()
+    /// <param name="input">
+    /// The game's input, whose <c>interact</c> action the prompt shows. It must last as long as the prompt.
+    /// </param>
+    public InteractPrompt(GameInput input)
     {
+        _input = input;
         Layer = (int)CanvasRole.Interface;
         // Nearest-neighbour filtering keeps the pixel art sharp when the view is scaled.
         _prompt.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
         AddChild(_prompt);
-        // The player interacts by pressing up.
-        _prompt.GetNode<TextureRect>("%Icon").Texture = GD.Load<InputIcons>(InputIcons.Path).Keys[Key.Up];
+        _icon = _prompt.GetNode<TextureRect>("%Icon");
         _text = _prompt.GetNode<Label>("%Text");
         // The prompt is translated in its own context, which a label's own translation doesn't use.
         _text.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
+        ShowIcon();
+        _input.Icons.Changed += ShowIcon;
     }
 
     /// <summary>
@@ -54,6 +61,14 @@ public partial class InteractPrompt : CanvasLayer
     /// has no live interact trigger.
     /// </summary>
     public WorldNode? World { get; set; }
+
+    /// <summary>Shows the icon of the input that interacts, on the device that the player used last.</summary>
+    private void ShowIcon()
+    {
+        _icon.Texture = _input.Icons.Of(_input.Play.Action("interact"));
+        // A control grows to fit its contents but doesn't shrink, so a narrower icon needs the size reset.
+        _prompt.ResetSize();
+    }
 
     /// <summary>
     /// Places the prompt centred on the trigger's top, with its bottom edge just above the trigger, every frame,
@@ -76,7 +91,7 @@ public partial class InteractPrompt : CanvasLayer
         if (_text.Text != text)
         {
             _text.Text = text;
-            // A control grows to fit its contents but doesn't shrink, so a shorter prompt needs its size reset.
+            // As for the icon, a shorter prompt needs the size reset.
             _prompt.ResetSize();
         }
 

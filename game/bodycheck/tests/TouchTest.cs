@@ -17,7 +17,7 @@ using static GdUnit4.Assertions;
 namespace BodyCheck.Tests;
 
 /// <summary>
-/// Tests when the player fires triggers: by touch, by pressing up on the ground, and when a trigger moves with an
+/// Tests when the player fires triggers: by touch, by interacting on the ground, and when a trigger moves with an
 /// entity.
 /// </summary>
 [TestSuite]
@@ -110,14 +110,14 @@ public class TouchTest
     }
 
     /// <summary>
-    /// Pressing up fires an interact trigger only when the player stands on the ground inside it. Coming into the
+    /// Interacting fires an interact trigger only when the player stands on the ground inside it. Coming into the
     /// trigger and standing in it fires nothing, and a press fires it once, however long it is held. The jump
     /// doesn't leave the trigger: it is 3 tiles high around the player, and the press comes 3 ticks into the jump,
     /// still inside it. The press fires nothing because the player is in the air, which is also why the interact
     /// trigger is null.
     /// </summary>
     [TestCase]
-    public async Task The_player_sets_off_an_interact_trigger_by_pressing_up_in_it_on_the_ground()
+    public async Task The_player_sets_off_an_interact_trigger_by_interacting_in_it_on_the_ground()
     {
         string[] rows =
         [
@@ -131,17 +131,17 @@ public class TouchTest
         _run = RunOf(RoomWithTrigger(rows, new Vector2I(3, 1), new Vector2I(3, 3), TriggerFiredBy.Interact));
         var setOffs = new List<string>();
         _run.Node.TriggerFired += trigger => setOffs.Add(trigger.Id);
-        var up = new PlayerInput(0, 1, false);
+        var interact = new PlayerInput(InteractHeld: true);
 
         await _run.Tick(RoomRun.Idle, 10);
         AssertArray(setOffs).IsEmpty();
         AssertThat(_run.Node.InteractTrigger?.Id).IsEqual("Trigger");
 
-        await _run.Tick(up, 10);
+        await _run.Tick(interact, 10);
         AssertArray(setOffs).ContainsExactly("Trigger");
 
         await _run.Tick(RoomRun.Jump, 3);
-        await _run.Tick(new PlayerInput(0, 1, true), 1);
+        await _run.Tick(new PlayerInput(JumpHeld: true, InteractHeld: true), 1);
         AssertArray(setOffs).ContainsExactly("Trigger");
         AssertThat(_run.Node.InteractTrigger).IsNull();
     }
@@ -179,23 +179,23 @@ public class TouchTest
                 .Append(fanout)));
         var setOffs = new List<string>();
         _run.Node.TriggerFired += fired => setOffs.Add(fired.Id);
-        var up = new PlayerInput(0, 1, false);
+        var interact = new PlayerInput(InteractHeld: true);
 
         await _run.Tick(RoomRun.Idle, 10);
         AssertThat(_run.Node.InteractTrigger?.Id).IsEqual("Trigger");
 
-        await _run.Tick(up, 2);
+        await _run.Tick(interact, 2);
         AssertArray(setOffs).ContainsExactly("Trigger");
         AssertThat(_run.Node.InteractTrigger).IsNull();
 
         await _run.Tick(RoomRun.Idle, 2);
-        await _run.Tick(up, 2);
+        await _run.Tick(interact, 2);
         AssertArray(setOffs).ContainsExactly("Trigger");
     }
 
     /// <summary>
-    /// Holding up through a cutscene must not fire the trigger again when play resumes. The test sets the game mode
-    /// to a cutscene itself, as a cutscene that the trigger starts would. Only a new press, made after releasing up,
+    /// Holding interact through a cutscene must not fire the trigger again when play resumes. The test sets the game mode
+    /// to a cutscene itself, as a cutscene that the trigger starts would. Only a new press, made after releasing interact,
     /// fires it.
     /// </summary>
     [TestCase]
@@ -216,19 +216,19 @@ public class TouchTest
         _run.Node.GameModeSource = () => mode;
         var setOffs = new List<string>();
         _run.Node.TriggerFired += trigger => setOffs.Add(trigger.Id);
-        var up = new PlayerInput(0, 1, false);
+        var interact = new PlayerInput(InteractHeld: true);
         await _run.Tick(RoomRun.Idle, 10);
 
-        await _run.Tick(up, 1);
+        await _run.Tick(interact, 1);
         AssertArray(setOffs).ContainsExactly("Trigger");
         mode = GameMode.Cutscene;
-        await _run.Tick(up, 10);
+        await _run.Tick(interact, 10);
         mode = GameMode.Playing;
-        await _run.Tick(up, 10);
+        await _run.Tick(interact, 10);
         AssertArray(setOffs).ContainsExactly("Trigger");
 
         await _run.Tick(RoomRun.Idle, 1);
-        await _run.Tick(up, 1);
+        await _run.Tick(interact, 1);
         AssertArray(setOffs).ContainsExactly("Trigger", "Trigger");
     }
 
@@ -276,13 +276,13 @@ public class TouchTest
         Vector3 top = _run.Node.InteractTriggerTop!.Value;
         AssertFloat(top.X).IsEqualApprox(blockEntity.Position.X, 0.01f);
         AssertFloat(top.Y).IsEqualApprox(4, 0.01f);
-        await _run.Tick(new PlayerInput(0, 1, false), 1);
+        await _run.Tick(new PlayerInput(InteractHeld: true), 1);
         AssertArray(setOffs).ContainsExactly("Moves");
 
         _run.Node.RemoveEntity(blockEntity);
         await _run.Tick(RoomRun.Idle, 2);
         AssertThat(_run.Node.InteractTrigger?.Id).IsEqual("Stays");
-        await _run.Tick(new PlayerInput(0, 1, false), 1);
+        await _run.Tick(new PlayerInput(InteractHeld: true), 1);
         AssertArray(setOffs).ContainsExactly("Moves", "Stays");
     }
 

@@ -26,7 +26,7 @@ public enum TriggerFiredBy
 {
     /// <summary>The player comes into the trigger's area.</summary>
     Touch,
-    /// <summary>The player presses up in the trigger's area, while on the ground and while playing.</summary>
+    /// <summary>The player presses interact in the trigger's area, while on the ground and while playing.</summary>
     Interact,
     /// <summary>
     /// The world's start fires the trigger once, in the world's first played tick, if the trigger is on then. Every

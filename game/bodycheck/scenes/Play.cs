@@ -126,7 +126,7 @@ public partial class Play : Node
     /// <summary>The event that waits for a physics tick on which it can happen, if any.</summary>
     private PrioritizedEvent _pendingEvent;
     private readonly PhaseAimMarker _phaseAimMarker = new();
-    private readonly InteractPrompt _interactPrompt = new();
+    private InteractPrompt _interactPrompt = null!;
     /// <summary>
     /// The scene's keys, with what each does. When several are pressed on one tick, only the first in this order acts.
     /// </summary>
@@ -178,6 +178,7 @@ public partial class Play : Node
         _collisions = new CollisionDebug(_view, _input.Debug);
         AddChild(_collisions);
         _view.Viewport.AddChild(_phaseAimMarker);
+        _interactPrompt = new InteractPrompt(_input);
         _view.Viewport.AddChild(_interactPrompt);
         _debugOverlay = new DebugOverlay(_input.Debug);
         AddChild(_debugOverlay);
