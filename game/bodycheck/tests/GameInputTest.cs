@@ -27,18 +27,26 @@ public class GameInputTest
 
     private GameInput _input = null!;
     private Button? _button;
+    /// <summary>The device ID of the virtual gamepad that every test has.</summary>
+    private int _gamepad;
 
     private static SceneTree Tree => (SceneTree)Engine.GetMainLoop();
+
+    private static GodotObject GuideState => GuideAddon.Autoload.Get("_input_state").AsGodotObject();
 
     [BeforeTest]
     public async Task SetUp()
     {
+        _gamepad = GuideState.Call("connect_virtual_stick", 0).AsInt32();
         _input = new GameInput();
         Tree.Root.AddChild(_input);
         await Ticks(2);
     }
 
-    /// <summary>Releases every key, restores the bindings, and frees the input and the button, so that one test doesn't affect the next.</summary>
+    /// <summary>
+    /// Releases every key, disconnects the gamepad, restores the bindings, and frees the input and the button, so that
+    /// one test doesn't affect the next.
+    /// </summary>
     [AfterTest]
     public async Task TearDown()
     {
@@ -47,6 +55,7 @@ public class GameInputTest
             Release(key);
         }
         await Ticks(2);
+        GuideState.Call("disconnect_virtual_stick", _gamepad);
         Remapping.RestoreDefaults(InputDevice.Keyboard);
         Remapping.RestoreDefaults(InputDevice.Gamepad);
         _button?.Free();
@@ -67,6 +76,14 @@ public class GameInputTest
 
     private static void Release(Key key) =>
         Godot.Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = false });
+
+    /// <summary>Presses or releases a button of the virtual gamepad.</summary>
+    private void Send(JoyButton button, bool pressed) => GuideAddon.Autoload.Call(
+        "inject_input", new InputEventJoypadButton { Device = _gamepad, ButtonIndex = button, Pressed = pressed });
+
+    /// <summary>Moves a stick of the virtual gamepad.</summary>
+    private void Move(JoyAxis axis, float value) => GuideAddon.Autoload.Call(
+        "inject_input", new InputEventJoypadMotion { Device = _gamepad, Axis = axis, AxisValue = value });
 
     private static async Task Ticks(int count)
     {
@@ -91,30 +108,15 @@ public class GameInputTest
     [TestCase]
     public async Task The_player_input_reads_the_held_inputs_with_each_axis_clamped()
     {
-        Node guide = Tree.Root.GetNode("GUIDE");
-        GodotObject state = guide.Get("_input_state").AsGodotObject();
-        int device = state.Call("connect_virtual_stick", 0).AsInt32();
-        try
-        {
-            _input.Play.Enabled = true;
-            // The key and the D-pad add up to -2.
-            Press(Key.Left);
-            guide.Call("inject_input", new InputEventJoypadButton
-            {
-                Device = device,
-                ButtonIndex = JoyButton.DpadLeft,
-                Pressed = true,
-            });
-            Press(Key.C);
-            await Ticks(3);
+        _input.Play.Enabled = true;
+        // The key and the D-pad add up to -2.
+        Press(Key.Left);
+        Send(JoyButton.DpadLeft, true);
+        Press(Key.C);
+        await Ticks(3);
 
-            AssertThat(_input.Play.Action("move_x").Value).IsEqual(-2f);
-            AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(XAxis: -1, JumpHeld: true));
-        }
-        finally
-        {
-            state.Call("disconnect_virtual_stick", device);
-        }
+        AssertThat(_input.Play.Action("move_x").Value).IsEqual(-2f);
+        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(XAxis: -1, JumpHeld: true));
     }
 
     [TestCase]
@@ -314,42 +316,30 @@ public class GameInputTest
     [TestCase]
     public async Task A_gamepads_buttons_accept_and_cancel()
     {
-        Node guide = Tree.Root.GetNode("GUIDE");
-        GodotObject state = guide.Get("_input_state").AsGodotObject();
-        int device = state.Call("connect_virtual_stick", 0).AsInt32();
-        void Send(JoyButton button, bool pressed) =>
-            guide.Call("inject_input", new InputEventJoypadButton { Device = device, ButtonIndex = button, Pressed = pressed });
-        try
-        {
-            _input.Menu.Enabled = true;
-            _input.Dialogue.Enabled = true;
-            await Ticks(2);
+        _input.Menu.Enabled = true;
+        _input.Dialogue.Enabled = true;
+        await Ticks(2);
 
-            Send(JoyButton.A, true);
-            await Ticks(2);
-            AssertThat(_input.Menu.Action("ui_accept").Held).IsTrue();
-            AssertThat(_input.Menu.Action("ui_cancel").Held).IsFalse();
-            Send(JoyButton.A, false);
-            await Ticks(2);
-            AssertThat(_input.Menu.Action("ui_accept").Held).IsFalse();
+        Send(JoyButton.A, true);
+        await Ticks(2);
+        AssertThat(_input.Menu.Action("ui_accept").Held).IsTrue();
+        AssertThat(_input.Menu.Action("ui_cancel").Held).IsFalse();
+        Send(JoyButton.A, false);
+        await Ticks(2);
+        AssertThat(_input.Menu.Action("ui_accept").Held).IsFalse();
 
-            Send(JoyButton.B, true);
-            await Ticks(2);
-            AssertThat(_input.Menu.Action("ui_accept").Held).IsFalse();
-            AssertThat(_input.Menu.Action("ui_cancel").Held).IsTrue();
+        Send(JoyButton.B, true);
+        await Ticks(2);
+        AssertThat(_input.Menu.Action("ui_accept").Held).IsFalse();
+        AssertThat(_input.Menu.Action("ui_cancel").Held).IsTrue();
 
-            // The menu's accept would block the dialogue's advance, since they share a button.
-            Send(JoyButton.B, false);
-            _input.Menu.Enabled = false;
-            await Ticks(2);
-            Send(JoyButton.A, true);
-            await Ticks(2);
-            AssertThat(_input.Dialogue.Action("advance").Held).IsTrue();
-        }
-        finally
-        {
-            state.Call("disconnect_virtual_stick", device);
-        }
+        // The menu's accept would block the dialogue's advance, since they share a button.
+        Send(JoyButton.B, false);
+        _input.Menu.Enabled = false;
+        await Ticks(2);
+        Send(JoyButton.A, true);
+        await Ticks(2);
+        AssertThat(_input.Dialogue.Action("advance").Held).IsTrue();
     }
 
     [TestCase]
@@ -384,61 +374,37 @@ public class GameInputTest
     [TestCase]
     public async Task The_chosen_stick_moves_the_player_and_the_other_does_not()
     {
-        Node guide = Tree.Root.GetNode("GUIDE");
-        GodotObject state = guide.Get("_input_state").AsGodotObject();
-        int device = state.Call("connect_virtual_stick", 0).AsInt32();
-        void Move(JoyAxis axis, float value) =>
-            guide.Call("inject_input", new InputEventJoypadMotion { Device = device, Axis = axis, AxisValue = value });
-        try
-        {
-            _input.Play.Enabled = true;
-            Remapping.MoveStick = Stick.Right;
-            Move(JoyAxis.LeftX, 1);
-            await Ticks(3);
-            AssertThat(_input.PlayerInput).IsEqual(new PlayerInput());
+        _input.Play.Enabled = true;
+        Remapping.MoveStick = Stick.Right;
+        Move(JoyAxis.LeftX, 1);
+        await Ticks(3);
+        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput());
 
-            Move(JoyAxis.RightX, -1);
-            await Ticks(3);
-            AssertThat(_input.PlayerInput.XAxis).IsEqual(-1f);
-            Move(JoyAxis.RightX, 0);
-            // Up is negative on a stick, and positive for the player.
-            Move(JoyAxis.RightY, -1);
-            await Ticks(3);
-            AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(YAxis: 1));
-        }
-        finally
-        {
-            state.Call("disconnect_virtual_stick", device);
-        }
+        Move(JoyAxis.RightX, -1);
+        await Ticks(3);
+        AssertThat(_input.PlayerInput.XAxis).IsEqual(-1f);
+        Move(JoyAxis.RightX, 0);
+        // Up is negative on a stick, and positive for the player.
+        Move(JoyAxis.RightY, -1);
+        await Ticks(3);
+        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(YAxis: 1));
     }
 
     /// <summary>Left-handed players can put their abilities on the D-pad, because the stick still moves them.</summary>
     [TestCase]
     public async Task Binding_an_ability_to_the_d_pad_swaps_it_with_a_direction()
     {
-        Node guide = Tree.Root.GetNode("GUIDE");
-        GodotObject state = guide.Get("_input_state").AsGodotObject();
-        int device = state.Call("connect_virtual_stick", 0).AsInt32();
-        void Send(JoyButton button, bool pressed) => guide.Call(
-            "inject_input", new InputEventJoypadButton { Device = device, ButtonIndex = button, Pressed = pressed });
-        try
-        {
-            _input.Play.Enabled = true;
-            Remapping.Bind(RemappableAction.Jump, new ControlInput.ButtonInput(JoyButton.DpadDown));
-            // A button that is pressed as the context is enabled reads as released.
-            await Ticks(2);
-            Send(JoyButton.DpadDown, true);
-            await Ticks(3);
-            AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(JumpHeld: true));
-            Send(JoyButton.DpadDown, false);
-            Send(JoyButton.A, true);
-            await Ticks(3);
-            AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(YAxis: -1));
-        }
-        finally
-        {
-            state.Call("disconnect_virtual_stick", device);
-        }
+        _input.Play.Enabled = true;
+        Remapping.Bind(RemappableAction.Jump, new ControlInput.ButtonInput(JoyButton.DpadDown));
+        // A button that is pressed as the context is enabled reads as released.
+        await Ticks(2);
+        Send(JoyButton.DpadDown, true);
+        await Ticks(3);
+        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(JumpHeld: true));
+        Send(JoyButton.DpadDown, false);
+        Send(JoyButton.A, true);
+        await Ticks(3);
+        AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(YAxis: -1));
     }
 
     [TestCase]
@@ -490,29 +456,17 @@ public class GameInputTest
     [TestCase]
     public async Task An_input_that_the_menu_uses_does_not_open_the_map_from_the_menu()
     {
-        Node guide = Tree.Root.GetNode("GUIDE");
-        GodotObject state = guide.Get("_input_state").AsGodotObject();
-        int device = state.Call("connect_virtual_stick", 0).AsInt32();
-        void Send(bool pressed) => guide.Call(
-            "inject_input", new InputEventJoypadButton { Device = device, ButtonIndex = JoyButton.A, Pressed = pressed });
         InputAction map = _input.Modes.Action("map");
-        try
-        {
-            Remapping.Bind(RemappableAction.Map, new ControlInput.ButtonInput(JoyButton.A));
-            _input.Menu.Enabled = true;
-            await Ticks(2);
-            Send(true);
-            AssertThat(await PressedWithin(map, 3)).IsFalse();
-            Send(false);
-            _input.Menu.Enabled = false;
-            await Ticks(2);
-            Send(true);
-            AssertThat(await PressedWithin(map, 3)).IsTrue();
-        }
-        finally
-        {
-            state.Call("disconnect_virtual_stick", device);
-        }
+        Remapping.Bind(RemappableAction.Map, new ControlInput.ButtonInput(JoyButton.A));
+        _input.Menu.Enabled = true;
+        await Ticks(2);
+        Send(JoyButton.A, true);
+        AssertThat(await PressedWithin(map, 3)).IsFalse();
+        Send(JoyButton.A, false);
+        _input.Menu.Enabled = false;
+        await Ticks(2);
+        Send(JoyButton.A, true);
+        AssertThat(await PressedWithin(map, 3)).IsTrue();
     }
 
     /// <summary>F13 has no icon, F5 is a debugging key, and the gamepad's button isn't on the keyboard.</summary>
