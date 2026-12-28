@@ -144,6 +144,38 @@ public class DoorTest
     }
 
     /// <summary>
+    /// A stopped world stays in the tree until the end of the frame. The new world's door must pass through the old
+    /// world's closed door, which is in the way of its own close stop.
+    /// </summary>
+    [TestCase]
+    public async Task A_closed_door_is_closed_in_a_world_that_replaces_a_stopped_one()
+    {
+        string[] rows =
+        [
+            "##########",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#P.......#",
+            "##########",
+        ];
+        Room room = RoomWithDoor(rows, new Vector2I(6, 4), new Vector2I(1, 3), openStopY: 7, closeStopY: 0);
+        _run = new RoomRun(room);
+        _ = DoorController.Close(_run.Node.Tick);
+        await _run.Tick(RoomRun.Idle, Ticks);
+        AssertFloat(Door.Bottom()).IsEqualApprox(1, 0.05f);
+
+        RoomRun old = _run;
+        old.Node.StopAndQueueFree();
+        _run = new RoomRun(room, state: old.State);
+        AssertFloat(Door.Bottom()).IsEqualApprox(1, 0.05f);
+        old.Free();
+    }
+
+    /// <summary>
     /// The block stops the door above its close stop, so the door rests on the block at 2 tiles, not at its close stop
     /// at 1. The door's thrust presses the block a little into the floor, so the door's bottom ends a little below 2.
     /// That is why the tolerance is looser than for a stop: 0.15 tiles.

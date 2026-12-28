@@ -517,6 +517,10 @@ public partial class Play : Node
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));
         _world.AddChild(new SeeThrough(_world, _assets.FrontTileMaterials, () => _cameraRig.MapAmount));
         _world.AddChild(new StripDarkening(_world, _assets, () => _cameraRig.MapAmount));
+        // The old world is stopped before the new one enters the tree, which places the new world's entities. Otherwise,
+        // they would collide with the old world's. It is stopped only once the new world is built, so that a world that
+        // fails to build leaves the old one running.
+        old?.StopAndQueueFree();
         _view.Viewport.AddChild(_world);
         _cameraRig.Follow(_world);
         _cameraDebug = new CameraDebug(_cameraRig.Framing!.Map) { Visible = _showCameraDebug };
@@ -528,9 +532,6 @@ public partial class Play : Node
         _dialogueBox.World = _world;
         _dialogueBox.GameState = _gameState;
         ShowTitle();
-        // The old world is freed last, so that the new world is complete before the old world's tasks unwind. The game
-        // stays whole even if their cleanup throws.
-        old?.StopAndQueueFree();
         return _world;
     }
 

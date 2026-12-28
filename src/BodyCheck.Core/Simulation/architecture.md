@@ -116,7 +116,7 @@ The engine steps the world after each tick. So in the first tick no body has con
 
 ### Stopping and failures
 
-`StopAndQueueFree` stops the scheduler first. That lets what runs in the world, such as scripts and dialogues, unwind and clean up while the world is still whole and in the tree. Then it stops the world's processing and queues the world to be freed. Whatever replaces a world calls `StopAndQueueFree` rather than freeing the world (`053 §2.3`, `§3.3`).
+`StopAndQueueFree` stops the scheduler first. That lets what runs in the world, such as scripts and dialogues, unwind and clean up while the world is still whole and in the tree. Then it stops the world's processing, which takes its bodies out of the engine's space at once, and queues the world to be freed. Whatever replaces a world calls `StopAndQueueFree` rather than freeing the world (`053 §2.3`, `§3.3`). It does so before it adds the new world to the tree, because both worlds share the engine's space, and the new world's entities would collide with the old world's as their controllers place them.
 
 A failure that nothing in the world handles goes to `GD.PushError`, with its stack trace, whether it happens in a tick or while stopping. The world plays on after such a failure (`055 §2.2`). A run that a scope's ending cut short, with nothing awaiting it, goes to `GD.PushWarning` (`056 §3.6`).
 
