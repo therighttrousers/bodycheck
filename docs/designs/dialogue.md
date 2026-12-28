@@ -14,6 +14,7 @@ Relevant decision records:
 - [099: The first repair](../decision-records/099-first-repair.md)
 - [106: Dialogue loops, and responses beside the line](../decision-records/106-dialogue-loops.md)
 - [107: Remembering chosen responses](../decision-records/107-chosen-responses.md)
+- [108: Entities that take part in a cutscene](../decision-records/108-cutscene-participants.md)
 
 This doc covers how dialogue is written, shown and translated. What the characters say is covered in [story.md](story.md#dialogue). How the code is organized is covered in [`game/bodycheck/dialogue/`](../../game/bodycheck/dialogue/architecture.md).
 
@@ -38,6 +39,7 @@ While the `Dialogue` is presented, the dialogue file can see the following throu
 - **`GetEntityNamed(name)`**: any entity's state, by the name its level gives it, untranslated, in any world entered so far. A control entity counts too, so `GetEntityNamed("Bridge trigger").IsOn` says whether that trigger is on. (`065 §1.8`)
 - **`Act(entity, action)`**: asks an entity to perform an action. A control entity counts too, so `Act(GetEntityNamed("Bridge trigger"), "TurnOn")` turns that trigger on. (`063 §3.3`)
 - **The game's state**, which includes **`Player`**, whose `Name` is `B-CON`, and **`Voice`**. Examples: `{{Player.Name}}: I'm here to help.` and `{{Voice.Name}}: Please.` (`063 §3.2`, `§3.6`)
+- **`IsResponseChosen(file, title, response)`**: whether the player has chosen a response in any dialogue, given its text as the dialogue file has it, or its static ID if it has one. For example, `if IsResponseChosen("TheCall", "DoorRefusal", "Why did you close?")` says whether the player has asked the door that. Nothing checks these names, so if you edit a response, search the dialogue files for its old text.
 
 Each entity in `Entities` and `Speaker` is that entity's state, as the game's state contains it. That state has a `Name`, such as `Gate`. If the level gives the entity no name, `Name` is the kind's name, such as `Door`. It has a `KindName`, such as `Door`, and the kind's own state. For example, a door's `LastAction` is `"Open"` or `"Close"`, or `"None"` if nothing has asked the door to open or close since the game started, and its `IsOn` states whether it is on. (`063 §1.5`, `§3.2`)
 
@@ -105,6 +107,8 @@ Lines that vary from one time to the next use Dialogue Manager's random lines. F
 
 Dialogue plays in a cutscene, which is a mode of its own. A cutscene doesn't pause the game. The world keeps running, so the camera, animations and shaders continue. The player's controller gets no input except a script's, so the player lands, comes to rest and stands, unless a script drives the player. (`051 §3.3`) The world continues independently of the player's story, so a dialogue should be placed where nothing in the world can harm the player.
 
+The entities that a `Dialogue` is about take part in its cutscene, and each kind of entity decides what it does then. A robot stands still, faces the player and doesn't attack, and afterwards goes on the way it was going. (`108 §1.1`, `§1.2`) Only the entities that the `Dialogue` lists take part, so give a robot's dialogue the robot. Other robots go on patrolling, and can bump into the player. (`108 §1.3`)
+
 Sound isn't muffled, because music could then cue a dialogue. The menu and the map can be opened from a cutscene. (`044 §2.1`, `050 §1.2`, `§1.3`, `§3.3`) A dialogue is presented immediately, so the player may land while under the box. (`050 §1.4`)
 
 Dialogue that plays without a cutscene, a "callout", is a separate feature, for when one is needed. (`044 §2.2`)
@@ -165,7 +169,7 @@ Text in C# is marked where it is written. It is either marked with `Translatable
 
 ## Open questions
 
-- What a robot does while it talks, such as facing the player, is not yet decided. It is to be decided when robots talk. (`052 §2.1`)
+- What ends a dialogue early, such as the player moving too far or taking damage, and which cutscenes can be ended early (#408).
 - The way of choosing among interact triggers is a starter idea that may be improved. (`063 §2.3`)
 - The interact prompt shows while an interact trigger's step is running outside a cutscene, although a press then starts nothing. (`052 §3.3`)
 - No interact trigger yet runs a step that isn't a cutscene. (`052 §3.3`)
@@ -173,7 +177,7 @@ Text in C# is marked where it is written. It is either marked with `Translatable
 - Whether dialogue in CJK languages is readable at 10 pixels. Fusion Pixel's CJK versions look acceptable at 10 pixels, but are much more readable at 12. (`074 §1.2`)
 - How many lines a box holds in each locale.
 - Whether translated responses fit on one line.
-- Whether a dialogue can depend on whether another dialogue has been shown, for example so that one lampfly mentions another only if the player has met it.
+- Whether a dialogue can depend on whether another dialogue has been shown, for example so that one lampfly mentions another only if the player has met it. For now, it can depend on a response that the player chose there.
 - Translation keys: either static IDs as keys, with an English translation file, or the English text as keys. (`044 §5.3`)
 - Parts of translating names are not built. (`063 §3.6`)
   - A translation parser plugin that finds marked strings in C# files.

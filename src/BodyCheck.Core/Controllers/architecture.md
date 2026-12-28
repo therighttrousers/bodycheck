@@ -15,6 +15,7 @@ Relevant decision records:
 - [100: Sleeping robots](../../../docs/decision-records/100-sleeping-robots.md)
 - [101: A second strip to play in](../../../docs/decision-records/101-two-strips.md)
 - [102: Restoring the game state in `Ready`](../../../docs/decision-records/102-restoring-in-ready.md)
+- [108: Entities that take part in a cutscene](../../../docs/decision-records/108-cutscene-participants.md)
 
 ## What it is
 
@@ -36,7 +37,7 @@ There are controllers for the player, for robots, for platforms, for doors, for 
 
 A door is turned on and off by actions. If its `ProximityTurnsOn` is true, it also turns on whenever the player is within `DoorAutoTurnOnDistance` of it, measured between their boxes, so turning it off has no lasting effect while the player is near (`099 §3.1`). For now, being on changes only whether the door shows its face. It doesn't affect opening and closing: a door that is off can move, and a door that is moving turns on or off at once (`099 §3.2`). A platform is always on.
 
-A robot does what the game state's `RobotDisposition` says: it sleeps, or it is awake and patrols, or it also attacks (`100 §1.1`). It sleeps and wakes with a `WakeAction`, and patrols only once that says it is awake.
+A robot does what the game state's `RobotDisposition` says: it sleeps, or it is awake and patrols, or it also attacks (`100 §1.1`). It sleeps and wakes with a `WakeAction`, and patrols only once that says it is awake. While it takes part in a cutscene, such as a dialogue about it, it stands still, faces the player and doesn't attack. It stores nothing for that, and the facing that it patrols with doesn't change, so that afterwards it goes on the way it was going (`108 §1.2`).
 
 A lampfly turns on when the player first comes within `LampflyAutoTurnOnDistance` of it, and stays on. It sleeps and wakes with a `WakeAction` (`100 §2.7`). While it is off, it is asleep on the ground. When it turns on, its lights begin to flicker, and it stays on the ground for half a second before it flies. While it flies, it cancels its weight with a constant force, swings from side to side, and steers toward a goal that moves in a small ellipse around where it started. It steers with the force of a critically damped spring, limited to `LampflyMaxThrustFrac` of its weight, so it rises slowly when it first flies. Each lampfly starts its swing at a random phase, so that lampflies don't move in step.
 

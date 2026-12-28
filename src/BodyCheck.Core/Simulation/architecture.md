@@ -34,6 +34,7 @@ Relevant decision records:
 - [101: A second strip to play in](../../../docs/decision-records/101-two-strips.md)
 - [102: Restoring the game state in `Ready`](../../../docs/decision-records/102-restoring-in-ready.md)
 - [105: Creating entities while the game runs](../../../docs/decision-records/105-creating-entities.md)
+- [108: Entities that take part in a cutscene](../../../docs/decision-records/108-cutscene-participants.md)
 
 ## What it is
 
@@ -153,7 +154,7 @@ The target of a `SavePoint` or a `HazardRespawn` is an `Activation`, which respo
 
 ## What scripts and controllers see
 
-The world is the `IScriptWorld` that scripts receive. It keeps the cutscene requests that scripts and dialogue runners make with `RequestCutscene`, each request once, even when two requests share options. `WorldNode.CutsceneOptions` joins the options of the open requests, and it is null when no request is open. The game reads `CutsceneOptions` after the tick (`051 §3.1`, `§3.6`).
+The world is the `IScriptWorld` that scripts receive. It keeps the cutscene requests that scripts and dialogue runners make with `RequestCutscene`, each request once, even when two requests share options. `WorldNode.CutsceneOptions` joins the options of the open requests, and it is null when no request is open. It joins them only when a request opens or closes, so that the game can compare the options to find whether they changed. The world also answers `IsCutsceneParticipant` from them (`108 §1.1`). The game reads `CutsceneOptions` after the tick (`051 §3.1`, `§3.6`).
 
 The world is the `IWorldView` that controllers receive. It gives the view through each controller's `Ready`, which it calls in its own `_Ready`, once everything is built and in the engine's space.
 
