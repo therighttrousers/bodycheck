@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 using BodyCheck.Camera;
@@ -61,9 +62,9 @@ namespace BodyCheck.Scenes;
 /// after.</item>
 /// <item>F3 and F4 toggle the debug overlay and the collisions. Their own classes handle these keys.</item>
 /// <item>2 shows the debug dialogue.</item>
-/// <item>Escape and Tab (gamepad Start and Back) open and close the menu and the map, which pause the game. The
-/// game's keys stop while paused, but the camera and the debug overlays keep running. The menu's Return to Title
-/// switches to the title screen, and closing the window quits.</item>
+/// <item>Escape and Tab (gamepad Start and Back) open the menu and the map, which pause the game. Tab closes the map
+/// again, and Escape goes back one screen in the menu. The game's keys stop while paused, but the camera and the debug
+/// overlays keep running. The menu's Return to Title switches to the title screen, and closing the window quits.</item>
 /// </list>
 /// <para>
 /// The worlds are those in the LDtk project, in its order. The game continues the save in the slot that the title
@@ -201,18 +202,20 @@ public partial class Play : Node
         _dialogueBox.Input = _input;
         _view.Viewport.AddChild(_dialogueBox);
         EnableInput(_gameModeManager.GameMode);
-        // Each mode decides which input is read, and which overlays show. The letterbox shows bars only for a cutscene
-        // that asks for them. Under the menu it is not shown, but its bars stay where they are, since the paused tree
-        // stops the letterbox sliding. It is hidden in the map and ending map modes.
-        _gameModeManager.GameModeChanged += modeState =>
+        // The modes decide which input is read, and which overlays show. The letterbox shows bars only for a cutscene that
+        // asks for them, and is hidden while the map is open or closing. The cutscene and the map count under the menu
+        // too. The paused tree stops the bars sliding.
+        _gameModeManager.GameModeChanged += () =>
         {
+            GameMode mode = _gameModeManager.GameMode;
+            IReadOnlyList<GameModeState> states = _gameModeManager.ModeStates;
             RunPlayClock();
-            EnableInput(modeState.Mode);
-            _pauseMenu.Visible = modeState.Mode == GameMode.Menu;
-            _interactPrompt.Visible = modeState.Mode == GameMode.Playing;
-            _dialogueBox.Visible = modeState.Mode == GameMode.Cutscene;
-            _letterbox.Shown = modeState is GameModeState.Cutscene state && state.Options.Letterbox;
-            _letterbox.Visible = modeState.Mode is not (GameMode.Map or GameMode.EndingMap);
+            EnableInput(mode);
+            _pauseMenu.Visible = mode == GameMode.Menu;
+            _interactPrompt.Visible = mode == GameMode.Playing;
+            _dialogueBox.Visible = mode == GameMode.Cutscene;
+            _letterbox.Shown = states[0] is GameModeState.Cutscene { Options.Letterbox: true };
+            _letterbox.Visible = !states.Any(state => state.Mode is GameMode.Map or GameMode.EndingMap);
         };
 
         string? worldName = null;

@@ -26,19 +26,19 @@ public abstract class GameModeState
     public const double SlowestSlowdownFactor = 0.05;
 
     /// <summary>Normal play: time runs at normal speed, and the tree is not paused.</summary>
-    public static readonly GameModeState Playing = new Simple(mode: GameMode.Playing, uiPause: false, pause: false);
+    public static readonly GameModeState Playing = new Simple(mode: GameMode.Playing, pause: false);
 
-    /// <summary>The menu, which is a UI pause that pauses the tree.</summary>
-    public static readonly GameModeState Menu = new Simple(mode: GameMode.Menu, uiPause: true, pause: true);
+    /// <summary>The menu, which pauses the tree.</summary>
+    public static readonly GameModeState Menu = new Simple(mode: GameMode.Menu, pause: true);
 
-    /// <summary>The map, which is a UI pause that pauses the tree.</summary>
-    public static readonly GameModeState Map = new Simple(mode: GameMode.Map, uiPause: true, pause: true);
+    /// <summary>The map, which pauses the tree.</summary>
+    public static readonly GameModeState Map = new Simple(mode: GameMode.Map, pause: true);
 
     /// <summary>
-    /// The map while it closes. <see cref="GameModeManager.NotLookingAtMap"/> ends this state, once the camera has
-    /// moved back from the map.
+    /// The map while it closes, which pauses the tree. It takes the place of <see cref="Map"/> until
+    /// <see cref="GameModeManager.NotLookingAtMap"/> ends it, once the camera has moved back from the map.
     /// </summary>
-    public static readonly GameModeState EndingMap = new Simple(mode: GameMode.EndingMap, uiPause: true, pause: true);
+    public static readonly GameModeState EndingMap = new Simple(mode: GameMode.EndingMap, pause: true);
 
     /// <summary>
     /// The pause while the player aims a phase. It follows the slowdown, and lasts while the world requests a pause.
@@ -46,7 +46,7 @@ public abstract class GameModeState
     /// <see cref="BodyCheck.Core.Simulation.WorldNode.StepPaused"/> in place of the world's own step.
     /// </summary>
     public static readonly GameModeState Phasing = new Simple(
-        mode: GameMode.Phasing, uiPause: false, pause: true, slowdownFactor: SlowestSlowdownFactor);
+        mode: GameMode.Phasing, pause: true, slowdownFactor: SlowestSlowdownFactor);
 
     /// <summary>
     /// Prevents other types from deriving from this class, so that the modes are only those defined here.
@@ -55,12 +55,6 @@ public abstract class GameModeState
 
     /// <summary>The mode that this state is.</summary>
     public abstract GameMode Mode { get; }
-
-    /// <summary>
-    /// Whether this state is a UI pause, such as the menu or map. Entering a UI pause saves the state under it, so that
-    /// ending the pause returns to that state.
-    /// </summary>
-    public abstract bool UiPause { get; }
 
     /// <summary>Whether the tree is paused in this state.</summary>
     public abstract bool Pause { get; }
@@ -72,10 +66,9 @@ public abstract class GameModeState
     public abstract double SlowdownFactor { get; }
 
     /// <summary>A state whose properties are fixed when it is created.</summary>
-    private sealed class Simple(GameMode mode, bool uiPause, bool pause, double slowdownFactor = 1) : GameModeState
+    private sealed class Simple(GameMode mode, bool pause, double slowdownFactor = 1) : GameModeState
     {
         public override GameMode Mode => mode;
-        public override bool UiPause => uiPause;
         public override bool Pause => pause;
         public override double SlowdownFactor => slowdownFactor;
     }
@@ -93,7 +86,6 @@ public abstract class GameModeState
         private double _slowdown;
 
         public override GameMode Mode => GameMode.SlowingForPhase;
-        public override bool UiPause => false;
         public override bool Pause => false;
         public override double SlowdownFactor => (1 - _slowdown) * (1 - SlowestSlowdownFactor) + SlowestSlowdownFactor;
 
@@ -118,7 +110,6 @@ public abstract class GameModeState
     public sealed class Cutscene(CutsceneOptions options) : GameModeState
     {
         public override GameMode Mode => GameMode.Cutscene;
-        public override bool UiPause => false;
         public override bool Pause => false;
         public override double SlowdownFactor => 1;
         /// <summary>The join of the world's open cutscene requests' options when this state was made.</summary>

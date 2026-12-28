@@ -14,7 +14,7 @@ using PhantomCamera;
 namespace BodyCheck.Camera;
 
 /// <summary>
-/// The game's camera, which follows the player in play and shows the whole world in <see cref="GameMode.Map"/>. Phantom
+/// The game's camera, which follows the player in play and shows the whole world while the map is open. Phantom
 /// Camera's host moves the camera to the phantom camera of highest priority, which is <see cref="CameraPriority"/> in
 /// play and <see cref="MapCameraPriority"/> in the map, and tweens it when that changes. <see cref="_phantomCamera"/>
 /// follows <see cref="_target"/> with no damping of its own, since <see cref="CameraFraming"/> smooths the target,
@@ -56,7 +56,7 @@ public partial class CameraRig : Node3D
     private const float MapMoveTime = 0.25f;
 
     /// <summary>
-    /// What the camera draws in <see cref="GameMode.Map"/>, and while it moves to or from the map.
+    /// What the camera draws while the map is open, and while it moves to or from the map.
     /// </summary>
     private const uint MapCullMask = (uint)(RenderLayer.InMap | RenderLayer.FrontTiles | RenderLayer.MapOnly);
 
@@ -64,12 +64,12 @@ public partial class CameraRig : Node3D
     private GameModeManager _gameModeManager = null!;
 
     /// <summary>
-    /// The priority of the play camera. It is above the map camera's priority outside <see cref="GameMode.Map"/>.
+    /// The priority of the play camera. It is above the map camera's priority while the map isn't open.
     /// </summary>
     private const int CameraPriority = 50;
 
     /// <summary>
-    /// The priority of the map camera in <see cref="GameMode.Map"/>. It must be higher than the priority of every other
+    /// The priority of the map camera while the map is open. It must be higher than the priority of every other
     /// phantom camera, not only <see cref="CameraPriority"/>, so that the map wins.
     /// </summary>
     private const int MapCameraPriority = 1000;
@@ -83,7 +83,7 @@ public partial class CameraRig : Node3D
     /// <summary>The phantom camera that follows <see cref="_target"/> in play.</summary>
     private PhantomCamera3D _phantomCamera = null!;
 
-    /// <summary>The phantom camera that frames the whole world in <see cref="GameMode.Map"/>.</summary>
+    /// <summary>The phantom camera that frames the whole world while the map is open.</summary>
     private PhantomCamera3D _mapPhantomCamera = null!;
 
     /// <summary>
@@ -133,8 +133,19 @@ public partial class CameraRig : Node3D
     /// </summary>
     public float MapAmount { get; private set; }
 
-    /// <summary>Whether the map camera has priority, so that <see cref="MapAmount"/> moves toward 1.</summary>
+    /// <summary>
+    /// Whether the map is open, perhaps under the menu. The map camera then has priority, and <see cref="MapAmount"/>
+    /// moves toward 1.
+    /// </summary>
     private bool _inMap;
+
+    /// <summary>
+    /// Whether the menu is open over a move to or from the map. The move goes on when the menu closes.
+    /// </summary>
+    private bool _mapMoveFrozen;
+
+    /// <summary>Phantom Camera's host, which moves <see cref="Camera"/>, and tweens it to and from the map.</summary>
+    private PhantomCameraHost _host = null!;
 
     /// <summary>How long, in real seconds, the look input has been held during play.</summary>
     private float _lookHeldTime;
@@ -180,7 +191,9 @@ public partial class CameraRig : Node3D
 
         AddChild(_target);
         AddChild(Camera);
-        Camera.AddChild(NewPhantomCameraNode<Node>("phantom_camera_host/phantom_camera_host.gd"));
+        Node host = NewPhantomCameraNode<Node>("phantom_camera_host/phantom_camera_host.gd");
+        Camera.AddChild(host);
+        _host = host.AsPhantomCameraHost();
 
         Node3D phantom = NewPhantomCameraNode<Node3D>("phantom_camera/phantom_camera_3d.gd");
         phantom.Set("follow_mode", (int)FollowMode3D.Simple);
@@ -228,20 +241,29 @@ public partial class CameraRig : Node3D
         _phantomCamera.Node3D.Call("teleport_position");
     }
 
-    /// <summary>Sets the tween durations and the map camera's priority from <paramref name="modeState"/>.</summary>
+    /// <summary>
+    /// Sets the tween durations and the map camera's priority from the game's modes, and freezes a move to or from the
+    /// map while the menu is open over it.
+    /// </summary>
     /// <remarks>
     /// The tween durations are scaled by <see cref="Features.GameplaySpeed"/>. The host tweens over a duration in game
     /// time. In the map, and on the way back from it, game time runs at the gameplay speed, whatever mode the map was
-    /// opened from. Scaling keeps the move at <see cref="MapMoveTime"/> real seconds however slow the game is. The map
-    /// camera has priority only in <see cref="GameMode.Map"/>.
+    /// opened from. Scaling keeps the move at <see cref="MapMoveTime"/> real seconds however slow the game is.
     /// </remarks>
-    private void OnGameModeChanged(GameModeState modeState)
+    private void OnGameModeChanged()
     {
         float duration = MapMoveTime * Features.Current.GameplaySpeed;
         _phantomCamera.TweenDuration = duration;
         _mapPhantomCamera.TweenDuration = duration;
-        _inMap = modeState.Mode == GameMode.Map;
+        _inMap = _gameModeManager.ModeStates.Contains(GameModeState.Map);
         _mapPhantomCamera.Priority = _inMap ? MapCameraPriority : 0;
+
+        // Only a tween is frozen. Otherwise the host runs under the menu too, so that the view follows a change of the
+        // viewport's size.
+        bool mapShown = _inMap || _gameModeManager.ModeStates.Contains(GameModeState.EndingMap);
+        _mapMoveFrozen =
+            mapShown && _gameModeManager.GameMode == GameMode.Menu && _host.TriggerPhantomCameraTween;
+        _host.Node.ProcessMode = _mapMoveFrozen ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
     }
 
     /// <summary>Adds <paramref name="camera"/> to the current tween, and reports the change.</summary>
@@ -284,8 +306,11 @@ public partial class CameraRig : Node3D
     {
         MoveMapCamera();
         MoveTarget((float)delta);
-        // Dividing by the time scale gives real seconds. The scale is never 0.
-        MapAmount = Mathf.MoveToward(MapAmount, _inMap ? 1 : 0, (float)(delta / Engine.TimeScale) / MapMoveTime);
+        if (!_mapMoveFrozen)
+        {
+            // Dividing by the time scale gives real seconds. The scale is never 0.
+            MapAmount = Mathf.MoveToward(MapAmount, _inMap ? 1 : 0, (float)(delta / Engine.TimeScale) / MapMoveTime);
+        }
         // A layer can't fade, so the camera draws every layer only while the map camera has no part in the view.
         // The map camera stays in the current tween until a tween completes, however often it is interrupted.
         Camera.CullMask = _inMap || _currentCameras.Contains(_mapPhantomCamera) ? MapCullMask : _playCullMask;

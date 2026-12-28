@@ -244,7 +244,7 @@ public class DialogueTest
         _manager = new GameModeManager { World = _run.Node };
         Tree.Root.AddChild(_manager);
         int modeChanges = 0;
-        _manager.GameModeChanged += _ => modeChanges++;
+        _manager.GameModeChanged += () => modeChanges++;
         RobotEntity[] robots = [.. _run.Node.EntitiesOf(BodyKind.Robot).Cast<RobotEntity>().OrderBy(r => r.Position.X)];
         await _run.Tick(RoomRun.Idle, 30);
         AssertThat(robots[0].Facing).IsEqual(1);
