@@ -9,6 +9,7 @@ Relevant decision records:
 - [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
 - [074: The interface's text, and translating it](../../../docs/decision-records/074-interface-text-and-translation.md)
 - [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
+- [106: Dialogue loops, and responses beside the line](../../../docs/decision-records/106-dialogue-loops.md)
 
 ## What it is
 
@@ -64,7 +65,11 @@ The box shows the speaker's name, which arrives already translated, so the box d
 
 The box's look is content, so that an artist can change it in the Godot editor. Its layout is the scene `assets/dialogue/dialogue_box.tscn`, in which `DialogueBox` finds the controls that it fills by their unique names. Each response is an instance of `assets/dialogue/response.tscn`, whose root is a `ResponseLabel`. That label's exported properties set how a response looks when it is chosen, and when it isn't allowed. The scene of the box contains a sample speaker, line and responses, so that the layout can be judged in the editor. The box clears them when it is created, because it shows before its first line arrives.
 
-The panel and margins of the box are placeholders. Its font, styles and colours come from the theme `assets/dialogue/dialogue_theme.tres`. The font sets each line's height. The box's height also depends on its avatar area, which is at least 50 pixels tall, and on how many lines and responses show. A locale with a version of the font of its own remaps the font file, so the theme's fallback applies in every locale ([interface.md](../../../docs/designs/interface.md#fonts-for-each-language)).
+The panels and margins of the box are placeholders. Its font, styles and colours come from the theme `assets/dialogue/dialogue_theme.tres`. The font sets each line's height. The box's height also depends on its avatar area, which is 50 pixels tall, and on how many lines and responses show. The panels in the scene are aligned to the bottom of their containers, so that their bottom edges stay in place while the box's height changes.
+
+The responses are in nested containers. `ResponsesOuter` has a fixed width, and is visible for the whole of a line that has responses, so that the line wraps the same way before and after they show. `ResponsesInner` is visible only once they show.
+
+A locale with a version of the font of its own remaps the font file, so the theme's fallback applies in every locale ([interface.md](../../../docs/designs/interface.md#fonts-for-each-language)).
 
 The box shows each line in a `GarbledDialogueLabel`. Dialogue Manager answers each line request through a .NET `Task`, on Godot's frames, at least a frame after the request. The box polls that `Task` on each tick, and then calls `ITick.UntilCompleted`, so a line appears in the first tick after it arrives. The box reads the player's request to go on from the dialogue input context's `advance` action, in its own physics tick, which runs before the world's (`044 §1.4`, `053 §3.2`). The `choose_up` and `choose_down` actions move through the responses. The box stores the last press, and the dialogue takes it in its wait on the world's tick, so each press does one thing. When a press ends a wait, such as by skipping the typing, the dialogue goes on in the same tick.
 
@@ -76,13 +81,13 @@ The presenting method reads as the dialogue runs, one line at a time: fetch the 
 
 The box learns that typing has finished from the label's `FinishedTyping`, not from its `IsTyping`. `IsTyping` is false during an inline wait partway through the line, so using it would end the line too early.
 
-While the line types, a jump skips to the end of the typing, which runs the line's remaining inline mutations. Once the line has typed out, a jump advances the dialogue. A line without responses sets the next line. A line with responses sets the chosen response's line, but only once choosing is allowed and only if that response is allowed.
+While the line types, a jump skips to the end of the typing, which runs the line's remaining inline mutations. Once the line has typed out, a jump advances the dialogue. A line without responses sets the next line. A line with responses sets the chosen response's line, but only once the responses show.
 
-Responses appear after the line has typed out. Choosing is allowed 0.5 seconds after the responses appear. Up and down move the chosen response, wrapping at either end, once choosing is allowed. Until then, the chosen response has no mark, and its marker is transparent so the layout stays the same. A response that isn't allowed shows in gray.
+Responses show 0.25 seconds after the line has typed out, and presses before then are ignored. The first response that is allowed starts as the chosen one. Up and down move the choice, wrapping at either end and skipping each response that isn't allowed. If no response is allowed, the dialogue fails, since the player could never go on (`106 §2.3`).
 
 ## Garbled lines
 
-`Garble` replaces letters and digits in a line's text with `Garble.Tofu`, a glyph at U+EB00 in the Unicode private use area. Only the tofu font, which is the dialogue font's fallback, may have a glyph there, so the tofu looks the same in every locale. A locale's font must have no glyph at U+EB00. A test checks that the dialogue theme's base font lacks one there, and that the fallback has one. Fusion Pixel, the dialogue theme's font, draws glyphs from U+E000 to U+E24F, below the tofu. The glyph is one UTF-16 code unit, because Dialogue Manager counts text in code units and a two-unit glyph would put pauses in the wrong place.
+`Garble` replaces letters and digits in a line's text with tofu, which are glyphs from U+EB01 to U+EB0C in the Unicode private use area. There is one for each width from 1 to 12 pixels. `Garble.TofuOf` returns the tofu of a width, and each letter is replaced by the tofu of its own width, so that garbling a line doesn't change where it wraps (`106 §3.1`). `GarbledDialogueLabel` measures the letters in its font. Only the tofu font, which is the dialogue font's fallback, may have glyphs there, so the tofu look the same in every locale. A locale's font must have none there. A test checks that the dialogue theme's base font lacks them, and that the fallback has them with the right widths. Fusion Pixel, the dialogue theme's font, draws glyphs from U+E000 to U+E24F, below the tofu. Each tofu is one UTF-16 code unit, because Dialogue Manager counts text in code units and a two-unit glyph would put pauses in the wrong place.
 
 Garbling is for the Voice's broken lines. The fraction of garbled letters comes from the line's `garble` tag, written as `garble=0.5`. A line with no garble tag has a fraction of 0. A line with more than one garble tag, or a value that isn't a number from 0 to 1, throws a `FormatException`.
 

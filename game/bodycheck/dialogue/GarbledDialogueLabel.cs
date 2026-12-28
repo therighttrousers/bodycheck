@@ -1,3 +1,5 @@
+using System.Text;
+
 using DialogueManagerRuntime;
 
 using Godot;
@@ -81,6 +83,10 @@ public partial class GarbledDialogueLabel : DialogueLabel
         // The seed is the line's static id, its translation key, or Dialogue Manager's id when it has none. A
         // translation keeps the seed, though its text differs.
         string seed = line.StaticId != "" ? line.StaticId : line.Id;
-        Text = Garble.Apply(line.Text, GarbleFraction, seed, _step);
+        Text = Garble.Apply(line.Text, GarbleFraction, seed, _step, WidthOf);
     }
+
+    /// <summary>Returns a letter's advance, in pixels, in the label's normal font.</summary>
+    private int WidthOf(Rune letter) =>
+        Mathf.RoundToInt(GetThemeFont("normal_font").GetCharSize(letter.Value, GetThemeFontSize("normal_font_size")).X);
 }

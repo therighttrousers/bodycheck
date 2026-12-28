@@ -12,6 +12,7 @@ Relevant decision records:
 - [081: Faces on doors](../decision-records/081-door-faces.md)
 - [088: The interact prompt's button and text](../decision-records/088-interact-prompt.md)
 - [099: The first repair](../decision-records/099-first-repair.md)
+- [106: Dialogue loops, and responses beside the line](../decision-records/106-dialogue-loops.md)
 
 This doc covers how dialogue is written, shown and translated. What the characters say is covered in [story.md](story.md#dialogue). How the code is organized is covered in [`game/bodycheck/dialogue/`](../../game/bodycheck/dialogue/architecture.md).
 
@@ -47,6 +48,41 @@ The dialogue names the action to `Act` by the name of a `TriggerAction`. For exa
 
 Dialogue Manager runs mutations off the world's tick, so an action starts on the tick after it is asked for, because every action runs on the tick. The dialogue fails if the action name isn't an action, or if the entity isn't in the world or responds to no actions. If the action itself fails, the failure is reported and the dialogue continues. (`063 §3.3`)
 
+## Writing dialogue
+
+These guidelines are about how a dialogue works. What the characters say is covered in [story.md](story.md#dialogue). (`106 §1`)
+
+Loops:
+
+- **Loop when the responses are questions**, so that the player can choose more than one. Don't loop when the responses are a decision, such as "Let's do it." and "Let's wait.", or a [fake choice](#the-text-box).
+- **Give every loop a response that clearly leaves**, and put it last. It leads to `END`. Most loops should use the same text for it, "Never mind."
+- **A response that results in an important action leads to `END`**, such as one that opens a door.
+- **Don't repeat a greeting in a loop.** Put the greeting before the loop's title.
+
+Responses:
+
+- **The meaning of a response should be clear from what is visible on the screen when the player chooses it.** That includes nearby entities, the greeting, and every reply that loops back to the response. For example, a response can mention a door that the player is standing next to, even if no line mentions it.
+- **Avoid having more than three responses**, including the one that leaves. A list of responses that is much taller than the line looks awkward.
+- **Try to avoid a response that wraps.** About 15 characters of English fit on one line.
+- **Reuse the text of an existing response that means the same thing.** For example, use "Where am I?" everywhere, not "What is this place?" in some places. Search the dialogue files before you write a new response.
+
+Lines:
+
+- **Try to keep a line short if it has responses**, since the responses make it narrower. The box grows upward to fit a line of more than three rows of text. A long reply can be split into several lines, of which only the last has the responses.
+- **Put a mutation before the last line of a reply, not after it.** Dialogue Manager gives responses only to the line directly before them. With a mutation in between, the responses belong to an empty line.
+- **Don't change the game's state in a line's text**, as `[do ...]` does. A line's text is translated, and a translation that lacks the mutation would break the game. To vary a line by a state that the reply also sets, use `if` and `else`, and set the state in a branch:
+
+```
+- Can you open?
+    if Story.FirstRepair.DoorRefusedToOpen
+        {{Speaker.Name}}: NO.
+    else
+        $> Story.FirstRepair.DoorRefusedToOpen = true
+        {{Speaker.Name}}: ... NO.
+```
+
+At least one response to a line must be allowed. Otherwise the dialogue fails, because the player could never go on.
+
 ## Talking to things
 
 The player talks to something by pressing up in a trigger that is fired by interacting. The player must be standing on the ground, while playing (`GameMode.Playing`). The trigger runs a `Dialogue`. Looking up requires holding up for a while, so a single press is free to use for this. (`052 §2.3`, `§2.4`) While the player could fire such a trigger, the interact prompt shows over the top of the trigger's box: the Up key's icon and the trigger's `Prompt`, such as "Talk". (`052 §3.1`, `088 §2.2`) [interface.md](interface.md#the-interact-prompt) describes the prompt.
@@ -73,11 +109,13 @@ Dialogue that plays without a cutscene, a "callout", is a separate feature, for 
 
 ## The text box
 
-The box is along the bottom of the game's viewport, which is 320x240, and is above the colour pass. It shows the speaker's avatar, the speaker, the line, and the line's responses. An artist lays it out in its scene, `game/assets/dialogue/dialogue_box.tscn`, and sets the look of a response in `response.tscn`, beside it.
+The box is along the bottom of the game's viewport, which is 320x240, and is above the colour pass. It shows the speaker's avatar, the speaker, the line, and the line's responses. The responses are in a panel of their own, to the right of the line, so that they don't push the line upward. (`106 §2.1`) An artist lays it out in its scene, `game/assets/dialogue/dialogue_box.tscn`, and sets the look of a response in `response.tscn`, beside it.
 
-Avatars are 48 by 48 pixels. An avatar sits in a light border on a dark background, beside the speaker's name and the line. Each avatar is a PNG in `game/assets/avatars/`, named for the speaker's kind, untranslated: for example `Voice.png`, `B-CON.png`, or `Door.png` for a door named `Gate`. Every background prop has the same kind, so `BackgroundProp.png`, which shows a console, is the avatar of them all (#382). The box finds the speaker's state by the speaker's name, as the line gives it. (`063 §3.4`, `§3.6`) A speaker without an avatar has none shown, and the line spans the box's width. The Voice's avatar is a big question mark, which is a placeholder. (`044 §2.3`)
+Avatars are 48 by 48 pixels. An avatar sits in a faint border on a dark background, beside the line and below the speaker's name, which is above the panel. Each avatar is a PNG in `game/assets/avatars/`, named for the speaker's kind, untranslated: for example `Voice.png`, `B-CON.png`, or `Door.png` for a door named `Gate`. Every background prop has the same kind, so `BackgroundProp.png`, which shows a console, is the avatar of them all (#382). The box finds the speaker's state by the speaker's name, as the line gives it. (`063 §3.4`, `§3.6`) A speaker without an avatar has none shown, and the line uses its space. The Voice's avatar is a big question mark, which is a placeholder. (`044 §2.3`)
 
-Each line types out, pausing at punctuation. Typing uses Dialogue Manager's `DialogueLabel`, which handles the line's inline tags, such as waits and speed changes, and runs the line's inline mutations as it reaches them. Jump skips the typing and runs the remaining inline mutations. Once the line has typed out, jump advances. The responses show once the line has typed out. (`044 §1.5`)
+Each line types out, pausing at punctuation. Typing uses Dialogue Manager's `DialogueLabel`, which handles the line's inline tags, such as waits and speed changes, and runs the line's inline mutations as it reaches them. Jump skips the typing and runs the remaining inline mutations. Once the line has typed out, jump advances. The responses show a quarter of a second after the line has typed out, and the player can then choose one. The delay stops a press that was meant to skip the typing from choosing a response. (`044 §1.5`, `106 §2.2`) The space for the responses is reserved while the line types out, so that the line doesn't wrap again when they show.
+
+The chosen response is underlined. A response that isn't allowed is nearly transparent, and moving through the responses skips it. (`106 §2.3`)
 
 The font is Fusion Pixel at 10 pixels, proportional, Latin version. It is imported without antialiasing, hinting, subpixel positioning or system fallback. The Fusion Pixel family covers Latin, Greek, Cyrillic, kana, Hangul and CJK. (`044 §4.1`) The font's licence is the SIL Open Font License, and the licence file is beside the font in `game/assets/fonts/fusion_pixel/`.
 
@@ -97,9 +135,9 @@ Which glyphs are replaced is decided by a seed from the line's ID, and a step. T
 
 The garble shifts, to draw attention to it. Every half second that the line is shown, the step goes up. Each new step garbles other glyphs, but the same number of them, so a patient player can piece together the whole line. The line shifts the same way each time it is shown. (`044 §3.2`)
 
-A garbled glyph is shown as a box, the tofu glyph. It is at U+EB00 in the Private Use Area, and it comes from a fallback font that has only that one glyph. The reason: it looks the same whatever the locale's font is. (`044 §3.3`) The locale's font must have no glyph at that code point, and a test checks this. Fusion Pixel's own glyphs in the Private Use Area go up to U+E24F, which is below U+EB00. The code point is in the Basic Multilingual Plane, because Dialogue Manager's C# label counts its text in UTF-16 code units. (`044 §3.5`)
+A garbled glyph is shown as a solid box, a tofu glyph. There is a tofu for each width from 1 to 12 pixels, and each garbled glyph is replaced by the tofu of its own width, so that garbling a line never changes where it wraps. No letter or digit in Fusion Pixel at 10 pixels is wider than 12. (`106 §3.1`) The tofu are in the Private Use Area, where the tofu of width *w* is at U+EB00 + *w*. They come from a fallback font that has only those glyphs, so that they look the same whatever the locale's font is. (`044 §3.3`) The locale's font must have no glyphs at those code points, and a test checks this. Fusion Pixel's own glyphs in the Private Use Area go up to U+E24F, which is below U+EB00. The code points are in the Basic Multilingual Plane, because Dialogue Manager's C# label counts its text in UTF-16 code units. (`044 §3.5`)
 
-The tofu font is a PNG, `game/assets/fonts/tofu/tofu.png`, which Godot imports as an image font, so it can be redrawn in any pixel editor. (`044 §3.6`) The image is a single cell, 6 pixels wide and 14 tall. 14 pixels is the font's line height. Godot places an image font's glyph with the middle of the cell on the baseline, so the box is drawn in the top half of the cell. The box is 5 by 7 pixels, like a capital letter. The cell's width is the glyph's advance.
+The tofu font is a PNG, `game/assets/fonts/tofu/tofu.png`, which Godot imports as an image font, so it can be redrawn in any pixel editor. (`044 §3.6`) The image is a row of 12 cells, one for each width in order, each 12 pixels wide and 14 tall. 14 pixels is the font's line height. Godot places an image font's glyph with the middle of the cell on the baseline, so each box is drawn in the top half of its cell. A box is 7 pixels tall, like a capital letter, and at the left of its cell. It is one pixel narrower than its tofu's width, which leaves a gap before the next letter. The font's import settings give each glyph's advance, as the number of pixels to add to the cell's width.
 
 ## Translation
 
@@ -122,6 +160,9 @@ Text in C# is marked where it is written. It is either marked with `Translatable
 - The Voice's real avatar, if it gets one.
 - Whether dialogue in CJK languages is readable at 10 pixels. Fusion Pixel's CJK versions look acceptable at 10 pixels, but are much more readable at 12. (`074 §1.2`)
 - How many lines a box holds in each locale.
+- Whether translated responses fit on one line.
+- Remembering which responses the player has chosen, in #405, is agreed but not built. (`106 §4`)
+- Whether a dialogue can depend on whether another dialogue has been shown, for example so that one lampfly mentions another only if the player has met it.
 - Translation keys: either static IDs as keys, with an English translation file, or the English text as keys. (`044 §5.3`)
 - Parts of translating names are not built. (`063 §3.6`)
   - A translation parser plugin that finds marked strings in C# files.

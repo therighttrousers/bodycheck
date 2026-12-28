@@ -442,6 +442,73 @@
 					"fieldInstances": [],
 					"__worldX": -1360,
 					"__worldY": 96
+				},
+				{
+					"__identifier": "Trigger",
+					"__grid": [10,14],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#D7CF43",
+					"iid": "718ebe90-e4f0-11f1-98b8-fbb92c585562",
+					"width": 64,
+					"height": 32,
+					"defUid": 237,
+					"px": [160,224],
+					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 349, "realEditorValues": [] },
+						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
+							"entityIid": "781b3a40-e4f0-11f1-98b8-1fe5721efaff",
+							"layerIid": "6aa1dfc1-bde0-11f1-a170-2f753f312d69",
+							"levelIid": "6aa1dfc0-bde0-11f1-a170-f914bfc3ae23",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}, "__tile": null, "defUid": 240, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["781b3a40-e4f0-11f1-98b8-1fe5721efaff"]
+						}] },
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Show", "__tile": null, "defUid": 242, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Show"]
+						}] },
+						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Interact", "__tile": null, "defUid": 272, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Interact"]
+						}] },
+						{ "__identifier": "Prompt", "__type": "LocalEnum.Prompt", "__value": "Talk", "__tile": null, "defUid": 312, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Talk"]
+						}] },
+						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
+					],
+					"__worldX": -1232,
+					"__worldY": 192
+				},
+				{
+					"__identifier": "Dialogue",
+					"__grid": [15,12],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#D77643",
+					"iid": "781b3a40-e4f0-11f1-98b8-1fe5721efaff",
+					"width": 16,
+					"height": 16,
+					"defUid": 244,
+					"px": [240,192],
+					"fieldInstances": [
+						{ "__identifier": "DialogueFile", "__type": "String", "__value": "TheCall", "__tile": null, "defUid": 246, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["TheCall"]
+						}] },
+						{ "__identifier": "DialogueTitle", "__type": "String", "__value": "NoAvatarTest", "__tile": null, "defUid": 247, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["NoAvatarTest"]
+						}] },
+						{ "__identifier": "Entities", "__type": "Array<EntityRef>", "__value": [], "__tile": null, "defUid": 295, "realEditorValues": [] }
+					],
+					"__worldX": -1152,
+					"__worldY": 160
 				}
 			]
 		},

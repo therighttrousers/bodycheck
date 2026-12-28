@@ -19,8 +19,8 @@ public partial class ResponseLabel : RichTextLabel
     public string ChosenFormat { get; set; } = TextPlaceholder;
 
     /// <summary>
-    /// The BBCode of every other response. <c>{text}</c> stands for the response's text. Make it as wide as
-    /// <see cref="ChosenFormat"/>, such as with a transparent marker, so that the text doesn't move when it is chosen.
+    /// The BBCode of every other response. <c>{text}</c> stands for the response's text. Make its text take the same
+    /// space as in <see cref="ChosenFormat"/>, so that nothing moves when the player moves the choice.
     /// </summary>
     [Export]
     public string UnchosenFormat { get; set; } = TextPlaceholder;

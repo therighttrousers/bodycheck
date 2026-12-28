@@ -8,9 +8,8 @@ offset_right = 250.0
 offset_bottom = 14.0
 theme = ExtResource("1_theme")
 bbcode_enabled = true
-text = "> [u]A chosen response[/u]"
+text = "[u]A chosen response[/u]"
 fit_content = true
 script = ExtResource("2_script")
-ChosenFormat = "> [u]{text}[/u]"
-UnchosenFormat = "[color=transparent]>[/color] {text}"
-DisallowedModulate = Color(0.74509805, 0.74509805, 0.74509805, 1)
+ChosenFormat = "[u]{text}[/u]"
+DisallowedModulate = Color(1, 1, 1, 0.2509804)

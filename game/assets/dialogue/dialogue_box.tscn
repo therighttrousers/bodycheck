@@ -14,14 +14,41 @@ grow_horizontal = 2
 grow_vertical = 0
 theme = ExtResource("1_theme")
 
-[node name="Panel" type="PanelContainer" parent="." unique_id=406318825]
+[node name="OuterHBox" type="HBoxContainer" parent="." unique_id=1687477872]
+layout_mode = 2
+size_flags_vertical = 8
+
+[node name="DialogueVBox" type="VBoxContainer" parent="OuterHBox" unique_id=2089978574]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8
+theme_override_constants/separation = 1
+
+[node name="SpeakerHBox" type="HBoxContainer" parent="OuterHBox/DialogueVBox" unique_id=1761691955]
 layout_mode = 2
 
-[node name="Row" type="HBoxContainer" parent="Panel" unique_id=1377092146]
+[node name="Spacer" type="Control" parent="OuterHBox/DialogueVBox/SpeakerHBox" unique_id=1500878508]
+layout_mode = 2
+
+[node name="Speaker" type="Label" parent="OuterHBox/DialogueVBox/SpeakerHBox" unique_id=1066483521]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 0)
+layout_mode = 2
+theme_type_variation = &"SpeakerLabel"
+text = "Speaker"
+horizontal_alignment = 1
+
+[node name="LinesPanel" type="PanelContainer" parent="OuterHBox/DialogueVBox" unique_id=406318825]
+layout_mode = 2
+
+[node name="LinesMargin" type="MarginContainer" parent="OuterHBox/DialogueVBox/LinesPanel" unique_id=1600307652]
+layout_mode = 2
+
+[node name="LinesHBox" type="HBoxContainer" parent="OuterHBox/DialogueVBox/LinesPanel/LinesMargin" unique_id=1377092146]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="AvatarFrame" type="PanelContainer" parent="Panel/Row" unique_id=882154390]
+[node name="AvatarFrame" type="PanelContainer" parent="OuterHBox/DialogueVBox/LinesPanel/LinesMargin/LinesHBox" unique_id=882154390]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 50)
 custom_maximum_size = Vector2(50, 50)
@@ -29,25 +56,15 @@ layout_mode = 2
 size_flags_vertical = 0
 theme_type_variation = &"AvatarFrame"
 
-[node name="Avatar" type="TextureRect" parent="Panel/Row/AvatarFrame" unique_id=1549927068]
+[node name="Avatar" type="TextureRect" parent="OuterHBox/DialogueVBox/LinesPanel/LinesMargin/LinesHBox/AvatarFrame" unique_id=1549927068]
 unique_name_in_owner = true
 layout_mode = 2
 texture = ExtResource("2_avatar")
 
-[node name="Lines" type="VBoxContainer" parent="Panel/Row" unique_id=273610984]
+[node name="Line" type="RichTextLabel" parent="OuterHBox/DialogueVBox/LinesPanel/LinesMargin/LinesHBox" unique_id=731905642]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 0
-
-[node name="Speaker" type="Label" parent="Panel/Row/Lines" unique_id=1066483521]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"SpeakerLabel"
-text = "Speaker"
-
-[node name="Line" type="RichTextLabel" parent="Panel/Row/Lines" unique_id=731905642]
-unique_name_in_owner = true
-layout_mode = 2
 bbcode_enabled = true
 text = "A line of dialogue that is long enough to wrap, to show more than one line of text."
 fit_content = true
@@ -56,13 +73,28 @@ shortcut_keys_enabled = false
 visible_characters_behavior = 1
 script = ExtResource("3_line")
 
-[node name="Responses" type="VBoxContainer" parent="Panel/Row/Lines" unique_id=1804276359]
+[node name="ResponsesOuter" type="PanelContainer" parent="OuterHBox" unique_id=1798621294]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+custom_maximum_size = Vector2(90, -1)
+layout_mode = 2
+size_flags_vertical = 8
+
+[node name="ResponsesInner" type="MarginContainer" parent="OuterHBox/ResponsesOuter" unique_id=2100299823]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="ChosenResponse" parent="Panel/Row/Lines/Responses" unique_id=590138472 instance=ExtResource("4_response")]
+[node name="Responses" type="VBoxContainer" parent="OuterHBox/ResponsesOuter/ResponsesInner" unique_id=676350385]
+unique_name_in_owner = true
 layout_mode = 2
 
-[node name="OtherResponse" parent="Panel/Row/Lines/Responses" unique_id=1298450637 instance=ExtResource("4_response")]
+[node name="ChosenExample" parent="OuterHBox/ResponsesOuter/ResponsesInner/Responses" unique_id=590138472 instance=ExtResource("4_response")]
 layout_mode = 2
-text = "[color=transparent]>[/color] Another response"
+
+[node name="UnchosenExample" parent="OuterHBox/ResponsesOuter/ResponsesInner/Responses" unique_id=1298450637 instance=ExtResource("4_response")]
+layout_mode = 2
+text = "Another response"
+
+[node name="UnchosenExample2" parent="OuterHBox/ResponsesOuter/ResponsesInner/Responses" unique_id=1183640257 instance=ExtResource("4_response")]
+layout_mode = 2
+text = "Another response"

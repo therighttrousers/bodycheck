@@ -1,24 +1,30 @@
 ~ SpunkyLampfly
 
 {{Speaker.Name}}: Hi hi hi cousin! Thank you for wake up!
-- Who are you?
-    {{Speaker.Name}}: {{Speaker.Name}}! I give light!
-- What is this place?
+~ SpunkyLampflyLoop
+- What are you?
+    {{Speaker.Name}}: Lampfly! I give light!
+- Where am I?
     {{Speaker.Name}}: Home! Where I live! See rocks below? Those I illuminate! See other cousin? Different rocks, cousin illuminates! All warm and happy rocks!
-=> END
+- Never mind.
+    => END
+=> SpunkyLampflyLoop
 
 ~ HelpfulLampfly
 
 # This lampfly is allied with the minority faction.
 
 {{Speaker.Name}}: Cousin! I am wake up? Thank you!
-- Who are you?
-    {{Speaker.Name}}: {{Speaker.Name}}! I give light. I watch long years. I see! I report.
-- What is this place?
+~ HelpfulLampflyLoop
+- You talk?
+    {{Speaker.Name}}: I give light, too! I also watch long years. I see many things! I report.
+- Where am I?
     {{Speaker.Name}}: Conduit! Eons ago, here lava flowed. East, to core, many shipments went through big door, and many cousins. West, many cousins went.
     {{Player.Name}}: I came here to wake and repair those in need. Where can I do that?
     {{Speaker.Name}}: Everywhere! East, to core, you should try first.
-=> END
+- Never mind.
+    => END
+=> HelpfulLampflyLoop
 
 ~ SystemConsole
 
@@ -45,17 +51,23 @@ else if Facility.RobotDisposition == "Asleep"
     - Let's do it.
         {{Speaker.Name}}: Wake signal has been sent.
         $> Facility.RobotDisposition = "Awake"
-    - Let's wait. => END
+    - Let's wait.
 else
     {{Speaker.Name}}: I am honored to meet, operator. May you find safe configurations.
 => END
 
 ~ WestDoor
 
-{{Speaker.Name}}: HELLO.
-- Who are you?
-    {{Speaker.Name}}: {{Speaker.Name.to_upper()}}. ASK. I WILL CONSIDER.
+{{Speaker.Name}}: ASK. I WILL CONSIDER.
+~ WestDoorLoop
 - Can you open?
-    {{Speaker.Name}}: ... NO.
-    $> Story.FirstRepair.DoorRefusedToOpen = true
-=> END
+    if Story.FirstRepair.DoorRefusedToOpen
+        {{Speaker.Name}}: NO.
+    else
+        $> Story.FirstRepair.DoorRefusedToOpen = true
+        {{Speaker.Name}}: ... NO.
+- What are you guarding?
+    {{Speaker.Name}}: CORE. VITAL. INVALUABLE.
+- Never mind.
+    => END
+=> WestDoorLoop
