@@ -7,7 +7,7 @@ namespace BodyCheck.Core.Controllers;
 
 /// <summary>
 /// Opens and closes a vertical door by moving its entity up and down. The controller does nothing between open or
-/// close actions. The door is frozen unless an action is moving it. An action unfreezes it, thrusts it until it
+/// close actions. The door is frozen unless an action is moving it. An action unfreezes it, drives it until it
 /// stops, against its stop or whatever it meets, and freezes it again. The door then counts as opened or closed.
 /// </summary>
 public sealed class VerticalDoorController : IController<StrainingEntity>
@@ -27,8 +27,8 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
     /// door stays where the world's data puts it, which may be between its stops.
     /// </param>
     /// <param name="travel">
-    /// How far, in tiles, the door moves at most from one stop to the other. It is used only to restore the door's
-    /// position, which stops early at whatever is in the way. Should be positive.
+    /// How far, in tiles, the door moves from one stop to the other. A restored door moves at most this far, and the
+    /// time limit of an action depends on it. Should be positive.
     /// </param>
     /// <param name="proximityTurnsOn">
     /// Whether the door turns on when the player comes near. Otherwise, only an action turns it on.
@@ -133,6 +133,21 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
     private TickTask CloseRun(ITick tick) => OpenOrClose(tick, -1, OpenableAction.Close, EntityCue.DoorClosed);
 
     /// <summary>
+    /// Returns about how long, in game seconds, the door takes to open all the way with nothing in its way. Closing
+    /// takes less time, since gravity helps.
+    /// </summary>
+    private float ApproximateOpenTime()
+    {
+        Features features = Features.Current;
+        // The drive fades as the door speeds up, until it only balances the door's weight. The door's speed approaches
+        // the speed where that happens exponentially, with this time constant. That is also how much longer the door
+        // takes than one that starts at that speed.
+        float speed = features.DoorTopSpeed * (1 - 1 / features.DoorDriveFrac);
+        float timeConstant = features.DoorTopSpeed / (features.DoorDriveFrac * Constants.Gravity);
+        return _travel / speed + timeConstant;
+    }
+
+    /// <summary>
     /// Moves the door up or down until it stops or runs out of time, and then freezes it. Records the action first, so
     /// that the saved state is right even if the move is interrupted.
     /// </summary>
@@ -146,6 +161,8 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
         // The move begins only after all the entities have stepped in this tick.
         await tick.NextTick();
         float totalTime = tick.Dt;
+        // A limit, so that the move ends even if the door never stops.
+        float maxTime = 2 * ApproximateOpenTime();
 
         // Unfreeze the door, so that the force can move it.
         Entity.Freeze = false;
@@ -154,12 +171,15 @@ public sealed class VerticalDoorController : IController<StrainingEntity>
         Entity.Strain = action == OpenableAction.Open ? OpenStrain : CloseStrain;
         try
         {
-            while (totalTime < Features.Current.DoorMaxOpenOrCloseTime)
+            while (totalTime < maxTime)
             {
-                // Thrust against gravity, so the door rises (to open) or sinks (to close) with a fraction of its
-                // weight. The thrust doesn't change from step to step, so it is a constant force, which lasts until it
-                // is removed.
-                Entity.ConstantForce = -move * Features.Current.DoorThrustFrac * Entity.Mass * Entity.GetGravity();
+                // The drive is strongest at rest, so that it overcomes the grip of a player against the door's side.
+                Features features = Features.Current;
+                float headroom = Math.Clamp(1 - move * Entity.LinearVelocity.Y / features.DoorTopSpeed, 0, 1);
+                float drive = move * features.DoorDriveFrac * headroom;
+                Vector3 weight = Entity.Mass * Entity.GetGravity();
+                // Gravity isn't cancelled, so that a door slams shut. A constant force lasts until it is changed.
+                Entity.ConstantForce = -drive * weight;
 
                 await tick.NextTick();
                 totalTime += tick.Dt;

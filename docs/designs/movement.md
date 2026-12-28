@@ -22,6 +22,7 @@ Relevant decision records:
 - [084: Blocks in tunnels, and spike leniency](../decision-records/084-blocks-in-tunnels-and-spike-leniency.md)
 - [086: Stopping a jump's rise when jump is let go of](../decision-records/086-stopping-a-jump-on-release.md)
 - [101: A second strip to play in](../decision-records/101-two-strips.md)
+- [109: Doors that stick](../decision-records/109-door-drive.md)
 
 ## Player movement
 
@@ -133,7 +134,7 @@ Each tick, after the player steps, it sets its coefficient for this tick's step 
 
 The engine uses the smaller of two bodies' coefficients. If one is rough, the rough one wins. Of two rough ones, the larger wins. This is because Godot passes a rough coefficient to Jolt as negative, and Jolt takes the absolute value of the smaller. The engine multiplies the coefficient by the contact's normal force, so a grip grows with what is stacked above, and a landing's impact comes with friction (`027 §1.4`).
 
-A body's coefficient is the same for all its contacts. So the player on the ground grips a wall it touches as well as the floor, at its ground coefficient. What stands on the player grips it at the player's coefficient while that is rough. The player's friction is set whether or not its controller runs. Its ground coefficient is its body's tuning, which reads it from the features (`019 §4.5`, `§6.1`, `032 §3.2`).
+A body's coefficient is the same for all its contacts. So the player on the ground grips a wall it touches as well as the floor, at its ground coefficient. It grips a door in the same way, so a door's drive must be strong enough to lift the player and what it carries (`109 §1.1`). What stands on the player grips it at the player's coefficient while that is rough. The player's friction is set whether or not its controller runs. Its ground coefficient is its body's tuning, which reads it from the features (`019 §4.5`, `§6.1`, `032 §3.2`).
 
 The player's controller may let the player slip, with `PlayerEntity.SlipAfterEntitySteps`. A slipping player's coefficient is 0 for this tick's step, so that only its traction moves it against its support. A slip lasts one tick. `RunAction.Apply` says when to slip, as described below. Robots do not slip (`032 §1.3`, `§3.3`).
 

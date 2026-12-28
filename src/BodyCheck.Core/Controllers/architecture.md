@@ -16,6 +16,7 @@ Relevant decision records:
 - [101: A second strip to play in](../../../docs/decision-records/101-two-strips.md)
 - [102: Restoring the game state in `Ready`](../../../docs/decision-records/102-restoring-in-ready.md)
 - [108: Entities that take part in a cutscene](../../../docs/decision-records/108-cutscene-participants.md)
+- [109: Doors that stick](../../../docs/decision-records/109-door-drive.md)
 
 ## What it is
 
@@ -107,7 +108,7 @@ A route can ask actions of an entity, such as a door's `Close`. A controller has
 
 In the first way, a controller whose `Apply` drives its entity records the requested action and returns immediately. `Apply` carries the action out at its next step, in order with its other work. This keeps all of the entity's state in the controller and its actions, so interactions between the actions can be seen there. It is also the only way to run something on paused ticks, because the world doesn't resume async actions on paused ticks. However, it is harder for the caller to wait for the action to finish, and how to do it isn't obvious. The player's, robots' and platforms' controllers are controllers of this kind, but none of them responds to any action: each throws `NotSupportedException` when asked.
 
-In the second way, a controller that does nothing between actions may respond with an `async` method. The method contains the entire action. The method is given an `ITick` to wait on. The controller scopes that `ITick` to the entity being live, so removing the entity ends the action (`056 §3.4`). For example, a door's `Close` unfreezes the door, thrusts it downward and then freezes it (`049 §2`). The thrust ends when the door stops, against its stop or whatever it meets, or when `DoorMaxOpenOrCloseTime` runs out.
+In the second way, a controller that does nothing between actions may respond with an `async` method. The method contains the entire action. The method is given an `ITick` to wait on. The controller scopes that `ITick` to the entity being live, so removing the entity ends the action (`056 §3.4`). For example, a door's `Close` unfreezes the door, drives it downward and then freezes it (`049 §2`). The drive fades from `DoorDriveFrac` of the door's weight at rest to zero at `DoorTopSpeed`, so that a door is strong enough to lift free of a player that grips it, but doesn't open too fast (`109 §1.1`). The same drive works in both directions, and gravity isn't cancelled, so that a door slams shut (`109 §1.3`). The drive ends when the door stops, against its stop or whatever it meets, or when it has lasted twice as long as the door should take to open, which is calculated from the door's travel and drive (`109 §2.1`).
 
 A controller should never use both ways to respond to actions from routes. If an `async` method and `Apply` both control one body, the controller's state will be split between the method and member variables, which could hide how the controller's bits of state interact and cause subtle bugs.
 
