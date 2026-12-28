@@ -203,7 +203,7 @@ Anti-goals:
 
   Decision (Claude, during implementation): allow it, as 3.5 does for interact. While the menu or the dialogue is open, the input does only what their bindings say.
 
-- [x] 4.10 Is `GUIDERemapper` used?
+- [x] 4.10 Is `GUIDERemapper` used? Superseded in part by §4.15.
 
   `073 §1.1` planned to use it. Its methods require typed GDScript arrays of G.U.I.D.E's classes, which C# can't make, and what it does is small: it finds collisions and writes a `GUIDERemappingConfig`.
 
@@ -239,3 +239,16 @@ Anti-goals:
 - [x] 4.14 In what order does the menu list the actions?
 
   Decision (Neil): roughly by how likely a player is to change them. The abilities are first, in the order in which the player gets them: jump, phase, cross and spawn. Then come interact, left, right, up, down, the stick that moves, and the map.
+
+- [x] 4.15 Where are the player's bindings while the game runs?
+
+  With 4.10, the defaults were in the contexts' resources and the player's changes were in a `GUIDERemappingConfig`. Everything that read a binding had to merge the two. The game also had to set a private variable of G.U.I.D.E's, because settings are restored before G.U.I.D.E accepts a config, and to disable and enable every context, because G.U.I.D.E ignores a config's changes to an enabled context. Two reviews of the finished code, by Claude, suggested the alternative.
+
+  Options:
+
+  - (a) In a `GUIDERemappingConfig`, as in 4.10.
+  - (b) In the contexts' loaded resources. `Remapping` remembers the defaults.
+
+  Decision (Neil, as Claude suggested): (b). Each binding is in one place, and the workarounds aren't needed. This supersedes the part of 4.10 that says that the game writes a `GUIDERemappingConfig`.
+
+  Consequence (Claude): the game must keep the contexts' resources loaded, because an unloaded resource loses the player's bindings.

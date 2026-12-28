@@ -84,7 +84,7 @@ Reading, writing and deleting report every failure of the file system or of the 
 
 The language is saved only if the player chose one, so that the game follows the operating system's language until then (`087 §2.6`). The window's mode isn't saved while the game runs in the editor's Game tab, because Godot ignores changes to it there (`094 §1.2`).
 
-The bindings are saved by the names of the action and the input, such as `"Jump": "Space"`, with one group for the keyboard and one for the gamepad. Only those that differ from the defaults are saved, so a new default reaches every player who didn't change that action (`110 §4.6`). The names come from `RemappableAction` and Godot's enums, so never rename or remove a `RemappableAction` after a release.
+The bindings are saved by the names of the action and the input, such as `"Jump": "Space"`, with one group for the keyboard and one for the gamepad. Only those that differ from the defaults are saved, so a new default reaches every player who didn't change that action (`110 §4.6`). The stick that moves the player is saved in the same way, only if it isn't the default. The names come from `RemappableAction` and Godot's enums, so never rename or remove a `RemappableAction` after a release.
 
 A file with an invalid value is renamed to `user.bad.json` and logged as an error, and none of it is applied (`094 §2.2`). A headless run, such as the tests, neither restores nor saves the user's state, so that neither can affect the other (`094 §1.1`).
 

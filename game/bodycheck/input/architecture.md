@@ -79,7 +79,7 @@ Godot names a gamepad's buttons by their position, but players expect the interf
 
 ### Remapping
 
-The root's `Remapping` changes the bindings of the play context's actions and of the map. `InputAction.Inputs` contains the player's inputs in place of the defaults, so the icons and the dead zones follow a remapping (`110 §2.3`).
+The root's `Remapping` changes the bindings of the play context's actions and of the map, in the contexts' loaded resources (`110 §4.15`). Whatever reads a context's bindings, such as the icons and the dead zones, therefore follows a remapping (`110 §2.3`).
 
 `GameInput.ListenForInput` waits for the player to press the input to bind. Meanwhile, every action reads as released. When the wait ends, every button reads as released until it is released, so the input that was chosen does nothing else. `ListenForInput` ignores an input that the player can't choose (`110 §4.5`, `§4.8`).
 
@@ -91,7 +91,7 @@ The table of icons is the resource `game/assets/prompts/input_icons.tres`, an `I
 
 The table has no icons for the mouse, or for a stick's axis as a whole.
 
-`ActionIcons` is the only code that reads bindings in order to show them, so a prompt doesn't depend on remapping (`110 §2.3`). It returns the icon of the action's first binding that is on the device used last and has an icon. The order of an action's bindings in its context is therefore their order of preference. It finds no icon for an axis, such as `move_x`. It also returns the icon of a given input on either device, for the menu that remaps the controls.
+`ActionIcons` is the only code that reads bindings in order to show them, so a prompt doesn't depend on remapping (`110 §2.3`). It returns the icon of the action's first binding that is on the device used last and has an icon. The order of an action's bindings in its context is therefore their order of preference. It finds no icon for a stick, whether for an axis, such as `move_x`, or for one direction. It also returns the icon of a given input on either device, for the menu that remaps the controls.
 
 `ActionPrompt` is the script of every prompt's scene. Each scene in `game/assets/prompts/` has the font that suits where it shows: `interact_prompt.tscn` over the world, and `dialogue_prompt.tscn` below the dialogue box. Whatever shows a prompt sets its word, already translated.
 
