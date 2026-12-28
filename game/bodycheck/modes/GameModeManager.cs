@@ -11,42 +11,45 @@ using Godot;
 namespace BodyCheck.Modes;
 
 /// <summary>
-/// Sets the game's <see cref="GameMode"/>, and pauses and slows the game to match it. Subscribe to
-/// <see cref="GameModeChanged"/> to react to changes.
+/// Sets the game's <see cref="GameMode"/>, and pauses and slows the game to match it. The modes are a stack,
+/// <see cref="ModeStates"/>: the game's own mode is at the bottom, the map can be open over it, and the menu over either.
+/// Subscribe to <see cref="GameModeChanged"/> to react to changes.
 /// </summary>
 /// <remarks>
-/// The tree is paused in every mode except <see cref="GameMode.Playing"/>, <see cref="GameMode.SlowingForPhase"/> and
-/// <see cref="GameMode.Cutscene"/>, so this node processes while the tree is paused. The manager changes the mode only
-/// in its physics tick, which runs before the world's. So each tick is played or paused as a whole: the world's turn
-/// and the engine's step both follow the state that the manager set at the start of the tick. Requests made at other
-/// times, through <see cref="OpenMenu"/>, <see cref="CloseMenu"/>, <see cref="OpenMap"/>, <see cref="CloseMap"/> and
-/// <see cref="NotLookingAtMap"/>, wait for the manager's next physics tick, which applies them in the order they were
-/// made. At the start of the tick, the <see cref="Input"/> context's menu and map actions each request that their own
-/// screen close if it is open, and open if it isn't. The menu and the map replace each other. Closing the map goes
-/// through <see cref="GameMode.EndingMap"/> until the camera calls <see cref="NotLookingAtMap"/>. The menu and map
-/// return to the mode from before the pause, so a slowdown resumes where it stopped. While either is open,
-/// <see cref="SlowdownFactor"/> is 1. When the world requests a pause, the game slows in
-/// <see cref="GameMode.SlowingForPhase"/>, then enters <see cref="GameMode.Phasing"/>. There the manager calls
-/// <see cref="WorldNode.StepPaused"/> each physics tick, in place of the world's step. When the world stops requesting
-/// a pause, play resumes at full speed on the next tick. When the world requests a cutscene, the mode becomes
-/// <see cref="GameMode.Cutscene"/> at full speed, and the world keeps running. A new state is made whenever the request
-/// changes, so that presentation follows it. The engine's time scale is <see cref="SlowdownFactor"/> times
-/// <see cref="Features.GameplaySpeed"/>, set each physics tick, so that a lower gameplay speed slows the pause in the
-/// same way, only more slowly.
+/// <para>
+/// The game's own mode is playing, slowing for a phase, phasing or a cutscene. The <see cref="World"/>'s requests change
+/// it only while neither the menu nor the map is open, so closing them returns to the game as it was, such as a slowdown
+/// part of the way through. The state on top of the stack decides whether the tree is paused, and how fast game time
+/// runs.
+/// </para>
+/// <para>
+/// The manager changes the stack only in its physics tick, which runs before the world's. So each tick is played or
+/// paused as a whole: the world's turn and the engine's step both follow the state that the manager set at the start of
+/// the tick. Requests made at other times, through <see cref="OpenMenu"/>, <see cref="CloseMenu"/>,
+/// <see cref="OpenMap"/>, <see cref="CloseMap"/> and <see cref="NotLookingAtMap"/>, wait for the manager's next physics
+/// tick, which applies them in the order they were made.
+/// </para>
 /// </remarks>
 public partial class GameModeManager : Node
 {
-    /// <summary>
-    /// The state under the most recent UI pause, which ending the pause returns to. Null when none is saved.
-    /// </summary>
-    private GameModeState? _savedModeState;
-    /// <summary>The current state. Starts as <see cref="GameModeState.Playing"/>.</summary>
-    private GameModeState _modeState = GameModeState.Playing;
+    /// <summary>The stack that <see cref="ModeStates"/> shows. It always contains the game's own mode.</summary>
+    private readonly List<GameModeState> _modeStates = [GameModeState.Playing];
     /// <summary>The requests that wait for the next physics tick, oldest first.</summary>
     private readonly Queue<Request> _requests = new();
 
-    /// <summary>The current game mode.</summary>
-    public GameMode GameMode => _modeState.Mode;
+    /// <summary>
+    /// The stack of modes, from the bottom up. The first is the game's own mode. Over it is
+    /// <see cref="GameModeState.Map"/> or <see cref="GameModeState.EndingMap"/> if the map is open or closing, and then
+    /// <see cref="GameModeState.Menu"/> if the menu is open. Read this, not <see cref="GameMode"/>, to find a mode that
+    /// may be under another.
+    /// </summary>
+    public IReadOnlyList<GameModeState> ModeStates => _modeStates;
+
+    /// <summary>The state on top of the stack.</summary>
+    private GameModeState Top => _modeStates[^1];
+
+    /// <summary>The current game mode, which is the one on top of the stack.</summary>
+    public GameMode GameMode => Top.Mode;
 
     /// <summary>
     /// The fraction of <see cref="Features.GameplaySpeed"/> at which game time runs: 1 when not slowed, and smaller
@@ -54,7 +57,7 @@ public partial class GameModeManager : Node
     /// <see cref="GameMode.SlowingForPhase"/>, stays at that in <see cref="GameMode.Phasing"/>, and is 1 in every other
     /// mode.
     /// </summary>
-    public double SlowdownFactor => _modeState.SlowdownFactor;
+    public double SlowdownFactor => Top.SlowdownFactor;
 
     /// <summary>
     /// The world whose requests this manager reads on every physics tick. <see cref="WorldNode.PauseRequested"/> starts
@@ -65,18 +68,20 @@ public partial class GameModeManager : Node
     public WorldNode? World { get; set; }
 
     /// <summary>
-    /// The input context whose <c>menu</c> and <c>map</c> actions open and close the menu and the map, read on every
-    /// physics tick. While it is null, only calls to this manager's methods do.
+    /// The input context whose <c>menu</c> action opens the menu, and whose <c>map</c> action opens and closes the map,
+    /// read on every physics tick. While it is null, only calls to this manager's methods do. Neither action does
+    /// anything while the menu is open. The menu reads its own input, and whatever shows it calls
+    /// <see cref="CloseMenu"/>.
     /// </summary>
     public InputContext? Input { get; set; }
 
     /// <summary>
-    /// Raised with the new state when the manager moves to a new state: a new mode, or a new
-    /// <see cref="GameModeState.Cutscene"/> when the request changes. It is not raised as a slowdown progresses, since
-    /// <see cref="GameModeState.SlowingForPhase"/> changes in place. The tree's paused state already matches the new
-    /// state.
+    /// Raised when <see cref="ModeStates"/> changes: when a mode starts or ends, on top of the stack or under the menu,
+    /// and when a new <see cref="GameModeState.Cutscene"/> replaces another because the request changed. It is not
+    /// raised as a slowdown progresses, since <see cref="GameModeState.SlowingForPhase"/> changes in place. The tree's
+    /// paused state already matches the stack.
     /// </summary>
-    public event Action<GameModeState>? GameModeChanged;
+    public event Action? GameModeChanged;
 
     public override void _Ready()
     {
@@ -97,56 +102,60 @@ public partial class GameModeManager : Node
     }
 
     /// <summary>
-    /// Opens the menu on the next physics tick, in place of the map if that is open. It does nothing if the menu is open
-    /// on that tick.
+    /// Opens the menu on the next physics tick, over the map if that is open or closing. It does nothing if the menu is
+    /// open on that tick.
     /// </summary>
     public void OpenMenu() => _requests.Enqueue(Request.OpenMenu);
 
     /// <summary>
-    /// Closes the menu on the next physics tick, which returns to the state from before the pause. It does nothing
-    /// unless the menu is open on that tick.
+    /// Closes the menu on the next physics tick, which returns to the mode under it. It does nothing unless the menu is
+    /// open on that tick.
     /// </summary>
     public void CloseMenu() => _requests.Enqueue(Request.CloseMenu);
 
     /// <summary>
-    /// Opens the map on the next physics tick, in place of the menu if that is open. It does nothing if the map is open
-    /// on that tick. A map that is closing opens again.
+    /// Opens the map on the next physics tick. It does nothing if the map or the menu is open on that tick. A map that
+    /// is closing opens again.
     /// </summary>
     public void OpenMap() => _requests.Enqueue(Request.OpenMap);
 
     /// <summary>
     /// Starts closing the map on the next physics tick, which <see cref="NotLookingAtMap"/> finishes. It does nothing
-    /// unless the map is open on that tick.
+    /// unless the map is open on that tick, with no menu over it.
     /// </summary>
     public void CloseMap() => _requests.Enqueue(Request.CloseMap);
 
     /// <summary>
-    /// Ends the map on the next physics tick, which returns to the state saved when the map was opened, and unpauses
-    /// the tree if that state doesn't pause. The camera rig calls this when the camera has finished moving back from
-    /// the map. It does nothing unless the mode is <see cref="GameMode.EndingMap"/> on that tick.
+    /// Finishes closing the map on the next physics tick, which returns to the game's own mode, unless the menu is open.
+    /// The camera rig calls this when the camera has finished moving back from the map. It does nothing unless the map is
+    /// closing on that tick.
     /// </summary>
     public void NotLookingAtMap() => _requests.Enqueue(Request.NotLookingAtMap);
 
-    /// <summary>Applies <paramref name="request"/> to the current state.</summary>
+    /// <summary>Applies <paramref name="request"/> to the stack.</summary>
     private void Apply(Request request)
     {
-        // A null state returns to the state saved under the UI pause.
         switch (request)
         {
             case Request.OpenMenu when GameMode != GameMode.Menu:
-                SetGameModeState(GameModeState.Menu);
+                Push(GameModeState.Menu);
                 break;
-            case Request.CloseMenu when GameMode == GameMode.Menu:
-                SetGameModeState(null);
+            case Request.CloseMenu:
+                Remove(GameModeState.Menu);
                 break;
-            case Request.OpenMap when GameMode != GameMode.Map:
-                SetGameModeState(GameModeState.Map);
+            case Request.OpenMap when GameMode == GameMode.EndingMap:
+                ReplaceTop(GameModeState.Map);
+                break;
+            case Request.OpenMap when GameMode is not (GameMode.Map or GameMode.Menu):
+                Push(GameModeState.Map);
                 break;
             case Request.CloseMap when GameMode == GameMode.Map:
-                SetGameModeState(GameModeState.EndingMap);
+                ReplaceTop(GameModeState.EndingMap);
                 break;
-            case Request.NotLookingAtMap when GameMode == GameMode.EndingMap:
-                SetGameModeState(null);
+            case Request.NotLookingAtMap:
+                // The menu may have opened over the map just before the camera arrived. The camera calls only once, so
+                // the map ends now, under the menu.
+                Remove(GameModeState.EndingMap);
                 break;
         }
     }
@@ -155,13 +164,12 @@ public partial class GameModeManager : Node
     /// Settles this tick's mode before the world's turn, and runs the world's paused step if the tick is paused for
     /// phasing. The sources of a change take precedence in this order:
     /// <list type="number">
-    /// <item>The requests made since the last tick and on this tick's input, oldest first: the menu and map requests
-    /// and <see cref="NotLookingAtMap"/>.</item>
+    /// <item>The requests made since the last tick and on this tick's input, oldest first.</item>
     /// <item>The world's standing requests, as they stood at the end of the last tick: its
     /// <see cref="WorldNode.CutsceneOptions"/>, then its <see cref="WorldNode.PauseRequested"/>. They change the mode
     /// only in the modes that the world controls, which are <see cref="GameMode.Playing"/>,
     /// <see cref="GameMode.SlowingForPhase"/>, <see cref="GameMode.Phasing"/> and <see cref="GameMode.Cutscene"/>.
-    /// So they never override the menu or the map, and take effect once the menu or map returns to such a mode.</item>
+    /// So they never override the menu or the map, and take effect once those have closed.</item>
     /// </list>
     /// </summary>
     public override void _PhysicsProcess(double delta)
@@ -178,23 +186,20 @@ public partial class GameModeManager : Node
     }
 
     /// <summary>
-    /// Requests that the menu or the map open or close, if its action was just pressed. Call it before
+    /// Requests that the menu open, or that the map open or close, if its action was just pressed. Call it before
     /// <see cref="ApplyRequests"/>.
     /// </summary>
     private void RequestFromInput()
     {
-        // The mode is the one the player saw when pressing the key, before any waiting request changes it. So a key and
-        // a waiting request that both mean to open the menu, or both to close it, don't cancel out.
+        // The mode is the one the player saw when pressing the key, before any waiting request changes it. So a key
+        // doesn't undo a waiting request, such as opening the menu again on the tick that closes it.
+        if (GameMode == GameMode.Menu)
+        {
+            return;
+        }
         if (Input?.Action("menu").JustPressed == true)
         {
-            if (GameMode == GameMode.Menu)
-            {
-                CloseMenu();
-            }
-            else
-            {
-                OpenMenu();
-            }
+            OpenMenu();
         }
         if (Input?.Action("map").JustPressed == true)
         {
@@ -228,17 +233,17 @@ public partial class GameModeManager : Node
         CutsceneOptions? cutsceneOptions = World?.CutsceneOptions;
         if (GameMode is GameMode.Playing or GameMode.SlowingForPhase && cutsceneOptions is not null)
         {
-            SetGameModeState(new GameModeState.Cutscene(cutsceneOptions));
+            ReplaceTop(new GameModeState.Cutscene(cutsceneOptions));
         }
-        else if (_modeState is GameModeState.Cutscene cutscene)
+        else if (Top is GameModeState.Cutscene cutscene)
         {
             if (cutsceneOptions is null)
             {
-                SetGameModeState(GameModeState.Playing);
+                ReplaceTop(GameModeState.Playing);
             }
             else if (cutsceneOptions != cutscene.Options)
             {
-                SetGameModeState(new GameModeState.Cutscene(cutsceneOptions));
+                ReplaceTop(new GameModeState.Cutscene(cutsceneOptions));
             }
         }
     }
@@ -255,19 +260,19 @@ public partial class GameModeManager : Node
             return;
         }
 
-        if (_modeState is GameModeState.SlowingForPhase slowing &&
+        if (Top is GameModeState.SlowingForPhase slowing &&
             slowing.Step(1f / Engine.GetPhysicsTicksPerSecond()))
         {
-            SetGameModeState(GameModeState.Phasing);
+            ReplaceTop(GameModeState.Phasing);
         }
 
         if (GameMode is GameMode.SlowingForPhase or GameMode.Phasing && !World.PauseRequested)
         {
-            SetGameModeState(GameModeState.Playing);
+            ReplaceTop(GameModeState.Playing);
         }
         else if (GameMode == GameMode.Playing && World.PauseRequested)
         {
-            SetGameModeState(new GameModeState.SlowingForPhase());
+            ReplaceTop(new GameModeState.SlowingForPhase());
         }
     }
 
@@ -284,34 +289,37 @@ public partial class GameModeManager : Node
         }
     }
 
-    /// <summary>
-    /// Changes to <paramref name="newModeState"/>. Pass null to end a UI pause and return to the state saved under it.
-    /// </summary>
-    /// <remarks>
-    /// Entering a UI pause saves the current state, so that ending the pause returns to it. Changing between UI pauses,
-    /// such as from the menu to the map, keeps the first saved state, so that ending either returns to the state before
-    /// the first pause. With no saved state, ending a pause returns to playing.
-    /// </remarks>
-    private void SetGameModeState(GameModeState? newModeState)
+    /// <summary>Puts <paramref name="modeState"/> on top of the stack.</summary>
+    private void Push(GameModeState modeState)
     {
-        if (newModeState is null)
-        {
-            _modeState = _savedModeState ?? GameModeState.Playing;
-            _savedModeState = null;
-        }
-        else if (!_modeState.UiPause && newModeState.UiPause)
-        {
-            _savedModeState = _modeState;
-            _modeState = newModeState;
-        }
-        else
-        {
-            _modeState = newModeState;
-        }
+        _modeStates.Add(modeState);
+        OnStackChanged();
+    }
 
+    /// <summary>Replaces the state on top of the stack with <paramref name="modeState"/>.</summary>
+    private void ReplaceTop(GameModeState modeState)
+    {
+        _modeStates[^1] = modeState;
+        OnStackChanged();
+    }
+
+    /// <summary>
+    /// Removes <paramref name="modeState"/> from the stack, wherever it is. Does nothing if it isn't there. Don't remove
+    /// the game's own mode.
+    /// </summary>
+    private void Remove(GameModeState modeState)
+    {
+        if (_modeStates.Remove(modeState))
+        {
+            OnStackChanged();
+        }
+    }
+
+    private void OnStackChanged()
+    {
         // Set before the event is raised, so that subscribers see the tree's new paused state.
-        GetTree().Paused = _modeState.Pause;
-        GameModeChanged?.Invoke(_modeState);
+        GetTree().Paused = Top.Pause;
+        GameModeChanged?.Invoke();
     }
 
     /// <summary>A request that waits for the manager's next physics tick.</summary>

@@ -8,6 +8,7 @@ Relevant decision records:
 - [096: Icons for keys and buttons](../../../docs/decision-records/096-input-icons.md)
 - [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
 - [110: Showing and remapping the controls](../../../docs/decision-records/110-showing-and-remapping-controls.md)
+- [111: A stack of game modes](../../../docs/decision-records/111-stack-of-modes.md)
 
 ## What it is
 
@@ -59,7 +60,7 @@ graph BT
 
 Each context is a resource in `game/assets/input/`:
 
-- **modes:** opening and closing the menu and the map. It is enabled in every mode.
+- **modes:** opening the menu, and opening and closing the map. It is enabled in every mode.
 - **debug:** the keys for debugging and playtesting. It is enabled in every mode. Every key in it matches exactly, so Ctrl+F5 doesn't count as F5.
 - **play:** the player's movement, jump, phase, spawn, cross and interact. It is enabled while playing, slowing for a phase and phasing.
 - **dialogue:** advancing a dialogue and choosing a response. It is enabled in cutscenes.
@@ -107,7 +108,7 @@ Godot's controls react to the `ui_*` actions, so the menu context sends its acti
 
 Godot doesn't match a button's `Shortcut` against an `InputEventAction`, so a shortcut for a `ui_*` action does nothing while `GameInput` is in the tree. Handle the action in `_UnhandledInput` instead (`092 §2.1`).
 
-Escape is both the menu context's `ui_cancel` and the modes context's `menu`. In `menu.tres`, `ui_cancel` has `block_lower_priority_actions` off. Otherwise G.U.I.D.E could let it block `menu`, and Escape wouldn't close the pause menu (`092 §2.2`).
+Escape and a gamepad's Start are both the menu context's `ui_cancel` and the modes context's `menu`, so that the input that opens the pause menu also leaves its screens (`111 §3.1`, `§3.2`). In `menu.tres`, `ui_cancel` has `block_lower_priority_actions` off, so that G.U.I.D.E never treats `menu` as blocked by it.
 
 ### The fullscreen shortcut
 

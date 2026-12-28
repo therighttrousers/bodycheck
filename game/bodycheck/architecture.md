@@ -104,9 +104,9 @@ No part uses `scenes/`.
 - `scenes/` uses `input/` to create the game's input, to enable the menu's input context on the title screen and the input contexts that suit each mode, to give the player's controller the user's input, to read the playtesters' keys, and to stop reading input while a scene leaves.
 - `scenes/` uses `visuals/`, `scripts/` and `state/` to give the world the asset library, the script library and the game's state.
 - `scenes/` runs a probe, in the editor's build only, when the command line names one.
-- `camera/` uses `modes/` to hear of mode changes (`GameModeManager.GameModeChanged`), on which it gives the map's camera priority in the map.
+- `camera/` uses `modes/` to hear of mode changes (`GameModeManager.GameModeChanged`), on which it gives the map's camera priority while the map is open, and freezes the camera's move to or from the map while the menu is over it.
 - `camera/` uses `modes/` to tell the mode that the tween back from the map has finished.
-- `modes/` uses `input/` to read the actions that open and close the menu and the map.
+- `modes/` uses `input/` to read the actions that open the menu, and that open and close the map.
 - `input/` uses `state/` to request a save of the user's state when Alt+Enter changes the window's mode.
 - `dialogue/` uses `input/` to read the actions that advance a dialogue and choose a response, and to show which input advances.
 - `dialogue/` uses `state/` because dialogue files branch on the state.
@@ -122,7 +122,7 @@ No part uses `scenes/`.
 - `menus/` uses `state/` to list the save slots in the file select menu, to delete saves, to focus the current slot, to request a save of the user's state when a setting changes, and to show and change the state of the game being played in the developer menu.
 - `shroud/` uses `state/` to read and record which rooms are visited.
 - `scripts/` uses `music/` to cue the music of events, and `state/` to read and change the story, through the services that `ScriptLibrary` supplies.
-- `tests/` uses `camera/`, `dialogue/`, `modes/` and `state/`, the parts that it tests.
+- `tests/` uses `camera/`, `dialogue/`, `hud/`, `input/`, `look/`, `menus/`, `modes/`, `music/`, `scripts/`, `shroud/`, `state/` and `visuals/`, the parts that it tests.
 - `tests/` uses `input/`, a part that it tests.
 - `tests/` uses `visuals/` so that the worlds it builds look the way they do in play.
 - `tests/` uses `shroud/`, a part that it tests.

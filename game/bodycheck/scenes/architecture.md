@@ -22,6 +22,7 @@ Relevant decision records:
 - [090: Music, and areas](../../../docs/decision-records/090-music-and-areas.md)
 - [091: Building the music director](../../../docs/decision-records/091-music-director.md)
 - [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
+- [111: A stack of game modes](../../../docs/decision-records/111-stack-of-modes.md)
 
 ## What it is
 
@@ -72,7 +73,7 @@ Godot's own `--scene` option starts another scene in place of the main scene, so
 
 ## `Play`
 
-`Play` is the script of the play scene. It reads the levels and configurations, loads and switches between worlds, handles the world, configuration, reload, new game, save point, F1, F2 and debug dialogue keys, and saves the game. All of these keys are actions of the debug input context. Other keys have their own parts. `GameModeManager` handles the menu and map keys. `DebugOverlay` and `CollisionDebug` handle F3 and F4. `LookSwitches` handles the look keys.
+`Play` is the script of the play scene. It reads the levels and configurations, loads and switches between worlds, handles the world, configuration, reload, new game, save point, F1, F2 and debug dialogue keys, and saves the game. All of these keys are actions of the debug input context. Other keys have their own parts. `GameModeManager` handles the keys that open the menu, and that open and close the map. `DebugOverlay` and `CollisionDebug` handle F3 and F4. `LookSwitches` handles the look keys.
 
 ### Composition
 
@@ -104,7 +105,7 @@ Before it builds a world, `Play` populates a `GameState` from that world's data.
 - When the window loses focus, `Play` opens the pause menu with the mode manager's `OpenMenu`, from any mode, because the game has nothing that a player would want to keep running in the background. It doesn't while a probe runs, while the movie writer records, or once the scene is leaving (`089 §3.1`, `§3.2`).
 - The dialogue box shows only in the cutscene mode.
 - The interact prompt shows only while playing.
-- `Play` sets the letterbox's `Shown` while the cutscene's options ask for a letterbox.
+- `Play` sets the letterbox's `Shown` while the cutscene's options ask for a letterbox, also under the menu or the map. It hides the letterbox while the map is open or closing, also under the menu (`111 §2.1`).
 
 ### Replacing a world
 

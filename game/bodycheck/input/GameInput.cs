@@ -71,7 +71,10 @@ public partial class GameInput : Node
     /// <summary>The icons of the inputs bound to the actions, on the device that the player used last.</summary>
     public ActionIcons Icons { get; }
 
-    /// <summary>The keys that open and close the menu and the map: <c>menu</c> and <c>map</c>.</summary>
+    /// <summary>
+    /// The inputs for the game's modes: <c>menu</c>, which opens the menu, and <c>map</c>, which opens and closes the
+    /// map. The menu closes with its own <c>ui_cancel</c>, which has the same inputs as <c>menu</c>, among others.
+    /// </summary>
     public InputContext Modes { get; }
 
     /// <summary>The debugging and playtesting keys, each of which matches only without other modifiers.</summary>

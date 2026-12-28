@@ -430,9 +430,7 @@ public class ScriptTest
         // The game adds the GameModeManager after the world, so this test does too.
         _manager = new GameModeManager { World = world };
         ((SceneTree)Engine.GetMainLoop()).Root.AddChild(_manager);
-        GameModeState? state = null;
-        _manager.GameModeChanged += changed => state = changed;
-        bool Letterbox() => ((GameModeState.Cutscene)state!).Options.Letterbox;
+        bool Letterbox() => ((GameModeState.Cutscene)_manager.ModeStates[0]).Options.Letterbox;
         await _run.Tick(RoomRun.Idle, 2);
 
         IDisposable plain = world.RequestCutscene();

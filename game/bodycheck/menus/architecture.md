@@ -14,6 +14,7 @@ Relevant decision records:
 - [093: Controller buttons for the interface](../../../docs/decision-records/093-controller-buttons-for-the-interface.md)
 - [095: Drop-down lists in low resolution](../../../docs/decision-records/095-low-resolution-drop-downs.md)
 - [110: Showing and remapping the controls](../../../docs/decision-records/110-showing-and-remapping-controls.md)
+- [111: A stack of game modes](../../../docs/decision-records/111-stack-of-modes.md)
 
 ## What it is
 
@@ -36,15 +37,15 @@ Reading keys and buttons doesn't belong here either. The menus react to Godot's 
 - `pause_menu.tscn` is the pause menu, a canvas layer whose script is `PauseMenu`. Its main page offers Resume, Options, Developer and Return to Title. Options replaces the main page with the options screen, and Developer with the developer menu. Each time the menu is shown, it starts on its main page with Resume focused. `PauseMenu` raises `ResumePressed` and `ReturnToTitlePressed`, and acts on neither itself.
 - `options_menu.tscn` is the options screen, whose script is `OptionsMenu`. It has a tab for each group of settings, and a Back button that raises `Closed`. It is a scene of its own so that the main menu and the pause menu share it.
 - `developer_menu.tscn` is the developer menu, whose script is `DeveloperMenu`. It is a scrollable list of controls that change the game being played, and a Back button that raises `Closed`. Its only control so far sets the disposition of the facility's robots. The menu reads and changes the `GameState` that its `GameStateSource` supplies. `Play` supplies that function to `PauseMenu`, because `Play` replaces its `GameState`, such as after a death. What the menu changes is part of the game's state, so the next save contains it.
-- `menu_theme.tres` is the menus' theme: the font, Fusion Pixel at 12 pixels, and the controls' styles, including the `FlatButton` variation that the file buttons use. It is where the menus are decorated. The menus have no panels, for minimalism, but the artist may add them back (`087 §4.4`). The developer menu is the exception: it has a panel, so that its text is always legible. The theme names the font's Latin version, which the project's settings remap for each locale that has a version of its own.
+- `menu_theme.tres` is the menus' theme: the font, Fusion Pixel at 12 pixels, and the controls' styles, including the `FlatButton` variation that the file buttons use. It is where the menus are decorated. The menus have no panels, for minimalism, but the artist may add them back (`087 §4.4`). The pause menu must stay legible over the map as well as over the game (`111 §2.2`). The developer menu is the exception: it has a panel, so that its text is always legible. The theme names the font's Latin version, which the project's settings remap for each locale that has a version of its own.
 
 Each script finds the nodes it needs by their unique names, which its doc comment lists. The rest of a scene's layout is free to change in the editor. A list that a script fills in, such as the file select menu's slots, contains examples in its scene, so that the artist sees the layout in the editor. The script removes them when it is ready (`087 §4.2`).
 
 ## Going back
 
-The button that leaves a screen, such as Back, the confirmation's cancel button or the pause menu's Resume, is a `CancelButton`, which `ui_cancel` also presses while the button is visible. So Escape, or the gamepad's button that cancels, does the same as that button (`093 §2.1`). So a player can press the gamepad's button repeatedly to return to the game from anywhere in the pause menu. The main menu's main page has no such button, so it doesn't react. It handles `ui_cancel` in `_UnhandledInput`, because a button's shortcut doesn't react to the actions that the game's input sends (`092 §2.1`). Godot passes that input to the last node in the tree first, so an overlay must come after the Back button of the screen that it covers.
+The button that leaves a screen, such as Back, the confirmation's cancel button or the pause menu's Resume, is a `CancelButton`, which `ui_cancel` also presses while the button is visible. So Escape, and the gamepad's Start and the button that cancels, do the same as that button (`093 §2.1`, `111 §3.2`). A player can press any of them repeatedly to leave the pause menu from any screen. The main menu's main page has no such button, so it doesn't react. It handles `ui_cancel` in `_UnhandledInput`, because a button's shortcut doesn't react to the actions that the game's input sends (`092 §2.1`). Godot passes that input to the last node in the tree first, so an overlay must come after the Back button of the screen that it covers.
 
-In the pause menu, Escape closes the whole menu from any screen, because it is also the modes context's `menu` action. The menu is hidden before `ui_cancel` arrives, so no `CancelButton` reacts to it.
+Escape and Start are also the modes context's `menu` action, which opens the pause menu. The mode manager ignores that action while the menu is open, so there they only cancel (`111 §3.1`). If the pause menu gets a confirmation, cancelling closes only the confirmation, because the last visible `CancelButton` in the tree is pressed (`111 §3.3`). The input that opens the map does nothing in the menu (`111 §1.2`).
 
 ## Transitions
 
@@ -63,4 +64,3 @@ The options screen's tabs are Appearance, Sound and Controls:
 ## Open questions
 
 - How the game tells development from a release is to be decided for the first demo build (`087 §1.4`). The same criterion is to decide whether the file select menu shows more than 4 slots, and whether the pause menu shows its Developer button. For now, every build always shows an empty slot and the Developer button.
-- It is undecided whether Escape in the pause menu's options closes only the options, and what Tab does there. Settling it might need a change to `GameModeManager` (`093 §2.3`). A confirmation in the pause menu has the same question (`092 §2.2`).

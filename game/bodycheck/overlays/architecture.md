@@ -7,6 +7,7 @@ Relevant decision records:
 - [088: The interact prompt's button and text](../../../docs/decision-records/088-interact-prompt.md)
 - [096: Icons for keys and buttons](../../../docs/decision-records/096-input-icons.md)
 - [110: Showing and remapping the controls](../../../docs/decision-records/110-showing-and-remapping-controls.md)
+- [111: A stack of game modes](../../../docs/decision-records/111-stack-of-modes.md)
 
 ## What it is
 
@@ -26,7 +27,7 @@ Deciding when most overlays are shown doesn't happen here. The top-level scene d
 
 `Letterbox` draws black bars across the top and bottom of the game's viewport. The bars slide in while its `Shown` is set, and slide out while it isn't. `Shown` is set while a cutscene's options ask for a letterbox.
 
-Under the menu, the bars stay as they are, because the tree is paused. The bars are hidden in the map.
+Under the menu, the bars stay as they are, because the tree is paused. The bars are hidden while the map is open or closing, and also while the menu is over the map (`111 §2.1`).
 
 ## Interact prompt
 

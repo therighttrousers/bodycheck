@@ -11,7 +11,8 @@ namespace BodyCheck.Menus;
 /// The pause menu, which is the root of <c>assets/menus/pause_menu.tscn</c>. Its main page offers Resume, Options,
 /// Developer and Return to Title. Options opens an <see cref="OptionsMenu"/> in place of the main page, and Developer a
 /// <see cref="DeveloperMenu"/>. Set <see cref="GameStateSource"/> and <see cref="Input"/>, add the scene to the game's
-/// viewport, and show the menu only in the menu mode. Each time the menu is shown, it starts on its main page with Resume focused.
+/// viewport, and show the menu only in the menu mode. Each time the menu is shown, it starts on its main page with
+/// Resume focused. <c>ui_cancel</c> leaves the current screen, which on the main page is the same as pressing Resume.
 /// </summary>
 /// <remarks>
 /// The scene must contain controls with the unique names <c>Main</c>, <c>Options</c>, <c>Developer</c> and

@@ -216,10 +216,18 @@ role = 1
 script = ExtResource("3_bp8ap")
 input = SubResource("Resource_canc5")
 
+[sub_resource type="Resource" id="Resource_canc7"]
+script = ExtResource("7_oikn3")
+button = 6
+
+[sub_resource type="Resource" id="Resource_canc8"]
+script = ExtResource("3_bp8ap")
+input = SubResource("Resource_canc7")
+
 [sub_resource type="Resource" id="Resource_canc4"]
 script = ExtResource("1_pn53s")
 action = SubResource("Resource_canc1")
-input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_canc3"), SubResource("Resource_canc6")])
+input_mappings = Array[ExtResource("3_bp8ap")]([SubResource("Resource_canc3"), SubResource("Resource_canc6"), SubResource("Resource_canc8")])
 
 [resource]
 script = ExtResource("9_52qas")
