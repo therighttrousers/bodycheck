@@ -37,6 +37,9 @@ public sealed partial class GameState : RefCounted, IGameStateStore
     /// <summary>The names of the rooms the player has visited.</summary>
     private readonly HashSet<string> _visitedRooms = [];
 
+    /// <summary>The responses that the player has chosen, as <see cref="ResponseKey"/> writes them.</summary>
+    private readonly HashSet<string> _chosenResponses = [];
+
     /// <summary>
     /// The saved data of entities that have not been created yet. <see cref="Populate"/> reads each entity's data from
     /// here when it creates the entity.
@@ -65,6 +68,7 @@ public sealed partial class GameState : RefCounted, IGameStateStore
     {
         WorldName = save.WorldName;
         _visitedRooms.UnionWith(save.VisitedRooms);
+        _chosenResponses.UnionWith(save.ChosenResponses);
         foreach ((string worldName, string savePointId) in save.SavePointIds)
         {
             _savePointIds[worldName] = savePointId;
@@ -139,6 +143,7 @@ public sealed partial class GameState : RefCounted, IGameStateStore
             Entities = entities,
             Facility = Facility.Saved,
             VisitedRooms = [.. _visitedRooms.Order(StringComparer.Ordinal)],
+            ChosenResponses = [.. _chosenResponses.Order(StringComparer.Ordinal)],
         };
     }
 
@@ -254,6 +259,24 @@ public sealed partial class GameState : RefCounted, IGameStateStore
 
     /// <summary>Records that the player has visited the room named <paramref name="roomName"/>.</summary>
     public void VisitRoom(string roomName) => _visitedRooms.Add(roomName);
+
+    /// <summary>
+    /// Whether <see cref="ChooseResponse"/> has recorded that the player chose a response. Identify the response by its
+    /// dialogue's file and title, as a level names them, and by <paramref name="staticId"/>, its translation key. A
+    /// response without a static ID in the file has its untranslated text as its key, so it counts as another response
+    /// once that text is edited.
+    /// </summary>
+    public bool IsResponseChosen(string file, string title, string staticId) =>
+        _chosenResponses.Contains(ResponseKey(file, title, staticId));
+
+    /// <summary>
+    /// Records that the player has chosen a response, identified as in <see cref="IsResponseChosen"/>.
+    /// </summary>
+    public void ChooseResponse(string file, string title, string staticId) =>
+        _chosenResponses.Add(ResponseKey(file, title, staticId));
+
+    /// <summary>Returns the text that identifies a response in a save, so changing it forgets every response.</summary>
+    private static string ResponseKey(string file, string title, string staticId) => $"{file}/{title}/{staticId}";
 
     /// <summary>
     /// Gets the ID of the current save point of <paramref name="worldName"/>, or null if none has been set. Null means

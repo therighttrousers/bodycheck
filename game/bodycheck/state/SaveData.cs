@@ -81,6 +81,11 @@ public sealed record SaveData
 
     /// <summary>The names of the rooms the player has visited.</summary>
     public IReadOnlyList<string> VisitedRooms { get; set; } = [];
+
+    /// <summary>
+    /// The responses that the player has chosen in dialogue, each as the text that <see cref="GameState"/> makes for it.
+    /// </summary>
+    public IReadOnlyList<string> ChosenResponses { get; set; } = [];
 }
 
 /// <summary>
