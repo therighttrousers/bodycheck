@@ -805,9 +805,11 @@ public partial class WorldNode : Node3D, IScriptWorld
     public bool Started => _started;
 
     /// <summary>
-    /// Stops the world's tasks, and frees the node at the end of the frame. Whatever replaces a world calls this
-    /// instead of freeing the world, so that what runs in it can clean up. It throws when called from code that runs
-    /// inside the world's tasks, since they can't stop while they run.
+    /// Stops the world's tasks, takes its bodies out of the engine's space, and frees the node at the end of the frame.
+    /// Whatever replaces a world calls this instead of freeing the world, so that what runs in it can clean up. Call it
+    /// before adding the new world to the tree, so that the new world's entities don't collide with this world's as
+    /// they are placed. It throws when called from code that runs inside the world's tasks, since they can't stop while
+    /// they run.
     /// </summary>
     /// <remarks>
     /// Stopping unwinds whatever waits on <see cref="Tick"/>, such as scripts and dialogues, through their using and
@@ -824,6 +826,7 @@ public partial class WorldNode : Node3D, IScriptWorld
         }
         finally
         {
+            // This also takes the bodies out of the engine's space at once, because they are disabled with the world.
             ProcessMode = ProcessModeEnum.Disabled;
             QueueFree();
         }

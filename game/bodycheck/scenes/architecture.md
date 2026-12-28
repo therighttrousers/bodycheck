@@ -108,7 +108,7 @@ Before it builds a world, `Play` populates a `GameState` from that world's data.
 
 ### Replacing a world
 
-A world can be replaced, for example on F5. `Play` drops the replaced world only after the new world is in place. Dropping the old world stops its tick, so that its scripts and dialogues unwind. The dialogue box drops a dialogue whose method unwinds, and the new world's dialogues don't wait for the dropped dialogue (`053 §2.3`, `§3.1`).
+A world can be replaced, for example on F5. `Play` drops the old world after it builds the new one, so that a world that fails to build leaves the old one running. It drops the old world before it adds the new one to the tree, so that the new world's entities don't collide with the old world's as they are placed. Dropping the old world stops its tick, so that its scripts and dialogues unwind. The dialogue box drops a dialogue whose method unwinds, and the new world's dialogues don't wait for the dropped dialogue (`053 §2.3`, `§3.1`).
 
 ### Music
 

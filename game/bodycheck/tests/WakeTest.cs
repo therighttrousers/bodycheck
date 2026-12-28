@@ -180,4 +180,39 @@ public class WakeTest
         AssertThat(lampfly.Position.Y).IsGreater(ground + 0.1f);
         AssertThat(lampfly.Position.Z).IsEqual(Constants.BackgroundZ);
     }
+
+    /// <summary>
+    /// A death replaces a world whose lampfly flies with one whose lampfly sleeps. The old lampfly is where the new one
+    /// starts, and must not stop the new one from dropping to the floor.
+    /// </summary>
+    [TestCase]
+    public async Task A_sleeping_lampfly_starts_on_the_floor_in_a_world_that_replaces_one_where_it_flew()
+    {
+        var lampflyConfig = new BodyConfig.Lampfly
+        {
+            Placement = new() { Id = "lampfly", MapOrigin = new Vector2I(4, 4), MapSize = new Vector2I(1, 1) },
+        };
+        string[] rows =
+        [
+            "############",
+            "#..........#",
+            "#..........#",
+            "#..........#",
+            "#.P........#",
+            "############",
+        ];
+        Room text = RoomOf(rows);
+        var room = new Room(text.Name, text.Origin, TileGrid.FromText(rows), [.. text.EntityConfigs, lampflyConfig]);
+        _run = new RoomRun(room);
+        // Long enough for the lampfly to wake and fly up to where its box is.
+        await _run.Tick(Idle, 3 * Engine.PhysicsTicksPerSecond);
+        AssertThat(_run.Node.EntitiesOf(BodyKind.Lampfly).Single().Position.Y).IsGreater(3);
+
+        RoomRun old = _run;
+        old.Node.StopAndQueueFree();
+        _run = new RoomRun(room);
+        Entity lampfly = _run.Node.EntitiesOf(BodyKind.Lampfly).Single();
+        AssertThat(lampfly.Bottom()).IsEqualApprox(1, 0.02f);
+        old.Free();
+    }
 }
