@@ -18,7 +18,7 @@ Prerequisites:
   - Download Git LFS from https://git-lfs.com/, install, run `git lfs install` in a command line once
 - A GitHub account
 - GitHub CLI
-- .NET SDK >=10
+- .NET 10 SDK, version 10.0.400 or later (`global.json` rejects other major versions)
 - If you want to edit the code, Visual Studio Code
 - If you want to edit the map, version 1.5.3 of the [LDtk editor](https://ldtk.io/download/)
 - If you want to edit models, Blender
@@ -27,7 +27,7 @@ Prerequisites:
 - A parent directory to clone the repository into, **which must not contain spaces anywhere in its path** because Blender is dumb
 
 Steps:
-1. Open a terminal where `dotnet --version` prints a version >=10.0.0.
+1. Open a terminal where `dotnet --list-sdks` lists a 10.0 version that is 10.0.400 or later.
 2. Run `gh auth login`, and choose options to log in to GitHub.com, using HTTPS, with a web browser.
 3. Change to some `<parent-directory>`.
 4. Run `git clone https://github.com/therighttrousers/bodycheck.git`.
