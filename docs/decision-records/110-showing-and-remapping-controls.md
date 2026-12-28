@@ -1,6 +1,6 @@
 # 110: Showing and remapping the controls
 
-Status: open. 4.4, 4.5 and 4.6 are still to be settled. 3.4 is left to issue #414. 2.5 and 2.7 are left undecided, and are in the open questions of [interface.md](../designs/interface.md#open-questions).
+Status: open. 3.4 is still to be settled, in issue #414, and 3.7 in issue #419. 2.5 and 2.7 are left undecided, and are in the open questions of [interface.md](../designs/interface.md#open-questions).
 
 ## Context
 
@@ -134,9 +134,13 @@ Anti-goals:
 
   Claude built (c) first. It took two prompts, one in each panel, and made the panels taller for responses and for long lines.
 
+- [ ] 3.7 Which keys accept in the menus and the dialogue?
+
+  Both accept C, which is unexpected after the player binds jump to another key. Neil suggests Space and Enter, and not C. Issue #419 has the questions that are still to be settled.
+
 ## 4. Remapping
 
-- [x] 4.1 What can the player choose for movement on a controller?
+- [x] 4.1 What can the player choose for movement on a controller? Superseded in part by §4.11.
 
   Decision (Neil): the left or the right analog stick, and nothing else. The D-pad always moves the player too.
 
@@ -148,14 +152,90 @@ Anti-goals:
 
   No, as `093 §1.4` decided, and 4.2 extends that to the keyboard.
 
-- [ ] 4.4 Must bindings be unique, so that no two actions share an input?
+- [x] 4.4 Must bindings be unique, so that no two actions share an input?
 
   The question covers the actions in the play context, and also the keys that open the menu and the map, which are read while playing. An input that is also used in the dialogue or the menus isn't a collision, because those contexts are never enabled with the play context (3.5). G.U.I.D.E's remapper reports collisions (`GUIDERemapper.get_input_collisions`).
 
-- [ ] 4.5 What is shown for a key that has no icon?
+  Options, for an input that another action already uses:
+
+  - (a) The two actions swap inputs.
+  - (b) Refuse the input. To swap two actions, the player would need a spare input.
+  - (c) Unbind the other action. The player could leave the menu with no way to jump.
+  - (d) Let two actions share an input.
+
+  Decision (Neil, as Claude suggested): (a). The bindings stay unique, every action always has an input, and the menu needs no error message.
+
+- [x] 4.5 What is shown for a key that has no icon?
 
   This is `096 §1.2`. A player can bind any key, so remapping needs an answer. The default bindings all have icons, so 2 doesn't.
 
-- [ ] 4.6 In what form is the remapping saved?
+  Options:
+
+  - (a) The player can't bind such a key. The game ignores it and continues to wait.
+  - (b) A blank keycap with the key's name in Fusion Pixel.
+
+  Decision (Neil, as Claude suggested): (a). The table has the letters, the digits, the punctuation, F1 to F12, the arrows, the modifiers and the keypad's digits, so few keys are lost. Every prompt then has an icon, and adding an icon to the table makes its key available.
+
+- [x] 4.6 In what form is the remapping saved?
 
   It belongs to the user's settings, not to a save slot (`087 §2`). G.U.I.D.E identifies a remapped binding by its context, its action and its index in the action's list, so once remapping ships, reordering an action's bindings would change what a saved remapping means.
+
+  Options:
+
+  - (a) By the names of the action and the input, such as `"Jump": "Space"`, for each device, and only where they differ from the defaults.
+  - (b) G.U.I.D.E's own form, by context, action and index.
+
+  Decision (Neil, as Claude suggested): (a). It can be validated, the order of a context's bindings can change, and a new default reaches every player who didn't change that action.
+
+  Consequence (Claude): a new version's default can be an input that a player has bound to another action. Loading binds the saved inputs in turn, with the swap of 4.4, so the bindings stay unique.
+
+- [x] 4.7 Can the inputs that open the menu and the map be remapped?
+
+  Decision (Neil, as Claude suggested): only the map's. Escape and a gamepad's Start always open the menu, so the player can always reach the options to repair a remapping. They also cancel the wait for a new input.
+
+- [x] 4.8 Which other inputs can't be bound?
+
+  Decision (Claude, during implementation): the directions of the sticks, and the keys that the debug context uses, such as the digits, some punctuation, and F1 to F5. The debug context is enabled in every mode and every build, so a key that it shares with jump would do both. If a release disables the debug context, its keys can be allowed.
+
+- [x] 4.9 What happens in the menu and the dialogue if the player binds the map to an input that they use?
+
+  The map's action is read in every mode, so on a gamepad, accepting could open the map from the menu. G.U.I.D.E lets one action block another that shares its input, but it can't tell that the menu's button to accept, a `UiJoyButton`, is the same button as the map's.
+
+  Decision (Claude, during implementation): allow it, as 3.5 does for interact. While the menu or the dialogue is open, the input does only what their bindings say.
+
+- [x] 4.10 Is `GUIDERemapper` used?
+
+  `073 §1.1` planned to use it. Its methods require typed GDScript arrays of G.U.I.D.E's classes, which C# can't make, and what it does is small: it finds collisions and writes a `GUIDERemappingConfig`.
+
+  Decision (Claude, during implementation): no. The game writes the `GUIDERemappingConfig` itself.
+
+- [x] 4.11 Can the player bind an ability to the D-pad?
+
+  With 4.1, they can't, so a left-handed player can't move with the right stick and use their abilities with the left hand's D-pad. Neil found this when he tried the menu.
+
+  Options:
+
+  - (a) Each direction of the D-pad is an ordinary button. The four directions have a gamepad binding each, which is the D-pad's by default, and they swap as other actions do.
+  - (b) An option chooses whether the D-pad moves the player or can be bound. It is all or nothing, and it needs a rule for the abilities that are bound to the D-pad when the player changes it back.
+  - (c) Binding an ability to a direction of the D-pad takes that direction from movement. The menu wouldn't show what the D-pad still does.
+  - (d) A preset layout for left-handed players. It serves only that layout.
+
+  Decision (Neil, as Claude suggested): (a). This supersedes the part of 4.1 that says that the D-pad always moves the player. The chosen stick always does, so the player can always move.
+
+  Consequence (Claude): a player who moves only jump to the D-pad's down gets "down" on the button that jumped. A player who moves every ability to the D-pad gets the directions on the face buttons, which mirrors the default layout.
+
+- [x] 4.12 Do both sticks always move the player, with no choice between them?
+
+  It would remove a setting. It would also leave no stick for looking around, and a player couldn't turn off a stick that drifts.
+
+  Decision (Neil): no. The player chooses the stick, as 4.1 says. Neil likes the idea of looking with the other stick, which is issue #420. Without the choice of a stick in the menu, a player who reads it before playing could think that only the D-pad moves.
+
+- [x] 4.13 What does restoring the defaults restore?
+
+  One button restored both devices' bindings, which was more than Neil wanted while he tried the menu.
+
+  Decision (Neil): one device's. There is a button under each column. The gamepad's also restores the stick (Claude).
+
+- [x] 4.14 In what order does the menu list the actions?
+
+  Decision (Neil): roughly by how likely a player is to change them. The abilities are first, in the order in which the player gets them: jump, phase, cross and spawn. Then come interact, left, right, up, down, the stick that moves, and the map.

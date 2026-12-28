@@ -75,7 +75,7 @@ We primarily use the editor for
 
 ## Controls
 
-Game controls:
+Game controls, by default. The options menu can remap them:
 - Move/look:
   - Arrow keys
   - Gamepad left stick
@@ -85,7 +85,7 @@ Game controls:
   - Gamepad A/X/RT/LT (these are Xbox names; uses buttons in the same positions on other controllers)
 - Interact: Space, or gamepad Y (the top face button)
 - Map: Tab, or gamepad Back. Pauses the game and zooms out to show the whole world; press again to zoom back in.
-- Pause: Escape, or gamepad Start. The menu is a placeholder that only says the game is paused.
+- Pause: Escape, or gamepad Start.
 
 Hold the jump button to jump higher.
 

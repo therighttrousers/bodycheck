@@ -14,6 +14,7 @@ Relevant decision records:
 - [105: Creating entities while the game runs](../../../docs/decision-records/105-creating-entities.md)
 - [106: Dialogue loops, and responses beside the line](../../../docs/decision-records/106-dialogue-loops.md)
 - [107: Remembering chosen responses](../../../docs/decision-records/107-chosen-responses.md)
+- [110: Showing and remapping the controls](../../../docs/decision-records/110-showing-and-remapping-controls.md)
 
 ## What it is
 
@@ -77,11 +78,13 @@ Reading, writing and deleting report every failure of the file system or of the 
 
 `UserState` is the user's state. It is an autoload, so it lasts for the whole process, and `UserState.Current` is the only instance. It contains the current save slot, and whether the player chose the language. The title screen sets the slot when the player chooses one, and the play scene loads from and saves to it, because Godot's change of scene passes no arguments (`087 §2.1`).
 
-`user://user.json` contains the current slot, the language, whether the window is fullscreen, and the volumes of the buses that the options menu has sliders for (`087 §2.2`, `§2.3`, `094 §2.1`). `UserState` stores no copy of a setting that the engine stores, because a copy could drift from the engine's state. Instead, it contains a table of settings, each with its key in the file, a getter that reads the engine and a setter that applies a value to it (`087 §2.4`). To add a setting, add an entry to the table, and call `UserState.Current.RequestSave` wherever the setting changes.
+`user://user.json` contains the current slot, the language, whether the window is fullscreen, the volumes of the buses that the options menu has sliders for, and the bindings of keys and buttons (`087 §2.2`, `§2.3`, `094 §2.1`). `UserState` stores no copy of a setting that the engine stores, because a copy could drift from the engine's state. Instead, it contains a table of settings, each with its key in the file, a getter that reads the engine and a setter that applies a value to it (`087 §2.4`). To add a setting, add an entry to the table, and call `UserState.Current.RequestSave` wherever the setting changes.
 
 `UserState` restores the file when it enters the tree, before the first scene does, even a scene started with `--scene`. A setting that the file lacks keeps the engine's default. Whatever changes a setting, or the slot, requests a save afterwards. The file is written once no request has come for half a second, so that dragging a slider writes it once, and also when the game quits (`087 §2.5`).
 
 The language is saved only if the player chose one, so that the game follows the operating system's language until then (`087 §2.6`). The window's mode isn't saved while the game runs in the editor's Game tab, because Godot ignores changes to it there (`094 §1.2`).
+
+The bindings are saved by the names of the action and the input, such as `"Jump": "Space"`, with one group for the keyboard and one for the gamepad. Only those that differ from the defaults are saved, so a new default reaches every player who didn't change that action (`110 §4.6`). The names come from `RemappableAction` and Godot's enums, so never rename or remove a `RemappableAction` after a release.
 
 A file with an invalid value is renamed to `user.bad.json` and logged as an error, and none of it is applied (`094 §2.2`). A headless run, such as the tests, neither restores nor saves the user's state, so that neither can affect the other (`094 §1.1`).
 
