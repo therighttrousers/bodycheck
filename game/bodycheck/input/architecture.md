@@ -11,7 +11,7 @@ Relevant decision records:
 
 ## What it is
 
-This directory contains the game's input. Every key, button and stick is read through the G.U.I.D.E addon, in input contexts that the game enables and disables with its mode. The code here is a thin wrapper around G.U.I.D.E, so that the rest of the game reads input in one way. The directory also contains the type of the table of icons that show the player which input to use.
+This directory contains the game's input. Every key, button and stick is read through the G.U.I.D.E addon, in input contexts that the game enables and disables with its mode. The code here is a thin wrapper around G.U.I.D.E, so that the rest of the game reads input in one way. The directory also contains the table of icons that show the player which input to use, and the choice of the icon to show for an action.
 
 ## What it is not for
 
@@ -25,17 +25,26 @@ The bindings of the actions are content, not code. So are the icons.
 - `InputContext` is one G.U.I.D.E mapping context and its actions, which can be enabled and disabled as a whole.
 - `InputAction` is one action of a context, read as a button or an axis.
 - `UiJoyButton`, in `ui_joy_button.gd`, is a G.U.I.D.E input: the gamepad button that accepts or cancels in the interface.
+- `ActionIcons` finds the icon of the input bound to an action, on the device that the player used last.
 - `InputIcons` is the table of the icons of keys, and of each family of gamepads.
 - `GamepadIcons` is the icons of one family of gamepads.
 
 ```mermaid
 graph BT
     GameInput --> InputContext
+    GameInput --> ActionIcons
     InputContext --> InputAction
+    ActionIcons --> InputAction
+    ActionIcons --> InputIcons
+    ActionIcons --> UiJoyButton
     InputIcons --> GamepadIcons
 ```
 
 - `GameInput` uses `InputContext` to load each context, enable it and update it every tick.
+- `GameInput` uses `ActionIcons` to pass it each input event, and to tell it when the bindings change.
+- `ActionIcons` uses `InputAction` to read which inputs are bound to an action.
+- `ActionIcons` uses `InputIcons` for the icon of each input.
+- `ActionIcons` uses `UiJoyButton` to find a gamepad's family, and the button that accepts or cancels on it.
 - `InputContext` uses `InputAction` to update each of its actions, and to make each button read as released when the context is enabled.
 - `InputIcons` uses `GamepadIcons` for the icons of each family.
 
@@ -47,7 +56,7 @@ Each context is a resource in `game/assets/input/`:
 
 - **modes:** opening and closing the menu and the map. It is enabled in every mode.
 - **debug:** the keys for debugging and playtesting. It is enabled in every mode. Every key in it matches exactly, so Ctrl+F5 doesn't count as F5.
-- **play:** the player's movement, jump, phase and spawn. It is enabled while playing, slowing for a phase and phasing.
+- **play:** the player's movement, jump, phase, spawn, cross and interact. It is enabled while playing, slowing for a phase and phasing.
 - **dialogue:** advancing a dialogue and choosing a response. It is enabled in cutscenes.
 - **menu:** Godot's `ui_accept`, `ui_cancel` and the four `ui_*` directions. It is enabled in the menu.
 
@@ -61,13 +70,17 @@ When a scene starts to leave, `GameInput.StopReading` makes every action read as
 
 Godot names a gamepad's buttons by their position, but players expect the interface to follow their labels: on a Nintendo controller, A is at the right and accepts, and B is at the bottom and cancels. So the menu's `ui_accept` and `ui_cancel` and the dialogue's `advance` are bound to a `UiJoyButton`, not to one of G.U.I.D.E's joy buttons (`093 §1.1`, `§1.4`). Bind any new action that accepts or cancels in the interface in the same way. The player's actions, such as jump, are bound by position.
 
-`UiJoyButton` chooses the button for each connected gamepad. It uses G.U.I.D.E's own detection of the gamepad's type, so that it never disagrees with the icons that G.U.I.D.E would show (`093 §1.2`). It is a GDScript class, because C# can't extend G.U.I.D.E's classes. The contexts bind it directly, so none of the C# code uses it. Remapping must not offer these bindings to the player (`093 §1.4`).
+`UiJoyButton` chooses the button for each connected gamepad. It uses G.U.I.D.E's own detection of the gamepad's type, so that it never disagrees with the icons that G.U.I.D.E would show (`093 §1.2`). It is a GDScript class, because C# can't extend G.U.I.D.E's classes. The contexts bind it directly, so the only C# code that uses it is `ActionIcons`, to show its icon. Remapping must not offer these bindings to the player (`093 §1.4`).
 
 ### Icons
 
 The table of icons is the resource `game/assets/prompts/input_icons.tres`, an `InputIcons`, which an artist edits in Godot's inspector. It maps each key, and each gamepad button and axis direction of a family, to a texture (`096 §1.1`). The families are those that G.U.I.D.E detects: Microsoft, Nintendo, Sony and Steam Deck. The art is described in [interface.md](../../../docs/designs/interface.md#icons-of-keys-and-buttons).
 
 The table has no icons for the mouse, or for a stick's axis as a whole.
+
+`ActionIcons` is the only code that reads bindings in order to show them, so that remapping can change it and not the prompts (`110 §2.3`). It returns the icon of the action's first binding that is on the device used last and has an icon. The order of an action's bindings in its context is therefore their order of preference. It finds no icon for an axis, such as `move_x`.
+
+The keyboard counts as the device used last until a gamepad is used. Moving the mouse doesn't change the device, and nor does a stick or a trigger that is less than halfway from its centre. `ActionIcons` remembers the gamepad's family, so the icons stay the same when the gamepad disconnects, and when the scene changes (`110 §2.2`, `§2.6`).
 
 ### Buttons held across a change of mode
 

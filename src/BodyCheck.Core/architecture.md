@@ -135,7 +135,7 @@ Core's `Tasks` subsystem has its own task type, `TickTask`, instead of .NET's `T
 
 A task failure that no awaiter handles goes to the world's sink (`055`). The sink shows the failure in Godot's debugger, and the rest of the world keeps playing.
 
-Triggers are fired just before the tasks run, so that whatever a trigger starts continues in the same tick. A trigger is fired by touch (`048 §1.4`), by the player pressing up inside it (`052 §2.3`), or at the world's start, `TriggerFiredBy.WorldStart` (`056 §1.1`–`§1.3`, `064 §2.8`).
+Triggers are fired just before the tasks run, so that whatever a trigger starts continues in the same tick. A trigger is fired by touch (`048 §1.4`), by the player pressing interact inside it (`052 §2.3`), or at the world's start, `TriggerFiredBy.WorldStart` (`056 §1.1`–`§1.3`, `064 §2.8`).
 
 A controller may respond to an action with an `async` method that returns a `TickTask` and receives the world's `ITick` to wait on (`046 §1.1`, `§1.2`). A door's `Close` is an example. It drives the door down until the door stops or its time runs out, and then it freezes the door. Such a method runs at the point where the world resumes tasks, after the entity steps and their deferred actions. So it changes bodies immediately and needs no `IDefer`.
 

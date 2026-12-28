@@ -136,7 +136,7 @@ A touch trigger is fired when its area contains the player and didn't when last 
 
 A start trigger, `TriggerFiredBy.WorldStart`, is fired in the first tick that fires triggers, if it is on then. A start trigger that is off then is never fired, even if it is turned on later (`056 §1.2`). `WorldNode.Started` is true once that first check has run, so that something outside the world, such as the music, can wait for the scripts that the world's start sets off (`091 §3.4`).
 
-An interact trigger is fired when its area contains the player, the player is on the ground, and the player's controller's `InteractJustPressed` reports that interact was just pressed in this tick. Interact is the up input. This happens only while the game is playing (`052 §2.3`, `§2.4`).
+An interact trigger is fired when its area contains the player, the player is on the ground, and the player's controller's `InteractJustPressed` reports that interact was just pressed in this tick. This happens only while the game is playing (`052 §2.3`, `§2.4`).
 
 Only one interact trigger is fired at a time: the world's `InteractTrigger`, as of the last tick of play. If several could be fired, the world prefers one that moves with an entity. Among those, it prefers the one whose entity's box is nearest the player's box. Otherwise it takes the first in the order of the world's controls (`052 §3.1`, `063 §2.3`). `InteractTriggerTop` is the top middle of the interact trigger's area, in global coordinates, for the game's prompt (`063 §2.4`).
 
