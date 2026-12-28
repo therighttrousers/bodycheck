@@ -82,7 +82,11 @@ public partial class UserState : Node
             Bindings("KeyboardBindings", InputDevice.Keyboard),
             Bindings("GamepadBindings", InputDevice.Gamepad),
             new Setting<Stick>(
-                "MoveStick", UserStateJson.Files.Stick, () => Remapping.MoveStick, stick => Remapping.MoveStick = stick),
+                "MoveStick", UserStateJson.Files.Stick, () => Remapping.MoveStick, stick => Remapping.MoveStick = stick)
+            {
+                // As with the other bindings, so that the default can change.
+                IsSaved = () => Remapping.MoveStick != Stick.Left,
+            },
         ];
     }
 

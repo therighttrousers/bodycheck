@@ -37,11 +37,10 @@ layout_mode = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 150)
 layout_mode = 2
-current_tab = 2
+current_tab = 0
 use_hidden_tabs_for_min_size = true
 
 [node name="Appearance" type="MarginContainer" parent="Center/Items/Tabs" unique_id=303472247]
-visible = false
 layout_mode = 2
 metadata/_tab_index = 0
 
@@ -112,6 +111,7 @@ Bus = "Sfx"
 
 [node name="Controls" type="MarginContainer" parent="Center/Items/Tabs" unique_id=1904936759]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 script = ExtResource("10_controls")
 metadata/_tab_index = 2
