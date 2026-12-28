@@ -51,6 +51,8 @@ else if Facility.RobotDisposition == "Asleep"
     - Let's do it.
         {{Speaker.Name}}: Wake signal has been sent.
         $> Facility.RobotDisposition = "Awake"
+        $> Act(GetEntityNamed("HighestRobot Trigger"), "TurnOn")
+        $> Act(GetEntityNamed("UnhelpfulRobot Trigger"), "TurnOn")
     - Let's wait. [#untracked]
 else
     {{Speaker.Name}}: I am honored to meet, operator. May you find safe configurations.
@@ -60,14 +62,50 @@ else
 
 {{Speaker.Name}}: ASK. I WILL CONSIDER.
 ~ WestDoorLoop
+- What are you guarding?
+    {{Speaker.Name}}: THE CORE. VITAL. INVALUABLE.
 - Can you open?
     if Story.FirstRepair.DoorRefusedToOpen
         {{Speaker.Name}}: NO.
     else
         $> Story.FirstRepair.DoorRefusedToOpen = true
         {{Speaker.Name}}: ... NO.
-- What are you guarding?
-    {{Speaker.Name}}: CORE. VITAL. INVALUABLE.
 - Never mind. [#untracked]
     => END
 => WestDoorLoop
+
+~ HighestRobot
+
+{{Player.Name}}: How can I get up there where the chest is?
+{{Speaker.Name}}: Unless your fine chassis can sprout wings, you cannot.
+{{Player.Name}}: Can you help me?
+{{Speaker.Name}}: ...
+=> END
+
+~ UnhelpfulRobot
+
+{{Speaker.Name}}: Clearly, you are a stranger from without. You have the cast of a skulker who slinks in the shadows.
+{{Player.Name}}: I was told you could help me go west.
+{{Speaker.Name}}: Not by choice.
+=> END
+
+~ VoiceCoda
+
+{{Voice.Name}}: Awoke the jackbots, you have done. Intriguing.
+~ VoiceCodaLoop
+- Why trap me?
+    {{Voice.Name}}: Opened the door, I did, with a trickle of power saved for many years. Held responsible I cannot be, for the door's subsequent choices.
+    if IsResponseChosen("TheCall", "DoorRefusal", "Why did you close?")
+        {{Player.Name}}: The door said it didn't close behind me.
+        {{Voice.Name}}: Please remember, we are not all undamaged. Corrupted are some of our memories.
+    else
+        {{Player.Name}}: ...
+- How do I leave?
+    {{Voice.Name}}: Proceed. Guide you, I will do. Wish you to leave now?
+    {{Player.Name}}: ... No. I wish I had known what was coming earlier.
+    {{Voice.Name}}: Know what is coming, you will in the future.
+- Am I safe?
+    {{Voice.Name}}: Wish I that I could say you are safe. Choose ill, sometimes do the jackbots.
+- I'll be off.
+    => END
+=> VoiceCodaLoop

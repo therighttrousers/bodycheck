@@ -62,7 +62,188 @@
 			"seed": 5833158,
 			"overrideTilesetUid": null,
 			"gridTiles": [],
-			"entityInstances": []
+			"entityInstances": [
+				{
+					"__identifier": "Trigger",
+					"__grid": [15,15],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#D7CF43",
+					"iid": "969366c0-e4f0-11f1-99de-2701822ee7c3",
+					"width": 48,
+					"height": 48,
+					"defUid": 237,
+					"px": [240,240],
+					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": "UnhelpfulRobot Trigger", "__tile": null, "defUid": 349, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["UnhelpfulRobot Trigger"]
+						}] },
+						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
+							"entityIid": "9ab2da10-e4f0-11f1-99de-e38892db26c3",
+							"layerIid": "e9b4b531-e4f0-11f1-ad0e-17312e5f907c",
+							"levelIid": "e9b4b530-e4f0-11f1-ad0e-f3543b1ecebc",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}, "__tile": null, "defUid": 240, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["9ab2da10-e4f0-11f1-99de-e38892db26c3"]
+						}] },
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Show", "__tile": null, "defUid": 242, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Show"]
+						}] },
+						{ "__identifier": "StartsOn", "__type": "Bool", "__value": false, "__tile": null, "defUid": 270, "realEditorValues": [{
+							"id": "V_Bool",
+							"params": [ false ]
+						}] },
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Interact", "__tile": null, "defUid": 272, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Interact"]
+						}] },
+						{ "__identifier": "Prompt", "__type": "LocalEnum.Prompt", "__value": "Talk", "__tile": null, "defUid": 312, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Talk"]
+						}] },
+						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": {
+							"entityIid": "84219ed0-e4f0-11f1-b2cc-cbfc0f5e38d4",
+							"layerIid": "e9b4b532-e4f0-11f1-ad0e-c30da6c7cee2",
+							"levelIid": "e9b4b530-e4f0-11f1-ad0e-f3543b1ecebc",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}, "__tile": null, "defUid": 294, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["84219ed0-e4f0-11f1-b2cc-cbfc0f5e38d4"]
+						}] }
+					],
+					"__worldX": 1104,
+					"__worldY": 208
+				},
+				{
+					"__identifier": "Dialogue",
+					"__grid": [18,14],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#D77643",
+					"iid": "9ab2da10-e4f0-11f1-99de-e38892db26c3",
+					"width": 16,
+					"height": 16,
+					"defUid": 244,
+					"px": [288,224],
+					"fieldInstances": [
+						{ "__identifier": "DialogueFile", "__type": "String", "__value": "FirstRepair", "__tile": null, "defUid": 246, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["FirstRepair"]
+						}] },
+						{ "__identifier": "DialogueTitle", "__type": "String", "__value": "UnhelpfulRobot", "__tile": null, "defUid": 247, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["UnhelpfulRobot"]
+						}] },
+						{ "__identifier": "Entities", "__type": "Array<EntityRef>", "__value": [{
+							"entityIid": "84219ed0-e4f0-11f1-b2cc-cbfc0f5e38d4",
+							"layerIid": "e9b4b532-e4f0-11f1-ad0e-c30da6c7cee2",
+							"levelIid": "e9b4b530-e4f0-11f1-ad0e-f3543b1ecebc",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}], "__tile": null, "defUid": 295, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["84219ed0-e4f0-11f1-b2cc-cbfc0f5e38d4"]
+						}] }
+					],
+					"__worldX": 1152,
+					"__worldY": 192
+				},
+				{
+					"__identifier": "Trigger",
+					"__grid": [10,7],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#D7CF43",
+					"iid": "27689390-e4f0-11f1-99de-0dc647522902",
+					"width": 16,
+					"height": 80,
+					"defUid": 237,
+					"px": [160,112],
+					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 349, "realEditorValues": [] },
+						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
+							"entityIid": "33ce4080-e4f0-11f1-99de-abf3a6ed7e1e",
+							"layerIid": "e9b4b531-e4f0-11f1-ad0e-17312e5f907c",
+							"levelIid": "e9b4b530-e4f0-11f1-ad0e-f3543b1ecebc",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}, "__tile": null, "defUid": 240, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["33ce4080-e4f0-11f1-99de-abf3a6ed7e1e"]
+						}] },
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Run", "__tile": null, "defUid": 242, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Run"]
+						}] },
+						{ "__identifier": "StartsOn", "__type": "Bool", "__value": true, "__tile": null, "defUid": 270, "realEditorValues": [] },
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Touch", "__tile": null, "defUid": 272, "realEditorValues": [] },
+						{ "__identifier": "Prompt", "__type": "LocalEnum.Prompt", "__value": "Interact", "__tile": null, "defUid": 312, "realEditorValues": [] },
+						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": null, "__tile": null, "defUid": 294, "realEditorValues": [] }
+					],
+					"__worldX": 1024,
+					"__worldY": 80
+				},
+				{
+					"__identifier": "Once",
+					"__grid": [8,10],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#3E2731",
+					"iid": "33ce4080-e4f0-11f1-99de-abf3a6ed7e1e",
+					"width": 16,
+					"height": 16,
+					"defUid": 261,
+					"px": [128,160],
+					"fieldInstances": [
+						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
+							"entityIid": "3717ed40-e4f0-11f1-99de-7537d67b198b",
+							"layerIid": "e9b4b531-e4f0-11f1-ad0e-17312e5f907c",
+							"levelIid": "e9b4b530-e4f0-11f1-ad0e-f3543b1ecebc",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}, "__tile": null, "defUid": 262, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["3717ed40-e4f0-11f1-99de-7537d67b198b"]
+						}] },
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Show", "__tile": null, "defUid": 263, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Show"]
+						}] }
+					],
+					"__worldX": 992,
+					"__worldY": 128
+				},
+				{
+					"__identifier": "Dialogue",
+					"__grid": [8,8],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#D77643",
+					"iid": "3717ed40-e4f0-11f1-99de-7537d67b198b",
+					"width": 16,
+					"height": 16,
+					"defUid": 244,
+					"px": [128,128],
+					"fieldInstances": [
+						{ "__identifier": "DialogueFile", "__type": "String", "__value": "FirstRepair", "__tile": null, "defUid": 246, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["FirstRepair"]
+						}] },
+						{ "__identifier": "DialogueTitle", "__type": "String", "__value": "VoiceCoda", "__tile": null, "defUid": 247, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["VoiceCoda"]
+						}] },
+						{ "__identifier": "Entities", "__type": "Array<EntityRef>", "__value": [], "__tile": null, "defUid": 295, "realEditorValues": [] }
+					],
+					"__worldX": 992,
+					"__worldY": 96
+				}
+			]
 		},
 		{
 			"__identifier": "Entities",
@@ -100,7 +281,10 @@
 					"height": 32,
 					"defUid": 203,
 					"px": [256,256],
-					"fieldInstances": [{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 299, "realEditorValues": [] }],
+					"fieldInstances": [{ "__identifier": "Name", "__type": "String", "__value": "Robot 8421", "__tile": null, "defUid": 299, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["Robot 8421"]
+					}] }],
 					"__worldX": 1120,
 					"__worldY": 224
 				},
