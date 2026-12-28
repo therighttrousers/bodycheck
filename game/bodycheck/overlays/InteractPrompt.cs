@@ -14,9 +14,8 @@ namespace BodyCheck.Overlays;
 /// that adds it sets its visibility, so it shows only while playing.
 /// </summary>
 /// <remarks>
-/// Its look is the scene <c>assets/prompts/interact_prompt.tscn</c>, whose root is a <see cref="Control"/> that
-/// contains a <see cref="TextureRect"/> with the unique name <c>Icon</c> and a label with the unique name <c>Text</c>.
-/// The prompt replaces the texture and the text that the scene gives them. The rest of the scene's layout is free to
+/// Its look is the scene <c>assets/prompts/interact_prompt.tscn</c>, whose root is an
+/// <see cref="ActionPrompt"/>. The overlay replaces the text of its label. The rest of the scene's layout is free to
 /// change.
 /// </remarks>
 public partial class InteractPrompt : CanvasLayer
@@ -33,27 +32,18 @@ public partial class InteractPrompt : CanvasLayer
     /// </summary>
     private const float Gap = 1;
 
-    private readonly Control _prompt = GD.Load<PackedScene>(ScenePath).Instantiate<Control>();
-    private readonly GameInput _input;
-    private readonly TextureRect _icon;
-    private readonly Label _text;
+    private readonly ActionPrompt _prompt = GD.Load<PackedScene>(ScenePath).Instantiate<ActionPrompt>();
 
     /// <param name="input">
     /// The game's input, whose <c>interact</c> action the prompt shows. It must last as long as the prompt.
     /// </param>
     public InteractPrompt(GameInput input)
     {
-        _input = input;
         Layer = (int)CanvasRole.Interface;
         // Nearest-neighbour filtering keeps the pixel art sharp when the view is scaled.
         _prompt.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
         AddChild(_prompt);
-        _icon = _prompt.GetNode<TextureRect>("%Icon");
-        _text = _prompt.GetNode<Label>("%Text");
-        // The prompt is translated in its own context, which a label's own translation doesn't use.
-        _text.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;
-        ShowIcon();
-        _input.Icons.Changed += ShowIcon;
+        _prompt.ShowInputOf(input.Play.Action("interact"), input.Icons);
     }
 
     /// <summary>
@@ -61,14 +51,6 @@ public partial class InteractPrompt : CanvasLayer
     /// has no live interact trigger.
     /// </summary>
     public WorldNode? World { get; set; }
-
-    /// <summary>Shows the icon of the input that interacts, on the device that the player used last.</summary>
-    private void ShowIcon()
-    {
-        _icon.Texture = _input.Icons.Of(_input.Play.Action("interact"));
-        // A control grows to fit its contents but doesn't shrink, so a narrower icon needs the size reset.
-        _prompt.ResetSize();
-    }
 
     /// <summary>
     /// Places the prompt centred on the trigger's top, with its bottom edge just above the trigger, every frame,
@@ -88,10 +70,10 @@ public partial class InteractPrompt : CanvasLayer
         // TRANSLATORS: A verb shown beside a button above something that the player can use, such as "Talk" above a
         // door. It names what pressing the button does, so keep it short.
         string text = Translatable.Translate(trigger.Prompt, PromptContext);
-        if (_text.Text != text)
+        if (_prompt.TextLabel.Text != text)
         {
-            _text.Text = text;
-            // As for the icon, a shorter prompt needs the size reset.
+            _prompt.TextLabel.Text = text;
+            // A control grows to fit its contents but doesn't shrink, so a shorter prompt needs its size reset.
             _prompt.ResetSize();
         }
 

@@ -27,11 +27,13 @@ namespace BodyCheck.Dialogue;
 /// <remarks>
 /// Its look is the scene <c>assets/dialogue/dialogue_box.tscn</c>, whose root is a <see cref="Control"/> that contains
 /// controls with these unique names: a container <c>AvatarFrame</c>, a <see cref="TextureRect"/> <c>Avatar</c>, a
-/// <see cref="Label"/> <c>Speaker</c>, a <see cref="GarbledDialogueLabel"/> <c>Line</c>, and three nested containers for
-/// the responses. The outermost, <c>ResponsesOuter</c>, must have a width of its own, since it reserves the responses'
-/// space while the line types out. <c>ResponsesInner</c> is hidden until the responses show. To the innermost,
-/// <c>Responses</c>, the box adds a <see cref="ResponseLabel"/> for each response. The box replaces the sample text,
-/// avatar and responses that the scene gives them. The rest of the scene's layout is free to change.
+/// <see cref="Label"/> <c>Speaker</c>, a <see cref="GarbledDialogueLabel"/> <c>Line</c>, three nested containers for
+/// the responses, and an <see cref="ActionPrompt"/> <c>NextPrompt</c>. The outermost container, <c>ResponsesOuter</c>,
+/// must have a width of its own, since it reserves the responses' space while the line types out.
+/// <c>ResponsesInner</c> is hidden until the responses show. To the innermost, <c>Responses</c>, the box adds a
+/// <see cref="ResponseLabel"/> for each response. <c>NextPrompt</c> is hidden until the player can go on or choose, so
+/// hiding it must not move the rest. The box replaces the sample text, avatar, responses and prompt that the scene gives
+/// them. The rest of the scene's layout is free to change.
 /// </remarks>
 public partial class DialogueBox : CanvasLayer, IDialoguePresenter
 {
@@ -54,6 +56,8 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// The tag of a response that the game doesn't remember the player choosing, written as <c>[#untracked]</c>.
     /// </summary>
     private const string UntrackedTag = "untracked";
+    /// <summary>The translation context of the words of the prompt that shows which input advances.</summary>
+    private const string PromptContext = "dialogue prompt";
 
     /// <summary>
     /// Runs one dialogue at a time. With <see cref="Reentry.Queue"/>, a later request waits for the running one.
@@ -93,6 +97,12 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// <summary>Contains a <see cref="ResponseLabel"/> for each response to the current line.</summary>
     private readonly Container _responses;
 
+    /// <summary>
+    /// Shows which input advances to the next line or chooses the selected response. It is visible only while the
+    /// player can do that.
+    /// </summary>
+    private readonly ActionPrompt _nextPrompt;
+
     /// <summary>Creates the dialogue UI from its scene. The box starts hidden.</summary>
     public DialogueBox()
     {
@@ -108,6 +118,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         _responsesOuter = _shown.GetNode<Container>("%ResponsesOuter");
         _responsesInner = _shown.GetNode<Container>("%ResponsesInner");
         _responses = _shown.GetNode<Container>("%Responses");
+        _nextPrompt = _shown.GetNode<ActionPrompt>("%NextPrompt");
 
         // The scene is visible and has sample content, so that an artist can see it in the editor. The box shows before
         // its first line arrives, so the samples are cleared here.
@@ -116,6 +127,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         _speaker.Text = "";
         _text.Text = "";
         HideResponses(reserveSpace: false);
+        _nextPrompt.Visible = false;
 
         // The name arrives already translated, since a dialogue file names each speaker through its state. Translating
         // it again would look it up as a message.
@@ -194,6 +206,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             }
             _asked.Clear();
             HideResponses(reserveSpace: false);
+            _nextPrompt.Visible = false;
         }
     }
 
@@ -320,10 +333,20 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// </summary>
     private async TickTask WaitForNextId(ITick tick, Running running, DialogueLine line, Action<string> next)
     {
+        _nextPrompt.TextLabel.Text = line.Responses.Count == 0
+            // TRANSLATORS: Shown beside a button in the corner of the screen during a dialogue. Pressing the button goes on
+            // to the next line. Keep it short.
+            ? Translatable.Translate("Next", PromptContext)
+            // TRANSLATORS: Shown beside a button in the corner of the screen during a dialogue. Pressing the button chooses
+            // the selected response. Keep it short.
+            : Translatable.Translate("Choose", PromptContext);
+
         if (line.Responses.Count == 0)
         {
             bool advanced = false;
+            _nextPrompt.Visible = true;
             await WaitWhile(tick, () => !advanced, press => advanced = press is Press.Advance);
+            _nextPrompt.Visible = false;
             next(line.NextId);
             return;
         }
@@ -354,6 +377,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             .MinBy(i => running.IsChosen(line.Responses[i]));
         bool chose = false;
         ShowResponses(running, line, selected);
+        _nextPrompt.Visible = true;
         await WaitWhile(tick, () => !chose, press =>
         {
             if (press is Press.Advance)
@@ -367,6 +391,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             }
         });
         running.Choose(line.Responses[selected]);
+        _nextPrompt.Visible = false;
         next(line.Responses[selected].NextId);
     }
 
@@ -477,6 +502,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         _avatarFrame.Visible = _avatar.Texture is not null;
         _text.DialogueLine = line;
         HideResponses(reserveSpace: line.Responses.Count > 0);
+        _nextPrompt.Visible = false;
     }
 
     /// <summary>Loads the avatar image for a character kind, or returns null when the kind has none.</summary>
@@ -519,14 +545,26 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     }
 
     /// <summary>
-    /// The input context whose <c>advance</c>, <c>choose_up</c> and <c>choose_down</c> actions advance the dialogue and
-    /// move through its responses, read on every physics tick. While it is null, only <see cref="Advance"/> advances.
+    /// The game's input, whose <see cref="GameInput.Dialogue"/> actions advance the dialogue and move through its
+    /// responses, read on every physics tick. The box also shows which input advances. Set it once, to an input that
+    /// lasts as long as the box. While it is null, only <see cref="Advance"/> advances.
     /// </summary>
-    public InputContext? Input { get; set; }
+    public GameInput? Input
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is not null)
+            {
+                _nextPrompt.ShowInputOf(value.Dialogue.Action("advance"), value.Icons);
+            }
+        }
+    }
 
     /// <summary>
-    /// Passes the input context's presses to the dialogue. This runs before the world's tick, in which the dialogue
-    /// takes them.
+    /// Passes the presses of the dialogue's actions to the dialogue. This runs before the world's tick, in which the
+    /// dialogue takes them.
     /// </summary>
     public override void _PhysicsProcess(double delta)
     {
@@ -534,15 +572,15 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         {
             return;
         }
-        if (Input.Action("advance").JustPressed)
+        if (Input.Dialogue.Action("advance").JustPressed)
         {
             _press = Press.Advance;
         }
-        else if (Input.Action("choose_up").JustPressed)
+        else if (Input.Dialogue.Action("choose_up").JustPressed)
         {
             _press = Press.ChooseUp;
         }
-        else if (Input.Action("choose_down").JustPressed)
+        else if (Input.Dialogue.Action("choose_down").JustPressed)
         {
             _press = Press.ChooseDown;
         }

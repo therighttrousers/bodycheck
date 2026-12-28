@@ -42,7 +42,7 @@ A new scene needs no code from `Title` or `Play`. It adds the parts below that i
 - **The view:** it adds a `GameView`, and adds what it shows to the view's viewport. So every scene has the same resolution, colour pass and monitor's signal, and the resolution doesn't change between scenes (`075 §1.1`).
 - **Leaving:** it adds a `SceneExit`, and changes scene and quits only through it (see [Leaving a scene](#leaving-a-scene)).
 - **Music without a world:** it pushes a cue onto the music director's own cues, disposes of it in `SceneExit.Leaving`, which fades it out, and sets `SceneExit.MinTime` to `MusicPlayer.FadeTime` (`098 §1.3`).
-- **Dialogue without a world:** it adds a `DialogueBox` to the view, with a `GameState` and the dialogue input context, shows the box, and presents the dialogue on a `RealTimeScheduler`'s tick ([dialogue](../dialogue/architecture.md#presenting-a-dialogue)).
+- **Dialogue without a world:** it adds a `DialogueBox` to the view, with a `GameState` and the `GameInput`, shows the box, and presents the dialogue on a `RealTimeScheduler`'s tick ([dialogue](../dialogue/architecture.md#presenting-a-dialogue)).
 
 ### Leaving a scene
 

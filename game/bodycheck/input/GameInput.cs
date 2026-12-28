@@ -56,16 +56,17 @@ public partial class GameInput : Node
     public GameInput()
     {
         _guide = ((SceneTree)Engine.GetMainLoop()).Root.GetNode("GUIDE");
-        _bindingsChanged = Callable.From(Icons.NotifyChanged);
         Modes = Load("modes");
         Debug = Load("debug");
         Play = Load("play");
         Dialogue = Load("dialogue");
         Menu = Load("menu", emitsGodotActions: true);
+        Icons = new ActionIcons(Contexts);
+        _bindingsChanged = Callable.From(Icons.UpdateBindings);
     }
 
     /// <summary>The icons of the inputs bound to the actions, on the device that the player used last.</summary>
-    public ActionIcons Icons { get; } = new();
+    public ActionIcons Icons { get; }
 
     /// <summary>The keys that open and close the menu and the map: <c>menu</c> and <c>map</c>.</summary>
     public InputContext Modes { get; }

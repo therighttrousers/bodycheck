@@ -48,6 +48,39 @@ public sealed class InputAction
     internal IEnumerable<GodotObject> Inputs => _mapping.Get("input_mappings").AsGodotArray<GodotObject>()
         .Select(mapping => mapping.Get("input").AsGodotObject());
 
+    /// <summary>
+    /// The size of the dead zone of each stick axis and trigger that is bound to the action, from 0 to 1.
+    /// </summary>
+    internal IEnumerable<(JoyAxis Axis, float Size)> DeadZones
+    {
+        get
+        {
+            foreach (GodotObject mapping in _mapping.Get("input_mappings").AsGodotArray<GodotObject>())
+            {
+                GodotObject input = mapping.Get("input").AsGodotObject();
+                // A direction has a threshold of its own. An axis has a dead zone only if a modifier gives it one.
+                switch (GuideClassOf(input))
+                {
+                    case "GUIDEInputJoyDirection":
+                        yield return (input.Get("axis").As<JoyAxis>(), input.Get("actuation_threshold").AsSingle());
+                        break;
+                    case "GUIDEInputJoyAxis1D":
+                        yield return (
+                            input.Get("axis").As<JoyAxis>(),
+                            mapping.Get("modifiers").AsGodotArray<GodotObject>()
+                                .Where(modifier => GuideClassOf(modifier) == "GUIDEModifierDeadzone")
+                                .Select(modifier => modifier.Get("lower_threshold").AsSingle())
+                                .FirstOrDefault());
+                        break;
+                }
+            }
+        }
+    }
+
+    /// <summary>Returns the class name of one of G.U.I.D.E's objects, or of a <c>UiJoyButton</c>.</summary>
+    internal static string GuideClassOf(GodotObject guideObject) =>
+        guideObject.GetScript().As<Script>().GetGlobalName();
+
     /// <summary>Whether the button is pressed. For an axis, whether its value is not zero.</summary>
     public bool Held { get; private set; }
 

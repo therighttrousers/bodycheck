@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://blsvwa3v7sb3a" path="res://assets/avatars/Voice.png" id="2_avatar"]
 [ext_resource type="Script" uid="uid://8lxoq3gcfwp8" path="res://bodycheck/dialogue/GarbledDialogueLabel.cs" id="3_line"]
 [ext_resource type="PackedScene" uid="uid://cq4n7t2ykw5fa" path="res://assets/dialogue/response.tscn" id="4_response"]
+[ext_resource type="PackedScene" uid="uid://chsc13jjw3aeh" path="res://assets/prompts/dialogue_prompt.tscn" id="5_prompt"]
 
 [node name="DialogueBox" type="MarginContainer" unique_id=1920457713]
 anchors_preset = 12
@@ -17,6 +18,8 @@ theme = ExtResource("1_theme")
 [node name="OuterHBox" type="HBoxContainer" parent="." unique_id=1687477872]
 layout_mode = 2
 size_flags_vertical = 8
+offset_transform_enabled = true
+offset_transform_position = Vector2(0, -13)
 
 [node name="DialogueVBox" type="VBoxContainer" parent="OuterHBox" unique_id=2089978574]
 layout_mode = 2
@@ -98,3 +101,9 @@ text = "Another response"
 [node name="UnselectedExample2" parent="OuterHBox/ResponsesOuter/ResponsesInner/Responses" unique_id=1183640257 instance=ExtResource("4_response")]
 layout_mode = 2
 text = "Another response"
+
+[node name="NextPrompt" parent="." unique_id=1508832109 instance=ExtResource("5_prompt")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 8

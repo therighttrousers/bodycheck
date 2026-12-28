@@ -81,6 +81,15 @@ Anti-goals:
 
   The icons are the keyboard's until the player first uses a gamepad, so a console's build would have to start with its own controller's. The game also finds a gamepad's family by its name (`093 §1.2`), which chooses both the icons and the buttons that accept and cancel. A console might report another name, so its build would have to set the family itself.
 
+- [x] 2.8 How far must a stick or a trigger move to count as used?
+
+  Options:
+
+  - (a) Past a constant, such as halfway. With a constant above the dead zone, a player who pushes the stick a little moves the character while the keyboard's icons still show.
+  - (b) Past the dead zone that its own binding configures.
+
+  Decision (Neil): (b). The icons then change when the stick starts to do something. A stick that drifts out of its dead zone changes the icons, but it also moves the player. A stick that isn't bound to anything never changes them (Claude).
+
 ## 3. Where inputs are shown
 
 - [x] 3.1 Where does the interact prompt's icon come from?
@@ -110,6 +119,20 @@ Anti-goals:
   Decision (Claude, agreed by Neil): allow it. In a dialogue, the input does what the dialogue's bindings say, whatever interact is bound to.
 
   Rationale (Claude): interact is in the play context and the dialogue's inputs are in the dialogue context, and the two are never enabled together. A button that is held when a context is enabled reads as released until the player releases it (`072`). So the press that starts a dialogue can't also advance or cancel it, and the press that ends it can't start it again.
+
+- [x] 3.6 Where is the dialogue's prompt?
+
+  The lower-right corner of the box contains the line, or the responses if there are any, so the prompt needs space there.
+
+  Options:
+
+  - (a) Over the text. A long line or a third response would run under it.
+  - (b) Below the panels, in the lower-right corner of the screen, with the panels raised to leave space for it.
+  - (c) Below the line, in the line's panel, or below the responses, in theirs.
+
+  Decision (Neil): (b), which is simpler. It needs only one prompt, and the panels stay as they were.
+
+  Claude built (c) first. It took two prompts, one in each panel, and made the panels taller for responses and for long lines.
 
 ## 4. Remapping
 

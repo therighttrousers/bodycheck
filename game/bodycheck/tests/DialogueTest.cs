@@ -10,6 +10,7 @@ using BodyCheck.Core.Simulation;
 using BodyCheck.Core.Tasks;
 using BodyCheck.Core.WorldData;
 using BodyCheck.Dialogue;
+using BodyCheck.Input;
 using BodyCheck.Modes;
 using BodyCheck.State;
 using BodyCheck.Visuals;
@@ -295,6 +296,51 @@ public class DialogueTest
         await _run.Tick(RoomRun.Idle, 5);
         AssertThat(done.IsCompletedSuccessfully).IsTrue();
         AssertThat(_run.State.GetEntity<SwitchState>("trigger").IsOn).IsTrue();
+    }
+
+    /// <summary>
+    /// The first line of the debug dialogue <c>start</c> has no responses, and the second has two. The prompt shows only
+    /// once the first has typed out, and again, with another word, once the responses show.
+    /// </summary>
+    [TestCase]
+    public async Task A_prompt_shows_what_advances_only_when_the_player_can_go_on()
+    {
+        _run = new RoomRun(RoomRun.RoomOf(
+            "#####",
+            "#.P.#",
+            "#####"));
+        _box = new DialogueBox { World = _run.Node, GameState = _run.State, Visible = true };
+        Tree.Root.AddChild(_box);
+        Control shown = _box.GetChildren().OfType<Control>().Single();
+        var line = shown.GetNode<GarbledDialogueLabel>("%Line");
+        var prompt = shown.GetNode<ActionPrompt>("%NextPrompt");
+        var responses = shown.GetNode<Control>("%ResponsesInner");
+
+        _ = _box.Show(_run.Node.Tick, "debug", "start", []);
+        // Ten seconds at most for each wait, so a prompt that never shows fails the test rather than hanging it.
+        bool sawTyping = false;
+        for (int i = 0; i < 600 && !prompt.IsVisibleInTree(); i++)
+        {
+            sawTyping |= line.IsTyping;
+            await _run.Tick(RoomRun.Idle);
+        }
+        AssertThat(sawTyping).IsTrue();
+        AssertThat(prompt.IsVisibleInTree()).IsTrue();
+        string next = prompt.TextLabel.Text;
+
+        _box.Advance();
+        for (int i = 0; i < 600 && !responses.IsVisibleInTree(); i++)
+        {
+            // Pressing only while the line types means that no press chooses a response as soon as they show.
+            if (line.IsTyping)
+            {
+                _box.Advance();
+            }
+            await _run.Tick(RoomRun.Idle);
+            AssertThat(prompt.IsVisibleInTree()).IsEqual(responses.IsVisibleInTree());
+        }
+        AssertThat(prompt.IsVisibleInTree()).IsTrue();
+        AssertThat(prompt.TextLabel.Text).IsNotEqual(next);
     }
 
     /// <summary>

@@ -126,8 +126,8 @@ public class GameInputTest
     }
 
     /// <summary>
-    /// The gamepad isn't connected, so its family is unknown and its icons are an Xbox controller's. The stick's drift
-    /// doesn't count as using it.
+    /// The gamepad isn't connected, so its family is unknown and its icons are an Xbox controller's. A stick within its
+    /// dead zone, which is 0.2, doesn't count as using the gamepad, and nor does a stick that isn't bound to anything.
     /// </summary>
     [TestCase]
     public async Task An_actions_icon_is_for_the_device_used_last()
@@ -140,7 +140,10 @@ public class GameInputTest
         int changes = 0;
         _input.Icons.Changed += () => changes++;
 
-        Godot.Input.ParseInputEvent(new InputEventJoypadMotion { Device = device, Axis = JoyAxis.LeftX, AxisValue = 0.1f });
+        static void Move(JoyAxis axis, float value) => Godot.Input.ParseInputEvent(
+            new InputEventJoypadMotion { Device = device, Axis = axis, AxisValue = value });
+        Move(JoyAxis.LeftX, 0.15f);
+        Move(JoyAxis.RightX, 1);
         await Ticks(2);
         AssertThat(changes).IsEqual(0);
         AssertObject(_input.Icons.Of(interact)).IsSame(table.Keys[Key.Space]);
@@ -156,6 +159,14 @@ public class GameInputTest
         Press(Key.C);
         await Ticks(2);
         AssertObject(_input.Icons.Of(interact)).IsSame(table.Keys[Key.Space]);
+
+        Move(JoyAxis.LeftX, 0.25f);
+        await Ticks(2);
+        AssertObject(_input.Icons.Of(interact)).IsSame(table.Microsoft.Buttons[JoyButton.Y]);
+        // The device used last outlives this test, so go back to the keyboard.
+        Move(JoyAxis.LeftX, 0);
+        Press(Key.C);
+        await Ticks(2);
     }
 
     [TestCase]
