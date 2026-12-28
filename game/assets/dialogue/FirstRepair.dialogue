@@ -6,7 +6,7 @@
     {{Speaker.Name}}: Lampfly! I give light!
 - Where am I?
     {{Speaker.Name}}: Home! Where I live! See rocks below? Those I illuminate! See other cousin? Different rocks, cousin illuminates! All warm and happy rocks!
-- Never mind.
+- Never mind. [#untracked]
     => END
 => SpunkyLampflyLoop
 
@@ -22,7 +22,7 @@
     {{Speaker.Name}}: Conduit! Eons ago, here lava flowed. East, to core, many shipments went through big door, and many cousins. West, many cousins went.
     {{Player.Name}}: I came here to wake and repair those in need. Where can I do that?
     {{Speaker.Name}}: Everywhere! East, to core, you should try first.
-- Never mind.
+- Never mind. [#untracked]
     => END
 => HelpfulLampflyLoop
 
@@ -51,7 +51,7 @@ else if Facility.RobotDisposition == "Asleep"
     - Let's do it.
         {{Speaker.Name}}: Wake signal has been sent.
         $> Facility.RobotDisposition = "Awake"
-    - Let's wait.
+    - Let's wait. [#untracked]
 else
     {{Speaker.Name}}: I am honored to meet, operator. May you find safe configurations.
 => END
@@ -68,6 +68,6 @@ else
         {{Speaker.Name}}: ... NO.
 - What are you guarding?
     {{Speaker.Name}}: CORE. VITAL. INVALUABLE.
-- Never mind.
+- Never mind. [#untracked]
     => END
 => WestDoorLoop
