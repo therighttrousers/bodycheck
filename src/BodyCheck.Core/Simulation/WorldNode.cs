@@ -740,8 +740,18 @@ public partial class WorldNode : Node3D, IScriptWorld
     /// The options of the open requests, joined so that the result asks for whatever any request asks for. Null when no
     /// request is open. The game plays a cutscene while this isn't null, and shows it as the options say.
     /// </summary>
-    public CutsceneOptions? CutsceneOptions =>
+    /// <remarks>
+    /// The options are the same object until a request opens or closes, so that the game can compare them to find
+    /// whether they have changed. A set of participants is equal only to itself.
+    /// </remarks>
+    public CutsceneOptions? CutsceneOptions { get; private set; }
+
+    /// <summary>Joins the options of the open requests again. Call this when a request opens or closes.</summary>
+    private void JoinCutsceneOptions() => CutsceneOptions =
         _cutsceneHolds.Count == 0 ? null : CutsceneOptions.JoinAll(_cutsceneHolds.Select(hold => hold.Options));
+
+    /// <inheritdoc/>
+    public bool IsCutsceneParticipant(Entity entity) => CutsceneOptions?.Participants.Contains(entity) ?? false;
 
     /// <summary>A cutscene request. It counts until it is disposed.</summary>
     private sealed class CutsceneRequest : IDisposable
@@ -754,13 +764,18 @@ public partial class WorldNode : Node3D, IScriptWorld
             _world = world;
             Options = options;
             _world._cutsceneHolds.Add(this);
+            _world.JoinCutsceneOptions();
         }
 
         /// <summary>The options that this request asks of the game.</summary>
         public CutsceneOptions Options { get; }
 
         /// <summary>Closes the request.</summary>
-        public void Dispose() => _world._cutsceneHolds.Remove(this);
+        public void Dispose()
+        {
+            _world._cutsceneHolds.Remove(this);
+            _world.JoinCutsceneOptions();
+        }
     }
 
     /// <summary>

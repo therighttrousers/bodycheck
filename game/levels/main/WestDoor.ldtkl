@@ -573,6 +573,95 @@
 					],
 					"__worldX": 1584,
 					"__worldY": -96
+				},
+				{
+					"__identifier": "Trigger",
+					"__grid": [10,28],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#D7CF43",
+					"iid": "1fc0b670-e4f0-11f1-99de-071ae20943e1",
+					"width": 48,
+					"height": 48,
+					"defUid": 237,
+					"px": [160,448],
+					"fieldInstances": [
+						{ "__identifier": "Name", "__type": "String", "__value": "HighestRobot Trigger", "__tile": null, "defUid": 349, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["HighestRobot Trigger"]
+						}] },
+						{ "__identifier": "Target", "__type": "EntityRef", "__value": {
+							"entityIid": "2d65c130-e4f0-11f1-99de-c9b436a36f5c",
+							"layerIid": "18687b21-e4f0-11f1-b2cc-59a4d052ccf1",
+							"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}, "__tile": null, "defUid": 240, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["2d65c130-e4f0-11f1-99de-c9b436a36f5c"]
+						}] },
+						{ "__identifier": "Action", "__type": "LocalEnum.TriggerAction", "__value": "Show", "__tile": null, "defUid": 242, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Show"]
+						}] },
+						{ "__identifier": "StartsOn", "__type": "Bool", "__value": false, "__tile": null, "defUid": 270, "realEditorValues": [{
+							"id": "V_Bool",
+							"params": [ false ]
+						}] },
+						{ "__identifier": "FiredBy", "__type": "LocalEnum.TriggerFiredBy", "__value": "Interact", "__tile": null, "defUid": 272, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Interact"]
+						}] },
+						{ "__identifier": "Prompt", "__type": "LocalEnum.Prompt", "__value": "Talk", "__tile": null, "defUid": 312, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["Talk"]
+						}] },
+						{ "__identifier": "MovesWith", "__type": "EntityRef", "__value": {
+							"entityIid": "56f783f0-e4f0-11f1-8243-7fa258b9ce6c",
+							"layerIid": "18687b22-e4f0-11f1-b2cc-c766bb60b862",
+							"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}, "__tile": null, "defUid": 294, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["56f783f0-e4f0-11f1-8243-7fa258b9ce6c"]
+						}] }
+					],
+					"__worldX": 1344,
+					"__worldY": -112
+				},
+				{
+					"__identifier": "Dialogue",
+					"__grid": [9,27],
+					"__pivot": [0,0],
+					"__tags": ["Control"],
+					"__tile": null,
+					"__smartColor": "#D77643",
+					"iid": "2d65c130-e4f0-11f1-99de-c9b436a36f5c",
+					"width": 16,
+					"height": 16,
+					"defUid": 244,
+					"px": [144,432],
+					"fieldInstances": [
+						{ "__identifier": "DialogueFile", "__type": "String", "__value": "FirstRepair", "__tile": null, "defUid": 246, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["FirstRepair"]
+						}] },
+						{ "__identifier": "DialogueTitle", "__type": "String", "__value": "HighestRobot", "__tile": null, "defUid": 247, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["HighestRobot"]
+						}] },
+						{ "__identifier": "Entities", "__type": "Array<EntityRef>", "__value": [{
+							"entityIid": "56f783f0-e4f0-11f1-8243-7fa258b9ce6c",
+							"layerIid": "18687b22-e4f0-11f1-b2cc-c766bb60b862",
+							"levelIid": "18687b20-e4f0-11f1-b2cc-55566f2f029b",
+							"worldIid": "0f349180-bde0-11f1-b046-a5531090d1ba"
+						}], "__tile": null, "defUid": 295, "realEditorValues": [{
+							"id": "V_String",
+							"params": ["56f783f0-e4f0-11f1-8243-7fa258b9ce6c"]
+						}] }
+					],
+					"__worldX": 1328,
+					"__worldY": -128
 				}
 			]
 		},
@@ -934,7 +1023,10 @@
 					"height": 32,
 					"defUid": 203,
 					"px": [176,464],
-					"fieldInstances": [{ "__identifier": "Name", "__type": "String", "__value": null, "__tile": null, "defUid": 299, "realEditorValues": [] }],
+					"fieldInstances": [{ "__identifier": "Name", "__type": "String", "__value": "Robot 56f7", "__tile": null, "defUid": 299, "realEditorValues": [{
+						"id": "V_String",
+						"params": ["Robot 56f7"]
+					}] }],
 					"__worldX": 1360,
 					"__worldY": -96
 				},

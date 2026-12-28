@@ -181,6 +181,10 @@ A robot pushes one block slowly. It stalls against two blocks, in a row or stack
 
 A robot is easy for the player to push. A robot facing the player stops to target it, and resists with a block's coefficient on half a block's mass. A robot facing away drives the way the player pushes (`032 §1.5`). Sprinting off a patrolling robot does not stall it.
 
+A robot that walks into an idle player pushes the player a little before it stalls and turns round. The push is small, because the player's braking grip is far stronger than the robot's drive. It can still move a player who stands at a ledge off it.
+
+A robot that takes part in a cutscene, such as a dialogue about it, stops patrolling until the cutscene ends. ([dialogue.md](dialogue.md#the-game-while-dialogue-plays))
+
 ## Open questions
 
 - `PlayerJumpStopOnRelease` was meant to be short-lived. When to remove the flag, and revisit the tests that set it, is open (`086`, Context).
@@ -195,7 +199,6 @@ A robot is easy for the player to push. A robot facing the player stops to targe
 - Bodies at rest against each other do not overlap. When two moving bodies meet, they overlap for a tick or two: by up to 0.15 tiles when the player runs into a robot at top speed. The engine tests collisions between moving bodies once per tick, with no continuous detection (`028`). Open: is that acceptable, given the principle that player and NPCs cannot occupy the same space?
 - A block on a platform stays on over 30 seconds of patrolling, but nothing guarantees this for other speeds and sizes. That was measured when a wall stopped the platform dead at each end, where the block slid. Platforms now slow to turn around before the end of their line (`025 §3.2`).
 - Body stability and simulation time under the current settings are to be watched over longer testing.
-- A robot that walks into an idle player turns round without moving the player, because the player's braking grip is far stronger than the robot's drive. By hand testing, a robot can push the player in other situations, which no test covers yet.
 - A block stacked on a carried block grips it at their own coefficients, no longer the carrier's. So tall stacks, held by motors only at the bottom, may be less stable than they were. This is assumed fine, to be checked by playing (`027 §5.1`, `032 §2.5`).
 - The player on the ground grips a wall it touches at its ground coefficient. Driving into the wall, the player slips (`027 §6`). But a player pressed into a wall by something else, such as a robot, while riding a platform past the wall, would keep the platform from moving on. This has not been seen in play yet. Zero friction at a side contact would fix it, but would take away the player's footing whenever anything touches its side (`032 §1.6`).
 - An idle rider on a platform ended 30 seconds 0.04 tiles from where it stood, having slid up to 0.19 each time a wall stopped the platform dead. The project's own traction stage ended within 0.003. This was not investigated (`005 §1.3`), and has not been measured again since platforms slow to turn around (`025 §3.2`).

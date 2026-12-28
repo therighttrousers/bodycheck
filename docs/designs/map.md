@@ -4,6 +4,7 @@ Relevant decision records:
 - [085: The map's layout strategy](../decision-records/085-map-layout.md)
 - [090: Music, and areas](../decision-records/090-music-and-areas.md)
 - [091: Building the music director](../decision-records/091-music-director.md)
+- [099: The first repair](../decision-records/099-first-repair.md)
 
 This doc covers the map's layout strategy: its shape, the setting, and why each area is where it is. It isn't a map. A planar graph of areas, each with a story beat, is to be derived from it. What an area is in the data is in [Areas](#areas).
 
@@ -29,6 +30,7 @@ Several strategies decide where things are, each answering its own question (`08
 - **History** explains why each area exists. See [History](#history).
 - **Water and geology** decide where areas physically are. See [Setting](#setting-a-volcano) and [Water](#water).
 - **Maintenance ways** connect the areas. They are the player's own terrain, and they justify secret paths and shortcuts.
+- **Secret entrances** need no mechanism of their own. Until the player can cross to the background strip ([progression.md](progression.md#ability-cross-between-strips)), which happens before the game's halfway point, darkness, obsidian and a `CameraBoundary` over the entrance hide it. On the map, obsidian blends with the shroud. After that, the background strip gives many more places to hide one (`099 §6.1`).
 - **Defence in depth** shapes the paths from the surface down to the living space, and the core. See [Defences and the core](#defences-and-the-core).
 - **Spine and levels** organize the core.
 - **The political map** decides which faction's members are found where. See [Factions and population](#factions-and-population).

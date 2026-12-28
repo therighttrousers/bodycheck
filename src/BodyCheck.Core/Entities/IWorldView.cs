@@ -16,6 +16,12 @@ public interface IWorldView
     /// <summary>The mode the game is in, such as playing or in a cutscene.</summary>
     GameMode GameMode { get; }
 
+    /// <summary>
+    /// Whether <paramref name="entity"/> takes part in the cutscene that is playing or about to play, such as a dialogue
+    /// that is about it. Use this to stop an entity from leaving, or to make it attend to the player.
+    /// </summary>
+    bool IsCutsceneParticipant(Entity entity);
+
     /// <summary>The game state, which outlives this world. Read and write entity state through it.</summary>
     IGameState GameState { get; }
 

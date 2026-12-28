@@ -64,7 +64,13 @@ A rocket's purpose is to destroy. Rockets were made to love destruction, and som
 
 **Beat: "The player gets locked in"** A door slams and then beeps. There is obviously no way back out, so the player must go onward. Doors light up as the player approaches them. Little robots carrying spotlights flicker on and rise up to the ceiling as the player passes. The facility begins to wake.
 
-**Beat: "The player wakes its first batch of robots"** The Voice says that a certain repair should unlock the door. The player repairs a machine and installs a battery, and the machine thanks the player. Robots that had been dimmed, or in a background plane, wake and stand. All the robots are benign, and some will chat briefly.
+**Beat: "The player wakes its first batch of robots"** The map leads the player to a system console, which has been without power for decades. The console asks the player to put a power cell in a dock, and thanks the player for it. The power wakes a giant door that guards the core, and the door refuses to open. The console suggests waking the robots, reluctantly, because it doesn't know whether they are dangerous. When the player agrees, the robots, which had been asleep behind the playable area, stand up and walk into it. All the robots are benign, and some will chat briefly.
+
+**Beat: "The Voice comments on the first repair"** The Voice speaks for the first time since the player got locked in, at a choke point on the main path. The player can get there only once the robots are awake and in the foreground. The Voice is intrigued that the player woke the robots. The player can ask it questions:
+
+- Why did it trap the player? It says that it only opened the door, and that the door is responsible for closing. If the player has heard the door deny that it closed, the Voice says that some of the inhabitants' memories are corrupted.
+- How does the player leave? The Voice says to go on, and that it will guide the player. It asks whether the player wants to leave now, and the player says no.
+- Is the player safe? The Voice doesn't promise that, because the robots sometimes choose badly.
 
 **Beat: "The player has an extended conversation with a robot"** The two exchange pleasantries and some information. The robot asks an apparently harmless question, possibly about humans; this is not settled. The player answers, with an illusion of choice. The robot says something cryptic. The robot pauses and seems to send a message; this is not settled. The robot telegraphs an attack, with an extra delay, and then attacks. The player discovers that all robots in the area now attack on sight.
 

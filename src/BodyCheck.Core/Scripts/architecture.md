@@ -18,6 +18,7 @@ Relevant decision records:
 - [091: Building the music director](../../../docs/decision-records/091-music-director.md)
 - [099: The first repair](../../../docs/decision-records/099-first-repair.md)
 - [105: Creating entities while the game runs](../../../docs/decision-records/105-creating-entities.md)
+- [108: Entities that take part in a cutscene](../../../docs/decision-records/108-cutscene-participants.md)
 
 ## What it is
 
@@ -135,7 +136,9 @@ Helpers that wait for what the player does can be written on top of this as plai
 
 A script requests a cutscene with `IScriptWorld.RequestCutscene`. The request is a handle that the script disposes with `using`, so that the cutscene ends when the script ends, even if the script fails. A script that doesn't drive the player, such as one for a robot, needn't request a cutscene (`051 §3.1`, `§3.2`).
 
-A cutscene request carries a `CutsceneOptions`, which says how the game should show the cutscene, such as with a letterbox. The letterbox, black bars at the top and bottom, tells the player that their control has been taken away. Requests can overlap, as a dialogue's request does inside a script's request, so the options of overlapping requests are joined. `CutsceneOptions.Join` joins each field by that field's own rule. The rule for `Letterbox` is "or". The default options ask for nothing beyond the cutscene, and they are the join of no options. Adding a new kind of presentation means adding a new field and its rule (`051 §3.6`).
+A cutscene request carries a `CutsceneOptions`, which says how the game should show the cutscene, such as with a letterbox, and which entities take part in it. The letterbox, black bars at the top and bottom, tells the player that their control has been taken away. Requests can overlap, as a dialogue's request does inside a script's request, so the options of overlapping requests are joined. `CutsceneOptions.Join` joins each field by that field's own rule. The rule for `Letterbox` is "or", and the rule for `Participants` is their union. The default options ask for nothing beyond the cutscene, and they are the join of no options. Adding a new option means adding a new field and its rule (`051 §3.6`).
+
+`Participants` are the entities whose controllers should know about the cutscene, which they learn from `IWorldView.IsCutsceneParticipant`. A `DialogueRunner` gives the entities that its dialogue is about. A script that lists an entity can't also rely on what the entity's controller normally does, since a robot, for example, then stands still (`108 §1.1`).
 
 ### Running scripts
 

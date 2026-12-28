@@ -223,6 +223,54 @@ public class DialogueTest
         AssertThat(_run.State.GetEntity<DoorState>("door").LastAction).IsEqual("Open");
     }
 
+    /// <summary>
+    /// Two robots walk right, away from the player. The dialogue is about the first one only. The robots are far enough
+    /// from each other and from the wall that neither would turn around by itself.
+    /// </summary>
+    [TestCase]
+    public async Task A_robot_that_a_dialogue_is_about_faces_the_player_and_stands_still_until_it_ends()
+    {
+        var state = new GameState { Facility = { RobotDisposition = nameof(RobotDisposition.Awake) } };
+        _run = new RoomRun(
+            RoomRun.RoomOf(
+                "########################",
+                "#......................#",
+                "#P..R.......R..........#",
+                "########################"),
+            state: state);
+        _box = new DialogueBox { World = _run.Node, GameState = _run.State };
+        Tree.Root.AddChild(_box);
+        _manager = new GameModeManager { World = _run.Node };
+        Tree.Root.AddChild(_manager);
+        int modeChanges = 0;
+        _manager.GameModeChanged += _ => modeChanges++;
+        RobotEntity[] robots = [.. _run.Node.EntitiesOf(BodyKind.Robot).Cast<RobotEntity>().OrderBy(r => r.Position.X)];
+        await _run.Tick(RoomRun.Idle, 30);
+        AssertThat(robots[0].Facing).IsEqual(1);
+
+        TickTask shown = new DialogueRunner(_box, _run.Node, "debug", "start", [robots[0]]).Show(_run.Node.Tick);
+        // Ten ticks to stop walking.
+        await _run.Tick(RoomRun.Idle, 10);
+        float[] stopped = [.. robots.Select(r => r.Position.X)];
+        await _run.Tick(RoomRun.Idle, 30);
+        AssertThat(robots[0].Position.X).IsEqualApprox(stopped[0], 0.01f);
+        AssertThat(robots[0].Facing).IsEqual(-1);
+        AssertThat(robots[1].Position.X).IsGreater(stopped[1] + 0.1f);
+        // The cutscene starts once, not on each tick.
+        AssertThat(modeChanges).IsEqual(1);
+
+        // Ten seconds at most, so a dialogue that never ends fails the test rather than hanging it.
+        for (int i = 0; i < 600 && !shown.IsFinished; i++)
+        {
+            _box.Advance();
+            await _run.Tick(RoomRun.Idle);
+        }
+        // The robot goes on the way it was going, away from the player.
+        await _run.Tick(RoomRun.Idle, 30);
+        AssertThat(robots[0].Facing).IsEqual(1);
+        AssertThat(robots[0].Position.X).IsGreater(stopped[0] + 0.1f);
+    }
+
     /// <summary>A trigger has no body, so the dialogue can't find it among the world's bodies.</summary>
     [TestCase]
     public async Task A_dialogue_can_turn_on_a_trigger_by_its_name()

@@ -1,6 +1,6 @@
 # 099: The first repair
 
-Status: open. 6.1 is still to be settled. 2.4 is taken up in `100`.
+Status: closed.
 
 ## Context
 
@@ -56,9 +56,11 @@ Anti-goals:
 
   Decision (Neil): (a), but for now it is the console by the west door that sets it (`100 §1.2`).
 
-- [ ] 2.4 What is a dormant robot like, and what happens as it wakes?
+- [x] 2.4 What is a dormant robot like, and what happens as it wakes?
 
   The story has dormant robots dimmed, or in a background plane. Issue #134 has them not colliding. The player or a block may then be where a robot becomes solid.
+
+  Settled in `100 §2`: a dormant robot sleeps one tile behind the playable area, where it collides as usual and the player walks past it. As it wakes, it stands up, then walks forward into the playable area.
 
 ## 3. Doors that are turned on
 
@@ -123,6 +125,8 @@ Anti-goals:
 
 ## 6. Secret entrances
 
-- [~] 6.1 Does hiding the entrance to a secret room need a mechanism of its own?
+- [x] 6.1 Does hiding the entrance to a secret room need a mechanism of its own?
 
-  Leaning (Neil): no. A `CameraBoundary` over the entrance, no light there and obsidian decoration hide it in play. On the map, obsidian blends with the shroud, which Neil checked in the game. It will be harder still to see once the map is large enough to be drawn at one pixel per tile. To be checked by playtesting.
+  Decision (Neil): no. A `CameraBoundary` over the entrance, no light there and obsidian decoration hide it in play. On the map, obsidian blends with the shroud, which Neil checked in the game. It will be harder still to see once the map is large enough to be drawn at one pixel per tile.
+
+  Since then, the player has become able to cross to a background strip (`101`), which gives plenty of ways to hide an entrance. The ways above are for the part of the game before the player gets that ability, which is less than half of it. To be reconsidered only if playtesting shows that it doesn't work.
