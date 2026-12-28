@@ -85,7 +85,7 @@ Game controls, by default. The options menu can remap them:
   - Gamepad A/X/RT/LT (these are Xbox names; uses buttons in the same positions on other controllers)
 - Interact: Space, or gamepad Y (the top face button)
 - Map: Tab, or gamepad Back. Pauses the game and zooms out to show the whole world; press again to zoom back in.
-- Pause: Escape, or gamepad Start.
+- Pause: Escape, or gamepad Start. In the menu, goes back one screen, and from the first screen returns to the game or the map.
 
 Hold the jump button to jump higher.
 

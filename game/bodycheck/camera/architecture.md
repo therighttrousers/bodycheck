@@ -12,6 +12,7 @@ Relevant decision records:
 - [059: The camera's lead](../../../docs/decision-records/059-camera-lead.md)
 - [060: The camera's height through a jump](../../../docs/decision-records/060-camera-height-through-a-jump.md)
 - [068: What the map draws, and how it looks](../../../docs/decision-records/068-map-rendering.md)
+- [111: A stack of game modes](../../../docs/decision-records/111-stack-of-modes.md)
 
 ## What it is
 
@@ -59,9 +60,11 @@ The look eases the wanted height from the lifted height, which is the anchor plu
 
 ## The world as the map
 
-(Neil.) In the map, the map's phantom camera takes priority. It sits over the middle of the world, far enough back that the whole world fits in the view. The host tweens the camera to the map view and back. The tween takes 0.25 real seconds at any gameplay speed. The host's tween runs on game time, so the rig multiplies the tween's duration by the gameplay speed (`030 §3.1`).
+(Neil.) While the map is open, the map's phantom camera takes priority, even if the menu is over the map (`111 §2.1`). It sits over the middle of the world, far enough back that the whole world fits in the view. The host tweens the camera to the map view and back. The tween takes 0.25 real seconds at any gameplay speed. The host's tween runs on game time, so the rig multiplies the tween's duration by the gameplay speed (`030 §3.1`).
 
 The rig tells `GameModeManager` when the player's camera has taken over again. That notice ends the map's mode (`039 §1.1`).
+
+If the menu opens during a move to or from the map, the rig disables Phantom Camera's host and stops changing `MapAmount` until the menu closes. So the camera, and whatever fades with the zoom, stay where they are and then go on (`111 §2.3`). The rig doesn't disable the host when it isn't tweening, so that the view still follows a change of the viewport's size, which the player can make in the menu.
 
 The map is the world itself, drawn as [rendering.md](../../../docs/designs/rendering.md#the-map) describes (`068`). While the map camera has priority or is part of an unfinished tween, the rig sets the `Camera3D`'s cull mask to the render layers that the map draws (`068 §2.1`). The play camera's mask leaves out `MapOnly`, which holds what only the map draws.
 

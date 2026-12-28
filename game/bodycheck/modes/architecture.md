@@ -13,12 +13,13 @@ Relevant decision records:
 - [072: Input across the game's modes](../../../docs/decision-records/072-input-across-modes.md)
 - [077: Interface sounds](../../../docs/decision-records/077-interface-sounds.md)
 - [089: A save's location and play time](../../../docs/decision-records/089-location-and-play-time.md)
+- [111: A stack of game modes](../../../docs/decision-records/111-stack-of-modes.md)
 
 ## What it is
 
-This directory contains the game's mode. `GameModeManager` keeps the current mode, and a `GameModeState` is a mode together with what accompanies it, such as how a cutscene is presented. One mode is playing. The menu and the map are modes, and so are phasing and cutscenes. `Muffler` gives each mode its proper sound.
+This directory contains the game's modes. `GameModeManager` stores a stack of them, and a `GameModeState` is a mode together with what accompanies it, such as how a cutscene is presented. One mode is playing. The menu and the map are modes, and so are phasing and cutscenes. `Muffler` gives each mode its proper sound.
 
-The menu and the map are reached with Escape and Tab, or with Start and Back on a gamepad. These are the `menu` and `map` actions of the modes input context, which is enabled in every mode. Phasing is a mode that applies while the world requests a pause. During phasing, `GameModeManager` steps the world's controllers along their paused path.
+The menu and the map are opened with Escape and Tab, or with Start and Back on a gamepad. These are the `menu` and `map` actions of the modes input context, which is enabled in every mode. Phasing is a mode that applies while the world requests a pause. During phasing, `GameModeManager` steps the world's controllers along their paused path.
 
 The tree is paused in every mode except playing, slowing for a phase and cutscenes. That pause also stops the entities' controllers (`013 §1.2`).
 
@@ -30,6 +31,20 @@ Tracking what keeps a cutscene open doesn't belong here. Core stores those reque
 
 ## The modes
 
+### The stack
+
+`GameModeManager.ModeStates` is the stack, from the bottom up (`111 §1.1`):
+
+1. The game's own mode, which is always there: playing, slowing for a phase, phasing or a cutscene.
+2. The map, if it is open. While it closes, `EndingMap` takes its place (`111 §1.3`).
+3. The menu, if it is open. It opens over the map, and the map doesn't open over it (`111 §1.2`).
+
+The current mode, `GameMode`, is the one on top. It decides whether the tree is paused, the slowdown factor, and what the world sees as the game's mode.
+
+The world's requests change only the game's own mode, and only while nothing is over it. So closing the menu and the map leaves the game as it was, and a slowdown resumes where it stopped (`039 §1.2`).
+
+`GameModeChanged` carries no state. Its subscribers read the manager. Read `GameMode` for what only the current mode decides, such as which input is read. Read `ModeStates` for what must also work under the menu, such as whether the map is shown (`111 §1.5`).
+
 ### What stops while the game is paused
 
 Pausing the game pauses the game's viewport, and everything in it that inherits its process mode, including the world and the dialogue box. Anything that has to run during a pause is set to process always, such as the camera rig.
@@ -40,7 +55,7 @@ The viewport's container processes always, so that it forwards input to the view
 
 Any one tick is played or paused, and never both. On a played tick the world has its turn and the engine steps, and on a paused tick neither happens. `GameModeManager` is the only code that pauses or unpauses the game. It does so only in its physics tick, which has a priority one below the world's, so it runs before the world's turn and the engine's step both (`071 §1.1`, `§1.2`).
 
-The menu and the map are opened and closed by separate requests to the manager: `OpenMenu`, `CloseMenu`, `OpenMap` and `CloseMap`. Opening what is open, or closing what isn't open, does nothing. So two requests to open the menu can't cancel out, such as when the window loses focus just as the player presses Escape (`089 §3.2`). Only the manager's handling of the menu and map actions, at the start of its physics tick, looks at the current mode to choose between opening and closing. `NotLookingAtMap` arrives in the camera's physics tick. The manager queues these requests, and applies them on its next physics tick, oldest first. It then changes the mode as the world's requests for a cutscene or a pause require, as they stood at the end of the last tick. The world's requests are standing state, not events, so the manager reconciles the mode with them on every tick. They change the mode only in the modes the world controls, which are playing, slowing for a phase, phasing and cutscenes, so they never override the menu or the map. Last, if the tick is paused for phasing, it calls `WorldNode.StepPaused`.
+The menu and the map are opened and closed by separate requests to the manager: `OpenMenu`, `CloseMenu`, `OpenMap` and `CloseMap`. Opening what is open, or closing what isn't open, does nothing. So two requests to open the menu can't cancel out, such as when the window loses focus just as the player presses Escape (`089 §3.2`). At the start of its physics tick, the manager turns the input actions into these requests: `menu` opens the menu, and `map` opens or closes the map by the current mode. It ignores both actions while the menu is open, because the menu reads its own input, and `Play` calls `CloseMenu` when the player resumes (`111 §3.1`). `NotLookingAtMap` arrives in the camera's physics tick. The manager queues these requests, and applies them on its next physics tick, oldest first. It then changes the mode as the world's requests for a cutscene or a pause require, as they stood at the end of the last tick. The world's requests are standing state, not events, so the manager reconciles the mode with them on every tick. Last, if the tick is paused for phasing, it calls `WorldNode.StepPaused`.
 
 On every physics tick, `GameModeManager` sets the engine's time scale to the `GameplaySpeed` feature multiplied by the slowdown factor (`030 §1.1`). When it leaves the tree, it unpauses the tree and sets the time scale to 1, and `Muffler` disables its filter, so that the next top-level scene, such as the title screen, isn't paused, slowed or muffled.
 
@@ -54,9 +69,11 @@ Probes run with nothing that pauses for them, so a probe's player aims while the
 
 ### The menu and the map
 
-The menu and the map are pauses meant for the user. The first of these pauses saves the mode it was opened from, and closing the pause returns to that saved mode, so a slowdown resumes where it stopped. Switching between the menu, the map and `EndingMap` keeps the first saved mode, so closing either one returns to the mode from before the first of them. The factor is 1 while the menu or map is open (`039 §1.2`).
+The menu and the map are pauses meant for the user. The slowdown factor is 1 while either is open (`039 §1.2`).
 
-After the map is closed, the game stays paused in `EndingMap` until the camera rig calls `NotLookingAtMap`, once the camera has finished tweening back (`039 §1.1`). Opening and then closing the menu during that tween cuts the remaining wait short. The shortcut is accepted (`039 §1.5`).
+After the map is closed, the game stays paused in `EndingMap` until the camera rig calls `NotLookingAtMap`, once the camera has finished tweening back (`039 §1.1`). Opening the map meanwhile puts `Map` back in the place of `EndingMap`.
+
+If the menu opens while the map opens or closes, the camera rig freezes the move, and it goes on when the menu closes (`111 §2.3`). The camera can still arrive just as the menu opens. It calls `NotLookingAtMap` only once, so the manager then removes `EndingMap` from under the menu (`111 §1.4`).
 
 ### Cutscenes
 
