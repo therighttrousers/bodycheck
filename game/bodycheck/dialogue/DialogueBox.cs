@@ -27,9 +27,11 @@ namespace BodyCheck.Dialogue;
 /// <remarks>
 /// Its look is the scene <c>assets/dialogue/dialogue_box.tscn</c>, whose root is a <see cref="Control"/> that contains
 /// controls with these unique names: a container <c>AvatarFrame</c>, a <see cref="TextureRect"/> <c>Avatar</c>, a
-/// <see cref="Label"/> <c>Speaker</c>, a <see cref="GarbledDialogueLabel"/> <c>Line</c>, and a container
-/// <c>Responses</c>, to which the box adds a <see cref="ResponseLabel"/> for each response. The box replaces the sample
-/// text, avatar and responses that the scene gives them. The rest of the scene's layout is free to change.
+/// <see cref="Label"/> <c>Speaker</c>, a <see cref="GarbledDialogueLabel"/> <c>Line</c>, and three nested containers for
+/// the responses. The outermost, <c>ResponsesOuter</c>, must have a width of its own, since it reserves the responses'
+/// space while the line types out. <c>ResponsesInner</c> is hidden until the responses show. To the innermost,
+/// <c>Responses</c>, the box adds a <see cref="ResponseLabel"/> for each response. The box replaces the sample text,
+/// avatar and responses that the scene gives them. The rest of the scene's layout is free to change.
 /// </remarks>
 public partial class DialogueBox : CanvasLayer, IDialoguePresenter
 {
@@ -45,9 +47,9 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// </summary>
     private const string AvatarDirectory = "res://assets/avatars";
     /// <summary>
-    /// How long, in seconds, a response waits after its line is typed out before the player can choose it.
+    /// How long, in seconds, after a line is typed out its responses show, and the player can choose one.
     /// </summary>
-    private const double ResponseAllowedWait = 0.5;
+    private const double ResponseAllowedWait = 0.25;
 
     /// <summary>
     /// Runs one dialogue at a time. With <see cref="Reentry.Queue"/>, a later request waits for the running one.
@@ -77,6 +79,13 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     private readonly Label _speaker;
     /// <summary>The line's text, garbled as the line's <see cref="Garble.Tag"/> asks.</summary>
     private readonly GarbledDialogueLabel _text;
+    /// <summary>
+    /// Reserves the space for a line's responses, so that the line doesn't wrap again when they show. It is hidden for
+    /// a line without responses.
+    /// </summary>
+    private readonly Container _responsesOuter;
+    /// <summary>What <see cref="_responsesOuter"/> contains. It is hidden until the responses show.</summary>
+    private readonly Container _responsesInner;
     /// <summary>Contains a <see cref="ResponseLabel"/> for each response to the current line.</summary>
     private readonly Container _responses;
 
@@ -92,6 +101,8 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         _avatar = _shown.GetNode<TextureRect>("%Avatar");
         _speaker = _shown.GetNode<Label>("%Speaker");
         _text = _shown.GetNode<GarbledDialogueLabel>("%Line");
+        _responsesOuter = _shown.GetNode<Container>("%ResponsesOuter");
+        _responsesInner = _shown.GetNode<Container>("%ResponsesInner");
         _responses = _shown.GetNode<Container>("%Responses");
 
         // The scene is visible and has sample content, so that an artist can see it in the editor. The box shows before
@@ -100,7 +111,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         _avatar.Texture = null;
         _speaker.Text = "";
         _text.Text = "";
-        ClearResponses();
+        HideResponses(reserveSpace: false);
 
         // The name arrives already translated, since a dialogue file names each speaker through its state. Translating
         // it again would look it up as a message.
@@ -177,7 +188,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
                 asked.Done.TrySetResult();
             }
             _asked.Clear();
-            ClearResponses();
+            HideResponses(reserveSpace: false);
         }
     }
 
@@ -259,7 +270,8 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// <summary>
     /// Waits for the player to go on from a line that has typed out, and passes the id of the line to show next to
     /// <paramref name="next"/>. For a line without responses, that happens on a press of advance. For a line with
-    /// responses, it shows them, and the player chooses one as <see cref="Advance"/> describes.
+    /// responses, it shows them, and the player chooses one that is allowed. Fails if none is allowed, since the player
+    /// could then never go on.
     /// </summary>
     private async TickTask WaitForNextId(ITick tick, DialogueLine line, Action<string> next)
     {
@@ -271,25 +283,37 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             return;
         }
 
+        if (!line.Responses.Any(response => response.IsAllowed))
+        {
+            throw new InvalidOperationException($"No response to the line \"{line.Text}\" is allowed.");
+        }
+        // Returns the index of the first allowed response after `from`, or before it if `step` is -1, wrapping around.
+        int NextAllowed(int from, int step)
+        {
+            do
+            {
+                from = Mathf.PosMod(from + step, line.Responses.Count);
+            }
+            while (!line.Responses[from].IsAllowed);
+            return from;
+        }
+
         // Each press does one thing, so the press that finishes typing can't also choose. This wait stops a later
         // press, such as one made to skip typing, from choosing a response as soon as they show.
-        ShowResponses(line, chosen: null);
         double allowedAt = tick.Time + ResponseAllowedWait;
         await WaitWhile(tick, () => tick.Time < allowedAt);
-        int chosen = 0;
+        int chosen = NextAllowed(-1, 1);
         bool chose = false;
         ShowResponses(line, chosen);
         await WaitWhile(tick, () => !chose, press =>
         {
             if (press is Press.Advance)
             {
-                // A response that isn't allowed can't be chosen.
-                chose = line.Responses[chosen].IsAllowed;
+                chose = true;
             }
             else
             {
-                int step = press is Press.ChooseUp ? -1 : 1;
-                chosen = Mathf.PosMod(chosen + step, line.Responses.Count);
+                chosen = NextAllowed(chosen, press is Press.ChooseUp ? -1 : 1);
                 ShowResponses(line, chosen);
             }
         });
@@ -410,7 +434,7 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
             : null;
         _avatarFrame.Visible = _avatar.Texture is not null;
         _text.DialogueLine = line;
-        ClearResponses();
+        HideResponses(reserveSpace: line.Responses.Count > 0);
     }
 
     /// <summary>Loads the avatar image for a character kind, or returns null when the kind has none.</summary>
@@ -420,22 +444,25 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
         return name != "" && ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
     }
 
-    /// <summary>Removes and frees the response labels.</summary>
-    private void ClearResponses()
+    /// <summary>
+    /// Removes the responses. Reserve their space for a line that has responses to show later, so that the line doesn't
+    /// wrap again when they do.
+    /// </summary>
+    private void HideResponses(bool reserveSpace)
     {
+        _responsesOuter.Visible = reserveSpace;
+        _responsesInner.Visible = false;
         foreach (Node child in _responses.GetChildren())
         {
             child.Free();
         }
     }
 
-    /// <summary>
-    /// Shows the responses to a line, marking the one at index <paramref name="chosen"/>. Pass null while no response
-    /// may be chosen, so that none is marked.
-    /// </summary>
-    private void ShowResponses(DialogueLine line, int? chosen)
+    /// <summary>Shows the responses to a line, marking the one at index <paramref name="chosen"/>.</summary>
+    private void ShowResponses(DialogueLine line, int chosen)
     {
-        ClearResponses();
+        HideResponses(reserveSpace: true);
+        _responsesInner.Visible = true;
         for (int i = 0; i < line.Responses.Count; i++)
         {
             var response = _responseScene.Instantiate<ResponseLabel>();
@@ -477,9 +504,9 @@ public partial class DialogueBox : CanvasLayer, IDialoguePresenter
     /// <summary>
     /// Advances the dialogue on the player's request, as a press of <c>advance</c> does. The dialogue takes the request
     /// on the world's next tick. While the line is typing, the request skips the typing, which also runs the line's
-    /// remaining inline mutations. Once the line has typed out, the request moves on to the next line, or to the chosen
-    /// response's line when choosing is allowed and that response is allowed. Otherwise it does nothing. Does nothing
-    /// when no dialogue is presented.
+    /// remaining inline mutations. Once the line has typed out, the request moves on to the next line, or, once the
+    /// line's responses show, to the chosen response's line. Otherwise it does nothing. Does nothing when no dialogue is
+    /// presented.
     /// </summary>
     public void Advance()
     {
