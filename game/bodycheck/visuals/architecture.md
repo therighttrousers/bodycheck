@@ -37,7 +37,7 @@ The paths below are in the Godot project, `game/`.
 The visual of a `Robot`, `Platform`, `Block`, `VerticalDoor`, `Lampfly` or `PowerCell` is that kind's wrapper scene in `assets/entities/`. The platform's and the door's scenes contain the shared face display, `assets/entities/shared/face_display.tscn`.
 The table `assets/entities/background_prop_scenes.tres`, a `BackgroundPropScenes`, maps each `BackgroundPropModel` to a `BackgroundPropEntry`, which contains the model's wrapper scene and how to stretch it (`099 §5.3`). The visual of a `BackgroundProp` is the scene of its `Model`. A model that isn't in the table is drawn as a plain box with the size and colour of the prop's box in LDtk, so that a level can use a prop before its model is made.
 
-`AssetLibrary` fits a door, and a prop whose entry has a `StretchMethod` other than `None`, to the size of the entity's box in code. What such a model must look like is in [models.md](../../../docs/designs/models.md#models-that-stretch).
+`AssetLibrary` fits a platform, a door, and a prop whose entry has a `StretchMethod` other than `None`, to the size of the entity's box in code. What such a model must look like is in [models.md](../../../docs/designs/models.md#models-that-stretch).
 
 `PlayerStart`, `SavePoint`, `HazardRespawn`, `Trigger`, `Sequence`, `Fanout`, `Once`, `Dialogue` and `Script` get no visual, so `GetEntityVisual` returns null.
 

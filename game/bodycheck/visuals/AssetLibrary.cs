@@ -41,7 +41,7 @@ public class AssetLibrary : IAssetLibrary
     /// </summary>
     private const string BlockPath = "res://assets/entities/block/block.tscn";
 
-    /// <summary>The scene for a platform. Its width is set in code, by <see cref="InstantiatePlatform"/>.</summary>
+    /// <summary>The scene for a platform. Its size is set in code, by <see cref="InstantiatePlatform"/>.</summary>
     private const string PlatformPath = "res://assets/entities/platform/platform.tscn";
 
     /// <summary>The scene for a door. Its size is set in code, by <see cref="InstantiateDoor"/>.</summary>
@@ -90,7 +90,7 @@ public class AssetLibrary : IAssetLibrary
     public Node3D? GetEntityVisual(BodyConfig config) => config.Kind switch
     {
         BodyKind.Robot => InstantiateScene(RobotPath),
-        BodyKind.Platform => InstantiatePlatform(2 * BodyTuning.Platform(config.MapSize).HalfSize.X),
+        BodyKind.Platform => InstantiatePlatform(config.MapSize),
         BodyKind.Block => InstantiateScene(BlockPath),
         BodyKind.VerticalDoor => InstantiateDoor(config.MapSize),
         BodyKind.Lampfly => InstantiateScene(LampflyPath),
@@ -367,67 +367,95 @@ public class AssetLibrary : IAssetLibrary
 
     /// <summary>
     /// Stretches a scene made of three slices, one above another, from <paramref name="oldSize"/> to
-    /// <paramref name="newSize"/>. The top and bottom slices are scaled to the new width and keep their aspect ratio.
-    /// The middle slice is scaled to the new width, and to the height left between the other two. Nothing changes along
-    /// Z. If the new height leaves no room for the middle slice, it is hidden, and the other two overlap.
+    /// <paramref name="newSize"/>. The slices are the scene's children <c>Bottom</c>, <c>Middle</c> and <c>Top</c>. The
+    /// top and bottom slices are scaled to the new width, and the middle slice is stretched between them. See
+    /// <see cref="StretchThreeSliceScene"/> for what the slices must be like.
+    /// </summary>
+    private static void StretchVerticalThreeSliceScene(Node3D scene, Vector2 oldSize, Vector2 newSize) =>
+        StretchThreeSliceScene(scene, ("Bottom", "Middle", "Top"), Vector2.Axis.Y, oldSize, newSize);
+
+    /// <summary>
+    /// Stretches a scene made of three slices, side by side, from <paramref name="oldSize"/> to
+    /// <paramref name="newSize"/>. The slices are the scene's children <c>Left</c>, <c>Center</c> and <c>Right</c>. The
+    /// left and right slices are scaled to the new height, and the center slice is stretched between them. See
+    /// <see cref="StretchThreeSliceScene"/> for what the slices must be like.
+    /// </summary>
+    private static void StretchHorizontalThreeSliceScene(Node3D scene, Vector2 oldSize, Vector2 newSize) =>
+        StretchThreeSliceScene(scene, ("Left", "Center", "Right"), Vector2.Axis.X, oldSize, newSize);
+
+    /// <summary>
+    /// Stretches a scene made of three slices in a row along <paramref name="axis"/>, from <paramref name="oldSize"/>
+    /// to <paramref name="newSize"/>. The two end slices, the caps, are scaled to the new size across the axis and keep
+    /// their aspect ratio. The middle slice is scaled to the new size across the axis, and to the length left between
+    /// the caps. Nothing changes along Z. If the new length leaves no room for the middle slice, it is hidden, and the
+    /// caps meet or overlap.
     /// </summary>
     /// <param name="scene">
-    /// The parent of the slices, which are its children <c>Bottom</c>, <c>Middle</c> and <c>Top</c>. Each may have any
-    /// transform and any children. The middle slice needs a mesh, and its meshes should reach from the bottom slice to
-    /// the top slice.
+    /// The parent of the slices. Each slice may have any transform and any children. The middle slice needs a mesh, and
+    /// its meshes should reach from one cap to the other.
     /// </param>
+    /// <param name="slices">The names of the slices, in order of increasing position along the axis.</param>
+    /// <param name="axis">The axis that the slices are arranged along.</param>
     /// <param name="oldSize">
     /// The size of the box that the slices fill together. The box is centred on the scene's origin. Parts that stick
     /// out of it, such as a lamp's shades, stick out in proportion afterward.
     /// </param>
     /// <param name="newSize">The size of the box to fill, which is centred on the scene's origin too.</param>
-    private static void StretchVerticalThreeSliceScene(Node3D scene, Vector2 oldSize, Vector2 newSize)
+    private static void StretchThreeSliceScene(
+        Node3D scene, (string Low, string Mid, string High) slices, Vector2.Axis axis, Vector2 oldSize, Vector2 newSize)
     {
-        var bot = scene.GetNode<Node3D>("Bottom");
-        var mid = scene.GetNode<Node3D>("Middle");
-        var top = scene.GetNode<Node3D>("Top");
+        var low = scene.GetNode<Node3D>(slices.Low);
+        var mid = scene.GetNode<Node3D>(slices.Mid);
+        var high = scene.GetNode<Node3D>(slices.High);
 
-        // Each slice is transformed in the scene's coordinates, not its own, so where its origin is doesn't matter.
-        static void ScaleThenRaise(Node3D slice, float scaleX, float scaleY, float raise) =>
-            slice.Transform =
-                new Transform3D(Basis.FromScale(new Vector3(scaleX, scaleY, 1)), new Vector3(0, raise, 0))
-                * slice.Transform;
+        // The indices of the vector components along and across the axis.
+        int along = (int)axis;
+        int across = 1 - along;
 
-        // Scaling the caps about the scene's origin moves the box's top and bottom edges to scale * oldSize.Y / 2 from
-        // it. Raising the top cap, and lowering the bottom cap, moves the edges to newSize.Y / 2.
-        float scale = newSize.X / oldSize.X;
-        float capRaise = (newSize.Y - scale * oldSize.Y) / 2;
+        // Scaling the caps about the scene's origin moves the box's two ends to scale * oldSize[along] / 2 from it.
+        // Shifting the caps outward by capShift moves the ends to newSize[along] / 2.
+        float scale = newSize[across] / oldSize[across];
+        float capShift = (newSize[along] - scale * oldSize[along]) / 2;
 
         // Each end of the middle slice moves as the cap that it meets does, so they still meet.
-        (float oldMidBottom, float oldMidTop) = VerticalExtent(mid, scene);
-        float newMidBottom = scale * oldMidBottom - capRaise;
-        float newMidTop = scale * oldMidTop + capRaise;
-        float midScale = (newMidTop - newMidBottom) / (oldMidTop - oldMidBottom);
+        (float oldMidLow, float oldMidHigh) = Extent(mid, scene, axis);
+        float newMidLow = scale * oldMidLow - capShift;
+        float newMidHigh = scale * oldMidHigh + capShift;
+        float midScale = (newMidHigh - newMidLow) / (oldMidHigh - oldMidLow);
 
-        ScaleThenRaise(bot, scale, scale, -capRaise);
-        ScaleThenRaise(top, scale, scale, capRaise);
+        ScaleThenShift(low, scale, -capShift);
+        ScaleThenShift(high, scale, capShift);
         if (midScale > 0)
         {
-            ScaleThenRaise(mid, scale, midScale, newMidBottom - midScale * oldMidBottom);
+            ScaleThenShift(mid, midScale, newMidLow - midScale * oldMidLow);
         }
         else
         {
             mid.Visible = false;
         }
+
+        // Each slice is transformed in the scene's coordinates, not its own, so where its origin is doesn't matter.
+        void ScaleThenShift(Node3D slice, float scaleAlong, float shiftAlong)
+        {
+            var scales = new Vector3(scale, scale, 1) { [along] = scaleAlong };
+            var shift = new Vector3 { [along] = shiftAlong };
+            slice.Transform = new Transform3D(Basis.FromScale(scales), shift) * slice.Transform;
+        }
     }
 
     /// <summary>
-    /// Returns the lowest and highest Y of the meshes in <paramref name="node"/> and its descendants, in the
-    /// coordinates of <paramref name="ancestor"/>. Neither node needs to be in the scene tree. Throws if there are no
-    /// meshes.
+    /// Returns the lowest and highest positions along <paramref name="axis"/> of the meshes in <paramref name="node"/>
+    /// and its descendants, in the coordinates of <paramref name="ancestor"/>. Neither node needs to be in the scene
+    /// tree. Throws if there are no meshes.
     /// </summary>
-    private static (float Bottom, float Top) VerticalExtent(Node3D node, Node3D ancestor)
+    private static (float Low, float High) Extent(Node3D node, Node3D ancestor, Vector2.Axis axis)
     {
+        int along = (int)axis;
         Aabb[] boxes = [.. node.FindChildren("*", nameof(MeshInstance3D), owned: false)
             .Prepend(node)
             .OfType<MeshInstance3D>()
             .Select(mesh => TransformTo(ancestor, mesh) * mesh.GetAabb())];
-        return (boxes.Min(box => box.Position.Y), boxes.Max(box => box.End.Y));
+        return (boxes.Min(box => box.Position[along]), boxes.Max(box => box.End[along]));
 
         static Transform3D TransformTo(Node3D ancestor, Node3D node)
         {
@@ -448,22 +476,15 @@ public class AssetLibrary : IAssetLibrary
     }
 
     /// <summary>
-    /// Creates a platform visual of the given width, in tiles. The scene's <c>Model/CapLeft</c> and
-    /// <c>Model/CapRight</c> meshes have their origins at their outer ends, and <c>Model/Center</c> is one tile wide.
-    /// The caps are moved to the two ends, and the centre is scaled to the width left between them.
+    /// Creates the visual for a platform of a given <paramref name="size"/>, which should be at least as wide as it is
+    /// high. Pass the size of its box in the map, which is a little larger than its body.
     /// </summary>
-    private static Node3D InstantiatePlatform(float width)
+    private static Node3D InstantiatePlatform(Vector2 size)
     {
-        Node3D model = InstantiateScene(PlatformPath);
-        var capLeft = model.GetNode<MeshInstance3D>("Model/CapLeft");
-        var capRight = model.GetNode<MeshInstance3D>("Model/CapRight");
-        var center = model.GetNode<MeshInstance3D>("Model/Center");
-        capLeft.Position = capLeft.Position with { X = -width / 2 };
-        capRight.Position = capRight.Position with { X = width / 2 };
-        // The centre is scaled to the width left after the caps, so the caps keep their own size.
-        float capsWidth = capLeft.GetAabb().Size.X + capRight.GetAabb().Size.X;
-        center.Scale = center.Scale with { X = width - capsWidth };
-        return model;
+        Node3D root = InstantiateScene(PlatformPath);
+        var modelSize = new Vector2(2, 1);
+        StretchHorizontalThreeSliceScene(root.GetNode<Node3D>("Model"), modelSize, size);
+        return root;
     }
 
     /// <summary>

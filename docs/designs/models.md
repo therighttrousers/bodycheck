@@ -25,7 +25,7 @@ The project setting `filesystem/import/blender/enabled` is off, so Godot imports
 
 The game loads a wrapper scene: a `.tscn` one level above the model's folder in `game/assets/`. For example, `entities/player/player.tscn` wraps the model in `entities/player/model/`. The wrapper scene is named for what it draws (`057 §3.1`). It contains what Godot adds to the model: an animation tree, material overrides, and any adjustment of the model's position, size or direction.
 
-The root of the wrapper is a plain `Node3D` with no transform (`006 §1.3`). The game moves and turns the root. The glTF is a child of the root, and the artist moves, scales and turns that child. The child's name is free, for example `Model` or the model's name (`057 §3.4`). Code that finds nodes in a wrapper by path must match the names in the wrapper. For example, `AssetLibrary` finds the platform's parts at `Model/CapLeft`, `Model/CapRight` and `Model/Center`, so renaming the platform's child or its parts requires changing those paths.
+The root of the wrapper is a plain `Node3D` with no transform (`006 §1.3`). The game moves and turns the root. The glTF is a child of the root, and the artist moves, scales and turns that child. The child's name is free, for example `Model` or the model's name (`057 §3.4`). Code that finds nodes in a wrapper by path must match the names in the wrapper. For example, `AssetLibrary` finds the platform's slices at `Model/Left`, `Model/Center` and `Model/Right`, so renaming the platform's child or its slices requires changing those paths.
 
 Each transform has one owner. The child's transform is applied first, so the game turns the model about the root's origin, which is the model's base, wherever the glTF's own origin was.
 
@@ -39,25 +39,23 @@ A variant is, for example, a robot with the player's shape and a different colou
 
 ## The platform's model
 
-A platform's model fits any width (`037 §4`). It is the first model in the game's style, which is simple dark beveled shapes with glowing traces 1 pixel wide.
+A platform's model fits any width (`037 §4`). It is made of simple beveled shapes, light with a dark band, as the door's model is. Its materials are the ones in the `.glb`.
 
-The platform's parts are separate objects in one `.glb`. `CapLeft` and `CapRight` are 6 pixels wide, with their origins at their outer ends, so `AssetLibrary` puts them at the ends of the body. `Center` is one unit wide, and `AssetLibrary` stretches it between the caps. `Center`'s art is only horizontal traces, so the stretching does not show.
+The platform's model is three slices, `Left`, `Center` and `Right`, which `AssetLibrary` stretches to the size of the platform's box in LDtk, as described under [Models that stretch](#models-that-stretch). Before it is stretched, the model is 2 tiles wide, 1 tile high and 1.8 tiles deep.
 
-The art is `platform_traces.png`, an emission map at the game's resolution. The front face is level with the tiles' fronts, and it is exactly 16 pixels per tile, so one texel lands on one pixel. Editing the PNG's pixels changes what the game shows, with no export needed.
-
-The platform's material is `platform_body.tres`. It replaces the glTF's material through the `.glb`'s import settings, because Godot ignores a glTF's nearest filtering. The body's colour and the glow are set in that material, not in the `.blend`. The material's `emission` must be black, because the material adds the map to it.
-
-The face is the shared face display, described under [Animation](#animation). It is made of `Eyes`, `MouthSmile`, `MouthStraight` and `MouthFrown`, which are quads just in front of the front face. The mouth is changed by showing one mouth and hiding the others. A quad's edges run through an empty margin of its art. On the caps and center, the art repeats one column past each end in the atlas, for the seams between those parts. The margin and the repeated column were both for MSAA, which dimmed lit pixels on mesh edges (`037 §4.7`). The game no longer uses MSAA (`038 §1.3`), but the platform's art still follows these two rules.
+The face is the shared face display, described under [Animation](#animation). It is made of `Eyes`, `MouthSmile`, `MouthStraight` and `MouthFrown`, which are quads just in front of the front face. The mouth is changed by showing one mouth and hiding the others. A quad's edges run through an empty margin of its art. The margin was for MSAA, which dimmed lit pixels on mesh edges (`037 §4.7`). The game no longer uses MSAA (`038 §1.3`), but the face's art still has the margin.
 
 ## Models that stretch
 
-Some models are fitted to the box that the entity has in LDtk, by `AssetLibrary`. A door always is. A background prop is if its entry in the table `entities/background_prop_scenes.tres` has a `StretchMethod` other than `None` (`099 §5.3`). The entry also gives the path of the node to stretch, and the size of the box that the model fills before it is stretched. The system console, the computer console and the chest aren't stretched, so their entities have a fixed size in LDtk.
+`AssetLibrary` fits some models to the size of their entity. A door and a platform are always fitted to their boxes in LDtk. A platform's body is a little smaller than its box, so its model sticks out of its body by 3/32 of a tile at each side, and by 1/16 of a tile at the top and bottom. A background prop is fitted to its box if its entry in the table `entities/background_prop_scenes.tres` has a `StretchMethod` other than `None` (`099 §5.3`). The entry also gives the path of the node to stretch, and the size of the box that the model fills before it is stretched. The system console, the computer console and the chest aren't stretched, so their entities have a fixed size in LDtk.
 
 With the method `Scale`, the whole model is scaled to the box's width and height. The model must fill a box centred on its origin. No model uses this method yet.
 
 A door, and a prop with the method `VerticalThreeSlice`, such as the wide lamp, are stretched in slices (`099 §5.2`). Such a model has three slices, one above another, named `Bottom`, `Middle` and `Top`. The bottom and top slices are scaled to the box's width and keep their aspect ratio, and the middle slice is stretched to fill the height left between them. Nothing is scaled along Z.
 
-The slices must together fill a box centred on the model's origin, and the meshes of `Middle` must reach from `Bottom` to `Top`. The slices' origins can be anywhere, and `Bottom` and `Top` can differ in height. Anything that should move with a slice, such as a lamp's lights, is a child of it.
+A platform is stretched in the same way, but sideways. Its slices are side by side, named `Left`, `Center` and `Right`. The left and right slices are scaled to the box's height and keep their aspect ratio, and the center slice is stretched to fill the width left between them.
+
+The slices must together fill a box centred on the model's origin, and the meshes of the middle slice must reach from one end slice to the other. The slices' origins can be anywhere, and the end slices can differ in length. Anything that should move with a slice, such as a lamp's lights, is a child of it.
 
 A light's range and energy don't scale with its model, because Godot ignores the scale of a light. So a large lamp lights no more than a small one.
 
@@ -206,7 +204,7 @@ The game's tests load the same wrapper scenes as the game does, because the test
 ## Open questions
 
 - What shape a background prop's collider should be. For now, it is the prop's whole box in LDtk. The leaning is towards colliders that fit each prop's model more closely than one axis-aligned box, such as a few boxes laid out in the editor (`101 §2.6`).
-- Whether game-resolution art with nearest filtering is the style, as on the platform, or only suits the front face (`037 §4.3`).
+- Whether game-resolution art with nearest filtering is the style, as on the face display, or only suits the front face (`037 §4.3`).
 - Whether a model's size belongs in its import settings or in its wrapper scene, as with Bob, which is imported at 0.85.
 - A walker's walk is wrong at very low speeds, such as the player's when a tunnel has knocked a block off its head (`019 §6.4`).
 - How animation can follow what a walker is trying to do, not only how fast it moves. Two cases show the problem: a walker pushed by something it faces walks backwards at the speed it is pushed, and an idle walker that faces the camera and is pushed walks toward the camera. Issue #25 tracks this question.
