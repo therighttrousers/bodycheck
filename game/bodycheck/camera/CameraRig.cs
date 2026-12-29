@@ -22,7 +22,7 @@ namespace BodyCheck.Camera;
 /// <see cref="OnGameModeChanged"/> switches between the two. The rig processes while the tree is paused, as it is in
 /// the map, a menu and a phase. That lets the camera move to the map and back, and keeps the framing's spring running
 /// in <see cref="GameMode.Phasing"/>, where game time still runs, slowly. The player looks up or down only while
-/// playing, not while paused or in a cutscene, and only while <see cref="PlayerInput.CanLook"/> holds.
+/// playing, not while paused or in a cutscene, and only while <see cref="PlayerInput.IsLooking"/> holds.
 /// </summary>
 public partial class CameraRig : Node3D
 {
@@ -43,7 +43,10 @@ public partial class CameraRig : Node3D
     /// </summary>
     private static readonly float LookOffset = 0.75f * HalfHeight;
 
-    /// <summary>How long, in real seconds, the look input must be held before the camera starts to look.</summary>
+    /// <summary>
+    /// How long, in real seconds, the player must hold <see cref="PlayerInput.YAxis"/> before it starts to look, because
+    /// it also controls the player. <see cref="PlayerInput.LookYAxis"/> only looks, so it has no delay.
+    /// </summary>
     private const float LookDelay = 0.5f;
 
     /// <summary>How long, in real seconds, the camera takes to finish looking once it has started.</summary>
@@ -147,8 +150,11 @@ public partial class CameraRig : Node3D
     /// <summary>Phantom Camera's host, which moves <see cref="Camera"/>, and tweens it to and from the map.</summary>
     private PhantomCameraHost _host = null!;
 
-    /// <summary>How long, in real seconds, the look input has been held during play.</summary>
-    private float _lookHeldTime;
+    /// <summary>How long, in real seconds, <see cref="PlayerInput.YAxis"/> has been looking.</summary>
+    private float _moveLookTime;
+
+    /// <summary>How long, in real seconds, <see cref="PlayerInput.LookYAxis"/> has been looking.</summary>
+    private float _stickLookTime;
 
     /// <summary>
     /// The height that the view is lifted from, or null before the camera is placed for a world. It is not the camera's
@@ -231,7 +237,8 @@ public partial class CameraRig : Node3D
     {
         _world = world;
         _framing = new CameraFraming(world.World);
-        _lookHeldTime = 0;
+        _moveLookTime = 0;
+        _stickLookTime = 0;
         _anchor = null;
         _lead = 0;
         _leadVelocity = 0;
@@ -362,18 +369,20 @@ public partial class CameraRig : Node3D
         // The target moves every frame and the player every physics tick, so use the player's interpolated position.
         Vector3 player = _world.Player.GetGlobalTransformInterpolated().Origin;
 
-        StepLook(_world, delta);
+        float look = StepLook(_world, delta);
         StepLead(_world, delta);
+
         // The height the camera wants when it is not looking, which is CameraLift above the held anchor.
         float lifted = StepAnchor(_world, player.Y, delta) + Features.Current.CameraLift;
-        // The height the camera wants when it is looking, which is ahead of the player in the look direction.
-        float looked = player.Y + LookOffset * _world.PlayerController.Input.YAxis;
+        // The height the camera wants when it is looking all the way in the look's direction.
+        float looked = player.Y + LookOffset * MathF.Sign(look);
 
         Vector2 viewport = GetViewport().GetVisibleRect().Size;
         // Half the view's size in tiles, with the width from the aspect ratio.
         var halfSize = new Vector2(HalfHeight * viewport.X / viewport.Y, HalfHeight);
-        // LookAmount blends the wanted height from the lifted height (0) to the looked height (1).
-        var wanted = new Vector2(player.X + _lead, Mathf.Lerp(lifted, looked, LookAmount));
+        // The look's size blends the wanted height from the lifted height (0) to the looked height (1). Blending by the
+        // size, rather than scaling the offset, prevents a slight look up from lowering the view.
+        var wanted = new Vector2(player.X + _lead, Mathf.Lerp(lifted, looked, MathF.Abs(look)));
         CameraFraming.Result framed = _framing.Frame(new Vector2(player.X, player.Y), wanted, halfSize, delta);
         Telemetry.Report(Metric.CameraWanted, wanted);
         Telemetry.Report(Metric.CameraGoal, framed.Goal);
@@ -382,40 +391,47 @@ public partial class CameraRig : Node3D
     }
 
     /// <summary>
-    /// Adds to the look timer while <see cref="PlayerInput.CanLook"/> holds in <see cref="GameMode.Playing"/>, and
-    /// resets it otherwise.
+    /// Advances the look, and returns how far the player is looking, from -1 for all the way down to 1 for all the way
+    /// up. It is 0 unless <see cref="PlayerInput.IsLooking"/> is true in <see cref="GameMode.Playing"/>.
     /// </summary>
+    /// <param name="world">The world whose player looks.</param>
+    /// <param name="delta">The frame's length, in game seconds.</param>
     /// <remarks>
+    /// <para>
+    /// The two axes that look each ease in on a timer of their own, and their looks add up. Opposite looks therefore
+    /// cancel out, and the result never jumps from one axis's look to the other's, as it would if the larger won.
+    /// </para>
+    /// <para>
     /// <paramref name="delta"/> is already scaled by <see cref="Engine.TimeScale"/>, so dividing by it gives real
     /// seconds. Slow motion therefore does not change how long the player must hold the look input. The division is
     /// safe because the time scale while playing is the gameplay speed, which is never 0.
+    /// </para>
     /// </remarks>
-    private void StepLook(WorldNode world, float delta)
+    private float StepLook(WorldNode world, float delta)
     {
-        if (world.GameMode == GameMode.Playing && world.PlayerController.Input.CanLook)
+        PlayerInput input = world.PlayerController.Input;
+        if (world.GameMode != GameMode.Playing || !input.IsLooking)
         {
-            _lookHeldTime += delta / (float)Engine.TimeScale;
+            _moveLookTime = 0;
+            _stickLookTime = 0;
+            return 0;
         }
-        else
-        {
-            _lookHeldTime = 0;
-        }
+        float realDelta = delta / (float)Engine.TimeScale;
+        _moveLookTime = input.YAxis != 0 ? _moveLookTime + realDelta : 0;
+        _stickLookTime = input.LookYAxis != 0 ? _stickLookTime + realDelta : 0;
+        float look = input.YAxis * EaseLook(_moveLookTime - LookDelay) + input.LookYAxis * EaseLook(_stickLookTime);
+        return Math.Clamp(look, -1, 1);
     }
 
     /// <summary>
-    /// How far the wanted height has blended from the lifted height (0) to the looked height (1). It is 0 until
-    /// <see cref="LookDelay"/> has passed, then rises over <see cref="LookTime"/>.
+    /// Returns how much of a look applies, from 0 to 1, once it has been panning for <paramref name="time"/> real
+    /// seconds. A negative time is before the pan starts.
     /// </summary>
-    /// <remarks>
-    /// The square of the progress makes the start of the look gentle, with the change speeding up over time.
-    /// </remarks>
-    private float LookAmount
+    /// <remarks>The square makes the start of the look gentle, with the change speeding up over time.</remarks>
+    private static float EaseLook(float time)
     {
-        get
-        {
-            float t = Math.Clamp((_lookHeldTime - LookDelay) / LookTime, 0, 1);
-            return t * t;
-        }
+        float t = Math.Clamp(time / LookTime, 0, 1);
+        return t * t;
     }
 
     /// <summary>

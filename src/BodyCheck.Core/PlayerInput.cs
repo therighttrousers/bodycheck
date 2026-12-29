@@ -11,6 +11,9 @@ namespace BodyCheck.Core;
 /// <param name="SpawnHeld">Whether the spawn button is held.</param>
 /// <param name="CrossHeld">Whether the button that crosses between the strips is held.</param>
 /// <param name="InteractHeld">Whether the interact button is held.</param>
+/// <param name="LookYAxis">
+/// The vertical axis of the stick that only looks: -1 for down, 1 for up. It never moves the player or aims.
+/// </param>
 public readonly record struct PlayerInput(
     float XAxis = 0,
     float YAxis = 0,
@@ -18,13 +21,15 @@ public readonly record struct PlayerInput(
     bool PhaseHeld = false,
     bool SpawnHeld = false,
     bool CrossHeld = false,
-    bool InteractHeld = false)
+    bool InteractHeld = false,
+    float LookYAxis = 0)
 {
     /// <summary>
-    /// Whether the player's input asks the camera to look up or down. Looking needs vertical input alone, so any other
-    /// input, such as moving, jumping, phasing, spawning, crossing or
-    /// interacting, stops it.
+    /// Whether the player's input asks the camera to look up or down, with <see cref="YAxis"/>,
+    /// <see cref="LookYAxis"/> or both. Looking needs vertical input alone, so any other input, such as moving
+    /// horizontally, jumping, phasing, spawning, crossing or interacting, stops it.
     /// </summary>
-    public bool CanLook =>
-        YAxis != 0 && XAxis == 0 && !JumpHeld && !PhaseHeld && !SpawnHeld && !CrossHeld && !InteractHeld;
+    public bool IsLooking =>
+        (YAxis != 0 || LookYAxis != 0) &&
+        XAxis == 0 && !JumpHeld && !PhaseHeld && !SpawnHeld && !CrossHeld && !InteractHeld;
 }

@@ -265,7 +265,38 @@ script = ExtResource("1_cfok5")
 action = SubResource("Resource_int01")
 input_mappings = Array[ExtResource("3_ogumj")]([SubResource("Resource_int03"), SubResource("Resource_int05")])
 
+[sub_resource type="Resource" id="Resource_p8ktp"]
+script = ExtResource("2_quwkl")
+name = &"look_y"
+action_value_type = 1
+metadata/_custom_type_script = "uid://cluhc11vixkf1"
+
+[sub_resource type="Resource" id="Resource_bp8ap"]
+script = ExtResource("9_c6ur1")
+axis = 3
+metadata/_custom_type_script = "uid://bbhoxsiqwo07l"
+
+[sub_resource type="Resource" id="Resource_y8g2a"]
+script = ExtResource("10_iklis")
+metadata/_custom_type_script = "uid://c47lkb48itd6l"
+
+[sub_resource type="Resource" id="Resource_1c074"]
+script = ExtResource("6_afnkt")
+metadata/_custom_type_script = "uid://ckggy40lm0vjc"
+
+[sub_resource type="Resource" id="Resource_42bk3"]
+script = ExtResource("3_ogumj")
+input = SubResource("Resource_bp8ap")
+modifiers = Array[ExtResource("5_hkqey")]([SubResource("Resource_y8g2a"), SubResource("Resource_1c074")])
+metadata/_custom_type_script = "uid://mtx1unc2aqn7"
+
+[sub_resource type="Resource" id="Resource_bup0t"]
+script = ExtResource("1_cfok5")
+action = SubResource("Resource_p8ktp")
+input_mappings = Array[ExtResource("3_ogumj")]([SubResource("Resource_42bk3")])
+metadata/_custom_type_script = "uid://cpplm41b5bt6m"
+
 [resource]
 script = ExtResource("12_gfof3")
 display_name = "Play"
-mappings = Array[ExtResource("1_cfok5")]([SubResource("Resource_66c4w"), SubResource("Resource_jt4v6"), SubResource("Resource_q436e"), SubResource("Resource_xgo22"), SubResource("Resource_l66gh"), SubResource("Resource_cr0s6"), SubResource("Resource_int06")])
+mappings = Array[ExtResource("1_cfok5")]([SubResource("Resource_66c4w"), SubResource("Resource_jt4v6"), SubResource("Resource_q436e"), SubResource("Resource_xgo22"), SubResource("Resource_l66gh"), SubResource("Resource_cr0s6"), SubResource("Resource_int06"), SubResource("Resource_bup0t")])
