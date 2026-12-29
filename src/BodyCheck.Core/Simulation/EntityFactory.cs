@@ -58,14 +58,17 @@ public sealed class EntityFactory(IAssetLibrary assets)
     {
         // The block starts disabled, until the player spawns it, because a disabled body is out of the engine's space
         // and isn't stepped.
-        return new Entity(
+        var block = new StrainingEntity(
             Constants.PlayerBlockId,
             BodyTuning.PlayerBlock,
             assets.GetPlayerBlockVisual(BodyTuning.PlayerBlock.HalfSize))
         {
             ProcessMode = Node.ProcessModeEnum.Disabled,
             Visible = false,
+            IsOn = true,
+            Strain = 1, // Make it frown :(
         };
+        return block;
     }
 
     /// <summary>

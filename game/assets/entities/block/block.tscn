@@ -1,8 +1,12 @@
 [gd_scene format=3 uid="uid://fxjn5wmmmj4x"]
 
-[ext_resource type="PackedScene" uid="uid://dqnlgiy5ea60j" path="res://assets/entities/block/model/scene.gltf" id="1_esre8"]
+[ext_resource type="PackedScene" uid="uid://c15bd3ot1v10n" path="res://assets/entities/block/model/block.glb" id="1_tab47"]
+[ext_resource type="PackedScene" uid="uid://dvu0afuj1ph17" path="res://assets/entities/shared/face_display.tscn" id="2_wm883"]
 
-[node name="PortalCube" type="Node3D" unique_id=732300780]
+[node name="Block" type="Node3D" unique_id=732300780]
 
-[node name="Model" parent="." unique_id=1418829547 instance=ExtResource("1_esre8")]
-transform = Transform3D(0.21, 0, 0, 0, 0.21, 0, 0, 0, 0.21, 0, 0.48819643, 0)
+[node name="Model" parent="." unique_id=1640434411 instance=ExtResource("1_tab47")]
+
+[node name="FaceDisplay" parent="." unique_id=362639237 instance=ExtResource("2_wm883")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.5)
+visible = false

@@ -139,7 +139,7 @@ The whole player is always in view, with the player's centre at least 1 tile ins
 
 Vertices are not snapped to whole pixels. Snapping was tried and then removed, because at 320x240 it was barely noticeable, and it required replacing every material at runtime with a shader that reimplemented it. (`038 §1.1`, `§1.2`, `040 §1.1`)
 
-A post-import script, `nearest_textures_import.gd`, gives imported models nearest filtering, because smoothed textures needed hardware that games with this look didn't have. The script is the default for new models, set in `project.godot`. It affects only materials embedded in a model. A material saved in its own file, such as the platform's `platform_body.tres`, must set nearest filtering itself. The import warns when such a material doesn't.
+A post-import script, `nearest_textures_import.gd`, gives imported models nearest filtering, because smoothed textures needed hardware that games with this look didn't have. The script is the default for new models, set in `project.godot`. It affects only materials embedded in a model. A material saved in its own file must set nearest filtering itself. The import warns when such a material doesn't.
 
 ## Animation steps
 

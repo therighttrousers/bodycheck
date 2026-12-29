@@ -33,6 +33,13 @@ public class AssetLibraryTest
         ProximityTurnsOn = true,
     };
 
+    private static BodyConfig.Platform Platform(int width) => new()
+    {
+        Placement = new() { Id = "platform", MapOrigin = Vector2I.Zero, MapSize = new Vector2I(width, 1) },
+        RangeA = Vector2I.Zero,
+        RangeB = Vector2I.Zero,
+    };
+
     private static BodyConfig.BackgroundProp WideLamp(Vector2I size) => new()
     {
         Placement = new() { Id = "lamp", MapOrigin = Vector2I.Zero, MapSize = size },
@@ -72,6 +79,36 @@ public class AssetLibraryTest
             new Vector2(width, height),
             capHeights: (0.5f, 0.875f),
             scale: width / 2f);
+
+    /// <summary>
+    /// The slices fill the width of the box and meet each other, and the caps keep their widths, since a platform is
+    /// always one tile high.
+    /// </summary>
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(8)]
+    public void A_platform_fills_its_box(int width)
+    {
+        Node3D visual = new AssetLibrary().GetEntityVisual(Platform(width))!;
+        ((SceneTree)Engine.GetMainLoop()).Root.AddChild(visual);
+        try
+        {
+            Aabb left = BoundsOf(visual, "Model/Left");
+            Aabb center = BoundsOf(visual, "Model/Center");
+            Aabb right = BoundsOf(visual, "Model/Right");
+
+            AssertFloat(left.Size.Y).IsEqualApprox(1, Tolerance);
+            AssertFloat(left.Position.X).IsEqualApprox(-width / 2f, Tolerance);
+            AssertFloat(left.End.X).IsEqualApprox(-width / 2f + 0.5f, Tolerance);
+            AssertFloat(center.Position.X).IsEqualApprox(left.End.X, Tolerance);
+            AssertFloat(center.End.X).IsEqualApprox(right.Position.X, Tolerance);
+            AssertFloat(right.End.X).IsEqualApprox(width / 2f, Tolerance);
+        }
+        finally
+        {
+            visual.Free();
+        }
+    }
 
     private static void AssertFills(
         BodyConfig config, string model, Vector2 size, (float Bottom, float Top) capHeights, float scale)
