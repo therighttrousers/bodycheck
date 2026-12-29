@@ -84,7 +84,7 @@ public class AssetLibrary : IAssetLibrary
     /// Creates the visual for an entity from its config. Returns null for an entity kind with no visual. The caller
     /// owns the returned node.
     /// </summary>
-    public Node3D? GetEntityVisual(BodyConfig config) => config.Kind switch
+    public Node3D GetEntityVisual(BodyConfig config) => config.Kind switch
     {
         BodyKind.Robot => InstantiateScene(RobotPath),
         BodyKind.Platform => InstantiatePlatform(config.MapSize),
@@ -96,7 +96,7 @@ public class AssetLibrary : IAssetLibrary
     };
 
     /// <summary>Creates the player's visual. The caller owns the returned node.</summary>
-    public Node3D? GetPlayerVisual() => InstantiateScene("res://assets/entities/player/player.tscn");
+    public Node3D GetPlayerVisual() => InstantiateScene("res://assets/entities/player/player.tscn");
 
     /// <summary>
     /// Creates the visual for the player's block: a block model, drawn with a face. The model keeps its own size, so

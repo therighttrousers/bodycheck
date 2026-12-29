@@ -18,7 +18,7 @@ public partial class PlayerEntity : WalkerEntity
     /// Creates the player's body. Supply a tuning with the player's size and layers, such as
     /// <see cref="BodyTuning.Player"/>.
     /// </summary>
-    public PlayerEntity(string id, BodyTuning tuning, Node3D? visual = null)
+    public PlayerEntity(string id, BodyTuning tuning, Node3D visual)
         : base(id, tuning, visual)
     {
     }

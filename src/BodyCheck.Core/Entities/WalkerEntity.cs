@@ -49,7 +49,7 @@ public partial class WalkerEntity : Entity
     /// Creates a walker's body. Supply a tuning with the walker's size, mass and layers, such as
     /// <see cref="BodyTuning.Robot"/>.
     /// </summary>
-    public WalkerEntity(string id, BodyTuning tuning, Node3D? visual = null)
+    public WalkerEntity(string id, BodyTuning tuning, Node3D visual)
         : base(id, tuning, visual)
     {
         _grip = Joints.FreeJoint();
@@ -115,8 +115,6 @@ public partial class WalkerEntity : Entity
     /// </summary>
     private void UpdateAnimation(float gameDt)
     {
-        if (Visual is null) return;
-
         var rot = Visual.Rotation;
         var target = 0.5f * MathF.PI * Facing;
         var newYaw = Mathf.MoveToward(rot.Y, target, 15 * gameDt);

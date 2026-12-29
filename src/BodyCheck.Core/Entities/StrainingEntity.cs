@@ -3,7 +3,7 @@ using Godot;
 namespace BodyCheck.Core.Entities;
 
 /// <summary>A <see cref="SwitchEntity"/> that can show strain.</summary>
-public partial class StrainingEntity(string id, BodyTuning tuning, Node3D? visual = null)
+public partial class StrainingEntity(string id, BodyTuning tuning, Node3D visual)
     : SwitchEntity(id, tuning, visual)
 {
     #region Properties for AnimationTree advancement expressions

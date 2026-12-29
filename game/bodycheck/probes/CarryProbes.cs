@@ -459,7 +459,7 @@ public sealed class CarryChecksProbe : IProbe
                 {
                     // A spare walker, placed away from the player, to hold the stacked block. It has no controller, and
                     // the room doesn't step it, so it stays put under the block.
-                    _spare = new WalkerEntity("robot", BodyTuning.Robot) { Position = new Vector3(30, 1 + BodyTuning.Robot.HalfSize.Y, 0) };
+                    _spare = new WalkerEntity("robot", BodyTuning.Robot, new Node3D()) { Position = new Vector3(30, 1 + BodyTuning.Robot.HalfSize.Y, 0) };
                     _player.GetParent().AddChild(_spare);
                     _stacked.Position = _spare.Position + new Vector3(0, _spare.HalfSize.Y + _stacked.HalfSize.Y + 0.05f, 0);
                     _stacked.Rotation = Vector3.Zero;
