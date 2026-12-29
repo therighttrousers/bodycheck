@@ -53,9 +53,6 @@ public class AssetLibrary : IAssetLibrary
     /// <summary>The scene for a power cell.</summary>
     private const string PowerCellPath = "res://assets/entities/power_cell/power_cell.tscn";
 
-    /// <summary>The opacity of the player's block, which makes it look ghostly.</summary>
-    private const float PlayerBlockAlpha = 0.4f;
-
     /// <summary>
     /// The tile meshes already built, keyed by their materials and tile kind. Each is built once.
     /// </summary>
@@ -102,13 +99,14 @@ public class AssetLibrary : IAssetLibrary
     public Node3D? GetPlayerVisual() => InstantiateScene("res://assets/entities/player/player.tscn");
 
     /// <summary>
-    /// Creates the visual for the player's block: a block model, drawn ghostly. The model keeps its own size, so
+    /// Creates the visual for the player's block: a block model, drawn with a face. The model keeps its own size, so
     /// <paramref name="halfSize"/> doesn't change it. The caller owns the returned node.
     /// </summary>
     public Node3D GetPlayerBlockVisual(Vector2 halfSize)
     {
         Node3D model = InstantiateScene(BlockPath);
-        MakeGhostly(model);
+        Node3D face = model.GetNode<Node3D>("FaceDisplay");
+        face.Visible = true;
         return model;
     }
 
@@ -540,26 +538,6 @@ public class AssetLibrary : IAssetLibrary
             }
         }
         return null;
-    }
-
-    /// <summary>
-    /// Makes the meshes under <paramref name="node"/> see-through, replacing each with a copy. Meshes that other
-    /// instances of the same scene share, such as those of block entities, are left unchanged.
-    /// </summary>
-    private static void MakeGhostly(Node node)
-    {
-        if (node is MeshInstance3D meshInstance)
-        {
-            meshInstance.Mesh = WithMaterials<BaseMaterial3D>(meshInstance.Mesh, material =>
-            {
-                material.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
-                material.AlbedoColor = material.AlbedoColor with { A = PlayerBlockAlpha };
-            });
-        }
-        foreach (Node child in node.GetChildren())
-        {
-            MakeGhostly(child);
-        }
     }
 
     /// <summary>

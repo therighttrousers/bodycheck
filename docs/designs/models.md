@@ -116,12 +116,12 @@ Transitions between the states of the tree's state machine are expressions, such
 | `GroundSpeed` | Speed along X relative to what it stands on, in tiles per second, signed. | The entity |
 | `OnGround` | Whether touching the ground this tick. | The entity |
 
-A platform and a door publish the properties in this table for the tree of their face:
+A platform, a door and the player's block publish the properties in this table for the tree of their face:
 
 | Property | Meaning | Set by |
 |---|---|---|
-| `IsOn` | Whether it is on. The face shows only while it is on. A platform is always on. A door is turned on by an action or, if its `ProximityTurnsOn` is true, by the player coming within `DoorAutoTurnOnDistance` of it (`099 §3.1`). The game state saves whether it is on. | The controller |
-| `Strain` | How hard it works against what pushes it around, from 0 to 1, its most, smoothed. Moving itself along its line doesn't count, nor does a load that carries it the way it is going (`037 §3.4`). On a platform 3 tiles wide the player gives about 0.3, or 0.05 going down, a block about 0.5, and anything that stops it 1. A door gives 0 while it closes, 1 while it opens, and 0.3 at rest. | The controller |
+| `IsOn` | Whether it is on. The face shows only while it is on. A platform is always on. A door is turned on by an action or, if its `ProximityTurnsOn` is true, by the player coming within `DoorAutoTurnOnDistance` of it (`099 §3.1`). The game state saves whether it is on. The player's block is always on. | The controller, or `EntityFactory` for the player's block |
+| `Strain` | How hard it works against what pushes it around, from 0 to 1, its most, smoothed. Moving itself along its line doesn't count, nor does a load that carries it the way it is going (`037 §3.4`). On a platform 3 tiles wide the player gives about 0.3, or 0.05 going down, a block about 0.5, and anything that stops it 1. A door gives 0 while it closes, 1 while it opens, and 0.3 at rest. The player's block always gives 1, so it always frowns. | The controller, or `EntityFactory` for the player's block |
 
 Code sets some tree parameters each tick, because a blend space and a time scale receive a number, not an expression. `parameters/Move/BlendSpace1D/blend_position` is set to the absolute ground speed, in tiles per second. `parameters/Move/TimeScale/scale` is set to the same absolute ground speed, but clamped to at most 30. This lets a clip with a custom timeline of length `n`, stretched, play one cycle per `n` tiles. A model whose tree lacks such a parameter ignores it. A misspelt parameter name is also ignored, silently. A misspelt name in an expression is an error.
 
@@ -129,7 +129,7 @@ Bob is the model of the player and the robots. Bob's tree is a state machine wit
 
 A robot wakes through `Asleep`, `Standing`, `MovingForward` and `Idle`, in that order, as its `WakeState` rises (`100 §2.2`). `Asleep` shows the first frame of `walk_push`, which is a placeholder. `RobotController` sets how long the robot stands up and walks, chosen by eye to suit these animations. The tree also has transitions back from `Idle` to `Asleep`, so that it reaches the right pose from any of these states. Keep them, although nothing in the game puts a woken robot back to sleep yet (`100 §2.2`).
 
-The face is a scene of its own, `entities/shared/face_display.tscn`, which the platform's and the door's wrapper scenes contain. It contains the face's tree and its `AnimationPlayer`, because neither `.glb` has animations. The tree is a state machine with `turn_off`, `turn_on`, `smile`, `straight` and `frown`:
+The face is a scene of its own, `entities/shared/face_display.tscn`, which the platform's, the door's and the block's wrapper scenes contain. The block's wrapper scene hides it, and `AssetLibrary` shows it on the player's block only. It contains the face's tree and its `AnimationPlayer`, because neither `.glb` has animations. The tree is a state machine with `turn_off`, `turn_on`, `smile`, `straight` and `frown`:
 
 - `turn_off` hides the face at once. Every state moves to it when `IsOn` is false.
 - `turn_on` flickers the face on, frowning, because starting up takes effort. An audio track plays `switch.wav` at each flicker. It then moves to `straight`, and the change of expression shows that the entity now has a will of its own.
