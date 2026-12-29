@@ -13,6 +13,7 @@ Relevant decision records:
 - [060: The camera's height through a jump](../../../docs/decision-records/060-camera-height-through-a-jump.md)
 - [068: What the map draws, and how it looks](../../../docs/decision-records/068-map-rendering.md)
 - [111: A stack of game modes](../../../docs/decision-records/111-stack-of-modes.md)
+- [112: Looking with the other stick](../../../docs/decision-records/112-looking-with-the-other-stick.md)
 
 ## What it is
 
@@ -36,9 +37,9 @@ The target moves as a critically damped spring toward the point of `CameraMap` n
 
 ## Looking
 
-The player can look only while the game is playing, and not while it is paused or in a cutscene. The player can also look only while the input's `CanLook` is true. The rig reads the look from `Input` on the player's controller, which is the input that the controller acts on.
+The player can look only while the game is playing, and not while it is paused or in a cutscene. The player can also look only while the input's `IsLooking` is true. The rig reads the look from `Input` on the player's controller, which is the input that the controller acts on.
 
-Looking starts only after the look input has been held for a delay. `StepLook` accumulates how long the player has been looking, resets that time when the look stops, and the look amount eases in from it (`014`, `060 §1`).
+Two axes look: `YAxis`, which also controls the player, and `LookYAxis`, which only looks. `YAxis` looks only after it has been held for a delay, and `LookYAxis` looks at once. `StepLook` accumulates how long each has been looking, resets that time when its look stops, and eases each look in from its own time. It adds the two looks, so opposite looks cancel out, and the view never jumps from one axis's look to the other's (`014`, `112 §2.1`, `060 §1`).
 
 Looking up or down is driven by the player's hands, so its delay and its pan run on real time (`030 §3.1`).
 
