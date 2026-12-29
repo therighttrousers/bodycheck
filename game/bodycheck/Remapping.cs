@@ -61,8 +61,9 @@ public static class Remapping
         from device in Enum.GetValues<InputDevice>()
         select (action, device)).ToDictionary(key => key, key => Find(key.action, key.device));
 
-    private static readonly Binding StickX = FindStick("move_x");
-    private static readonly Binding StickY = FindStick("move_y");
+    private static readonly Binding MoveStickX = FindStick("move_x");
+    private static readonly Binding MoveStickY = FindStick("move_y");
+    private static readonly Binding LookStickY = FindStick("look_y");
 
     /// <summary>
     /// Returns the input of <paramref name="device"/> that is bound to <paramref name="action"/>. For a direction on a
@@ -90,21 +91,28 @@ public static class Remapping
         Apply();
     }
 
-    /// <summary>The stick that moves the player, as well as the inputs that are bound to the directions.</summary>
+    /// <summary>
+    /// The stick that moves the player, as well as the inputs that are bound to the directions. Changing it also changes
+    /// <see cref="LookStick"/>, which is always the other stick.
+    /// </summary>
     public static Stick MoveStick
     {
-        get => StickX.Input.Get("axis").As<JoyAxis>() == JoyAxis.RightX ? Stick.Right : Stick.Left;
+        get => MoveStickX.Input.Get("axis").As<JoyAxis>() == JoyAxis.RightX ? Stick.Right : Stick.Left;
         set
         {
             bool right = value == Stick.Right;
-            SetAxis(StickX, right ? JoyAxis.RightX : JoyAxis.LeftX);
-            SetAxis(StickY, right ? JoyAxis.RightY : JoyAxis.LeftY);
+            SetAxis(MoveStickX, right ? JoyAxis.RightX : JoyAxis.LeftX);
+            SetAxis(MoveStickY, right ? JoyAxis.RightY : JoyAxis.LeftY);
+            SetAxis(LookStickY, right ? JoyAxis.LeftY : JoyAxis.RightY);
             Apply();
         }
     }
 
+    /// <summary>The stick that looks up and down, which is the one that doesn't move the player.</summary>
+    public static Stick LookStick => MoveStick == Stick.Left ? Stick.Right : Stick.Left;
+
     /// <summary>
-    /// Restores the default binding of every action on <paramref name="device"/>, and for a gamepad, the default stick.
+    /// Restores the default binding of every action on <paramref name="device"/>, and for a gamepad, the default sticks.
     /// </summary>
     public static void RestoreDefaults(InputDevice device)
     {
@@ -223,12 +231,11 @@ public static class Remapping
             RemappableAction.Cross => ("cross", 0),
             RemappableAction.Interact => ("interact", 0),
             RemappableAction.Map => ("map", 0),
-            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
         };
         return FindAll(name).Where(binding => ControlInput.From(binding.Default)?.Device == device).ElementAt(index);
     }
 
-    /// <summary>Returns where the stick is bound to an axis of movement.</summary>
+    /// <summary>Returns where a stick's axis is bound to the action named <paramref name="action"/>.</summary>
     private static Binding FindStick(string action) =>
         FindAll(action).Single(binding => GuideAddon.ClassOf(binding.Default) == "GUIDEInputJoyAxis1D");
 

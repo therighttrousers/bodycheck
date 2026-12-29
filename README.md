@@ -80,6 +80,7 @@ Game controls, by default. The options menu can remap them:
   - Arrow keys
   - Gamepad left stick
   - Gamepad D-pad
+- Look only: gamepad right stick
 - Jump/phase/spawn/cross:
   - C/X/Z/V
   - Gamepad A/X/RT/LT (these are Xbox names; uses buttons in the same positions on other controllers)

@@ -81,7 +81,7 @@ public partial class GameInput : Node
     public InputContext Debug { get; }
 
     /// <summary>The player's input: <c>move_x</c>, <c>move_y</c>, <c>jump</c>, <c>phase</c>, <c>spawn</c>,
-    /// <c>cross</c> and <c>interact</c>.</summary>
+    /// <c>cross</c>, <c>interact</c> and <c>look_y</c>.</summary>
     public InputContext Play { get; }
 
     /// <summary>The dialogue's input: <c>advance</c>, <c>choose_up</c> and <c>choose_down</c>.</summary>
@@ -105,7 +105,8 @@ public partial class GameInput : Node
         Play.Action("phase").Held,
         Play.Action("spawn").Held,
         Play.Action("cross").Held,
-        Play.Action("interact").Held);
+        Play.Action("interact").Held,
+        Math.Clamp(Play.Action("look_y").Value, -1, 1));
 
     /// <summary>
     /// Makes every action read as released and zero from the next tick on, for good, whichever contexts are enabled.

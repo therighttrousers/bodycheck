@@ -13,6 +13,7 @@ Relevant decision records:
 - [095: Drop-down lists in low resolution](../decision-records/095-low-resolution-drop-downs.md)
 - [096: Icons for keys and buttons](../decision-records/096-input-icons.md)
 - [110: Showing and remapping the controls](../decision-records/110-showing-and-remapping-controls.md)
+- [112: Looking with the other stick](../decision-records/112-looking-with-the-other-stick.md)
 
 This doc covers the HUD, the interact prompt, the text of the game's interface, such as its menus, and how that text is translated. Dialogue has its own rules, in [dialogue.md](dialogue.md). How the interface is drawn into the game's viewport is in [rendering.md](rendering.md#pipeline). The menus' code is described in [`game/bodycheck/menus/`](../../game/bodycheck/menus/architecture.md).
 
@@ -37,7 +38,7 @@ The icon is that of the input bound to interact, for the keyboard or the gamepad
 The player can remap the controls in the Controls tab of the options screen. (`110 §4`) Each action has one key and one gamepad button or trigger, and the tab shows the icon of each. The player presses one, and then presses the new input. Escape or a gamepad's Start cancels.
 
 - **The actions** are the four directions, jump, phase, spawn, cross, interact and the map. The inputs that open the menu can't be remapped, so the player can always reach the options. (`110 §4.7`)
-- **On a gamepad,** the player moves with the left or the right stick, as they choose. (`110 §4.1`) The four directions also have a button each, which is the D-pad's by default. A left-handed player can therefore put the abilities on the D-pad, and still move with the stick. (`110 §4.11`)
+- **On a gamepad,** the player moves with the left or the right stick, as they choose, and looks up and down with the other. (`110 §4.1`, `112 §1.1`) The four directions also have a button each, which is the D-pad's by default. A left-handed player can therefore put the abilities on the D-pad, and still move with the stick. (`110 §4.11`)
 - **The list's order** is roughly how likely a player is to change each action: the abilities in the order in which the player gets them, then interact, the directions, the stick and the map. (`110 §4.14`)
 - **Each device has its own button that restores its defaults,** under its column. The gamepad's also restores the stick. (`110 §4.13`)
 - **Bindings are unique.** If the player chooses an input that another action has, the two actions swap inputs. (`110 §4.4`)

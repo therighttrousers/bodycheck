@@ -9,6 +9,7 @@ Relevant decision records:
 - [098: Parts that top-level scenes share](../../../docs/decision-records/098-shared-parts-of-scenes.md)
 - [110: Showing and remapping the controls](../../../docs/decision-records/110-showing-and-remapping-controls.md)
 - [111: A stack of game modes](../../../docs/decision-records/111-stack-of-modes.md)
+- [112: Looking with the other stick](../../../docs/decision-records/112-looking-with-the-other-stick.md)
 
 ## What it is
 
@@ -62,7 +63,7 @@ Each context is a resource in `game/assets/input/`:
 
 - **modes:** opening the menu, and opening and closing the map. It is enabled in every mode.
 - **debug:** the keys for debugging and playtesting. It is enabled in every mode. Every key in it matches exactly, so Ctrl+F5 doesn't count as F5.
-- **play:** the player's movement, jump, phase, spawn, cross and interact. It is enabled while playing, slowing for a phase and phasing.
+- **play:** the player's movement, jump, phase, spawn, cross and interact, and looking with a stick. It is enabled while playing, slowing for a phase and phasing.
 - **dialogue:** advancing a dialogue and choosing a response. It is enabled in cutscenes.
 - **menu:** Godot's `ui_accept`, `ui_cancel` and the four `ui_*` directions. It is enabled in the menu.
 
@@ -83,6 +84,8 @@ Godot names a gamepad's buttons by their position, but players expect the interf
 ### Remapping
 
 The root's `Remapping` changes the bindings of the play context's actions and of the map, in the contexts' loaded resources (`110 §4.15`). Whatever reads a context's bindings, such as the icons and the dead zones, therefore follows a remapping (`110 §2.3`).
+
+The player chooses the stick that moves them, and the other stick looks. `Remapping.MoveStick` changes both, so the two sticks always have different uses (`112 §1.1`).
 
 `GameInput.ListenForInput` waits for the player to press the input to bind. Meanwhile, every action reads as released. When the wait ends, every button reads as released until it is released, so the input that was chosen does nothing else. `ListenForInput` ignores an input that the player can't choose (`110 §4.5`, `§4.8`).
 

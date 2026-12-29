@@ -435,6 +435,24 @@ public class GameInputTest
         AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(YAxis: 1));
     }
 
+    [TestCase]
+    public async Task The_stick_that_does_not_move_the_player_looks()
+    {
+        _input.Play.Enabled = true;
+        // Changing the stick and changing it back must leave the sticks as they were.
+        foreach (Stick moveStick in new[] { Stick.Left, Stick.Right, Stick.Left })
+        {
+            Remapping.MoveStick = moveStick;
+            JoyAxis lookAxis = Remapping.LookStick == Stick.Right ? JoyAxis.RightY : JoyAxis.LeftY;
+            AssertThat(Remapping.LookStick).IsNotEqual(moveStick);
+            Move(lookAxis, -1);
+            await Ticks(3);
+            AssertThat(_input.PlayerInput).IsEqual(new PlayerInput(LookYAxis: 1));
+            Move(lookAxis, 0);
+            await Ticks(3);
+        }
+    }
+
     /// <summary>Left-handed players can put their abilities on the D-pad, because the stick still moves them.</summary>
     [TestCase]
     public async Task Binding_an_ability_to_the_d_pad_swaps_it_with_a_direction()
