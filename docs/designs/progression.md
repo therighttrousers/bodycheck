@@ -18,6 +18,7 @@ Relevant decision records:
 - [101: A second strip to play in](../decision-records/101-two-strips.md)
 - [113: Gravity while aiming a phase](../decision-records/113-gravity-while-aiming.md)
 - [114: The phase's speed and a block's mass](../decision-records/114-phase-speed-and-block-mass.md)
+- [115: The phase's momentum, reach and cooldowns](../decision-records/115-phase-momentum-and-cooldowns.md)
 
 The doc covers abilities and changes to the world. They are listed in the order in which the player encounters them.
 
@@ -69,7 +70,7 @@ For traversal, phasing through objects and NPCs lets the player go faster and re
 
 The target is chosen from the entities in reach: the one whose box is closest to a certain point. With a direction held, that point is 0.5 tiles from the player's center in that direction. With no direction held, the point is the player's center. Holding toward an entity then favors it. (`015 §5.22`)
 
-An entity is in reach if a sphere centred on the player's center meets it. The sphere's radius is half the player's diagonal (0.985 tiles) plus a reach of 0.165 tiles, 1.15 tiles altogether. Anything that touches the player is in reach. The reach extends 0.75 tiles past the player's sides, and 0.25 tiles above and below. (`015 §5.16`)
+An entity is in reach if a sphere centred on the player's center meets it. The sphere's radius is half the player's diagonal (0.985 tiles) plus a reach of 0.5 tiles, 1.485 tiles altogether. Anything that touches the player is in reach. The reach extends about 1.1 tiles past the player's sides, and about 0.6 tiles above and below. (`015 §5.16`, `115 §1.3`) So the player can grab a target through a wall 1 tile thick, when both are against it. (`115 §1.6`)
 
 Phase can be tried in the "Phase" test room.
 
@@ -85,11 +86,11 @@ The last direction held still counts for 4 ticks of real time after it is let go
 
 A cutscene clears the remembered direction, so a cutscene that starts during an aim cancels the phase. (`050 §1.5`)
 
-After a phase, no new aim can start for 0.125 seconds of game time. After a cancel, none can start for 0.25 seconds of game time. This stops mashing phase from being used to ride a platform. (`015 §5.15`)
+After a phase, a new aim can start at once, so that a player who mashes phase goes through a row of targets without losing a press. (`115 §1.4`) After a cancel, none can start for 0.25 seconds of game time. This limits how far mashing phase can ride a platform. (`015 §5.15`, `115 §1.5`)
 
-A phase goes in one of eight directions, which the player's input picks. (`015 §2.1`) Player and target receive momentum along that direction, equal in size and opposite. The momentum corresponds to the player moving at 14.7 tiles per second. (`015 §3.2`, `114 §1.1`)
+A phase goes in one of eight directions, which the player's input picks. (`015 §2.1`) Momentum along that direction, equal in size and opposite, replaces the momentum that player and target had. The momentum corresponds to the player moving at 14.7 tiles per second. (`114 §1.1`) So they move the same way after every phase, however they moved before, which makes juggling easy and rewards the harder tricks. (`115 §1.1`)
 
-Player and target move as a pair whose center of mass stays put. Both are sent onto the line through the center of mass that runs in the direction of the new momentum: the player in front, the target behind. Each therefore moves in proportion to the mass of the other. Their final separation clears both boxes along that direction, plus a gap of 0.5 tiles. Through a robot, that puts their centers 1.3 tiles apart for a sideways phase, and 2.3 tiles apart for up or down. (`015 §5.1`)
+Player and target move as a pair whose center of mass stays put. Both are sent onto the line through the center of mass that runs in the direction of the new momentum: the player in front, the target behind. Each therefore moves in proportion to the mass of the other. The target ends at the edge of the player's reach, its box just touching the sphere that decides what is in reach. So as they fly apart, the player can't grab the target again at once, unless something keeps them from parting. The space also keeps them from affecting each other, and makes it look as if the player cleared the target. Through a robot, it puts their centers about 1.9 tiles apart for a sideways phase, and 2.4 tiles apart for up or down. (`015 §5.1`, `115 §1.2`)
 
 Each body moves in a straight line toward its destination. This movement passes through other entities but not through tiles. A body that meets a tile slides along it, so it may end short of its destination. The engine pushes apart any bodies that end up overlapping. As a result, a phase never fails and never crosses a wall. (`015 §5.21`)
 
@@ -201,16 +202,15 @@ Collectible ideas are small items related to the story, and NPCs to rescue. Such
 
 Should a hazard damage an invulnerable player? For now it doesn't, so that invulnerability can be tested in play. The lean is that it eventually will, so that where a hazard respawn is placed never depends on how long invulnerability lasts (`080 §3.8`). Playtesting should also check the tuning of health, healing, what counts as standing still, the freeze and invulnerability.
 
-Which momentum the player and target should receive from a phase is open. (`015 §3.2`, issue #61) Two options are built, and the feature `PlayerPhaseThrow` selects one. (`015 §3.2`) `Fixed` is the default. The choice is to be made through play. (`015 §3.2`, issue #61)
-
-- `Fixed`: momentum that is equal and opposite replaces what they had. Under `Fixed`, they move the same way after every phase, which makes juggling easy, but momentum is not conserved. (`015 §3.2`)
-- `Conserved`: the momentum is added to what they had. Under `Conserved`, momentum is conserved and successive phases may build up speed, but juggling a robot high requires meeting it shortly before the top of its rise. (`015 §3.2`)
-
 Should the grab stop the pair from falling, so that a long aim costs no height? The leaning is no. It would also stop a falling target, and a cancel would have to restore the fall. (`113 §1.2`)
 
-Playtesting should check these tuning values (issue #61): the 0.165-tile reach beyond half the player's diagonal; the cooldowns of 0.125 seconds after a phase and 0.25 after a cancel; the 0.5-tile gap; the 0.5-tile offset used to choose a target; and the 4 ticks for which a released direction still counts. (`015 §3.1`, `§5.1`, `§5.15`, `§5.22`, `§5.23`, `018 §3.1`)
+Playtesting should check these tuning values (issue #61): the 0.5-tile reach beyond half the player's diagonal; the 0.5-tile offset used to choose a target; and the 4 ticks for which a released direction still counts. (`015 §5.22`, `018 §3.1`, `115 §1.3`)
 
-Should the post-phase cooldown remain on game time, and so grow longer as the game slows, or switch to real time, matching the player's rhythm? The leaning is game time, to be checked through play. (`030 §2.3`) The post-cancel cooldown stays on game time, because it stops the player from hovering by phasing repeatedly.
+Should the player be able to grab a target through a wall 1 tile thick? Shortening the reach to 0.4 tiles would prevent it. (`115 §1.6`)
+
+Should cancelling a phase be a mechanic in its own right? A cancel leaves the player with the velocity that the grab gave, which is the average of the pair's, weighted by mass. So the player can take on most of the speed of something heavy and fast. Idea: use this with fast travel, such as a vessel that moves through the world very quickly. (`115 §2.1`)
+
+What does a throw look like (issue #62)? The leaning is that space is pinched around the player and the target for a short time, and possibly ripples out. The effects of several throws may overlap, since a throw has no cooldown. (`115 §2.2`)
 
 Releasing a diagonal can phase in a direction adjacent to the intended one. So can a stick that passes through neighbouring directions on its way back to center. (`018 §3.2`)
 
