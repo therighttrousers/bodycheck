@@ -180,7 +180,7 @@ The entity passes each cue to every node in its visual that implements `ICuePres
 
 To give cues sounds, add a `CueSounds` node to the wrapper scene, on the `Sfx` bus. `CueSounds` is an `AudioStreamPlayer3D`, so the sound comes from where the character is. In the inspector, map each cue to its sound in `Streams`, and to a volume in decibels in `VolumesDb` if the sound should be quieter or louder. A cue missing from `Streams` plays nothing, and a cue missing from `VolumesDb` plays at 0 dB. The sounds overlap, so a cue doesn't cut off an earlier cue's sound.
 
-The cues on the player are `Jumped`, `PhaseBegan`, `PhaseThrown`, `PhaseCancelled` and `SpawnCancelled`. A cue names a moment that the entity's own scene presents. A moment that only the game reacts to, such as a hazard respawn, is an event on the world instead (`083 §5.4`). `DoorOpened` and `DoorClosed` are raised on a door.
+The cues on the player are `Jumped`, `PhaseBegan`, `PhaseThrown`, `PhaseCancelled`, `SpawnCancelled`, `Crossed` and `CrossCancelled`. A cue names a moment that the entity's own scene presents. A moment that only the game reacts to, such as a hazard respawn, is an event on the world instead (`083 §5.4`). `Spawned` is raised on the player's block, and `DoorOpened` and `DoorClosed` are raised on a door.
 
 A cue says *when* something happens, on the tick it happens. An audio track in a clip says *where in a motion* a sound happens. A track plays only when the animation tree reaches that clip, which may be late, or never, after a transition's blend. So a sound that marks an event, such as a jump, is a cue. A sound that follows a motion is a track. Examples of a track:
 
