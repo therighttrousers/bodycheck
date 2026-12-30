@@ -23,6 +23,8 @@ Relevant decision records:
 - [086: Stopping a jump's rise when jump is let go of](../decision-records/086-stopping-a-jump-on-release.md)
 - [101: A second strip to play in](../decision-records/101-two-strips.md)
 - [109: Doors that stick](../decision-records/109-door-drive.md)
+- [113: Gravity while aiming a phase](../decision-records/113-gravity-while-aiming.md)
+- [114: The phase's speed and a block's mass](../decision-records/114-phase-speed-and-block-mass.md)
 
 ## Player movement
 
@@ -57,6 +59,8 @@ Jump acts on a press only, so holding it through a landing does not jump again. 
 For a few ticks after moving off an edge without jumping, the player can still jump. This is coyote time. During those ticks it also drives as on the ground, and a coyote jump is as high as a jump from the ground.
 
 Jump thrust runs on game time, so the slowdown before a phase, and a lower gameplay speed, stretch the thrust. A jump therefore rises as high at any speed. Thrust is tuned in game seconds. A tick that the thrust's time covers only partly gets only that part of the thrust, so the thrust adds the same speed whatever the length of the ticks. The highest jump rises 4.50 tiles at speed 1, and 4.58 at speed 0.5, where shorter steps integrate the rise more closely (`030 §4.5`).
+
+A jump from ground that is rising goes higher. A block tips up like a seesaw under a player who runs across it, and a jump from it then rises up to 5.4 tiles. That puts the player's feet up to 6.7 tiles above the floor that the block is on, so a ledge 6 tiles up near a block does not stop the player (`114 §1.2`).
 
 Coyote time and jump buffering measure the player's reactions, so they run on real time. They are tuned in ticks at 60 per second, and always last exactly that many ticks (`018 §1.1`, `§2.1`, `030 §2.4`, `§2.6`).
 
@@ -122,9 +126,7 @@ A move through other entities, such as a phase's, waits until every entity has b
 
 On the tick a phase is made, the contacts are from before the move, so the player's controller neither runs nor jumps on that tick. The phase clears the player's coyote time and buffered jump (`015 §5.21`). By the next tick, the engine has stepped from where the bodies went (`022 §3.1`). A phase is always made on a tick of play: one released while the game is paused for the aim is made on the next tick (`071 §2.1`). An entity asked to move through entities has no motors in this tick's step, but its friction for that step is still based on where it stood before the move (`019 §4.2`).
 
-Gravity is set in one place: the project setting `physics/3d/default_gravity`. The tests run under that setting too. Core reads it as `Constants.Gravity`, for what needs gravity without the gravity scale (`025 §2.2`). An entity's weight uses the engine's figure for the gravity on it, which includes its gravity scale. Only a phase's grab changes the gravity scale after an entity is built, setting it to 0, so a held entity has no weight. A walker with no weight does not run (`024 §1.1`).
-
-A change of gravity scale takes effect between two steps. The entity makes the change after the engine's step, with `IDefer.RunAfterPhysicsStep`, at the start of the next tick. So every controller on the current tick, and that tick's step, see the gravity from before the change, whatever order the entities are stepped in (`024 §1.2`, `027 §7.1`).
+Gravity is set in one place: the project setting `physics/3d/default_gravity`. The tests run under that setting too. Core reads it as `Constants.Gravity`, for what needs gravity without the gravity scale (`025 §2.2`). An entity's weight uses the engine's figure for the gravity on it, which includes its gravity scale.
 
 ## Ground contact, friction and traction
 
@@ -136,7 +138,7 @@ The engine uses the smaller of two bodies' coefficients. If one is rough, the ro
 
 A body's coefficient is the same for all its contacts. So the player on the ground grips a wall it touches as well as the floor, at its ground coefficient. It grips a door in the same way, so a door's drive must be strong enough to lift the player and what it carries (`109 §1.1`). What stands on the player grips it at the player's coefficient while that is rough. The player's friction is set whether or not its controller runs. Its ground coefficient is its body's tuning, which reads it from the features (`019 §4.5`, `§6.1`, `032 §3.2`).
 
-The player's controller may let the player slip, with `PlayerEntity.SlipAfterEntitySteps`. A slipping player's coefficient is 0 for this tick's step, so that only its traction moves it against its support. A slip lasts one tick. `RunAction.Apply` says when to slip, as described below. Robots do not slip (`032 §1.3`, `§3.3`).
+The player's controller may let the player slip, with `PlayerEntity.SlipAfterEntitySteps`. A slipping player's coefficient is 0 for this tick's step, so that only its traction moves it against its support. A slip lasts one tick. `RunAction.Apply` says when to slip while running, and the controller also slips during a phase, as described below. Robots do not slip (`032 §1.3`, `§3.3`).
 
 Traction is the motor of a joint between a walker and what it stands on, or the world when it stands on tiles. This joint is the grip. The walker owns the joint, so that the joint lives as long as the walker does (`005 §1.1`, `019 §1.2`). The joint has every limit off, so that its only effect is its motor. The motor acts along X, at the contact with what the walker stands on. The joint is anchored again whenever what the walker stands on changes, or the contact is more than 0.05 tiles above or below the joint (`019 §2.2`, `§4.6`).
 
@@ -144,7 +146,7 @@ A joint's motor pushes along the axes of what the entity stands on, at the entit
 
 `ApplyTraction` sets the grip's target speed to top speed in the direction of drive, and sets the grip's limit to the drive (`027 §2.1`). An idle walker calls nothing, and brakes with its friction. `RunAction.Apply` returns whether the walker should slip, and the player's controller acts on that. A player driving the way it is already going slips, so that friction does not fight its drive. A braking player does not slip. Its friction helps to stop it, and braking ends at zero speed relative to its support, with no slip. Only the drive pushes it on past zero (`019 §4.8`).
 
-A jumping player slips, whichever way it drives, so that the jump leaves with the player's speed. This includes a buffered jump on landing (`019 §6.5`). A player driving into something it touches at its side counts as driving, not braking, whatever its speed against its support. So it slips, and does not grip what it pushes against (`027 §6`).
+A jumping player slips, whichever way it drives, so that the jump leaves with the player's speed. This includes a buffered jump on landing (`019 §6.5`). A player driving into something it touches at its side counts as driving, not braking, whatever its speed against its support. So it slips, and does not grip what it pushes against (`027 §6`). A player aiming or throwing a phase slips too, so that its friction does not hold back the pair or the throw (`113 §1.3`).
 
 A motor's push lasts one tick, like a force. An entity switches its motors off at the start of its step, before its carrier steadies it and its controller runs. In the air the grip is off. The engine solves the motors and friction together with the tick's contacts, so they take account of every force on the body, and of what other bodies do to it in the same tick.
 
@@ -197,7 +199,7 @@ A robot that takes part in a cutscene, such as a dialogue about it, stops patrol
 - Landing on a ledge is unreliable. With an overhang of 0.16 tiles or less and a fall of under about 3 tiles, the player in most cases sinks past the corner and is eased out sideways. Longer falls land, except with the smallest overhangs (0.02 tiles or less), which continuous detection used to catch (`028 §3.2`).
 - Not yet tried for ledge landing: more physics ticks per second; a cap on falling speed; the game's own downward sweep before the step (`001 §1.3`).
 - The player can land on a seam partway down a vertical wall. Boxes cannot avoid this. A candidate fix is one concave mesh made of the exposed tile faces (`001 §1.2`).
-- Bodies at rest against each other do not overlap. When two moving bodies meet, they overlap for a tick or two: by up to 0.15 tiles when the player runs into a robot at top speed. The engine tests collisions between moving bodies once per tick, with no continuous detection (`028`). Open: is that acceptable, given the principle that player and NPCs cannot occupy the same space?
+- Bodies at rest against each other do not overlap. When two moving bodies meet, they overlap for a tick or two: by up to 0.15 tiles when the player runs into a robot at top speed. A block that the player runs into a wall sinks into it by up to 0.12 tiles, and the two press apart over up to 11 ticks (`114 §1.3`). The engine tests collisions between moving bodies once per tick, with no continuous detection (`028`). Open: is that acceptable, given the principle that player and NPCs cannot occupy the same space?
 - A block on a platform stays on over 30 seconds of patrolling, but nothing guarantees this for other speeds and sizes. That was measured when a wall stopped the platform dead at each end, where the block slid. Platforms now slow to turn around before the end of their line (`025 §3.2`).
 - Body stability and simulation time under the current settings are to be watched over longer testing.
 - A block stacked on a carried block grips it at their own coefficients, no longer the carrier's. So tall stacks, held by motors only at the bottom, may be less stable than they were. This is assumed fine, to be checked by playing (`027 §5.1`, `032 §2.5`).

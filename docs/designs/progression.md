@@ -16,6 +16,8 @@ Relevant decision records:
 - [084: Blocks in tunnels, and spike leniency](../decision-records/084-blocks-in-tunnels-and-spike-leniency.md)
 - [085: The map's layout strategy](../decision-records/085-map-layout.md)
 - [101: A second strip to play in](../decision-records/101-two-strips.md)
+- [113: Gravity while aiming a phase](../decision-records/113-gravity-while-aiming.md)
+- [114: The phase's speed and a block's mass](../decision-records/114-phase-speed-and-block-mass.md)
 
 The doc covers abilities and changes to the world. They are listed in the order in which the player encounters them.
 
@@ -77,7 +79,7 @@ The aim pauses the game, with a slowdown into the pause that lasts half a second
 
 A release with a direction held phases in that direction. A release with none cancels. (`015 §5.5`, `§5.6`, `§5.7`, `§5.15`) A release while the game is paused for the aim takes effect on the next tick, which is played, with the direction held at the release (`071 §2.1`).
 
-Gravity doesn't act on the player or the target while the grab holds them, because this makes juggling more effective. Both keep the velocity they had when the aim started, so a pair that was grabbed while falling drifts downward at that speed. Gravity returns on release, for a phase and for a cancel alike. Turning gravity off and turning it back on each take effect from the engine step that follows the tick on which the change is made. (`024 §1.1`, `§1.2`)
+Gravity acts on the player and the target while the grab holds them, as it does at any other time. A pair that was rising slows and then falls, so aiming for longer never takes it above its apex. (`113 §1.1`)
 
 The last direction held still counts for 4 ticks of real time after it is let go, and the tick of the release is one of them. This lets releasing the direction together with phase, or slightly before it, still phase. The remembered direction is used for choosing the target as well as for the release. (`018 §3.1`)
 
@@ -85,7 +87,7 @@ A cutscene clears the remembered direction, so a cutscene that starts during an 
 
 After a phase, no new aim can start for 0.125 seconds of game time. After a cancel, none can start for 0.25 seconds of game time. This stops mashing phase from being used to ride a platform. (`015 §5.15`)
 
-A phase goes in one of eight directions, which the player's input picks. (`015 §2.1`) Player and target receive momentum along that direction, equal in size and opposite. The momentum corresponds to the player moving at 12.7 tiles per second. (`015 §3.2`)
+A phase goes in one of eight directions, which the player's input picks. (`015 §2.1`) Player and target receive momentum along that direction, equal in size and opposite. The momentum corresponds to the player moving at 14.7 tiles per second. (`015 §3.2`, `114 §1.1`)
 
 Player and target move as a pair whose center of mass stays put. Both are sent onto the line through the center of mass that runs in the direction of the new momentum: the player in front, the target behind. Each therefore moves in proportion to the mass of the other. Their final separation clears both boxes along that direction, plus a gap of 0.5 tiles. Through a robot, that puts their centers 1.3 tiles apart for a sideways phase, and 2.3 tiles apart for up or down. (`015 §5.1`)
 
@@ -108,6 +110,8 @@ The spawn is cancelled if the block doesn't fit beside the tiles. It is also can
 The block appears either at rest or with the player's motion. The feature `PlayerSpawnMotion` chooses. (`023 §2.3`)
 
 A new spawn is not allowed until 1.5 seconds of game time after the previous one, so that jumping off the block doesn't amount to flight. The block has no other limits. (`023 §2.5`)
+
+The spawned block gives the player something to phase through anywhere. The player can phase down through it, which throws it up, then jump and phase up through it, then spawn it again at the top and jump off it. The game will require this trick of players. From flat ground, it reaches a ledge 12 tiles up comfortably, and one 13 tiles up with tight timing. A ledge 14 tiles up is too close to the limit to be a safe barrier, and one 15 tiles up is out of reach. (`114 §2.1`)
 
 For traversal, the block serves as a phase target in any place, as a step, and as a shield. For puzzles, it is a puzzle element that the player always carries along, which lets the player break puzzles out of their isolation. (`023`, Context)
 
@@ -179,7 +183,7 @@ A platform goes back and forth between two points along a straight line. The lin
 
 Thrust cancels the platform's own weight. Thrust also drives it along its line and holds it on the line. This thrust is limited to half the platform's weight. So it accelerates alike in all directions. Enough weight overpowers it, so that it sinks or is unable to rise. (`025 §2.1`, `§2.2`) Under a load, it sags in proportion to the weight carried. It dips when something lands on it.
 
-While a phase grab holds a platform, the platform has no weight to cancel. During the grab it still drives along its line and keeps itself on it, under the same limits. (`024 §1.1`, `025 §2.6`)
+While a phase grab holds a platform, the platform still cancels its own weight, drives along its line and keeps itself on it, under the same limits. (`025 §2.6`, `113 §1.1`)
 
 Puzzle use: a platform can be lowered for a while by dropping something heavy on it, or by adding one or two riders.
 
@@ -202,7 +206,9 @@ Which momentum the player and target should receive from a phase is open. (`015 
 - `Fixed`: momentum that is equal and opposite replaces what they had. Under `Fixed`, they move the same way after every phase, which makes juggling easy, but momentum is not conserved. (`015 §3.2`)
 - `Conserved`: the momentum is added to what they had. Under `Conserved`, momentum is conserved and successive phases may build up speed, but juggling a robot high requires meeting it shortly before the top of its rise. (`015 §3.2`)
 
-Playtesting should check these tuning values (issue #61): the 0.165-tile reach beyond half the player's diagonal; the cooldowns of 0.125 seconds after a phase and 0.25 after a cancel; the 0.5-tile gap; the 0.5-tile offset used to choose a target; the speed of 12.7; and the 4 ticks for which a released direction still counts. (`015 §3.1`, `§5.1`, `§5.15`, `§5.22`, `§5.23`, `018 §3.1`)
+Should the grab stop the pair from falling, so that a long aim costs no height? The leaning is no. It would also stop a falling target, and a cancel would have to restore the fall. (`113 §1.2`)
+
+Playtesting should check these tuning values (issue #61): the 0.165-tile reach beyond half the player's diagonal; the cooldowns of 0.125 seconds after a phase and 0.25 after a cancel; the 0.5-tile gap; the 0.5-tile offset used to choose a target; and the 4 ticks for which a released direction still counts. (`015 §3.1`, `§5.1`, `§5.15`, `§5.22`, `§5.23`, `018 §3.1`)
 
 Should the post-phase cooldown remain on game time, and so grow longer as the game slows, or switch to real time, matching the player's rhythm? The leaning is game time, to be checked through play. (`030 §2.3`) The post-cancel cooldown stays on game time, because it stops the player from hovering by phasing repeatedly.
 
