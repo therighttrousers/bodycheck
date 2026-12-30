@@ -5,10 +5,159 @@
 [ext_resource type="Script" uid="uid://bhce8wcrkqb6w" path="res://bodycheck/entities/CueSounds.cs" id="3_q7d2k"]
 [ext_resource type="AudioStream" uid="uid://dg5dxnqr8tr3t" path="res://assets/entities/door/sounds/door_open.wav" id="4_m5x8r"]
 [ext_resource type="AudioStream" uid="uid://c7n0pbhq5qp6o" path="res://assets/entities/door/sounds/door_close.wav" id="5_w3n6t"]
+[ext_resource type="AnimationLibrary" uid="uid://b4up4ldxs1h" path="res://assets/entities/shared/face_display_animation_library.tres" id="6_vb8dh"]
+[ext_resource type="AnimationNodeStateMachine" uid="uid://babslf5v2mu2g" path="res://assets/entities/shared/face_display_state_machine.tres" id="7_1xmyp"]
+[ext_resource type="AnimationNodeStateMachine" uid="uid://dmdigo532cv2h" path="res://assets/entities/shared/switch_state_machine.tres" id="7_4v3h8"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t1g12"]
+resource_local_to_scene = true
+albedo_color = Color(0, 0.5019608, 0.5019608, 1)
+emission_enabled = true
+emission = Color(0.2509804, 1, 1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qw0k3"]
+resource_local_to_scene = true
+albedo_color = Color(0, 0.5019608, 0.5019608, 1)
+emission_enabled = true
+emission = Color(0.2509804, 1, 1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="Animation" id="Animation_vb8dh"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Bottom:surface_material_override/1:emission_enabled")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Top:surface_material_override/1:emission_enabled")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("FaceDisplay/Model:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("FaceDisplay/Model/MouthSmile:visible")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+
+[sub_resource type="Animation" id="Animation_1xmyp"]
+resource_name = "turn_off"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Bottom:surface_material_override/1:emission_enabled")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Top:surface_material_override/1:emission_enabled")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="Animation" id="Animation_4v3h8"]
+resource_name = "turn_on"
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Bottom:surface_material_override/1:emission_enabled")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Top:surface_material_override/1:emission_enabled")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_odeq2"]
+_data = {
+&"RESET": SubResource("Animation_vb8dh"),
+&"turn_off": SubResource("Animation_1xmyp"),
+&"turn_on": SubResource("Animation_4v3h8")
+}
+
+[sub_resource type="AnimationNodeAdd2" id="AnimationNodeAdd2_1xmyp"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_dvx0n"]
+graph_offset = Vector2(-176, 78.4)
+nodes/output/position = Vector2(624, 272)
+nodes/AnimationNodeStateMachine/node = ExtResource("7_4v3h8")
+nodes/AnimationNodeStateMachine/position = Vector2(112, 128)
+"nodes/AnimationNodeStateMachine 2/node" = ExtResource("7_1xmyp")
+"nodes/AnimationNodeStateMachine 2/position" = Vector2(104.3611, 396.82986)
+nodes/Add2/node = SubResource("AnimationNodeAdd2_1xmyp")
+nodes/Add2/position = Vector2(417.4444, 246.08606)
+node_connections = [&"output", 0, &"Add2", &"Add2", 0, &"AnimationNodeStateMachine", &"Add2", 1, &"AnimationNodeStateMachine 2"]
 
 [node name="Door" type="Node3D" unique_id=642139528]
 
 [node name="Model" parent="." unique_id=439238122 instance=ExtResource("1_y02jf")]
+
+[node name="Bottom" parent="Model" index="0" unique_id=424191408]
+surface_material_override/1 = SubResource("StandardMaterial3D_t1g12")
+
+[node name="Top" parent="Model" index="2" unique_id=1434189841]
+surface_material_override/1 = SubResource("StandardMaterial3D_qw0k3")
 
 [node name="FaceDisplay" parent="." unique_id=1024528944 instance=ExtResource("2_vj1jh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.9)
@@ -21,5 +170,14 @@ Streams = Dictionary[int, AudioStream]({
 7: ExtResource("5_w3n6t")
 })
 metadata/_custom_type_script = "uid://bhce8wcrkqb6w"
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1809755610]
+libraries/ = SubResource("AnimationLibrary_odeq2")
+libraries/face_display_animation_library = ExtResource("6_vb8dh")
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=1914893184 groups=["unstepped_animation"]]
+tree_root = SubResource("AnimationNodeBlendTree_dvx0n")
+anim_player = NodePath("../AnimationPlayer")
+parameters/Add2/add_amount = 1.0
 
 [editable path="Model"]

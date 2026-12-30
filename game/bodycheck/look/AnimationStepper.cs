@@ -8,10 +8,10 @@ namespace BodyCheck.Look;
 /// Advances <see cref="AnimationMixer"/>s in steps, so that their poses change choppily, as in mid-1990s games, which
 /// stored few poses and didn't blend between them. It advances only the mixers added to the tree after it entered the
 /// tree, so add it before them. Mixers already in the tree keep advancing every frame by themselves, and so do mixers in
-/// the group <see cref="UnsteppedGroup"/>, such as the face display's tree, whose flicker is finer than the steps. Steps are spaced
-/// in real time, so that slow motion doesn't make them choppier. Only poses step, so bodies still move smoothly. All
-/// mixers step together, and none advance while the tree is paused. Set <see cref="Enabled"/> to false to advance them
-/// every frame instead.
+/// the group <see cref="UnsteppedGroup"/>, such as a door's tree, whose face flickers faster than the steps. Steps are
+/// spaced in real time, so that slow motion doesn't make them choppier. Only poses step, so bodies still move smoothly.
+/// All mixers step together, and none advance while the tree is paused. Set <see cref="Enabled"/> to false to advance
+/// them every frame instead.
 /// </summary>
 public partial class AnimationStepper : Node
 {

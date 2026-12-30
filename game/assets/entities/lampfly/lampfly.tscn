@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://djvbotuf046sn" path="res://assets/entities/lampfly/model/lampfly.glb" id="1_q13bi"]
 [ext_resource type="Texture2D" uid="uid://cq4sjbye6gwa6" path="res://assets/entities/shared/face_display/small_eyes.png" id="2_iym8j"]
 [ext_resource type="AudioStream" uid="uid://cos24ypqwvhia" path="res://assets/entities/shared/sounds/switch.wav" id="3_iym8j"]
-[ext_resource type="PackedScene" uid="uid://cku7ammcrmu0c" path="res://assets/entities/shared/switch_animation_tree.tscn" id="3_tbf6w"]
+[ext_resource type="AnimationNodeStateMachine" uid="uid://dmdigo532cv2h" path="res://assets/entities/shared/switch_state_machine.tres" id="4_tbf6w"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kjojo"]
 blend_mode = 1
@@ -57,10 +57,10 @@ tracks/0/path = NodePath("Lights:visible")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.033333335, 0.3, 0.33333334, 0.5, 0.53333336, 0.6666667, 0.7, 0.8, 0.8333333, 0.8666667, 0.9, 0.93333334, 0.96666664, 1, 1.1666666, 1.2, 1.3333334, 1.3666667, 1.4666667, 1.5),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.033333335, 0.3, 0.33333334, 0.5, 0.53333336, 0.6666667, 0.7, 0.8, 0.8333333, 0.8666667, 0.9, 0.93333334, 0.96666664, 1, 1.4666667, 1.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 1,
-"values": [true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
+"values": [true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
 }
 tracks/1/type = "audio"
 tracks/1/imported = false
@@ -105,16 +105,8 @@ tracks/1/keys = {
 "end_offset": 0.0,
 "start_offset": 0.0,
 "stream": ExtResource("3_iym8j")
-}, {
-"end_offset": 0.0,
-"start_offset": 0.0,
-"stream": ExtResource("3_iym8j")
-}, {
-"end_offset": 0.0,
-"start_offset": 0.0,
-"stream": ExtResource("3_iym8j")
 }],
-"times": PackedFloat32Array(0, 0.3, 0.5, 0.6666667, 0.8, 0.8666667, 0.93333334, 1, 1.2, 1.3666667, 1.5)
+"times": PackedFloat32Array(0, 0.3, 0.5, 0.6666667, 0.8, 0.8666667, 0.93333334, 1, 1.5)
 }
 tracks/1/use_blend = true
 
@@ -163,7 +155,9 @@ light_color = Color(1, 0.98039216, 0.78431374, 1)
 omni_range = 3.0
 omni_attenuation = 2.0
 
-[node name="AnimationTree" parent="." unique_id=1444421138 instance=ExtResource("3_tbf6w")]
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=1697330601 groups=["unstepped_animation"]]
+tree_root = ExtResource("4_tbf6w")
+anim_player = NodePath("../AnimationPlayer")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1513917596]
 libraries/ = SubResource("AnimationLibrary_xbxas")

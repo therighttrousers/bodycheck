@@ -36,10 +36,11 @@ public class AssetLibrary : IAssetLibrary
     /// <summary>The scene for a robot.</summary>
     private const string RobotPath = "res://assets/entities/robot/robot.tscn";
 
-    /// <summary>
-    /// The scene for a block. Entities of <see cref="BodyKind.Block"/> use it, and so does the player's block.
-    /// </summary>
+    /// <summary>The scene for a block. The player's block has its own scene, <see cref="PlayerBlockPath"/>.</summary>
     private const string BlockPath = "res://assets/entities/block/block.tscn";
+
+    /// <summary>The scene for the player's block, which has a face.</summary>
+    private const string PlayerBlockPath = "res://assets/entities/block/player_block.tscn";
 
     /// <summary>The scene for a platform. Its size is set in code, by <see cref="InstantiatePlatform"/>.</summary>
     private const string PlatformPath = "res://assets/entities/platform/platform.tscn";
@@ -104,10 +105,7 @@ public class AssetLibrary : IAssetLibrary
     /// </summary>
     public Node3D GetPlayerBlockVisual(Vector2 halfSize)
     {
-        Node3D model = InstantiateScene(BlockPath);
-        Node3D face = model.GetNode<Node3D>("FaceDisplay");
-        face.Visible = true;
-        return model;
+        return InstantiateScene(PlayerBlockPath);
     }
 
     /// <summary>
