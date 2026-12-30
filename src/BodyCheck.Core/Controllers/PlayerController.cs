@@ -131,6 +131,13 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// </summary>
     public bool InteractJustPressed => ActiveRecentInput.InteractJustPressed;
 
+    /// <inheritdoc cref="PhaseAction.Thrown"/>
+    public event Action<Vector3, Vector3>? PhaseThrown
+    {
+        add => _phase.Thrown += value;
+        remove => _phase.Thrown -= value;
+    }
+
     /// <summary>
     /// The phase in progress, from <see cref="PhaseAction.Aim"/>, or null when the player isn't aiming one.
     /// </summary>

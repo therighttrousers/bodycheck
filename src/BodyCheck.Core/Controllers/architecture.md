@@ -128,7 +128,7 @@ Doors replay the last action they did (open or close), if any, but use `MoveAndC
 
 ## Phasing
 
-The player's controller does phasing through a `PhaseAction`. `PhaseAction` uses the entity's moves and queries, and the action picks the target, which must overlap the walker along Z.
+The player's controller does phasing through a `PhaseAction`. `PhaseAction` uses the entity's moves and queries, and the action picks the target, which must overlap the walker along Z. After a throw has moved both bodies, the action raises `Thrown` with their new positions, which the controller passes on as `PhaseThrown`, so that the game can show an effect there (`116 §1.5`).
 
 The action's `PhaseAim` represents a phase that is being aimed. `PhaseAim` has the rules for the grab, for where the bodies are placed and for the impulses. `PhaseAim` defers the move until after the entities have stepped (`015 §4.1`, `§5.20`, `§5.21`, `022 §2.2`). The player's controller requests a game pause for as long as a phase is being aimed.
 

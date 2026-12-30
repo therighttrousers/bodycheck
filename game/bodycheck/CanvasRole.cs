@@ -8,6 +8,12 @@ namespace BodyCheck;
 public enum CanvasRole
 {
     /// <summary>
+    /// A pass that changes only the image of the 3D world, such as the warping of space, and none of the 2D nodes, which
+    /// are drawn over it.
+    /// </summary>
+    WorldPostProcess = -1,
+
+    /// <summary>
     /// Godot's default canvas layer, which contains the 2D nodes that are not in a canvas layer of their own. It is
     /// for the world's image and what belongs to it, such as the letterbox, which <see cref="PostProcess"/> changes
     /// along with the world.

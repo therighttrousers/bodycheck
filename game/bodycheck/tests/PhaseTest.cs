@@ -338,6 +338,30 @@ public class PhaseTest
     }
 
     /// <summary>
+    /// A throw is reported once, with where it put both bodies, and not where they were when it was released.
+    /// </summary>
+    [TestCase]
+    public async Task AThrowReportsWhereItPutTheBodies()
+    {
+        var (player, robot) = await Start(
+            "##########",
+            "#........#",
+            "#........#",
+            "#...PR...#",
+            "##########");
+        var throws = new List<(Vector3 Player, Vector3 Target)>();
+        _run!.Node.PlayerController.PhaseThrown += (p, t) => throws.Add((p, t));
+
+        await _run.Tick(AimRight, 2);
+        AssertThat(throws).IsEmpty();
+        AssertFloat(player.Position.X).IsLess(robot.Position.X);
+
+        await _run.Tick(RoomRun.Right);
+        AssertThat(throws.Count).IsEqual(1);
+        AssertFloat(throws[0].Player.X).IsGreater(throws[0].Target.X + 1);
+    }
+
+    /// <summary>
     /// The phase's first cue reaches the player's scene, whose <see cref="CueSounds"/> starts playing its sound.
     /// </summary>
     [TestCase]
