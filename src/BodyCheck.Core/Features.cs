@@ -389,7 +389,7 @@ public sealed record Features
     /// The speed of the momentum that a phase gives the player. Under <see cref="PhaseThrow.Fixed"/> the player leaves
     /// at this speed. Under <see cref="PhaseThrow.Conserved"/>, momentum at this speed is added to the player body.
     /// </summary>
-    public float PlayerPhaseSpeed { get; init; } = 12.7f;
+    public float PlayerPhaseSpeed { get; init; } = 14.7f;
 
     /// <summary>
     /// How long, in game seconds, the cooldown after a phase throw stops the player from aiming another phase.
@@ -597,7 +597,7 @@ public sealed record Features
     public float PlayerBlockEngineFriction { get; init; } = 0.5f;
 
     /// <summary>The mass of a block.</summary>
-    public float BlockMass { get; init; } = 2;
+    public float BlockMass { get; init; } = 1;
 
     /// <summary>
     /// The block's coefficient of friction against everything it touches.
