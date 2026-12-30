@@ -4,7 +4,7 @@ Status: closed. The outcome is in [progression.md](../designs/progression.md#abi
 
 ## Context
 
-This continues the tuning of phase, issue #61, after `114` settled its speed. The parameters covered here are what momentum a throw gives, how far apart it leaves the two, the reach, and the two cooldowns.
+This continues the tuning of phase, issue #61, after `114` settled its speed. The parameters covered here are what momentum a throw gives, how far apart it leaves the two, the reach, the two cooldowns, and how the spawned block moves.
 
 Claude measured by playing scripted inputs in the engine, tick by tick. Neil measured by playing.
 
@@ -31,7 +31,7 @@ Claude measured by playing scripted inputs in the engine, tick by tick. Neil mea
   - The two don't affect each other for a short time, for example by the impact of a target that rotates or moves fast, so the player goes on in the intended direction (Neil).
   - It looks as if the player cleared the target and will keep going (Neil).
   - The player doesn't stand on the target after phasing up. When the boxes touched, the engine reported that the player was on the ground in mid-air (Claude, measured). That would give the player a jump there.
-  - The space adds height. With the boxes touching, the highest single juggle of a block was 8.44 tiles instead of 8.82 (Claude, measured).
+  - The space adds height. With the boxes touching, the highest single juggle of a block was 8.44 tiles instead of 8.82, at a reach of 0.5 (Claude, measured).
 
   Options:
 
@@ -45,16 +45,16 @@ Claude measured by playing scripted inputs in the engine, tick by tick. Neil mea
 
 - [x] 1.3 How long is the reach?
 
-  Decision (Neil): 0.5 tiles instead of 0.165, for now, after trying it with juggles. The player can grab the block earlier, which made his singles better, and the opener of `114 §1.1` seems a little easier.
+  Decision (Neil): 0.4 tiles instead of 0.165. He first chose 0.5, after trying it with juggles, and shortened it because of 1.6. Juggling felt no different at 0.4. With a longer reach than before, the player can grab the block earlier, which made his singles better, and the opener of `114 §1.1` seems a little easier.
 
   Highest found with a block (Claude), with 1.2 in place and a speed of 14.7:
 
-  | Trick | Before | After |
-  |---|---|---|
-  | Single, block underfoot | 8.77 | 8.82 |
-  | The same, with the opener | 9.07 | 9.16 |
-  | Single, block on the player's head, jumping before the first phase | 9.38 | 9.44 |
-  | Double | 9.52 | 9.72 |
+  | Trick | Before | Reach of 0.4 | Reach of 0.5 |
+  |---|---|---|---|
+  | Single, block underfoot | 8.77 | 8.76 | 8.82 |
+  | The same, with the opener | 9.07 | 9.09 | 9.16 |
+  | Single, block on the player's head, jumping before the first phase | 9.38 | 9.37 | 9.44 |
+  | Double | 9.52 | 9.63 | 9.72 |
 
   Pressing phase two ticks after jumping now works for the opener too, where it had to be exactly one.
 
@@ -79,14 +79,38 @@ Claude measured by playing scripted inputs in the engine, tick by tick. Neil mea
 
   Decision (Neil): 0.25 seconds, as it was. Riding a platform this way isn't exactly bad, but it looks a little odd.
 
-- [ ] 1.6 Should the player be able to grab a target through a wall?
+- [x] 1.6 Should the player be able to grab a target through a wall?
 
   Found by Claude after 1.3, in the engine. The old reach was less than a tile past the player's sides, so nothing on the far side of a wall was in reach (`015 §5.11`). At a reach of 0.5, the player can grab an entity through a wall 1 tile thick when both press against it, or nearly do. Neither crosses the wall, but a phase away from the wall throws both apart from it, at full speed.
 
   Options:
 
   - (a) Allow it, with a reach of 0.5.
-  - (b) Shorten the reach to 0.4, the most that prevents it with some room to spare. At 0.41 there was no grab, and at 0.42 there was. The highest found with a block is then 8.76 for a single, 9.09 with the opener, 9.37 when jumping first with the block on the player's head, and 9.63 for a double.
+  - (b) Shorten the reach to 0.4, the most that prevents it with some room to spare. At 0.41 there was no grab, and at 0.42 there was.
+
+  Decision (Neil): (b). He tried it in a level: at 0.5, the player could target blocks behind a wall but not phase through it, and at 0.4, the player can't target them.
+
+- [x] 1.7 Can platforms be phased through? This settles `015 §1.3` for platforms.
+
+  Decision (Neil): yes. Getting onto platforms more easily is a nice perk of getting the ability, and no compelling reason to forbid it has come up in the months since it was left undecided.
+
+- [x] 1.8 What about the settings that are left?
+
+  Decision (Neil): they stay as they are, and tuning phase doesn't wait for them.
+
+  - The 0.5-tile offset that favors targets in the direction held is a bit of a hack, but no more principled way is known, and it usually gives the player enough control. It is to be revisited if the player needs to target more precisely.
+  - The 4 ticks for which a released direction still counts work well for Neil, and match the leniency elsewhere, such as coyote time. The main playtester is very skilled, so only broad playtesting can show whether players need more. A change would then apply to the other leniencies too.
+  - The slowdown into the aim, 0.5 seconds, is good as it is. It probably depends on the visuals.
+
+- [x] 1.9 Does the spawned block appear at rest, or with the player's motion (`023 §2.3`)?
+
+  By hand, Neil found that the choice hardly matters for reaching a ledge 13 tiles up (`114 §2.1`), because the block is spawned at the top of the player's rise, where the two are nearly the same.
+
+  Away from the top, they differ greatly (Claude, measured). A jump adds its speed to the velocity of what the player stands on. A block spawned with the player's motion rises with the player, so a jump from it adds to the speed of the phase. Spawning the block and jumping just after phasing up reached 19.6 tiles after a single juggle, and 20.5 after a double. With the block at rest, the most was 13.0 and 13.9. A ledge 15 tiles up was reachable with the player's motion, spawning up to 0.4 seconds after the phase, and not at rest.
+
+  Neil confirmed this by hand, and finds it terrible.
+
+  Decision (Neil): at rest. The other option is removed, and with it the feature `PlayerSpawnMotion` and the enum `SpawnMotion`.
 
 ## 2. Ideas
 
