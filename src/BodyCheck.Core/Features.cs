@@ -4,19 +4,6 @@ using System.Text.Json.Serialization;
 
 namespace BodyCheck.Core;
 
-/// <summary>How the block that the player spawns moves when it appears. The block appears under the player.</summary>
-[JsonConverter(typeof(StrictEnumConverter<SpawnMotion>))]
-public enum SpawnMotion
-{
-    /// <summary>The block starts still, so a player in the air lands on it and pushes it down.</summary>
-    AtRest,
-
-    /// <summary>
-    /// The block starts at the player's velocity, so a player in the air stands on it at once and can jump off it.
-    /// </summary>
-    WithPlayer,
-}
-
 /// <summary>
 /// The tuning values for the game, such as speeds, forces, times and camera settings. Each value is a property, and
 /// each has a default. <see cref="Current"/> is the only source of the values in use. Read each value from it where
@@ -350,7 +337,7 @@ public sealed record Features
     /// the target's box at this limit, so the player can't grab it again at once, and a longer reach also sends both
     /// farther apart. Should be at least 0, so that everything touching the player is in reach.
     /// </summary>
-    public float PlayerPhaseReach { get; init; } = 0.5f;
+    public float PlayerPhaseReach { get; init; } = 0.4f;
 
     /// <summary>
     /// How far, in tiles, from the player's centre to measure from, in the direction held, when choosing a target. The
@@ -397,9 +384,6 @@ public sealed record Features
     /// again.
     /// </summary>
     public float PlayerSpawnCancelCooldownTime { get; init; } = 0.25f;
-
-    /// <summary>How a spawned block moves when the player spawns it.</summary>
-    public SpawnMotion PlayerSpawnMotion { get; init; } = SpawnMotion.AtRest;
 
     /// <summary>
     /// How many ticks of real time, at <see cref="TuningTicksPerSecond"/>, a cross press is buffered for, counting the

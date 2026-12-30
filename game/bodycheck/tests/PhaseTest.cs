@@ -221,8 +221,8 @@ public class PhaseTest
     }
 
     /// <summary>
-    /// A throw leaves the target at the edge of reach, whatever the direction, so mashing phase on every other tick can't
-    /// grab it again.
+    /// A throw leaves the target at the edge of reach, whatever the direction, so mashing phase on every other tick
+    /// can't grab it again.
     /// </summary>
     [TestCase(1, 0)]
     [TestCase(1, 1)]
@@ -247,7 +247,7 @@ public class PhaseTest
     }
 
     /// <summary>
-    /// The robot is two tiles away, past a one-tile bump. Reach extends about 1.1 tiles past the player's side, which
+    /// The robot is two tiles away, past a one-tile bump. Reach extends just under 1 tile past the player's side, which
     /// does not reach the robot beyond the bump, so aiming at it must not start a phase.
     /// </summary>
     [TestCase]
