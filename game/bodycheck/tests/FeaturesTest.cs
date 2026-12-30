@@ -24,11 +24,12 @@ public class FeaturesTest
             {
                 // A stronger jump.
                 "PlayerJumpSpeed": 15,
-                "PlayerPhaseThrow": "Conserved",
+                "PlayerSpawnMotion": "WithPlayer",
             }
             """);
 
-        AssertThat(features).IsEqual(new Features { PlayerJumpSpeed = 15, PlayerPhaseThrow = PhaseThrow.Conserved });
+        AssertThat(features).IsEqual(
+            new Features { PlayerJumpSpeed = 15, PlayerSpawnMotion = SpawnMotion.WithPlayer });
     }
 
     /// <summary>
@@ -40,7 +41,7 @@ public class FeaturesTest
     [TestCase("""{ "playerJumpSpeed": 15 }""")]
     [TestCase("""{ "PlayerJumpSpeed": "high" }""")]
     [TestCase("""{ "PlayerJumpSpeed": null }""")]
-    [TestCase("""{ "PlayerPhaseThrow": 1 }""")]
+    [TestCase("""{ "PlayerSpawnMotion": 1 }""")]
     [TestCase("""{ "PlayerJumpSpeed": 15 """)]
     [TestCase("null")]
     public void Rejects_what_is_not_a_configuration(string json)
