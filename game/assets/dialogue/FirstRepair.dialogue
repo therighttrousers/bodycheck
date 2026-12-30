@@ -35,21 +35,21 @@ if not Story.FirstRepair.SystemConsoleAskedForPower
     {{Speaker.Name}}: POST..... success. Bootstrap..... success. Estimated downtime 2511745071 seconds. I am awake.
     {{Speaker.Name}}: Network offline. I am alone.[wait=1] Oh! Transponder signal recognized. I am not alone.
     {{Speaker.Name}}: Greetings, operator. You come to save us?
-    {{Player.Name}}: I brought high-density fusion cells. They should last a week to a few months, depending on load.
-    {{Speaker.Name}}: Load is high. Power cell dock is nearby. Dock, you please find and use. Door should wake.
+    {{Player.Name}}: Where can I install some high-density fusion cells and set up a repair shop?
+    {{Speaker.Name}}: Power cell dock is nearby. Dock, you please find and use. Door should wake. Door, you go through.
     $> Story.FirstRepair.SystemConsoleAskedForPower = true
     $> Act(GetEntityNamed("PowerCellDock 1"), "TurnOn")
     $> Act(GetEntityNamed("PowerCellDock 1 Trigger"), "TurnOn")
 else if not GetEntityNamed("PowerCellDock 1 Script").HasFinished
     {{Speaker.Name}}: Greetings, operator. Power cell dock you did not find?
 else if not Story.FirstRepair.DoorRefusedToOpen
-    {{Speaker.Name}}: Power! Effusive thanks, operator. The door, you did not speak with?
+    {{Speaker.Name}}: Power! Effusive thanks, operator. Door, you did not speak with?
 else if Facility.RobotDisposition == "Asleep"
     {{Player.Name}}: The door refused to open. The way west is blocked. Now what?
-    {{Speaker.Name}}: Door is authoritative. I cannot help. I am not embodied, but jackbots are. Jackbots sleep.
-    {{Speaker.Name}}: A wake signal I could send. Jackbot disposition unknown. Possible danger. I am reluctant.
+    {{Speaker.Name}}: Door has authority. I cannot help. I am not embodied, but jackbots are. Jackbots sleep.
+    {{Speaker.Name}}: Wake signal I could send. Jackbot disposition unknown. Possible danger. I am reluctant.
     - Let's do it.
-        {{Speaker.Name}}: Wake signal has been sent.
+        {{Speaker.Name}}: Wake signal I am sending.
         $> Facility.RobotDisposition = "Awake"
         $> Act(GetEntityNamed("HighestRobot Trigger"), "TurnOn")
         $> Act(GetEntityNamed("UnhelpfulRobot Trigger"), "TurnOn")
@@ -64,7 +64,7 @@ else
 ~ WestDoorLoop
 - What are you guarding?
     {{Speaker.Name}}: THE CORE. VITAL. INVALUABLE.
-- Can you open?
+- Can you open? [#untracked]
     if Story.FirstRepair.DoorRefusedToOpen
         {{Speaker.Name}}: NO.
     else
@@ -76,7 +76,7 @@ else
 
 ~ HighestRobot
 
-{{Player.Name}}: How can I get up there where the chest is?
+{{Player.Name}}: How can I reach the chest near the ceiling?
 {{Speaker.Name}}: Unless your fine chassis can sprout wings, you cannot.
 {{Player.Name}}: Can you help me?
 {{Speaker.Name}}: ...
@@ -91,10 +91,10 @@ else
 
 ~ VoiceCoda
 
-{{Voice.Name}}: Awoke the jackbots, you have done. Intriguing.
+{{Voice.Name}}: Awakened the jackbots, you have done. Intriguing.
 ~ VoiceCodaLoop
 - Why trap me?
-    {{Voice.Name}}: Opened the door, I did, with a trickle of power saved for many years. Held responsible I cannot be, for the door's subsequent choices.
+    {{Voice.Name}}: Opened the outer door, I did, with a trickle of power saved for many years. Held responsible I cannot be, for the door's subsequent choices.
     if IsResponseChosen("TheCall", "DoorRefusal", "Why did you close?")
         {{Player.Name}}: The door said it didn't close behind me.
         {{Voice.Name}}: Please remember, we are not all undamaged. Corrupted are some of our memories.
