@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" uid="uid://dvu0afuj1ph17" path="res://assets/entities/shared/face_display.tscn" id="2_kfj3o"]
 [ext_resource type="AnimationLibrary" uid="uid://b4up4ldxs1h" path="res://assets/entities/shared/face_display_animation_library.tres" id="3_bxsyi"]
 [ext_resource type="AnimationNodeStateMachine" uid="uid://babslf5v2mu2g" path="res://assets/entities/shared/face_display_state_machine.tres" id="4_sk1gq"]
+[ext_resource type="Script" uid="uid://bhce8wcrkqb6w" path="res://bodycheck/entities/CueSounds.cs" id="5_kfj3o"]
+[ext_resource type="AudioStream" uid="uid://cvtwr3dsvo3gb" path="res://assets/entities/block/sounds/spawn.wav" id="6_bxsyi"]
 
 [node name="PlayerBlock" type="Node3D" unique_id=1414605521]
 
@@ -18,3 +20,14 @@ libraries/face_display_animation_library = ExtResource("3_bxsyi")
 [node name="AnimationTree" type="AnimationTree" parent="." unique_id=95197830 groups=["unstepped_animation"]]
 tree_root = ExtResource("4_sk1gq")
 anim_player = NodePath("../AnimationPlayer")
+
+[node name="CueSounds" type="AudioStreamPlayer3D" parent="." unique_id=1251524879]
+bus = &"Sfx"
+script = ExtResource("5_kfj3o")
+Streams = Dictionary[int, AudioStream]({
+4: ExtResource("6_bxsyi")
+})
+VolumesDb = Dictionary[int, float]({
+4: -5.0
+})
+metadata/_custom_type_script = "uid://bhce8wcrkqb6w"
