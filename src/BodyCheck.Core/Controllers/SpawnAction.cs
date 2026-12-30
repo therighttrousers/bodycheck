@@ -14,24 +14,21 @@ public sealed record SpawnTuning
     public required Func<float> CooldownTime { get; init; }
     /// <summary>How long, in game seconds, the spawn waits after a cancelled spawn before it can try again.</summary>
     public required Func<float> CancelCooldownTime { get; init; }
-    /// <summary>How the spawned block moves when it appears: at rest, or with the entity's velocity.</summary>
-    public required Func<SpawnMotion> Motion { get; init; }
 
     /// <summary>The tuning for a player's spawn, read from the player's features.</summary>
     public static SpawnTuning Player { get; } = new()
     {
         CooldownTime = () => Features.Current.PlayerSpawnCooldownTime,
         CancelCooldownTime = () => Features.Current.PlayerSpawnCancelCooldownTime,
-        Motion = () => Features.Current.PlayerSpawnMotion,
     };
 }
 
 /// <summary>
-/// Places a block under an entity, and raises the entity when the block needs room. The block starts at the entity's
-/// height, as near its center as it fits, and falls until it is under the entity or meets a tile. In the open air it
-/// doesn't fall to the ground. The entity then rises by as much as the block fell short: on the ground, by the block's
-/// height, and in the open air, not at all. There is only one block, so spawning it moves it from wherever it was. Call
-/// <see cref="Apply"/> once per step.
+/// Places a block at rest under an entity, and raises the entity when the block needs room. The block starts at the
+/// entity's height, as near its center as it fits, and falls until it is under the entity or meets a tile. In the open
+/// air it doesn't fall to the ground. The entity then rises by as much as the block fell short: on the ground, by the
+/// block's height, and in the open air, not at all. There is only one block, so spawning it moves it from wherever it
+/// was. Call <see cref="Apply"/> once per step.
 /// </summary>
 public sealed class SpawnAction(Entity entity, SpawnTuning tuning)
 {
@@ -66,19 +63,17 @@ public sealed class SpawnAction(Entity entity, SpawnTuning tuning)
         }
         _cooldownLeft = tuning.CooldownTime();
 
-        // A block spawned with the player starts at the player's velocity, so that it moves with the player.
-        Vector3 velocity = tuning.Motion() == SpawnMotion.WithPlayer ? entity.LinearVelocity : Vector3.Zero;
         Vector3 center = entity.Position;
         // The moves run after every entity has stepped, as a phase's do, so that every controller this tick sees the
         // bodies where they were.
         defer.RunAfterEntitySteps(() =>
         {
-            // Reset the block to a new one, as far as anyone can tell: it is back in the world, level, and moving only
-            // as the spawn's motion says.
+            // Reset the block to a new one, as far as anyone can tell: it is back in the world, level, and at rest.
+            // If it moved with a rising entity, a jump from it would add to the entity's speed.
             block.ProcessMode = Node.ProcessModeEnum.Inherit;
             block.Visible = true;
             block.GlobalTransform = Transform3D.Identity;
-            block.LinearVelocity = velocity;
+            block.LinearVelocity = Vector3.Zero;
             block.AngularVelocity = Vector3.Zero;
             block.MoveTo(place);
             if (rise > 0)

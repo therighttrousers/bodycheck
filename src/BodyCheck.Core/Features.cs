@@ -5,42 +5,6 @@ using System.Text.Json.Serialization;
 namespace BodyCheck.Core;
 
 /// <summary>
-/// How a phase sets the momentum of the player and the target (the entity phased through). Both get equal and opposite
-/// momentum along the phase's direction.
-/// </summary>
-[JsonConverter(typeof(StrictEnumConverter<PhaseThrow>))]
-public enum PhaseThrow
-{
-    /// <summary>
-    /// Replaces the momentum of the player and the target. The player leaves at <see cref="Features.PlayerPhaseSpeed"/>
-    /// along the phase's direction, and the target gets the opposite momentum, so its speed depends on the masses.
-    /// Momentum isn't conserved, so every phase leaves them moving the same however they moved before, which makes
-    /// juggling easy and predictable.
-    /// </summary>
-    Fixed,
-
-    /// <summary>
-    /// Adds equal and opposite momentum along the phase's direction to how the player and the target already move, so
-    /// momentum is conserved. Where they end up depends on how they were moving: phases in a row can build speed, and
-    /// to juggle a robot high, the player must meet it just before the top of its rise.
-    /// </summary>
-    Conserved,
-}
-
-/// <summary>How the block that the player spawns moves when it appears. The block appears under the player.</summary>
-[JsonConverter(typeof(StrictEnumConverter<SpawnMotion>))]
-public enum SpawnMotion
-{
-    /// <summary>The block starts still, so a player in the air lands on it and pushes it down.</summary>
-    AtRest,
-
-    /// <summary>
-    /// The block starts at the player's velocity, so a player in the air stands on it at once and can jump off it.
-    /// </summary>
-    WithPlayer,
-}
-
-/// <summary>
 /// The tuning values for the game, such as speeds, forces, times and camera settings. Each value is a property, and
 /// each has a default. <see cref="Current"/> is the only source of the values in use. Read each value from it where
 /// it's used. Each value must be a simple value that nothing derives from or caches. A change then applies at once,
@@ -369,10 +333,11 @@ public sealed record Features
 
     /// <summary>
     /// How far, in tiles, the box of the target (the entity phased through) may be beyond a sphere around the player's
-    /// centre that just contains the player's box. The sphere's radius is half the player's diagonal. Should be at
-    /// least 0, so that everything touching the player is in reach.
+    /// centre that just contains the player's box. The sphere's radius is half the player's diagonal. A phase leaves
+    /// the target's box at this limit, so the player can't grab it again at once, and a longer reach also sends both
+    /// farther apart. Should be at least 0, so that everything touching the player is in reach.
     /// </summary>
-    public float PlayerPhaseReach { get; init; } = 0.165f;
+    public float PlayerPhaseReach { get; init; } = 0.4f;
 
     /// <summary>
     /// How far, in tiles, from the player's centre to measure from, in the direction held, when choosing a target. The
@@ -381,20 +346,16 @@ public sealed record Features
     public float PlayerPhaseInputOffset { get; init; } = 0.5f;
 
     /// <summary>
-    /// The gap, in tiles, left between the player's box and the target's box along the phase's direction.
-    /// </summary>
-    public float PlayerPhaseGap { get; init; } = 0.5f;
-
-    /// <summary>
-    /// The speed of the momentum that a phase gives the player. Under <see cref="PhaseThrow.Fixed"/> the player leaves
-    /// at this speed. Under <see cref="PhaseThrow.Conserved"/>, momentum at this speed is added to the player body.
+    /// The speed at which a phase throws the player along its direction, whatever the player's velocity was before. The
+    /// target (the entity phased through) is thrown with the opposite momentum, so its speed depends on the masses.
     /// </summary>
     public float PlayerPhaseSpeed { get; init; } = 14.7f;
 
     /// <summary>
-    /// How long, in game seconds, the cooldown after a phase throw stops the player from aiming another phase.
+    /// How long, in game seconds, the cooldown after a phase throw stops the player from aiming another phase. Zero, for
+    /// no cooldown, lets a player who mashes phase go through a row of targets without losing a press.
     /// </summary>
-    public float PlayerPhaseThrowCooldownTime { get; init; } = 0.125f;
+    public float PlayerPhaseThrowCooldownTime { get; init; } = 0;
 
     /// <summary>
     /// How long, in game seconds, the player must wait after cancelling a phase before the player can phase again.
@@ -412,9 +373,6 @@ public sealed record Features
     /// </summary>
     public int PlayerPhaseDirectionBufferTicks { get; init; } = 4;
 
-    /// <summary>How the momentum that a phase gives the player and the target is set.</summary>
-    public PhaseThrow PlayerPhaseThrow { get; init; } = PhaseThrow.Fixed;
-
     /// <summary>
     /// How long, in game seconds, the player must wait after spawning the block before spawning the block again. It
     /// should be long enough that the player can't fly by repeatedly spawning the block and jumping.
@@ -426,9 +384,6 @@ public sealed record Features
     /// again.
     /// </summary>
     public float PlayerSpawnCancelCooldownTime { get; init; } = 0.25f;
-
-    /// <summary>How a spawned block moves when the player spawns it.</summary>
-    public SpawnMotion PlayerSpawnMotion { get; init; } = SpawnMotion.AtRest;
 
     /// <summary>
     /// How many ticks of real time, at <see cref="TuningTicksPerSecond"/>, a cross press is buffered for, counting the

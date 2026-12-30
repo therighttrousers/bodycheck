@@ -38,6 +38,8 @@ A spring's smooth time is about the time it takes a body starting from rest to c
 
 `Boxes` gives distances to axis-aligned boxes, each given by its centre and half-size. `Distance` gives the distance from a point outside a box to the box, and zero inside it.
 
+`DistanceToTouchCircle` gives how far to move a box from a circle's centre so that the box just touches the circle. A phase uses it to leave its target at the edge of reach.
+
 `SignedDistance` gives the signed distance from a point to a box's edge, as in a signed distance field. It is positive outside the box, zero on its edge, and negative inside it. It sits beside `Distance` so that WorldData can weigh rooms by it (`061 §2.3`). It is continuous across the edge, so callers can blend by it as well as compare it with a threshold.
 
 ## Grid queries

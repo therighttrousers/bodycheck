@@ -18,6 +18,7 @@ Relevant decision records:
 - [101: A second strip to play in](../decision-records/101-two-strips.md)
 - [113: Gravity while aiming a phase](../decision-records/113-gravity-while-aiming.md)
 - [114: The phase's speed and a block's mass](../decision-records/114-phase-speed-and-block-mass.md)
+- [115: The phase's momentum, reach and cooldowns](../decision-records/115-phase-momentum-and-cooldowns.md)
 
 The doc covers abilities and changes to the world. They are listed in the order in which the player encounters them.
 
@@ -63,13 +64,13 @@ The player has a laser, but the player never controls it, because the player is 
 
 Phasing instantly moves the player to the far side of an object, and the object moves as well, in the opposite direction. The phase input is X on a keyboard, and X on a gamepad. (`015 §1.1`)
 
-Robots, blocks (including the spawned block) and platforms can be phased through. Vertical doors can't, because `CanBePhased` is false for them. (`015 §1.2`, `§1.3`)
+Robots, blocks (including the spawned block) and platforms can be phased through. Phasing through a hovering platform throws the platform and leaves behind whoever rides it. Vertical doors can't, because `CanBePhased` is false for them. (`015 §1.2`, `115 §1.7`)
 
 For traversal, phasing through objects and NPCs lets the player go faster and reach high places. Phasing straight down can be used to juggle robots, to put robots on platforms, to pick up blocks, and to fall through platforms, as long as platforms can be phased through. (`015 §5.18`) In combat, the player can throw an NPC into the air, onto spikes or into a pit. Example: jump close to a spike pit, then phase diagonally downward through an NPC, which lobs it up and into the pit.
 
 The target is chosen from the entities in reach: the one whose box is closest to a certain point. With a direction held, that point is 0.5 tiles from the player's center in that direction. With no direction held, the point is the player's center. Holding toward an entity then favors it. (`015 §5.22`)
 
-An entity is in reach if a sphere centred on the player's center meets it. The sphere's radius is half the player's diagonal (0.985 tiles) plus a reach of 0.165 tiles, 1.15 tiles altogether. Anything that touches the player is in reach. The reach extends 0.75 tiles past the player's sides, and 0.25 tiles above and below. (`015 §5.16`)
+An entity is in reach if a sphere centred on the player's center meets it. The sphere's radius is half the player's diagonal (0.985 tiles) plus a reach of 0.4 tiles, 1.385 tiles altogether. Anything that touches the player is in reach. The reach extends just under 1 tile past the player's sides, so that the player can't grab a target through a wall, and about 0.5 tiles above and below. (`015 §5.16`, `115 §1.3`, `§1.6`)
 
 Phase can be tried in the "Phase" test room.
 
@@ -85,11 +86,11 @@ The last direction held still counts for 4 ticks of real time after it is let go
 
 A cutscene clears the remembered direction, so a cutscene that starts during an aim cancels the phase. (`050 §1.5`)
 
-After a phase, no new aim can start for 0.125 seconds of game time. After a cancel, none can start for 0.25 seconds of game time. This stops mashing phase from being used to ride a platform. (`015 §5.15`)
+After a phase, a new aim can start at once, so that a player who mashes phase goes through a row of targets without losing a press. (`115 §1.4`) After a cancel, none can start for 0.25 seconds of game time. This limits how far mashing phase can ride a platform. (`015 §5.15`, `115 §1.5`)
 
-A phase goes in one of eight directions, which the player's input picks. (`015 §2.1`) Player and target receive momentum along that direction, equal in size and opposite. The momentum corresponds to the player moving at 14.7 tiles per second. (`015 §3.2`, `114 §1.1`)
+A phase goes in one of eight directions, which the player's input picks. (`015 §2.1`) Momentum along that direction, equal in size and opposite, replaces the momentum that player and target had. The momentum corresponds to the player moving at 14.7 tiles per second. (`114 §1.1`) So they move the same way after every phase, however they moved before, which makes juggling easy and rewards the harder tricks. (`115 §1.1`)
 
-Player and target move as a pair whose center of mass stays put. Both are sent onto the line through the center of mass that runs in the direction of the new momentum: the player in front, the target behind. Each therefore moves in proportion to the mass of the other. Their final separation clears both boxes along that direction, plus a gap of 0.5 tiles. Through a robot, that puts their centers 1.3 tiles apart for a sideways phase, and 2.3 tiles apart for up or down. (`015 §5.1`)
+Player and target move as a pair whose center of mass stays put. Both are sent onto the line through the center of mass that runs in the direction of the new momentum: the player in front, the target behind. Each therefore moves in proportion to the mass of the other. The target ends at the edge of the player's reach, its box just touching the sphere that decides what is in reach. So as they fly apart, the player can't grab the target again at once, unless something keeps them from parting. The space also keeps them from affecting each other, and makes it look as if the player cleared the target. Through a robot, it puts their centers about 1.8 tiles apart for a sideways phase, and 2.3 tiles apart for up or down. (`015 §5.1`, `115 §1.2`)
 
 Each body moves in a straight line toward its destination. This movement passes through other entities but not through tiles. A body that meets a tile slides along it, so it may end short of its destination. The engine pushes apart any bodies that end up overlapping. As a result, a phase never fails and never crosses a wall. (`015 §5.21`)
 
@@ -107,7 +108,7 @@ A spawn places the block under the player. The block starts at the player's heig
 
 The spawn is cancelled if the block doesn't fit beside the tiles. It is also cancelled if the player has no room to rise onto the block, for example under a ceiling lower than 2.8 tiles above the floor. For now, a cancelled spawn plays the sound of a cancelled phase. After a cancelled spawn, another try is allowed after 0.25 seconds of game time. (`024 §2.2`)
 
-The block appears either at rest or with the player's motion. The feature `PlayerSpawnMotion` chooses. (`023 §2.3`)
+The block appears at rest. If it moved with the player, a jump from it would add to the speed of a phase, and could reach about 20 tiles. (`115 §1.9`)
 
 A new spawn is not allowed until 1.5 seconds of game time after the previous one, so that jumping off the block doesn't amount to flight. The block has no other limits. (`023 §2.5`)
 
@@ -201,26 +202,23 @@ Collectible ideas are small items related to the story, and NPCs to rescue. Such
 
 Should a hazard damage an invulnerable player? For now it doesn't, so that invulnerability can be tested in play. The lean is that it eventually will, so that where a hazard respawn is placed never depends on how long invulnerability lasts (`080 §3.8`). Playtesting should also check the tuning of health, healing, what counts as standing still, the freeze and invulnerability.
 
-Which momentum the player and target should receive from a phase is open. (`015 §3.2`, issue #61) Two options are built, and the feature `PlayerPhaseThrow` selects one. (`015 §3.2`) `Fixed` is the default. The choice is to be made through play. (`015 §3.2`, issue #61)
-
-- `Fixed`: momentum that is equal and opposite replaces what they had. Under `Fixed`, they move the same way after every phase, which makes juggling easy, but momentum is not conserved. (`015 §3.2`)
-- `Conserved`: the momentum is added to what they had. Under `Conserved`, momentum is conserved and successive phases may build up speed, but juggling a robot high requires meeting it shortly before the top of its rise. (`015 §3.2`)
-
 Should the grab stop the pair from falling, so that a long aim costs no height? The leaning is no. It would also stop a falling target, and a cancel would have to restore the fall. (`113 §1.2`)
 
-Playtesting should check these tuning values (issue #61): the 0.165-tile reach beyond half the player's diagonal; the cooldowns of 0.125 seconds after a phase and 0.25 after a cancel; the 0.5-tile gap; the 0.5-tile offset used to choose a target; and the 4 ticks for which a released direction still counts. (`015 §3.1`, `§5.1`, `§5.15`, `§5.22`, `§5.23`, `018 §3.1`)
+Broad playtesting should check whether players need more than the 4 ticks for which a released direction still counts. If they do, the other leniencies, such as coyote time, should change with it. (`018 §3.1`, `115 §1.8`)
 
-Should the post-phase cooldown remain on game time, and so grow longer as the game slows, or switch to real time, matching the player's rhythm? The leaning is game time, to be checked through play. (`030 §2.3`) The post-cancel cooldown stays on game time, because it stops the player from hovering by phasing repeatedly.
+Should cancelling a phase be a mechanic in its own right? A cancel leaves the player with the velocity that the grab gave, which is the average of the pair's, weighted by mass. So the player can take on most of the speed of something heavy and fast. Idea: use this with fast travel, such as a vessel that moves through the world very quickly. (`115 §2.1`)
+
+What does a throw look like (issue #62)? The leaning is that space is pinched around the player and the target for a short time, and possibly ripples out. The effects of several throws may overlap, since a throw has no cooldown. (`115 §2.2`)
 
 Releasing a diagonal can phase in a direction adjacent to the intended one. So can a stick that passes through neighbouring directions on its way back to center. (`018 §3.2`)
 
 Should heavy or immovable targets give the player a faster launch? That would give bigger launches off turrets in general, and would make an upward phase off a robot stronger than a sideways one.
 
-Should dead NPCs stay as objects that can be stood on and phased through? Phasing through a hovering platform throws the platform and leaves behind whoever rides it. That behaviour is built, because [characters.md](characters.md) says that every NPC can be phased through, but that is only a leaning. (`015 §1.3`)
+Should dead NPCs stay as objects that can be stood on and phased through?
 
 Will boost return in any form? Neither damage nor swimming needs it any more. A version of boost that tops up the player's speed and that bounces is parked on the branch `boost-ability`. (`023 §3.3`)
 
-Should the spawned block appear at rest, or moving as the player moves? (`023 §2.3`) Play is to decide. Playtesting should check the 1.5-second cooldown and the block's mass of 1. (`023 §1.3`, `§2.5`)
+Playtesting should check the spawned block's cooldown of 1.5 seconds and its mass of 1. (`023 §1.3`, `§2.5`)
 
 How to isolate puzzles from the block is open. Idea: make the block wider than one tile, so it can't enter a one-tile shaft, and require room for spawning it. (`023 §3.1`) Idea: lasers that destroy the block when it crosses them, although a clever player may find a way around that. (`023 §3.2`)
 

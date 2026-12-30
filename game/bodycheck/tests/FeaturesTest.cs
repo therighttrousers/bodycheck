@@ -24,23 +24,21 @@ public class FeaturesTest
             {
                 // A stronger jump.
                 "PlayerJumpSpeed": 15,
-                "PlayerPhaseThrow": "Conserved",
+                "PlayerBlockMass": 3,
             }
             """);
 
-        AssertThat(features).IsEqual(new Features { PlayerJumpSpeed = 15, PlayerPhaseThrow = PhaseThrow.Conserved });
+        AssertThat(features).IsEqual(new Features { PlayerJumpSpeed = 15, PlayerBlockMass = 3 });
     }
 
     /// <summary>
     /// Each JSON text is not a valid features file, for one of these reasons: a name that is misspelled or in the wrong
-    /// case, a value of the wrong type, a number for an enum, unfinished JSON, or null. Each error starts with the
-    /// file's path.
+    /// case, a value of the wrong type, unfinished JSON, or null. Each error starts with the file's path.
     /// </summary>
     [TestCase("""{ "PlayerJumpSped": 15 }""")]
     [TestCase("""{ "playerJumpSpeed": 15 }""")]
     [TestCase("""{ "PlayerJumpSpeed": "high" }""")]
     [TestCase("""{ "PlayerJumpSpeed": null }""")]
-    [TestCase("""{ "PlayerPhaseThrow": 1 }""")]
     [TestCase("""{ "PlayerJumpSpeed": 15 """)]
     [TestCase("null")]
     public void Rejects_what_is_not_a_configuration(string json)

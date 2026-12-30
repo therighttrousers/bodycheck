@@ -66,8 +66,8 @@ public class PhaseTest
     }
 
     /// <summary>
-    /// Checks the bodies after a phase. They end up separated by their half sizes plus the phase gap, their center of
-    /// mass is unchanged, and the player leaves at the phase speed while the robot leaves the other way. The player and
+    /// Checks the bodies after a phase. The robot ends up at the edge of the player's reach, their center of mass is
+    /// unchanged, and the player leaves at the phase speed while the robot leaves the other way. The player and
     /// the robot have the same mass, so the center of mass is the midpoint of their positions. The teleport and
     /// impulses take effect in the engine's step after the release, not on the release itself, so the checks come after
     /// the release's tick, once that step has run.
@@ -85,7 +85,7 @@ public class PhaseTest
 
         await _run!.Tick(AimRight);
         await _run.Tick(RoomRun.Right);
-        float separation = player.HalfSize.X + robot.HalfSize.X + Features.Current.PlayerPhaseGap;
+        float separation = player.HalfSize.Length() + Features.Current.PlayerPhaseReach + robot.HalfSize.X;
         AssertFloat(player.Position.X).IsEqualApprox(center + separation / 2, 0.5f);
         AssertFloat(robot.Position.X).IsEqualApprox(center - separation / 2, 0.5f);
         AssertFloat(player.LinearVelocity.X).IsEqualApprox(Features.Current.PlayerPhaseSpeed, 0.5f);
@@ -221,8 +221,34 @@ public class PhaseTest
     }
 
     /// <summary>
-    /// The robot is two tiles away, past a one-tile bump. Reach extends 0.75 tiles past the player's side, which does
-    /// not reach the robot beyond the bump, so aiming at it must not start a phase.
+    /// A throw leaves the target at the edge of reach, whatever the direction, so mashing phase on every other tick
+    /// can't grab it again.
+    /// </summary>
+    [TestCase(1, 0)]
+    [TestCase(1, 1)]
+    public async Task MashingPhaseInTheOpenThrowsTheTargetOnce(int x, int y)
+    {
+        await Start(
+            "############################",
+            "#..........................#",
+            "#..........................#",
+            "#..........................#",
+            "#............PR............#",
+            "############################");
+        var cues = new List<EntityCue>();
+        _run!.Player.CueRaised += cues.Add;
+
+        for (int i = 0; i < 10; i++)
+        {
+            await _run.Tick(new PlayerInput(x, y, false, PhaseHeld: true));
+            await _run.Tick(new PlayerInput(x, y, false));
+        }
+        AssertThat(cues.Count(cue => cue == EntityCue.PhaseThrown)).IsEqual(1);
+    }
+
+    /// <summary>
+    /// The robot is two tiles away, past a one-tile bump. Reach extends just under 1 tile past the player's side, which
+    /// does not reach the robot beyond the bump, so aiming at it must not start a phase.
     /// </summary>
     [TestCase]
     public async Task ARobotPastABumpIsOutOfReach()
