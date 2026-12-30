@@ -143,7 +143,7 @@ A post-import script, `nearest_textures_import.gd`, gives imported models neares
 
 ## Animation steps
 
-`AnimationStepper` advances animations 10 times per second of real time, and each step advances them by the game time that has passed. It steps in real time so that slow motion doesn't make the animations choppier. (`038 §4.1`) A mixer in the group `unstepped_animation` advances every frame instead. The face display's tree is in it, because a lit display isn't a stored pose. (`081 §2.1`, `§2.2`) See [models.md](models.md#animation).
+`AnimationStepper` advances animations 10 times per second of real time, and each step advances them by the game time that has passed. It steps in real time so that slow motion doesn't make the animations choppier. (`038 §4.1`) A mixer in the group `unstepped_animation` advances every frame instead. The trees that flicker faces and lights are in it, because a lit display isn't a stored pose. (`081 §2.1`, `§2.2`) See [models.md](models.md#animation).
 
 ## Shader time
 

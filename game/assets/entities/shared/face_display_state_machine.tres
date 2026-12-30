@@ -1,0 +1,83 @@
+[gd_resource type="AnimationNodeStateMachine" format=3 uid="uid://babslf5v2mu2g"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_lwqlv"]
+animation = &"face_display_animation_library/frown"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_4tl4b"]
+animation = &"face_display_animation_library/smile"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_uxgws"]
+animation = &"face_display_animation_library/straight"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_sld6f"]
+animation = &"face_display_animation_library/turn_off"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ws1wt"]
+animation = &"face_display_animation_library/turn_on"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_rmdkr"]
+advance_mode = 2
+advance_expression = "IsOn && Strain <= 0.4"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_on2u8"]
+advance_mode = 2
+advance_expression = "IsOn && Strain <= 0.15"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_rg3oi"]
+advance_mode = 2
+advance_expression = "IsOn && Strain > 0.4"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_7etum"]
+advance_mode = 2
+advance_expression = "IsOn && Strain > 0.15"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_snlme"]
+switch_mode = 2
+advance_mode = 2
+advance_expression = "!IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_h06yq"]
+switch_mode = 2
+advance_mode = 2
+advance_expression = "IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_kqyew"]
+advance_mode = 2
+advance_expression = "!IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ntyx8"]
+advance_mode = 2
+advance_expression = "!IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_174xi"]
+advance_mode = 2
+advance_expression = "!IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_nkra0"]
+advance_mode = 2
+advance_expression = "!IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_sld6f"]
+switch_mode = 2
+advance_mode = 2
+advance_expression = "IsOn"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ws1wt"]
+advance_mode = 2
+advance_expression = "IsOn"
+
+[resource]
+states/End/position = Vector2(125.824005, 244)
+states/Start/position = Vector2(125.6, 98.02367)
+states/frown/node = SubResource("AnimationNodeAnimation_lwqlv")
+states/frown/position = Vector2(549.2001, 211.04637)
+states/smile/node = SubResource("AnimationNodeAnimation_4tl4b")
+states/smile/position = Vector2(513.2, -40.083206)
+states/straight/node = SubResource("AnimationNodeAnimation_uxgws")
+states/straight/position = Vector2(534.00006, 80.812775)
+states/turn_off/node = SubResource("AnimationNodeAnimation_sld6f")
+states/turn_off/position = Vector2(265.68, 187.2)
+states/turn_on/node = SubResource("AnimationNodeAnimation_ws1wt")
+states/turn_on/position = Vector2(265.52255, 11.411194)
+transitions = ["frown", "straight", SubResource("AnimationNodeStateMachineTransition_rmdkr"), "straight", "smile", SubResource("AnimationNodeStateMachineTransition_on2u8"), "straight", "frown", SubResource("AnimationNodeStateMachineTransition_rg3oi"), "smile", "straight", SubResource("AnimationNodeStateMachineTransition_7etum"), "turn_on", "turn_off", SubResource("AnimationNodeStateMachineTransition_snlme"), "turn_off", "turn_on", SubResource("AnimationNodeStateMachineTransition_h06yq"), "Start", "turn_off", SubResource("AnimationNodeStateMachineTransition_kqyew"), "smile", "turn_off", SubResource("AnimationNodeStateMachineTransition_ntyx8"), "straight", "turn_off", SubResource("AnimationNodeStateMachineTransition_174xi"), "frown", "turn_off", SubResource("AnimationNodeStateMachineTransition_nkra0"), "turn_on", "straight", SubResource("AnimationNodeStateMachineTransition_sld6f"), "Start", "straight", SubResource("AnimationNodeStateMachineTransition_ws1wt")]
+graph_offset = Vector2(-113, 4)

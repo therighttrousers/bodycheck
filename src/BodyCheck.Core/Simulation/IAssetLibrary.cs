@@ -19,13 +19,13 @@ public interface IAssetLibrary
     /// adds the visual as a child. The visual's origin must be at the body's anchor point, since the body offsets the
     /// visual by the anchor.
     /// </summary>
-    Node3D? GetEntityVisual(BodyConfig config);
+    Node3D GetEntityVisual(BodyConfig config);
 
     /// <summary>
     /// Returns a visual for the player, or null if the player has none. The player adds it as a child. The visual's
     /// origin must be at the player's anchor point, since the player offsets the visual by the anchor.
     /// </summary>
-    Node3D? GetPlayerVisual();
+    Node3D GetPlayerVisual();
 
     /// <summary>
     /// Returns a visual for the player's block, whose half size is <paramref name="halfSize"/>. The block adds it as a

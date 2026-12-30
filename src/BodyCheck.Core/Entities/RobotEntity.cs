@@ -54,7 +54,7 @@ public partial class RobotEntity : WalkerEntity
     /// in the visual, and it is read in the model's rest pose, facing the camera, with any bone it hangs from at rest.
     /// Otherwise the laser starts a fixed height above the robot's centre.
     /// </summary>
-    public RobotEntity(string id, BodyTuning tuning, Node3D? visual = null)
+    public RobotEntity(string id, BodyTuning tuning, Node3D visual)
         : base(id, tuning, visual)
     {
         // The origin is read at its rest pose, so that the laser's start doesn't move with the animation.

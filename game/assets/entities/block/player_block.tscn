@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://u2qbg3ihecx5"]
+
+[ext_resource type="PackedScene" uid="uid://c15bd3ot1v10n" path="res://assets/entities/block/model/block.glb" id="1_7ljkd"]
+[ext_resource type="PackedScene" uid="uid://dvu0afuj1ph17" path="res://assets/entities/shared/face_display.tscn" id="2_kfj3o"]
+[ext_resource type="AnimationLibrary" uid="uid://b4up4ldxs1h" path="res://assets/entities/shared/face_display_animation_library.tres" id="3_bxsyi"]
+[ext_resource type="AnimationNodeStateMachine" uid="uid://babslf5v2mu2g" path="res://assets/entities/shared/face_display_state_machine.tres" id="4_sk1gq"]
+
+[node name="PlayerBlock" type="Node3D" unique_id=1414605521]
+
+[node name="Model" parent="." unique_id=2071447484 instance=ExtResource("1_7ljkd")]
+
+[node name="FaceDisplay" parent="." unique_id=362639237 instance=ExtResource("2_kfj3o")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.5)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=382581429]
+libraries/face_display_animation_library = ExtResource("3_bxsyi")
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=95197830 groups=["unstepped_animation"]]
+tree_root = ExtResource("4_sk1gq")
+anim_player = NodePath("../AnimationPlayer")

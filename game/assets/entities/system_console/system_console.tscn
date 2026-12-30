@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://bvm7l8qleixm5" path="res://assets/entities/system_console/model/system_console.glb" id="1_bxemf"]
 [ext_resource type="PackedScene" uid="uid://6cbo5efhttb8" path="res://assets/entities/shared/screen_contents_mesh.tscn" id="2_56mef"]
-[ext_resource type="PackedScene" uid="uid://cku7ammcrmu0c" path="res://assets/entities/shared/switch_animation_tree.tscn" id="2_yynxo"]
+[ext_resource type="AnimationNodeStateMachine" uid="uid://dmdigo532cv2h" path="res://assets/entities/shared/switch_state_machine.tres" id="3_56mef"]
 
 [sub_resource type="Animation" id="Animation_56mef"]
 length = 0.001
@@ -77,6 +77,8 @@ transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 1, 0, 0.5, -0.09)
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=824570874]
 libraries/ = SubResource("AnimationLibrary_2836l")
 
-[node name="AnimationTree" parent="." unique_id=1444421138 instance=ExtResource("2_yynxo")]
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=92952525 groups=["unstepped_animation"]]
+tree_root = ExtResource("3_56mef")
+anim_player = NodePath("../AnimationPlayer")
 
 [editable path="Model"]

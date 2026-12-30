@@ -129,29 +129,42 @@ Bob is the model of the player and the robots. Bob's tree is a state machine wit
 
 A robot wakes through `Asleep`, `Standing`, `MovingForward` and `Idle`, in that order, as its `WakeState` rises (`100 §2.2`). `Asleep` shows the first frame of `walk_push`, which is a placeholder. `RobotController` sets how long the robot stands up and walks, chosen by eye to suit these animations. The tree also has transitions back from `Idle` to `Asleep`, so that it reaches the right pose from any of these states. Keep them, although nothing in the game puts a woken robot back to sleep yet (`100 §2.2`).
 
-The face is a scene of its own, `entities/shared/face_display.tscn`, which the platform's, the door's and the block's wrapper scenes contain. The block's wrapper scene hides it, and `AssetLibrary` shows it on the player's block only. It contains the face's tree and its `AnimationPlayer`, because neither `.glb` has animations. The tree is a state machine with `turn_off`, `turn_on`, `smile`, `straight` and `frown`:
+The wrapper scenes share animations through resources in `entities/shared/`, not through a shared tree, because the game uses only one `AnimationTree` per entity. An animation library contains animations, and a state machine decides which of them play. Each wrapper scene has one `AnimationPlayer`, which loads the libraries, and one `AnimationTree`, which uses the state machines. A tree with one state machine has it as its root. The door's tree has two, one for its face and one for its track lights, so its root is a blend tree that adds them together with an `Add2` node whose amount is 1.
+
+An animation must change only what belongs to its own instance of the scene. Godot shares a scene's materials between all its instances, and a tree writes its values every frame, so one door that is off would turn off the lights of every door. Turn on **Local to Scene**, under **Resource**, for each material that an animation changes.
+
+The face is a scene of its own, `entities/shared/face_display.tscn`, which the platform's, the door's and the player's block's wrapper scenes contain. Its animations are in `face_display_animation_library.tres`, and its state machine is `face_display_state_machine.tres`. They find each other and the face by name, so a wrapper scene that uses them must meet these requirements:
+
+- The `AnimationPlayer` loads the library under the name `face_display_animation_library`, because the state machine refers to the animations by that name.
+- The face's node is named `FaceDisplay` and is a child of the root, and so is the `AnimationPlayer`, because the animations' tracks contain paths from the root, such as `FaceDisplay/Model`.
+
+The state machine's states are `turn_off`, `turn_on`, `smile`, `straight` and `frown`:
 
 - `turn_off` hides the face at once. Every state moves to it when `IsOn` is false.
 - `turn_on` flickers the face on, frowning, because starting up takes effort. An audio track plays `switch.wav` at each flicker. It then moves to `straight`, and the change of expression shows that the entity now has a will of its own.
-- From `Start`, the tree moves to `straight` if `IsOn` is true, and to `turn_off` otherwise. So an entity that is already on when its world is built shows its face without flickering. For this, the controller sets `IsOn` from the game state in `Ready`, which runs before the tree's first step (`102 §1.1`).
+- From `Start`, the state machine moves to `straight` if `IsOn` is true, and to `turn_off` otherwise. So an entity that is already on when its world is built shows its face without flickering. For this, the controller sets `IsOn` from the game state in `Ready`, which runs before the tree's first step (`102 §1.1`).
 - `turn_off` must stay instant while an entity that is off passes through it from `Start`, or every door that is off would play it whenever its world is built.
 - The mouth clips show one mouth and hide the others. The face shows straight when `Strain` is above 0.15, and it frowns when `Strain` is above 0.4. Transitions between mouths are immediate, and they pass through `straight`.
 
-A lampfly publishes only `IsOn`, which is whether it is on. It is off until the player first comes within `LampflyAutoTurnOnDistance` of it, and the game state saves whether it is on. A background prop, such as a wide lamp, publishes only `IsOn` too, and is turned on by an action or, if its `ProximityTurnsOn` is true, by the player coming near (`099 §5.1`). Both use the tree in `entities/shared/switch_animation_tree.tscn`, and each wrapper scene has an `AnimationPlayer` of its own beside the tree. The tree is a state machine with `turn_off`, `turn_on` and `RESET`. The wrapper's animations of those names toggle the visibility of its `Lights`, or of a console's `ScreenContents`. `Lights` contains the lights and, on a lampfly, the eyes:
+A lampfly publishes only `IsOn`, which is whether it is on. It is off until the player first comes within `LampflyAutoTurnOnDistance` of it, and the game state saves whether it is on. A background prop, such as a wide lamp, publishes only `IsOn` too, and is turned on by an action or, if its `ProximityTurnsOn` is true, by the player coming near (`099 §5.1`). Both use the state machine `entities/shared/switch_state_machine.tres`, and so do a door's track lights. Its states are `turn_off`, `turn_on` and `RESET`, and each plays the animation of the same name in the unnamed library of the wrapper scene's `AnimationPlayer`. Each wrapper scene has its own versions of these animations, which change different things:
+
+- On a lampfly or a wide lamp, they toggle the visibility of `Lights`, which contains the lights and, on a lampfly, the eyes.
+- On a console, they toggle the visibility of `ScreenContents`.
+- On a door or a power cell dock, they toggle the emission of a material. A door has one such material on `Bottom` and one on `Top`.
+
+The states work in the same way for all of them:
 
 - `turn_off` hides the lights at once. `turn_on` and `RESET` move to it when `IsOn` is false.
-- `turn_on` flickers the lights on. A lampfly's plays the face's `switch.wav` at each flicker, and a prop's has no sound. It then moves to `RESET`, which shows them. A lampfly's flickers for 1.5 seconds: the half second that `LampflyController` keeps it on the ground, and its first second in the air (`100 §2.7`).
-- From `Start`, the tree moves to `RESET` if `IsOn` is true, and to `turn_off` otherwise. So a lampfly or a prop that is already on when its world is built shows its lights without flickering, as a door's face does.
+- `turn_on` flickers the lights on, except on a door, where the track lights stay off for a second and then turn on. A lampfly's plays the face's `switch.wav` at each flicker, and a prop's has no sound. It then moves to `RESET`, which shows them. A lampfly's flickers for 1.5 seconds: the half second that `LampflyController` keeps it on the ground, and its first second in the air (`100 §2.7`).
+- From `Start`, the state machine moves to `RESET` if `IsOn` is true, and to `turn_off` otherwise. So a lampfly, a prop or a door that is already on when its world is built shows its lights without flickering, as a door's face does.
 
-The tree is in the group `unstepped_animation` for the same reason as the face's.
+Each wrapper scene that uses either state machine puts its tree in the group `unstepped_animation`, because the flickers are keyed as finely as every 1/30 of a second, which is finer than the steps (`081 §2.1`).
 
 A prop that looks the same on and off, such as the chest, needs no tree and no `AnimationPlayer`.
 
 The consoles have a `ScreenContents` in place of `Lights`. It contains the screen's glow and the shared scene `entities/shared/screen_contents_mesh.tscn`, a quad just in front of the screen. The quad scrolls `screen_contents.png` with the shader `screen_contents.gdshader`.
 
 Centre a model on Z = 0. The body's Z places it in the correct strip. The models of doors and platforms are 1.8 tiles deep, because their bodies span both strips (`101 §2.3`).
-
-The face's tree is in the group `unstepped_animation`, because its flicker in `turn_on` is keyed every 1/30 of a second, which is finer than the steps (`081 §2.1`).
 
 The platform's controller smooths `Strain`, so that a one-tick spike makes a frown long enough to see, not a single frame. The smoothing began when the face was stepped, and a stepped tree would usually miss a one-tick spike (`038 §4.2`). A spike, such as when the player lands on a platform or jumps off it, still makes a frown that lasts a moment.
 

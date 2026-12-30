@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dd8acuylg758a"]
 
 [ext_resource type="PackedScene" uid="uid://vfj407ji7oem" path="res://assets/entities/wide_lamp/model/wide_lamp.glb" id="1_78kjh"]
-[ext_resource type="PackedScene" uid="uid://cku7ammcrmu0c" path="res://assets/entities/shared/switch_animation_tree.tscn" id="2_0erl3"]
+[ext_resource type="AnimationNodeStateMachine" uid="uid://dmdigo532cv2h" path="res://assets/entities/shared/switch_state_machine.tres" id="2_0erl3"]
 
 [sub_resource type="Animation" id="Animation_0erl3"]
 length = 0.001
@@ -64,7 +64,7 @@ _data = {
 
 [node name="Model" parent="." unique_id=84582005 instance=ExtResource("1_78kjh")]
 
-[node name="Lights" type="Node3D" parent="Model/Top" parent_id_path=PackedInt32Array(84582005, 165552756) index="3" unique_id=2085115804]
+[node name="Lights" type="Node3D" parent="Model/Top" parent_id_path=PackedInt32Array(84582005, 917092956) index="3" unique_id=2085115804]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.125, 0)
 
 [node name="RightSide" type="Node3D" parent="Model/Top/Lights" unique_id=2146773041]
@@ -102,7 +102,9 @@ light_color = Color(1, 0.98039216, 0.78431374, 1)
 omni_range = 1.5
 omni_attenuation = 2.0
 
-[node name="AnimationTree" parent="." unique_id=1444421138 instance=ExtResource("2_0erl3")]
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=985935376 groups=["unstepped_animation"]]
+tree_root = ExtResource("2_0erl3")
+anim_player = NodePath("../AnimationPlayer")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=291220180]
 libraries/ = SubResource("AnimationLibrary_rkyun")

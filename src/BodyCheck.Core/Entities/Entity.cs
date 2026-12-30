@@ -137,7 +137,7 @@ public partial class Entity : RigidBody3D
     /// at the body's anchor. If it has an AnimationTree child, the tree's advance expressions read this body's public
     /// properties. Each node under it that implements <see cref="ICuePresenter"/> presents this body's cues.
     /// </param>
-    public Entity(string id, BodyTuning tuning, Node3D? visual = null)
+    public Entity(string id, BodyTuning tuning, Node3D visual)
     {
         Id = id;
         Tuning = tuning;
@@ -170,32 +170,29 @@ public partial class Entity : RigidBody3D
         _steadying = Joints.FreeJoint();
         AddChild(_steadying);
 
-        if (visual is not null)
+        visual.Position += AnchorOffset.ToVector3(0);
+        Visual = visual;
+        AddChild(visual);
+
+        var trees = visual.FindChildren("*", "AnimationTree");
+        if (trees.Count > 0)
         {
-            visual.Position += AnchorOffset.ToVector3(0);
-            Visual = visual;
-            AddChild(visual);
-
-            var trees = visual.FindChildren("*", "AnimationTree");
-            if (trees.Count > 0)
+            if (trees.Count > 1)
             {
-                if (trees.Count > 1)
-                {
-                    GD.PushWarning($"Entity visual {visual.Name} has more than one AnimationTree; choosing the first.");
-                }
-                AnimationTree = (AnimationTree)trees[0];
-                AnimationTree.AdvanceExpressionBaseNode = AnimationTree.GetPathTo(this);
+                GD.PushWarning($"Entity visual {visual.Name} has {trees.Count} AnimationTrees; choosing the first.");
             }
-
-            // Presenters that code adds to a visual have no owner, so unowned nodes are searched too.
-            _cuePresenters = [.. visual.FindChildren("*", owned: false).OfType<ICuePresenter>()];
+            AnimationTree = (AnimationTree)trees[0];
+            AnimationTree.AdvanceExpressionBaseNode = AnimationTree.GetPathTo(this);
         }
+
+        // Presenters that code adds to a visual have no owner, so unowned nodes are searched too.
+        _cuePresenters = [.. visual.FindChildren("*", owned: false).OfType<ICuePresenter>()];
     }
 
     /// <summary>
     /// The node that shows the body, or null. It is offset by <see cref="AnchorOffset"/> when the body is created.
     /// </summary>
-    protected Node3D? Visual { get; }
+    protected Node3D Visual { get; }
     /// <summary>The AnimationTree in the visual, or null. Its expressions read the properties of this body.</summary>
     protected AnimationTree? AnimationTree { get; }
 
