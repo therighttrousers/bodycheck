@@ -58,14 +58,10 @@ public sealed class RunAction(WalkerEntity entity, RunTuning tuning)
     /// matters only for an entity that slips, such as the player; robots don't (see docs/designs/movement.md). Supply
     /// the move input from -1 to 1, whether the body drives with its ground forces, whether it jumps this step, and the
     /// game delta time. The body drives with its ground forces on the ground, and for the player just after leaving it
-    /// (coyote time). Whether traction or an air force applies goes by <see cref="Entity.OnGround"/> itself. A body
-    /// with no weight doesn't run, so this returns no change.
+    /// (coyote time). Whether traction or an air force applies goes by <see cref="Entity.OnGround"/> itself.
     /// </summary>
     public (Vector3 DeltaV, bool Slips) Apply(float move, bool grounded, bool jumps, float gameDt)
     {
-        // A weightless body, such as one that a phase's grab is on, doesn't run. An entity in the air still runs.
-        if (entity.Weight == 0) return (Vector3.Zero, false);
-
         float topSpeed = tuning.TopSpeed();
         float driveForce = grounded ? tuning.GroundDriveForce() : tuning.AirDriveForce();
         float brakeForce = grounded ? tuning.GroundBrakeForce() : tuning.AirBrakeForce();

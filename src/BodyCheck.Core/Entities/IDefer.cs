@@ -17,7 +17,7 @@ public interface IDefer
     /// <summary>
     /// Queues <paramref name="action"/> to run at the start of the next tick, before any entity steps, whether that
     /// tick is played or paused. Use this for a change that controllers in this tick must not see, even in the engine's
-    /// step, such as a change of gravity they have reckoned with. On a paused tick the engine doesn't step, so the
+    /// step, such as freezing a body that this tick moves. On a paused tick the engine doesn't step, so the
     /// action runs before the engine next steps.
     /// </summary>
     void RunAfterPhysicsStep(Action action);

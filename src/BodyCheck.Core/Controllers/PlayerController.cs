@@ -79,7 +79,7 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// </summary>
     public void Respawned(IDefer defer)
     {
-        _phase.Cancel(defer);
+        _phase.Cancel();
         _jump.Interrupt();
         _leniency = default;
         _smoothedGroundSpeed = 0;
@@ -348,7 +348,7 @@ public sealed class PlayerController : IController<PlayerEntity>
     /// <summary>
     /// Advances the phase by one step. When the phase is thrown or cancelled, it clears the coyote time and the
     /// buffered jump press, and ends any jump's thrust, so that the phase doesn't also cause a jump. The aim controls
-    /// the entity, which applies to a cancelled phase too.
+    /// the entity, which applies to a cancelled phase too. The player slips while it aims and as it throws.
     /// </summary>
     private PhaseOutcome ApplyPhase(PlayerInput input, float gameDt, float realDt, IDefer defer)
     {
@@ -360,6 +360,11 @@ public sealed class PlayerController : IController<PlayerEntity>
             _jump.Interrupt();
             _leniency.JumpBufferLeft = 0;
             _leniency.CrossBufferLeft = 0;
+        }
+        // On the ground, the player's friction would hold back the grabbed pair, and a throw along the ground.
+        if (outcome is PhaseOutcome.Aiming or PhaseOutcome.Phased)
+        {
+            _entity.SlipAfterEntitySteps();
         }
         return outcome;
     }
