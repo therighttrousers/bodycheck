@@ -19,6 +19,7 @@ Relevant decision records:
 - [113: Gravity while aiming a phase](../decision-records/113-gravity-while-aiming.md)
 - [114: The phase's speed and a block's mass](../decision-records/114-phase-speed-and-block-mass.md)
 - [115: The phase's momentum, reach and cooldowns](../decision-records/115-phase-momentum-and-cooldowns.md)
+- [116: Warping space when an ability teleports](../decision-records/116-warping-space.md)
 
 The doc covers abilities and changes to the world. They are listed in the order in which the player encounters them.
 
@@ -208,7 +209,7 @@ Broad playtesting should check whether players need more than the 4 ticks for wh
 
 Should cancelling a phase be a mechanic in its own right? A cancel leaves the player with the velocity that the grab gave, which is the average of the pair's, weighted by mass. So the player can take on most of the speed of something heavy and fast. Idea: use this with fast travel, such as a vessel that moves through the world very quickly. (`115 §2.1`)
 
-What does a throw look like (issue #62)? The leaning is that space is pinched around the player and the target for a short time, and possibly ripples out. The effects of several throws may overlap, since a throw has no cooldown. (`115 §2.2`)
+A throw warps space between the player and the target ([rendering.md](rendering.md#warping-space)). So do spawning the block and crossing. How strong each warp is, and how long it lasts, are to be tuned by eye. Should cancelling a phase have an effect, such as a fault in the monitor's signal? (issue #62, `116 §2.1`, `§3.1`, `§3.2`)
 
 Releasing a diagonal can phase in a direction adjacent to the intended one. So can a stick that passes through neighbouring directions on its way back to center. (`018 §3.2`)
 
