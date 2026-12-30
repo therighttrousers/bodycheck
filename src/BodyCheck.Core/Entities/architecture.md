@@ -148,4 +148,4 @@ The entity finds its presenters once, when it is created, as it finds its `Anima
 
 ## Naming for timing
 
-Entity methods follow [the naming convention for timing](../../../docs/designs/architecture.md#conventions). Examples are `Entity.SetFrictionAfterEntitySteps`, `PlayerEntity.SlipAfterEntitySteps` and `Entity.SetGravityScaleAfterPhysicsStep`. An entity's `_Process` changes only what is drawn or heard.
+Entity methods follow [the naming convention for timing](../../../docs/designs/architecture.md#conventions). Examples are `Entity.SetFrictionAfterEntitySteps` and `PlayerEntity.SlipAfterEntitySteps`. An entity's `_Process` changes only what is drawn or heard.

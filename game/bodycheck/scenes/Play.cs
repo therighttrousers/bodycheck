@@ -638,9 +638,18 @@ public partial class Play : Node
         }
     }
 
-    /// <summary>Shows the world, save point, configuration and look in the window's title.</summary>
-    private void ShowTitle() => GetWindow().Title =
-        $"Body Check: {_world.World.Name}{SavePointTitle()}, with {_configurations.Current} ({_look.Summary})";
+    /// <summary>
+    /// Shows the world, save point, configuration and look in the window's title, and prints them to the console.
+    /// </summary>
+    private void ShowTitle()
+    {
+        var title =
+            $"Body Check: {_world.World.Name}{SavePointTitle()}, with {_configurations.Current} ({_look.Summary})";
+        // A game started from the editor runs embedded in a tab of the editor, which shows no title. A game started
+        // from play.cmd has no console.
+        GetWindow().Title = title;
+        GD.Print(title);
+    }
 
     /// <summary>Describes the current save point for the title.</summary>
     /// <returns>

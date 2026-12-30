@@ -262,6 +262,35 @@ public class PhaseTest
     }
 
     /// <summary>
+    /// The player aims at a robot overhead while both rise. The pair moves under gravity as it would without the aim,
+    /// slowing and then falling, so aiming for longer doesn't take the player any higher.
+    /// </summary>
+    [TestCase]
+    public async Task GravityActsOnThePairWhileAiming()
+    {
+        var (player, robot) = await Start(
+            "##########",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#........#",
+            "#...R....#",
+            "#........#",
+            "#...P....#",
+            "##########");
+        const float Speed = 6;
+        const int Ticks = 15;
+        player.LinearVelocity = new Vector3(0, Speed, 0);
+        robot.LinearVelocity = new Vector3(0, Speed, 0);
+
+        await _run!.Tick(AimNowhere, Ticks);
+        AssertObject(_run.Node.PlayerController.Phase?.Target).IsSame(robot);
+        float expected = Speed - Constants.Gravity * Ticks / Engine.PhysicsTicksPerSecond;
+        AssertFloat(player.LinearVelocity.Y).IsEqualApprox(expected, 0.5f);
+        AssertFloat(robot.LinearVelocity.Y).IsEqualApprox(expected, 0.5f);
+    }
+
+    /// <summary>
     /// The phase raises one cue when aiming begins and another when the phase is thrown. Sound and effects use these
     /// cues.
     /// </summary>
@@ -435,34 +464,6 @@ public class PhaseTest
         await _run.Tick(AimRight, 5);
         AssertFloat(player.Position.X).IsLess(robot.Position.X);
         AssertObject(world.PlayerController.Phase).IsNull();
-    }
-
-    /// <summary>
-    /// The aim turns gravity off for both bodies from the tick after it begins, so the check comes after one paused
-    /// tick. The release happens while paused, as the game does it. The phase is thrown on the first tick of play, and
-    /// gravity comes back after that tick's step, so the check comes after a second tick.
-    /// </summary>
-    [TestCase]
-    public async Task ReleasedWhilePausedRestoresGravity()
-    {
-        var (player, robot) = await Start(
-            "####################",
-            "#..................#",
-            "#..................#",
-            "#..PR..............#",
-            "####################");
-
-        await _run!.Tick(AimRight);
-        Tree.Paused = true;
-        await _run.PausedTick(AimRight);
-        AssertFloat(player.GravityScale).IsEqual(0);
-        AssertFloat(robot.GravityScale).IsEqual(0);
-
-        await _run.PausedTick(RoomRun.Right);
-        Tree.Paused = false;
-        await _run.Tick(RoomRun.Idle, 2);
-        AssertFloat(player.GravityScale).IsEqual(1);
-        AssertFloat(robot.GravityScale).IsEqual(1);
     }
 
     /// <summary>

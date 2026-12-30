@@ -116,7 +116,7 @@ Rendering switches:
 - '=': choose the next signal fault, and play it
 - '\\', held: the sustained signal fault of continuous damage, growing stronger the longer it is held
 
-The window's title shows the rendering switches' state.
+The window's title shows the rendering switches' state. The title is also printed to the console, since a game embedded in the editor shows no title.
 
 ## Worlds
 

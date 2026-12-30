@@ -359,16 +359,6 @@ public partial class Entity : RigidBody3D
     public float Weight => Mass * -GetGravity().Y;
 
     /// <summary>
-    /// Sets the gravity scale at the start of the next tick, after the engine's step, so that what controllers reckoned
-    /// with this tick, such as <see cref="Weight"/>, still applies through this tick's engine step. Receives the scale
-    /// to set and the defer that runs the change. Use this instead of setting <c>GravityScale</c> directly, so that the
-    /// result doesn't depend on the order in which entities step. Use this to suspend gravity during a phase, then
-    /// restore it.
-    /// </summary>
-    public void SetGravityScaleAfterPhysicsStep(float scale, IDefer defer) =>
-        defer.RunAfterPhysicsStep(() => base.GravityScale = scale);
-
-    /// <summary>
     /// Updates the mass and friction from the current features. The world calls this only when the features have
     /// changed, at the start of the next tick, before any entity steps, so that every entity and controller sees the
     /// same values in that tick.

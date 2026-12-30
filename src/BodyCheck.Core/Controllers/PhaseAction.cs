@@ -114,11 +114,11 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
     }
 
     /// <summary>
-    /// Cancels the aim at once, as a release with no direction does, with the cancel's cooldown and cue, and restores
-    /// gravity after the physics step. Does nothing when there is no aim. Use it when something outside the phase ends
-    /// it, such as a hazard that moves the walker.
+    /// Cancels the aim at once, as a release with no direction does, with the cancel's cooldown and cue. Does
+    /// nothing when there is no aim. Use it when something outside the phase ends it, such as a hazard that moves the
+    /// walker.
     /// </summary>
-    public void Cancel(IDefer defer)
+    public void Cancel()
     {
         if (Aim is null)
         {
@@ -126,7 +126,6 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
         }
         _cooldownLeft = tuning.CancelCooldownTime();
         entity.RaiseCue(EntityCue.PhaseCancelled);
-        Aim.Stop(defer);
         Aim = null;
         AimReleased = false;
     }
@@ -141,8 +140,7 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
                 target: target,
                 gap: tuning.Gap(),
                 phaseThrow: tuning.Throw(),
-                speed: tuning.Speed(),
-                defer: defer);
+                speed: tuning.Speed());
 
             entity.RaiseCue(EntityCue.PhaseBegan);
         }
@@ -179,8 +177,6 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
             outcome = PhaseOutcome.Cancelled;
         }
 
-        // Stop the aim after either outcome, so that gravity is restored.
-        Aim.Stop(defer);
         Aim = null;
         AimReleased = false;
         return outcome;
@@ -204,7 +200,7 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
 
     /// <summary>
     /// A phase in progress: a grab that fixes the walker and the target at the offset they had when the aim began, and
-    /// a throw when the aim is released. Create one to start aiming, and call <see cref="Stop"/> to end it.
+    /// a throw when the aim is released. Create one to start aiming.
     /// </summary>
     public sealed class PhaseAim
     {
@@ -212,14 +208,11 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
         private readonly PhaseThrow _phaseThrow;
         private readonly float _speed;
         private readonly Vector3 _grabOffset;
-        private readonly float _playerGravityScale;
-        private readonly float _targetGravityScale;
 
         /// <summary>
-        /// Starts an aim of <paramref name="target"/> by <paramref name="player"/>, and turns off both bodies' gravity
-        /// after the next physics step. Supply the <paramref name="defer"/> that the entity steps use.
+        /// Starts an aim of <paramref name="target"/> by <paramref name="player"/>.
         /// </summary>
-        public PhaseAim(WalkerEntity player, Entity target, float gap, PhaseThrow phaseThrow, float speed, IDefer defer)
+        public PhaseAim(WalkerEntity player, Entity target, float gap, PhaseThrow phaseThrow, float speed)
         {
             Player = player;
             Target = target;
@@ -227,11 +220,6 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
             _phaseThrow = phaseThrow;
             _speed = speed;
             _grabOffset = target.Position - player.Position;
-
-            _playerGravityScale = Player.GravityScale;
-            _targetGravityScale = Target.GravityScale;
-            Player.SetGravityScaleAfterPhysicsStep(0, defer);
-            Target.SetGravityScaleAfterPhysicsStep(0, defer);
         }
 
         /// <summary>The walker that phases the target.</summary>
@@ -332,16 +320,6 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
                 Direction.X == 0 ? float.PositiveInfinity : halfSizes.X / MathF.Abs(Direction.X),
                 Direction.Y == 0 ? float.PositiveInfinity : halfSizes.Y / MathF.Abs(Direction.Y));
             return clear + _gap;
-        }
-
-        /// <summary>
-        /// Restores both bodies' gravity scales after the physics step, so that what the controllers reckoned with this
-        /// tick is still true through the step. Call this on the last tick of every aim.
-        /// </summary>
-        public void Stop(IDefer defer)
-        {
-            Player.SetGravityScaleAfterPhysicsStep(_playerGravityScale, defer);
-            Target.SetGravityScaleAfterPhysicsStep(_targetGravityScale, defer);
         }
     }
 }

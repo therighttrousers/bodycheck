@@ -1,5 +1,0 @@
-{
-    // Enough speed to get 4.5 tiles at apex without jump thrust.
-    "PlayerJumpSpeed": 17.27,
-    "PlayerJumpThrustTime": 0,
-}
