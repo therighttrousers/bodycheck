@@ -72,6 +72,12 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
 {
     private float _cooldownLeft;
 
+    /// <summary>
+    /// Raised when a throw has moved the walker and the target, with their new positions, in that order. It is raised
+    /// after every entity has stepped, on the tick of the throw.
+    /// </summary>
+    public event Action<Vector3, Vector3>? Thrown;
+
     /// <summary>The phase in progress, or null when the walker isn't aiming.</summary>
     public PhaseAim? Aim { get; private set; }
 
@@ -162,6 +168,9 @@ public sealed class PhaseAction(WalkerEntity entity, PhaseTuning tuning)
         if (Aim.Direction != Vector3.Zero)
         {
             Aim.Phase(defer);
+            // This runs after the moves that the phase deferred, so it reports where the tiles let the bodies go.
+            Entity thrown = Aim.Target;
+            defer.RunAfterEntitySteps(() => Thrown?.Invoke(entity.Position, thrown.Position));
             _cooldownLeft = tuning.ThrowCooldownTime();
             entity.RaiseCue(EntityCue.PhaseThrown);
             outcome = PhaseOutcome.Phased;
