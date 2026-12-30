@@ -6,6 +6,7 @@ using BodyCheck.Camera;
 using BodyCheck.Content;
 using BodyCheck.Core;
 using BodyCheck.Core.Controllers;
+using BodyCheck.Core.Entities;
 using BodyCheck.Core.Scripts;
 using BodyCheck.Core.Simulation;
 using BodyCheck.Core.Tasks;
@@ -517,6 +518,25 @@ public partial class Play : Node
         built.PlayerDamaged += () => _view.MonitorSignal.Play(SignalFault.Damage);
         // Spikes raise PlayerDamaged first, so this fault replaces the damage's.
         built.PlayerHazardRespawned += () => _view.MonitorSignal.Play(SignalFault.HazardRespawn);
+        var spaceWarp = new SpaceWarp();
+        _world.AddChild(spaceWarp);
+        built.PlayerController.PhaseThrown +=
+            (player, target) => spaceWarp.Pluck(SpacePluck.PhaseThrow, player, target);
+        // Both cues are raised after the move, so each pluck is where the body appeared.
+        built.PlayerBlock.CueRaised += cue =>
+        {
+            if (cue == EntityCue.Spawned)
+            {
+                spaceWarp.Pluck(SpacePluck.BlockSpawn, built.PlayerBlock.Position, built.PlayerBlock.Position);
+            }
+        };
+        built.Player.CueRaised += cue =>
+        {
+            if (cue == EntityCue.Crossed)
+            {
+                spaceWarp.Pluck(SpacePluck.Crossing, built.Player.Position, built.Player.Position);
+            }
+        };
         _world.AddChild(new EnvironmentMixer(world, _assets, () => _cameraRig.ViewCentre, () => _cameraRig.MapAmount));
         MusicDirector.Current.Follow(_world, musicCues, () => _cameraRig.ViewCentre);
         _world.AddChild(new MapShroud(_world, _gameState, () => _cameraRig.PlayView, () => _cameraRig.MapAmount));
