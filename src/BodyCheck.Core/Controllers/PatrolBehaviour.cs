@@ -36,8 +36,8 @@ public sealed record PatrolTuning
 }
 
 /// <summary>
-/// The move and facing that a patrol asks for in one step. Move is between -1 and 1. Facing is -1 for left, 1 for
-/// right, or 0 for facing the camera.
+/// The move and facing that a patrol asks for in one step. Move is between -1 and 1. Facing is from -1 for
+/// left to 1 for right, and 0 is toward the camera.
 /// </summary>
 public readonly record struct PatrolIntent(float Move, float Facing);
 

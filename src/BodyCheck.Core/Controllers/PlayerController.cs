@@ -229,8 +229,8 @@ public sealed class PlayerController : IController<PlayerEntity>
         _entity.IsGrounded = _leniency.GroundTimeLeft > 0;
         _entity.IsMoving = move != 0;
         _entity.IsJumping = _jump.Thrusting;
-        // Face the camera when in the air; otherwise use movement direction.
-        _entity.Facing = _entity.IsGrounded ? Math.Sign(move) : 0;
+        // Use movement direction, but face the camera a little when in the air.
+        _entity.Facing = _entity.IsGrounded ? Math.Sign(move) : 0.5f * Math.Sign(move);
 
         Health.Update(StandsStill(input, frozen, gameDt), gameDt);
 

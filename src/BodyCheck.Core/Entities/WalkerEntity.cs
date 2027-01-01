@@ -28,8 +28,8 @@ public partial class WalkerEntity : Entity
     /// </summary>
     public float GroundSpeed => LinearVelocity.X - GroundVelocity.X;
     /// <summary>
-    /// The direction the walker faces: -1 or 1, or 0 to face the camera, as the player's controller sets it in the air.
-    /// The visual turns to face this way.
+    /// The direction the walker faces, from -1 for left to 1 for right. 0 is toward the camera. The visual turns to face
+    /// this way.
     /// </summary>
     public float Facing { get; set; }
     #endregion
