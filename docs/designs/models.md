@@ -23,19 +23,19 @@ A model is made in Blender and exported as glTF, and Godot imports the glTF. The
 
 The project setting `filesystem/import/blender/enabled` is off, so Godot imports only the glTF, never a `.blend` file. Importing a `.blend` runs Blender. So every machine that opens the project, including CI's, would need Blender installed and configured, and on a machine without it the model does not load.
 
-The game loads a wrapper scene: a `.tscn` one level above the model's folder in `game/assets/`. For example, `entities/player/player.tscn` wraps the model in `entities/player/model/`. The wrapper scene is named for what it draws (`057 §3.1`). It contains what Godot adds to the model: an animation tree, material overrides, and any adjustment of the model's position, size or direction.
+The game loads a wrapper scene: a `.tscn` one level above the model's folder in `game/assets/`. For example, `entities/door/door.tscn` wraps the model in `entities/door/model/`. The wrapper scene is named for what it draws (`057 §3.1`). It contains what Godot adds to the model: an animation tree, material overrides, and any adjustment of the model's position, size or direction.
 
 The root of the wrapper is a plain `Node3D` with no transform (`006 §1.3`). The game moves and turns the root. The glTF is a child of the root, and the artist moves, scales and turns that child. The child's name is free, for example `Model` or the model's name (`057 §3.4`). Code that finds nodes in a wrapper by path must match the names in the wrapper. For example, `AssetLibrary` finds the platform's slices at `Model/Left`, `Model/Center` and `Model/Right`, so renaming the platform's child or its slices requires changing those paths.
 
 Each transform has one owner. The child's transform is applied first, so the game turns the model about the root's origin, which is the model's base, wherever the glTF's own origin was.
 
-One unit is one tile. The player is 0.8 tiles wide and 1.8 tall ([movement.md](movement.md)).
+One unit is one tile. The player's body is 0.8 tiles wide and 1.8 tall ([movement.md](movement.md)). A character's model is a little taller than its body.
 
 The anchor is the origin (`006 §1.1`, `037 §1.6`). It is a spot on the body's box. For most bodies the anchor is the base, where the model stands on the ground, such as between a character's feet or the middle of a block's bottom face. A hovering platform stands on nothing, so its anchor is its center. A model made for this game has its anchor at the origin in Blender. A model from elsewhere is adjusted in its wrapper scene until its anchor is at the origin.
 
 A model faces +Z, toward the camera. The game turns the model to face left or right.
 
-A variant is, for example, a robot with the player's shape and a different colour. A variant is an inherited scene of the model's wrapper scene, with the differences set in the editor. The robot's `entities/robot/robot.tscn` inherits the player's wrapper scene and overrides the body's material.
+A variant is an inherited scene of a wrapper scene, with the differences set in the editor.
 
 ## The platform's model
 
@@ -74,12 +74,12 @@ Godot reimports the `.glb` when its editor next has focus. Nothing reads the `.b
 Adding a model takes these steps:
 
 1. Copy the model's folder into `game/assets/`, as `model/` inside the folder of what it draws, for example `entities/<kind>/model/`. The folder contains the glTF (a `.gltf` with its `.bin`, or a `.glb`), its textures and its licence. Godot imports it when its editor next has focus. If the model is someone else's, credit it in [`ACKNOWLEDGEMENTS.md`](../../ACKNOWLEDGEMENTS.md).
-2. For an animated model, import the rest pose. Select the `.gltf` in the FileSystem dock, open the **Import** tab, check **Import Rest as RESET** (under Animation), and click **Reimport**. If this is skipped, Godot will change your `.tscn` file whenever the editor plays an animation.
+2. If the model's file contains the animations that its scene plays, import the rest pose. Select the `.gltf` in the FileSystem dock, open the **Import** tab, check **Import Rest as RESET** (under Animation), and click **Reimport**. If this is skipped, Godot will change your `.tscn` file whenever the editor plays an animation.
 3. Make the wrapper scene with **Scene → New Scene**. Choose **3D Scene** for the root, which makes a plain `Node3D`. Name it after the model.
 4. Add the model, either by dragging the `.gltf` from the FileSystem dock onto the root, or by selecting the root and clicking **Instantiate Child Scene** (the chain link, Ctrl+Shift+A). Name the new child, for example `Model`. If code finds nodes in it by path, that code must use the same names (see [A model](#a-model)).
-5. Make the child's children editable by right-clicking the child and checking **Editable Children**. Without this, nodes inside the glTF cannot be selected, such as the `AnimationPlayer` for the tree or a mesh to override.
+5. Make the child's children editable by right-clicking the child and checking **Editable Children**. Without this, nodes inside the glTF cannot be selected, such as a mesh to override.
 6. Place the model. Move, scale and turn the child until its base is on the root's origin, it faces +Z, and its size in tiles is right. Leave the root alone.
-7. For an animated model, add the tree. Add an `AnimationTree` as a child of the root, named `AnimationTree`. Set its **Anim Player** to the `AnimationPlayer` inside the child. Build the tree's graph (see [Animation](#animation)).
+7. For an animated model, add the tree. Add an `AnimationTree` as a child of the root, named `AnimationTree`. Set its **Anim Player** to the scene's `AnimationPlayer`, which is inside the child if the importer made it. Build the tree's graph (see [Animation](#animation)).
 8. Save the scene one level above the model's folder, named for what it draws, for example `entities/<kind>/<kind>.tscn`. Right-click it in the FileSystem dock and choose **Copy Path** to get the `res://` path that the game loads. The C# code can pass this path to `GD.Load<PackedScene>(path)` to load the model and its animations.
 9. Commit everything in the model's folder, including the `.import` files Godot generated and the `.tscn` file you made.
 
@@ -88,7 +88,37 @@ A variant of the wrapper scene can be made, for example for a model with a diffe
 1. Right-click the model's wrapper scene.
 2. Choose **New Inherited Scene**.
 3. Make your changes.
-4. Save the scene as a new `.tscn` file in the same folder as the wrapper.
+4. Save the scene as a new `.tscn` file, in the folder of what it draws.
+
+An inherited scene can't remove or replace a node that it inherits. Godot restores the original node when the scene is next loaded.
+
+## Adding a humanoid character
+
+Humanoid characters, such as the player and the robots, share animations and a state machine. The animations are in a library in `entities/shared/humanoid/animation/`, and the state machine is `entities/shared/humanoid_state_machine.tres`. The scene `entities/shared/humanoid.tscn` is a template for characters' scenes, and a place to edit the state machine. The game doesn't load it. The animations fit any model whose bones are mapped to Godot's humanoid skeleton, `SkeletonProfileHumanoid`.
+
+To import a humanoid model:
+
+1. Copy the model and its licence into `game/assets/`, and credit it, as in step 1 of [Adding a model](#adding-a-model).
+2. Select the model in the FileSystem dock, open the **Import** tab, and click **Advanced...**.
+3. Select the `Skeleton3D`.
+4. Under **Retarget**, create a new `BoneMap` and expand it.
+5. Set its **Profile** to a new `SkeletonProfileHumanoid`.
+6. Assign any bones that Godot left unassigned. A bone that the model lacks, such as a finger, can stay unassigned.
+7. Click **Reimport**.
+8. If the arms are wrong when an animation plays, the model's rest pose may be an A-pose. Try **Fix Silhouette**, in the same settings of the `Skeleton3D`.
+
+To make a character's scene, follow these steps, with `humanoid.tscn` as an example of the result:
+
+1. Make a wrapper scene, as in steps 3 to 6 of [Adding a model](#adding-a-model). Name the model's node `Model`.
+2. Add an `AnimationPlayer` to the root. Set its **Root Node** to `Model`, because the animations' tracks contain paths from there. Load the animation library in it under the name `AnimationLibrary_Godot_Standard`, because the state machine refers to the animations by that name.
+3. Add an `AnimationTree` to the root, named `AnimationTree`. Set its **Root Node** to `Model`, its **Anim Player** to the `AnimationPlayer`, and its **Tree Root** to the state machine.
+4. Set the tree's parameter `Asleep/TimeScale/scale` to 0, so that a sleeping character is still. Each scene needs this, because a tree's parameters are saved in the scene, not in the state machine.
+5. Add what only that character has, such as its `CueSounds`. A robot needs a node named `LaserOrigin` between its eyes, where its laser starts.
+6. Before each save, put the model in its rest pose. Otherwise, the editor saves the pose it is showing into the scene. That doesn't affect the game, but it adds noise to diffs.
+
+A character can have animations of its own too. Load them in its `AnimationPlayer` as another library, and combine their state machine with the shared one, as the door's tree does (see [Animation](#animation)). The code can't do this yet for a walker: it sets `parameters/Move/...` by path, and the path changes when the shared state machine is no longer the tree's root.
+
+To add animations for every humanoid, import their file as an `AnimationLibrary`, by choosing that under **Import As** in the **Import** tab. Map its skeleton's bones in the same way, and load the library in each character's `AnimationPlayer`.
 
 ## How the game places a model
 
@@ -96,13 +126,15 @@ Each entity is given its model, as a child, when the entity is made. The entity'
 
 A body starts with its anchor at the same spot as that spot on its box in LDtk. The LDtk box is usually larger than the body. For a character the spot is on the bottom of the box. For a platform it is the middle of the box (`037 §1.3`).
 
-A walker turns its model about the vertical axis at a fixed rate. It turns toward facing right, left or the camera as its controller sets `Facing` to 1, -1 or 0. The body does not turn (`006 §3.1`).
+A walker turns its model about the vertical axis at a fixed rate. It turns toward facing right, left or the camera as its controller sets `Facing`. The body does not turn (`006 §3.1`).
 
 ## Animation
 
 Animations advance 10 times per second of real time, all together, and each pose is shown until the next step (`038 §4.1`). Bodies still move smoothly, so a clip does not need much precision. A cross-fade of 0.1 seconds or less does not show. A tree sees its expressions and parameters only at these steps, so a condition that lasts one tick will usually be missed. Key 3 turns the stepping off, for comparison. A mixer that its scene puts in the group `unstepped_animation` is exempt from the steps, and advances every frame (`081 §2.2`). The group is a global group in the project's settings, so the editor's Groups dock offers it in every scene.
 
-Godot plays a model's animations with two nodes. The `AnimationPlayer` is made by the importer from the glTF's animations, and it contains the clips, such as `bob_rig|walk`. The `AnimationTree` is added by the artist to the wrapper scene's root. The tree decides which clips play and how they mix. It is built in the editor's AnimationTree panel and saved in the wrapper scene, and the game finds it by its name, `AnimationTree`. The tree is the interface between code and art (`006 §4`).
+Godot plays a model's animations with two nodes. The `AnimationPlayer` contains the clips, such as a walk. The artist adds it to the wrapper scene and loads animation libraries in it, or the importer makes it from the animations in the model's glTF. The `AnimationTree` is added by the artist to the wrapper scene's root. The tree decides which clips play and how they mix. It is built in the editor's AnimationTree panel and saved in the wrapper scene, and the game finds it by its name, `AnimationTree`. The tree is the interface between code and art (`006 §4`).
+
+While a tree is active, the editor plays animations only through the tree. To play a clip with the `AnimationPlayer`, turn off the tree's **Active** property. Turn it on again before saving the scene. The game poses each model once before its first frame, and that has no effect on an inactive tree, so the model would show its rest pose, such as a T-pose, in that frame. An inactive tree in the group `unstepped_animation` would never play at all.
 
 Transitions between the states of the tree's state machine are expressions, such as `IsGrounded && IsMoving`. The game makes the entity the base node of the tree's expressions, so an expression can use any public property of the entity whose type Godot understands. A walker publishes the properties in this table for the tree:
 
@@ -112,7 +144,7 @@ Transitions between the states of the tree's state machine are expressions, such
 | `IsGrounded` | On the ground, as far as animation is concerned. For the player, that includes the coyote ticks after leaving it. | The controller |
 | `IsMoving` | Trying to walk or run. | The controller |
 | `IsJumping` | Pushing upward in a jump. | The controller |
-| `Facing` | 1 for right, -1 for left, 0 for the camera. A sleeping robot's is anywhere between -1 and 1. | The controller |
+| `Facing` | The direction it faces, from -1 for left to 1 for right. 0 is toward the camera. | The controller |
 | `GroundSpeed` | Speed along X relative to what it stands on, in tiles per second, signed. | The entity |
 | `OnGround` | Whether touching the ground this tick. | The entity |
 
@@ -125,9 +157,9 @@ A platform, a door and the player's block publish the properties in this table f
 
 Code sets some tree parameters each tick, because a blend space and a time scale receive a number, not an expression. `parameters/Move/BlendSpace1D/blend_position` is set to the absolute ground speed, in tiles per second. `parameters/Move/TimeScale/scale` is set to the same absolute ground speed, but clamped to at most 30. This lets a clip with a custom timeline of length `n`, stretched, play one cycle per `n` tiles. A model whose tree lacks such a parameter ignores it. A misspelt parameter name is also ignored, silently. A misspelt name in an expression is an error.
 
-Bob is the model of the player and the robots. Bob's tree is a state machine with `Idle`, `Move`, `Jump` and `InAir`, and with `Asleep`, `Standing` and `MovingForward` for waking. `Move` is a blend space of idle at 0 tiles per second, walk at 0.05 and at 3, and run at 6, followed by a time scale.
+The humanoids' state machine has the states `Idle`, `Move`, `Jump` and `InAir`, and with `Asleep`, `Standing` and `MovingForward` for waking. `Move` is a blend space of idling, walking and running by speed, followed by a time scale.
 
-A robot wakes through `Asleep`, `Standing`, `MovingForward` and `Idle`, in that order, as its `WakeState` rises (`100 §2.2`). `Asleep` shows the first frame of `walk_push`, which is a placeholder. `RobotController` sets how long the robot stands up and walks, chosen by eye to suit these animations. The tree also has transitions back from `Idle` to `Asleep`, so that it reaches the right pose from any of these states. Keep them, although nothing in the game puts a woken robot back to sleep yet (`100 §2.2`).
+A robot wakes through `Asleep`, `Standing`, `MovingForward` and `Idle`, in that order, as its `WakeState` rises (`100 §2.2`). `Asleep` shows one frame of a crouch, which is a placeholder. `RobotController` sets how long the robot stands up and walks, chosen by eye to suit these animations. The tree also has transitions back from `Idle` to `Asleep`, so that it reaches the right pose from any of these states. Keep them, although nothing in the game puts a woken robot back to sleep yet (`100 §2.2`).
 
 The wrapper scenes share animations through resources in `entities/shared/`, not through a shared tree, because the game uses only one `AnimationTree` per entity. An animation library contains animations, and a state machine decides which of them play. Each wrapper scene has one `AnimationPlayer`, which loads the libraries, and one `AnimationTree`, which uses the state machines. A tree with one state machine has it as its root. The door's tree has two, one for its face and one for its track lights, so its root is a blend tree that adds them together with an `Add2` node whose amount is 1.
 
@@ -168,7 +200,7 @@ Centre a model on Z = 0. The body's Z places it in the correct strip. The models
 
 The platform's controller smooths `Strain`, so that a one-tick spike makes a frown long enough to see, not a single frame. The smoothing began when the face was stepped, and a stepped tree would usually miss a one-tick spike (`038 §4.2`). A spike, such as when the player lands on a platform or jumps off it, still makes a frown that lasts a moment.
 
-The import setting `animation/import_rest_as_RESET` is on for animated models. The editor plays the tree while the scene is open, and without a `RESET` animation it would save whatever pose it was showing into the wrapper scene.
+Turn on the import setting `animation/import_rest_as_RESET` for a model whose file contains the animations that its scene plays. The editor plays the tree while the scene is open, and without a `RESET` animation it would save whatever pose it was showing into the wrapper scene.
 
 ## Sounds
 
@@ -200,10 +232,10 @@ A character's sounds pause with the world. The game pauses half a second after `
 
 An imported glTF's animations cannot be edited. So an animation that gets a track is first saved to its own file, which keeps the added tracks when the glTF is imported again. Follow these steps:
 
-1. In the FileSystem dock, double-click the character's `.gltf` file to open **Advanced Import Settings**.
-2. In its Scene tree, select the animation under the `AnimationPlayer`.
-3. On the right, under **Save to File**, turn on **Enabled** and **Keep Custom Tracks**. Set **Path** to `<animation name>.tres` next to the `.gltf` file.
-4. Click **Reimport**. The `.gltf.import` file grows by about 2,000 lines of empty slice settings, written by the editor. Commit it together with the `.tres`.
+1. In the FileSystem dock, double-click the file that contains the animation to open **Advanced Import Settings**.
+2. Select the animation.
+3. On the right, under **Save to File**, turn on **Enabled** and **Keep Custom Tracks**. Set **Path** to `<animation name>.tres` next to that file.
+4. Click **Reimport**. The `.import` file grows by thousands of lines of empty slice settings, written by the editor. Commit it together with the `.tres`.
 5. Open the character's wrapper scene, right-click its root, choose **Add Child Node…**, and add an `AudioStreamPlayer3D`. Do not add it under the `AnimationPlayer`, because the `AnimationPlayer` is a plain `Node`, so a player under it does not move with the character and plays from the world's origin. One audio player serves every animation. Set its **Bus** to `Sfx`, and leave its **Stream** empty, because the track's keys carry the sounds, and the editor clears the player's stream when it saves.
 6. Select the `AnimationPlayer`, and pick the animation in the Animation panel.
 7. Click **+** on the left of the panel, choose **Audio Playback Track…**, and choose the audio player. Saving the animation to a file is what enabled the **+**.
@@ -218,7 +250,6 @@ The game's tests load the same wrapper scenes as the game does, because the test
 
 - What shape a background prop's collider should be. For now, it is the prop's whole box in LDtk. The leaning is towards colliders that fit each prop's model more closely than one axis-aligned box, such as a few boxes laid out in the editor (`101 §2.6`).
 - Whether game-resolution art with nearest filtering is the style, as on the face display, or only suits the front face (`037 §4.3`).
-- Whether a model's size belongs in its import settings or in its wrapper scene, as with Bob, which is imported at 0.85.
 - A walker's walk is wrong at very low speeds, such as the player's when a tunnel has knocked a block off its head (`019 §6.4`).
 - How animation can follow what a walker is trying to do, not only how fast it moves. Two cases show the problem: a walker pushed by something it faces walks backwards at the speed it is pushed, and an idle walker that faces the camera and is pushed walks toward the camera. Issue #25 tracks this question.
 - Turning a walker's body with a motor, so that stacked walkers turn each other (`006 §3.1`). That needs yaw unlocked, and a cylinder in place of the box.
