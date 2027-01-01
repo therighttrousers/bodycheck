@@ -1,15 +1,53 @@
-[gd_scene format=3 uid="uid://dfkowqhj77duo"]
+[gd_scene format=3 uid="uid://d21a024il1uyi"]
 
-[ext_resource type="PackedScene" uid="uid://ctq5ypfqqc5op" path="res://assets/entities/player/player.tscn" id="1_8r1pt"]
+[ext_resource type="PackedScene" uid="uid://behfcdecdc2fi" path="res://assets/entities/shared/humanoid/model/character-medium.glb" id="1_6wfq2"]
+[ext_resource type="Script" uid="uid://bvv55e8n0wf1q" path="res://bodycheck/entities/LaserBeam.cs" id="2_6wfq2"]
+[ext_resource type="AnimationLibrary" uid="uid://copxqiavov1rf" path="res://assets/entities/shared/humanoid/animation/AnimationLibrary_Godot_Standard.glb" id="2_lipic"]
+[ext_resource type="AnimationNodeStateMachine" uid="uid://dl7lhtsh1b5b7" path="res://assets/entities/shared/humanoid_state_machine.tres" id="3_1bicn"]
+[ext_resource type="AudioStream" uid="uid://bh3nb8eg1s2wu" path="res://assets/entities/shared/sounds/laser_beam.wav" id="3_gyu3r"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2h3ep"]
-albedo_color = Color(0.4972931, 0.67427635, 0.92051667, 1)
-metallic = 0.8
-roughness = 0.5
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p3ldn"]
+albedo_color = Color(1, 0.1, 0.05, 1)
+emission_enabled = true
+emission = Color(1, 0.1, 0.05, 1)
+emission_energy_multiplier = 3.0
 
-[node name="Robot" unique_id=1679574890 instance=ExtResource("1_8r1pt")]
+[sub_resource type="CylinderMesh" id="CylinderMesh_lipic"]
+material = SubResource("StandardMaterial3D_p3ldn")
+height = 1.0
+radial_segments = 8
+rings = 0
 
-[node name="Object_23" parent="Model/Sketchfab_model/466f4e732ab24572a4bcf0fb382e93d7_fbx/Object_2/RootNode/bob_rig/Object_5/Skeleton3D" parent_id_path=PackedInt32Array(1250731866, 744617736) index="0" unique_id=972038424]
-surface_material_override/0 = SubResource("StandardMaterial3D_2h3ep")
+[node name="Robot" type="Node3D" unique_id=1679574890]
+
+[node name="Model" parent="." unique_id=497680697 instance=ExtResource("1_6wfq2")]
+transform = Transform3D(0.52, 0, 0, 0, 0.52, 0, 0, 0, 0.52, 0, 0, 0)
+
+[node name="LaserOrigin" type="Marker3D" parent="Model/Root/GeneralSkeleton/characterMedium" parent_id_path=PackedInt32Array(497680697, 514189777) index="0" unique_id=500683295]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2208908, 0.12029123)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1684750060]
+root_node = NodePath("../Model")
+libraries/AnimationLibrary_Godot_Standard = ExtResource("2_lipic")
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=2040273724]
+root_node = NodePath("../Model")
+tree_root = ExtResource("3_1bicn")
+anim_player = NodePath("../AnimationPlayer")
+parameters/Asleep/TimeScale/scale = 0.0
+parameters/Move/TimeScale/scale = 1.0
+parameters/Move/BlendSpace1D/blend_position = 0.0
+parameters/Move/BlendSpace1D/observer = null
+
+[node name="LaserBeam" type="Node3D" parent="." unique_id=1111649364]
+script = ExtResource("2_6wfq2")
+
+[node name="Beam" type="MeshInstance3D" parent="LaserBeam" unique_id=2140303763]
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_lipic")
+
+[node name="Sound" type="AudioStreamPlayer3D" parent="LaserBeam" unique_id=1535451411]
+stream = ExtResource("3_gyu3r")
+bus = &"Sfx"
 
 [editable path="Model"]

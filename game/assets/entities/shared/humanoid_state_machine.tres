@@ -1,0 +1,214 @@
+[gd_resource type="AnimationNodeStateMachine" format=3 uid="uid://dl7lhtsh1b5b7"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_p3ldn"]
+animation = &"AnimationLibrary_Godot_Standard/Crouch_Idle"
+
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_q4aff"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_58vou"]
+graph_offset = Vector2(-40.896557, -18.242945)
+nodes/output/position = Vector2(640, 112)
+nodes/StateMachine/node = SubResource("AnimationNodeAnimation_p3ldn")
+nodes/StateMachine/position = Vector2(16, 96)
+nodes/TimeScale/node = SubResource("AnimationNodeTimeScale_q4aff")
+nodes/TimeScale/position = Vector2(432, 96)
+node_connections = [&"output", 0, &"TimeScale", &"TimeScale", 0, &"StateMachine"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_2h3ep"]
+animation = &"AnimationLibrary_Godot_Standard/Idle"
+use_custom_timeline = true
+timeline_length = 1.0
+stretch_time_scale = true
+start_offset = 0.0
+loop_mode = 1
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_e7l1j"]
+animation = &"AnimationLibrary_Godot_Standard/Jump"
+use_custom_timeline = true
+timeline_length = 1.0
+stretch_time_scale = true
+start_offset = 0.0
+loop_mode = 1
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_elv8a"]
+animation = &"AnimationLibrary_Godot_Standard/Jump_Start"
+use_custom_timeline = true
+timeline_length = 0.4
+stretch_time_scale = false
+start_offset = 0.0
+loop_mode = 0
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_512o4"]
+animation = &"AnimationLibrary_Godot_Standard/Walk"
+use_custom_timeline = true
+timeline_length = 1.5
+stretch_time_scale = true
+start_offset = 0.0
+loop_mode = 1
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_hvsop"]
+animation = &"AnimationLibrary_Godot_Standard/Sprint"
+use_custom_timeline = true
+timeline_length = 3.0
+stretch_time_scale = true
+start_offset = 0.0
+loop_mode = 1
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_a0sfp"]
+animation = &"AnimationLibrary_Godot_Standard/Idle"
+use_custom_timeline = true
+timeline_length = 1.0
+stretch_time_scale = true
+start_offset = 0.0
+loop_mode = 1
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ydmpv"]
+animation = &"AnimationLibrary_Godot_Standard/Walk_Formal"
+use_custom_timeline = true
+timeline_length = 1.5
+stretch_time_scale = true
+start_offset = 0.0
+loop_mode = 1
+
+[sub_resource type="AnimationNodeBlendSpace1D" id="AnimationNodeBlendSpace1D_a0sfp"]
+min_space = 0.0
+max_space = 6.0
+snap = 0.05
+sync_mode = 2
+blend_point_0/node = SubResource("AnimationNodeAnimation_512o4")
+blend_point_0/pos = 3.0
+blend_point_0/name = &"Walk2"
+blend_point_1/node = SubResource("AnimationNodeAnimation_hvsop")
+blend_point_1/pos = 6.0
+blend_point_1/name = &"Run"
+blend_point_2/node = SubResource("AnimationNodeAnimation_a0sfp")
+blend_point_2/pos = 0.0
+blend_point_2/name = &"Idle"
+blend_point_3/node = SubResource("AnimationNodeAnimation_ydmpv")
+blend_point_3/pos = 0.05
+blend_point_3/name = &"Walk1"
+
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_2h3ep"]
+
+[sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_uwn0d"]
+nodes/output/position = Vector2(656, 128)
+nodes/TimeScale/node = SubResource("AnimationNodeTimeScale_2h3ep")
+nodes/TimeScale/position = Vector2(448, 128)
+nodes/BlendSpace1D/node = SubResource("AnimationNodeBlendSpace1D_a0sfp")
+nodes/BlendSpace1D/position = Vector2(144, 112)
+node_connections = [&"output", 0, &"TimeScale", &"TimeScale", 0, &"BlendSpace1D"]
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_q4aff"]
+animation = &"AnimationLibrary_Godot_Standard/Walk_Formal"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_m2wvr"]
+animation = &"AnimationLibrary_Godot_Standard/Idle"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_512o4"]
+advance_mode = 2
+advance_expression = "WakeState >= 3"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hvsop"]
+switch_mode = 2
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_a0sfp"]
+xfade_time = 0.25
+advance_mode = 2
+advance_expression = "IsGrounded && !IsMoving"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2h3ep"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "IsJumping"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ik5y6"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "IsMoving && IsGrounded"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_a1pq2"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "!IsMoving"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_00emu"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "!IsGrounded && !IsJumping"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_kxahi"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "IsGrounded && IsMoving"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_gvx1h"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "IsJumping"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_e7l1j"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "!IsGrounded && !IsJumping"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_elv8a"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "IsMoving && IsGrounded"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ydmpv"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "!IsMoving && IsGrounded"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_fpwjn"]
+advance_mode = 2
+advance_expression = "WakeState < 3"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_58vou"]
+xfade_time = 1.0
+advance_mode = 2
+advance_expression = "WakeState >= 1"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_j7t0r"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "WakeState >= 2"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_aun8c"]
+xfade_time = 0.1
+advance_mode = 2
+advance_expression = "WakeState >= 3"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_5vyip"]
+advance_mode = 2
+advance_expression = "WakeState < 1"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_l66sp"]
+advance_mode = 2
+advance_expression = "WakeState < 2"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_mcrs5"]
+advance_mode = 2
+advance_expression = "WakeState < 3"
+
+[resource]
+states/Asleep/node = SubResource("AnimationNodeBlendTree_58vou")
+states/Asleep/position = Vector2(80.05688, 299.019)
+states/End/position = Vector2(699.81445, 154.98087)
+states/Idle/node = SubResource("AnimationNodeAnimation_2h3ep")
+states/Idle/position = Vector2(230.3794, 155.63533)
+states/InAir/node = SubResource("AnimationNodeAnimation_e7l1j")
+states/InAir/position = Vector2(421.91992, 33.093346)
+states/Jump/node = SubResource("AnimationNodeAnimation_elv8a")
+states/Jump/position = Vector2(230.40443, 32.8)
+states/Move/node = SubResource("AnimationNodeBlendTree_uwn0d")
+states/Move/position = Vector2(421.47513, 152.74728)
+states/MovingForward/node = SubResource("AnimationNodeAnimation_q4aff")
+states/MovingForward/position = Vector2(367.52594, 298.91437)
+states/Standing/node = SubResource("AnimationNodeAnimation_m2wvr")
+states/Standing/position = Vector2(228.07176, 402.9477)
+states/Start/position = Vector2(79.96805, 155.69078)
+transitions = ["Start", "Idle", SubResource("AnimationNodeStateMachineTransition_512o4"), "Jump", "InAir", SubResource("AnimationNodeStateMachineTransition_hvsop"), "InAir", "Idle", SubResource("AnimationNodeStateMachineTransition_a0sfp"), "Idle", "Jump", SubResource("AnimationNodeStateMachineTransition_2h3ep"), "Idle", "Move", SubResource("AnimationNodeStateMachineTransition_ik5y6"), "Move", "Idle", SubResource("AnimationNodeStateMachineTransition_a1pq2"), "Move", "InAir", SubResource("AnimationNodeStateMachineTransition_00emu"), "InAir", "Move", SubResource("AnimationNodeStateMachineTransition_kxahi"), "Move", "Jump", SubResource("AnimationNodeStateMachineTransition_gvx1h"), "Idle", "InAir", SubResource("AnimationNodeStateMachineTransition_e7l1j"), "Jump", "Move", SubResource("AnimationNodeStateMachineTransition_elv8a"), "Jump", "Idle", SubResource("AnimationNodeStateMachineTransition_ydmpv"), "Start", "Asleep", SubResource("AnimationNodeStateMachineTransition_fpwjn"), "Asleep", "Standing", SubResource("AnimationNodeStateMachineTransition_58vou"), "Standing", "MovingForward", SubResource("AnimationNodeStateMachineTransition_j7t0r"), "MovingForward", "Idle", SubResource("AnimationNodeStateMachineTransition_aun8c"), "Standing", "Asleep", SubResource("AnimationNodeStateMachineTransition_5vyip"), "MovingForward", "Standing", SubResource("AnimationNodeStateMachineTransition_l66sp"), "Idle", "MovingForward", SubResource("AnimationNodeStateMachineTransition_mcrs5")]
+graph_offset = Vector2(-115, -11.902954)

@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://ctq5ypfqqc5op"]
+
+[ext_resource type="PackedScene" uid="uid://rvnmj6emdmqp" path="res://assets/entities/shared/humanoid/model/character-feminine.glb" id="1_n0vpj"]
+[ext_resource type="AnimationNodeStateMachine" uid="uid://dl7lhtsh1b5b7" path="res://assets/entities/shared/humanoid_state_machine.tres" id="3_n0vpj"]
+[ext_resource type="AnimationLibrary" uid="uid://copxqiavov1rf" path="res://assets/entities/shared/humanoid/animation/AnimationLibrary_Godot_Standard.glb" id="9_a5um8"]
+
+[node name="Humanoid" type="Node3D" unique_id=1679574890]
+
+[node name="Model" parent="." unique_id=648429938 instance=ExtResource("1_n0vpj")]
+transform = Transform3D(0.52, 0, 0, 0, 0.52, 0, 0, 0, 0.52, 0, 0, 0)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=195684600]
+root_node = NodePath("../Model")
+libraries/AnimationLibrary_Godot_Standard = ExtResource("9_a5um8")
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=1030308632]
+root_node = NodePath("../Model")
+tree_root = ExtResource("3_n0vpj")
+anim_player = NodePath("../AnimationPlayer")
+parameters/Asleep/TimeScale/scale = 0.0
+parameters/Move/TimeScale/scale = 1.0
+parameters/Move/BlendSpace1D/blend_position = 0.0
+parameters/Move/BlendSpace1D/observer = null
