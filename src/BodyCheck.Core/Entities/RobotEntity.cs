@@ -67,8 +67,8 @@ public partial class RobotEntity : WalkerEntity
     }
 
     /// <summary>
-    /// Returns where the laser starts, for a robot at its current position. Receives the robot's facing: -1 or 1 for
-    /// left or right, or 0 when it faces the camera. Call this each tick, since the robot moves.
+    /// Returns where the laser starts, for a robot at its current position. Receives the robot's facing, from -1
+    /// for left to 1 for right. Call this each tick, since the robot moves.
     /// </summary>
     public Vector3 LaserOrigin(float facing) => Position + new Vector3(facing * _laserForward, _laserHeight, 0);
 

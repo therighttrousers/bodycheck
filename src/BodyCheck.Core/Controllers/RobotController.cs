@@ -96,7 +96,7 @@ public sealed class RobotController(RobotEntity entity) : IController<RobotEntit
         // into the player. A laser that was already on when the cutscene started is left to finish the way it points.
         if (participates && !shooting)
         {
-            entity.Facing = Math.Sign(_world.Player.Position.X - entity.Position.X);
+            entity.Facing = 0.5f * Math.Sign(_world.Player.Position.X - entity.Position.X);
         }
     }
 

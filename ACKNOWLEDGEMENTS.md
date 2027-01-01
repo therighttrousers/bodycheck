@@ -25,9 +25,10 @@ We are indebted to the following parties for their free (as in beer) support.
 
 ## Assets
 
-The game's placeholder models are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), which requires that their authors be credited:
+The player and the robots are placeholders, made from these, which are in the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/):
 
-- The player and the robots are based on ["Bob The Robot"](https://sketchfab.com/3d-models/bob-the-robot-94261177811745deb1c5a11694b5faf3), by [manoeldarochadeoliveira](https://sketchfab.com/manoeldarochadeoliveira). It is scaled to fit, and its body's textured material is replaced with a plain colour, which differs between the player and the robots.
+- Their models are from [Animated Characters Retro](https://kenney.nl/assets/animated-characters-retro), by [Kenney](https://kenney.nl/), in `game/assets/entities/shared/humanoid/model/`.
+- Their animations are from the [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html), by [Quaternius](https://quaternius.com/), in `game/assets/entities/shared/humanoid/animation/`.
 
 The font of the dialogue and the menus is [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font), by TakWolf, under the [SIL Open Font License 1.1](https://openfontlicense.org/). It includes glyphs from [Ark Pixel](https://github.com/TakWolf/ark-pixel-font), by TakWolf, [BoutiqueBitmap9x9](https://github.com/scott0107000/BoutiqueBitmap9x9), by fancy type foundry, and [Galmuri](https://github.com/quiple/galmuri), by Lee Minseo, under the same licence. The licences are beside the font, in `game/assets/fonts/fusion_pixel/`.
 

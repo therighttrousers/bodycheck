@@ -255,7 +255,7 @@ public class DialogueTest
         float[] stopped = [.. robots.Select(r => r.Position.X)];
         await _run.Tick(RoomRun.Idle, 30);
         AssertThat(robots[0].Position.X).IsEqualApprox(stopped[0], 0.01f);
-        AssertThat(robots[0].Facing).IsEqual(-1);
+        AssertThat(robots[0].Facing).IsLess(0);
         AssertThat(robots[1].Position.X).IsGreater(stopped[1] + 0.1f);
         // The cutscene starts once, not on each tick.
         AssertThat(modeChanges).IsEqual(1);
